@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="2.7"><title>BloxyUnbox PS99 Christmas Edition</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="2.8"><title>BloxyUnbox PS99 Christmas Edition</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -1809,7 +1809,7 @@ body.alt-banned>*:not(#altBanScreen){display:none!important}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v2.7</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v2.8</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyUnbox.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -1950,7 +1950,7 @@ let gamesPlayed=+(localStorage.gamesPlayed||0);
 const fdHue=n=>'hsl('+([...n].reduce((a,c)=>a+c.charCodeAt(0),0)*37%360)+',55%,40%)';
 function feedGameIcon(g){return g==='dice'?'<svg class="ic fd-cd-ic" aria-hidden="true"><use href="#i-colordice"/></svg>':IC(FEED_ICON[g]||'chest')}
 function feedAvatar(x){let av=x.av||'';if(x.you){const u=rbxGet();if(u&&u.avatar)av=u.avatar}if(av)return '<img class="fd-av" src="'+String(av).replace(/"/g,'&quot;')+'" alt="Roblox avatar">';return '<i style="background:'+fdHue(x.name)+'">'+(x.name||'?')[0].toUpperCase()+'</i>'}
-function logBet(g,bet,pay){const u=rbxGet();try{if(typeof pfRecordBet==='function')pfRecordBet(g,bet,pay)}catch(e){}FEED.unshift({g,bet,pay,m:bet?pay/bet:0,name:'You',lv:levelInfo().lv,you:true,av:u&&u.avatar?u.avatar:''});if(FEED.length>40)FEED.pop();try{localStorage.feed=JSON.stringify(FEED)}catch(e){}gamesPlayed=Math.max(gamesPlayed||0,+(localStorage.gamesPlayed||0))+1;try{localStorage.gamesPlayed=gamesPlayed}catch(e){}renderFeed();if(typeof affiliateOnGamesPlayed==='function')affiliateOnGamesPlayed()}
+function logBet(g,bet,pay){const u=rbxGet();try{if(typeof pfRecordBet==='function')pfRecordBet(g,bet,pay)}catch(e){}FEED.unshift({g,bet,pay,m:bet?pay/bet:0,name:'You',lv:levelInfo().lv,you:true,av:u&&u.avatar?u.avatar:'',t:Date.now()});if(FEED.length>40)FEED.pop();try{localStorage.feed=JSON.stringify(FEED)}catch(e){}gamesPlayed=Math.max(gamesPlayed||0,+(localStorage.gamesPlayed||0))+1;try{localStorage.gamesPlayed=gamesPlayed}catch(e){}renderFeed();if(typeof affiliateOnGamesPlayed==='function')affiliateOnGamesPlayed()}
 function renderFeed(){const el=document.getElementById('feedRows');if(!el)return;let l=FEED.slice();if(feedMode==='high')l.sort((a,b)=>b.bet-a.bet);else if(feedMode==='lucky')l=l.filter(x=>x.m>=1.5).sort((a,b)=>b.m-a.m);
  el.innerHTML=l.slice(0,8).map(x=>{const pn=x.you?((rbxGet()||{}).name||'Guest'):String(x.name||'Guest');return `<div class="fd-row${x.you?' you':''}"><span class="fd-g">${feedGameIcon(x.g)}${FEED_NAME[x.g]||String(x.g||'').toUpperCase()}</span><span class="fd-p"><button type="button" class="fd-avbtn" data-profile="${escapeMarket(pn)}" title="View ${escapeMarket(pn)} profile" aria-label="View ${escapeMarket(pn)} profile">${feedAvatar(x)}</button><em>${x.lv}</em><button type="button" class="fd-prof" data-profile="${escapeMarket(pn)}" title="View ${escapeMarket(pn)} profile">${escapeMarket(x.name)}</button></span><span class="fd-b">${GEM}${bjF(x.bet)}</span><span class="fd-m ${x.m>=1?'win':''}">${x.m.toFixed(2)}x</span><span class="fd-y ${x.pay>0?'win':''}">${GEM}${bjF(x.pay)}</span></div>`}).join('')||'<div class="notice">No games yet. Play something and your wins and losses will show up here.</div>'}
 function feedTab(m,b){feedMode=m;document.querySelectorAll('.fd-tab').forEach(x=>x.classList.toggle('on',x===b));SFX.click();renderFeed()}
@@ -3710,6 +3710,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+ {version:'2.8',date:'December 21, 2026',summary:'New profile card layout'},
  {version:'2.7',date:'December 21, 2026',summary:'Color Dice icon polish'},
  {version:'2.6',date:'December 21, 2026',summary:'New Color Dice icon'},
  {version:'2.5',date:'December 21, 2026',summary:'Reset changelog'}
@@ -6107,106 +6108,194 @@ body.xmas .cl-title{color:#fff6e5}
 <style>
 /* ===== Player profiles ===== */
 body.pf-lock{overflow:hidden}
-.pf-modal{z-index:80;align-items:flex-start;padding:22px 14px;overflow-y:auto;background:#050312c9;backdrop-filter:blur(5px)}
-.pf-tip-modal{z-index:86;align-items:flex-start;padding:22px 14px;overflow-y:auto;background:#050312d9;backdrop-filter:blur(5px)}
-.pf-card{position:relative;width:min(372px,100%);margin:auto;background:linear-gradient(160deg,#221d3e,#17132c 62%,#141127);border:1px solid #443c68;border-radius:22px;padding:20px 18px 18px;box-shadow:0 26px 70px #000c,inset 0 1px #ffffff10;color:#f4f1ff;font-family:'Nunito',system-ui,Arial,sans-serif;font-weight:700}
-.pf-x{position:absolute;top:14px;right:14px;width:36px;height:36px;border-radius:11px;background:#2e294f;border:1px solid #46406c;color:#fff;font-size:17px;font-weight:900;display:grid;place-items:center;line-height:1;cursor:pointer;z-index:2;box-shadow:inset 0 1px #ffffff12,0 2px 6px #0006}
-.pf-x:hover{background:#3d3765;color:#fff}
-.pf-top{display:flex;align-items:flex-start;gap:13px;padding-right:40px;min-width:0}
-.pf-ava{position:relative;flex:none;width:72px;height:72px;border-radius:18px;border:3px solid #ffc94d;background:#2a2450;display:grid;place-items:center;overflow:hidden;box-shadow:0 0 0 3px #ffc94d1c,0 8px 18px #0007;color:#fff;font-weight:900;font-size:27px;line-height:1;text-transform:uppercase}
-.pf-ava b{font-weight:900}
-.pf-ava img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
-.pf-id{min-width:0;display:grid;gap:5px}
-.pf-name{font-size:23px;font-weight:900;line-height:1.08;color:#fff;overflow-wrap:anywhere;letter-spacing:-.2px}
-.pf-badges{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
-.pf-lvbadge{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:24px;padding:0 9px;border-radius:8px;background:linear-gradient(180deg,#ff8a5c,#e04d2f);border:1px solid #ffb08e;color:#fff;font-weight:900;font-size:14px;line-height:1;box-shadow:0 2px #7c2414;white-space:nowrap}
-.pf-role{display:inline-flex;align-items:center;height:24px;padding:0 9px;border-radius:8px;background:linear-gradient(180deg,#7b5dd6,#5638a8);border:1px solid #a48aff;color:#fff;font-weight:900;font-size:11px;letter-spacing:.6px;line-height:1;text-transform:uppercase;box-shadow:0 2px #2c1a66;white-space:nowrap}
-.pf-role.staff{background:linear-gradient(180deg,#ffd75f,#f3a620);border-color:#ffe59a;color:#2e1c00;box-shadow:0 2px #a8680b}
-.pf-role.owner{background:linear-gradient(180deg,#ff8aa0,#c81e3a);border-color:#ffc2cc;color:#fff;box-shadow:0 2px #6d0f1d}
-.pf-role.you{background:linear-gradient(180deg,#4a446f,#332e54);border-color:#655e8f;color:#e9e5ff;box-shadow:0 2px #16132d}
-.pf-meta{font-size:12.5px;font-weight:800;color:#9a94bd;line-height:1.35;overflow-wrap:anywhere}
-.pf-level{background:linear-gradient(160deg,#1f1a3a,#19152f);border:1px solid #332d52;border-radius:14px;padding:14px 14px 13px;margin-top:16px}
-.pf-level-top{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:15px;font-weight:900;color:#b9b2d6;margin-bottom:9px}
-.pf-level-top b{color:#ff9a76;font-size:17px;font-weight:900}
-.pf-bar{height:11px;border-radius:99px;background:#0f0c20;box-shadow:inset 0 1px 3px #0008;overflow:hidden}
-.pf-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#2e9bff 0%,#8460ff 55%,#f05cd8 100%);box-shadow:0 0 12px #8b63ff88}
-.pf-level-note{display:flex;align-items:center;flex-wrap:wrap;gap:2px;font-size:12px;font-weight:800;color:#c9c3e5;margin-top:9px;line-height:1.4}
-.pf-level-note .ic{width:14px;height:14px;margin:0 3px 0 0;vertical-align:-2px;color:#6fdcff}
-.pf-level-note span{white-space:nowrap}
-.pf-max{color:#ffd466}
-.pf-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
-.pf-stat{background:linear-gradient(160deg,#1f1a38,#1a1631);border:1px solid #2f2a4d;border-radius:13px;padding:10px 11px;min-width:0}
-.pf-stat small{display:block;font-size:10px;letter-spacing:.2px;color:#9690b9;font-weight:900;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pf-stat b{display:flex;align-items:center;font-size:19px;font-weight:900;color:#fff;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pf-stat b .ic{width:16px;height:16px;margin:0 4px 0 0}
-.pf-stat.green b{color:#4fe39a}
-.pf-stat.red b{color:#ff7f8b}
-.pf-actions{display:grid;grid-template-columns:1fr 1.08fr;gap:10px;margin-top:14px}
-.pf-actions .pf-btn{font-size:12px;white-space:nowrap;padding-left:7px;padding-right:7px}
-.pf-btn{min-height:42px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:8px 13px;font-family:'Nunito',system-ui,Arial,sans-serif;font-weight:900;font-size:13.5px;letter-spacing:.15px;text-transform:uppercase;line-height:1.15;cursor:pointer;border:1px solid transparent;transition:filter .12s,transform .08s;color:#f1eeff}
+.pf-modal{z-index:80;align-items:flex-start;padding:28px 16px 24px;overflow-y:auto;background:radial-gradient(circle at 12% 8%,rgba(214,48,66,.26),transparent 42%),radial-gradient(circle at 88% 12%,rgba(34,150,98,.28),transparent 46%),#04120fe8;backdrop-filter:blur(6px)}
+.pf-tip-modal{z-index:86;align-items:flex-start;padding:22px 14px;overflow-y:auto;background:radial-gradient(circle at 14% 10%,rgba(214,48,66,.24),transparent 42%),radial-gradient(circle at 86% 14%,rgba(34,150,98,.26),transparent 46%),#04120ff2;backdrop-filter:blur(5px)}
+.pf-full{display:none;position:fixed;inset:0;z-index:82;background:radial-gradient(circle at 10% 6%,rgba(214,48,66,.2),transparent 40%),radial-gradient(circle at 90% 10%,rgba(34,150,98,.22),transparent 44%),#04120fed;overflow-y:auto;padding:22px 16px 40px;backdrop-filter:blur(6px);scrollbar-width:thin;scrollbar-color:#3e6a55 #0a1d16}
+.pf-full.open{display:block}
+.pf-full::-webkit-scrollbar{width:11px}
+.pf-full::-webkit-scrollbar-track{background:#0a1d16}
+.pf-full::-webkit-scrollbar-thumb{background:#3e6a55;border-radius:99px;border:2px solid #0a1d16}
+/* decorations kept for the donation panel */
+.pf-lights{position:absolute;z-index:2;height:12px;pointer-events:none;background-image:radial-gradient(circle,#ff6b75 0 3px,transparent 3.5px),radial-gradient(circle,#ffd166 0 3px,transparent 3.5px),radial-gradient(circle,#62e3a0 0 3px,transparent 3.5px),radial-gradient(circle,#8ab8ff 0 3px,transparent 3.5px),linear-gradient(90deg,rgba(255,255,255,.12),rgba(38,118,84,.95) 10%,rgba(38,118,84,.95) 90%,rgba(255,255,255,.12));background-size:72px 12px,72px 12px,72px 12px,72px 12px,100% 2px;background-position:0 0,18px 0,36px 0,54px 0,0 7px;background-repeat:repeat-x,repeat-x,repeat-x,repeat-x,no-repeat;filter:drop-shadow(0 0 4px rgba(255,200,90,.4));opacity:.95;animation:pfTwinkle 3.8s ease-in-out infinite alternate}
+.pf-snow{position:absolute;inset:-24px;z-index:0;pointer-events:none;opacity:.55;background-image:radial-gradient(circle,rgba(255,255,255,.95) 0 1.6px,transparent 2.1px),radial-gradient(circle,rgba(255,255,255,.65) 0 1.2px,transparent 1.7px),radial-gradient(circle,rgba(255,255,255,.5) 0 2px,transparent 2.6px);background-size:110px 110px,150px 150px,190px 190px;background-position:0 0,40px 30px,20px 80px;animation:pfSnowDrift 18s linear infinite}
+@keyframes pfSnowDrift{from{background-position:0 -110px,40px -120px,20px -110px}to{background-position:24px 110px,12px 180px,58px 270px}}
+@keyframes pfTwinkle{from{opacity:.8}to{opacity:1}}
+/* shared close button, roles, buttons */
+.pf-x{position:absolute;top:14px;right:14px;width:36px;height:36px;border-radius:11px;background:#1c4a38;border:1px solid rgba(255,209,102,.35);color:#ffd166;font-size:17px;font-weight:900;display:grid;place-items:center;line-height:1;cursor:pointer;z-index:3;box-shadow:inset 0 1px #ffffff18,0 2px 6px #0006}
+.pf-x:hover{background:#a51c2c;color:#fff6e5}
+.pf-role{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;background:linear-gradient(180deg,#267a54,#175239);border:1px solid #66c79a;color:#f2fff8;font-weight:900;font-size:10px;letter-spacing:.6px;line-height:1;text-transform:uppercase;white-space:nowrap}
+.pf-role.staff{background:linear-gradient(180deg,#ffe08a,#e2a431);border-color:#fff0bd;color:#3a2100}
+.pf-role.owner{background:linear-gradient(180deg,#cf2f43,#8e1728);border-color:#ffd58a;color:#ffe9b3}
+.pf-role.you{background:linear-gradient(180deg,#1c4a38,#102d22);border-color:#3a735c;color:#fff6e5}
+.pf-btn{min-height:40px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:8px 14px;font-family:'Nunito',system-ui,Arial,sans-serif;font-weight:900;font-size:13px;letter-spacing:.2px;text-transform:uppercase;line-height:1.15;cursor:pointer;border:1px solid transparent;transition:filter .12s,transform .08s;color:#fff8ec}
 .pf-btn:hover{filter:brightness(1.1)}
 .pf-btn:active{transform:translateY(1px)}
-.pf-btn.tip{background:linear-gradient(#f7d678,#c99a34);border-color:#ffe6a3;color:#2d2000;box-shadow:0 3px #705216}
-.pf-btn.gold{background:linear-gradient(#e9c66f,#b7862a);border-color:#f0d693;color:#2a1d00;box-shadow:0 3px #624510}
-.pf-btn.dark{background:linear-gradient(#3a3660,#2d294f);border-color:#4d477a;color:#f1eeff;box-shadow:0 3px #100e2a}
+.pf-btn.sm{min-height:38px;padding:8px 14px;font-size:11.5px}
+.pf-btn.tip{background:linear-gradient(#ffe18b,#d79a2e);border-color:#fff0bd;color:#3c2200;box-shadow:0 3px #7a4a10}
+.pf-btn.gold{background:linear-gradient(#2fa46d,#17653f);border-color:#7fe0ac;color:#f5fff9;box-shadow:0 3px #0a3721}
+.pf-btn.dark{background:linear-gradient(#1c4a38,#102d22);border-color:#3a735c;color:#fff6e5;box-shadow:0 3px #071a13}
 .pf-btn .ic{width:15px;height:15px;margin:0;flex:none}
-.pf-full{display:none;position:fixed;inset:0;z-index:82;background:#07051ae6;overflow-y:auto;padding:26px 16px 40px;backdrop-filter:blur(5px)}
-.pf-full.open{display:block}
-.pf-wrap{width:min(1180px,100%);margin:0 auto;color:#f4f1ff;display:grid;gap:14px;font-family:'Nunito',system-ui,Arial,sans-serif;font-weight:700}
-.pf-banner{display:flex;align-items:center;gap:18px;flex-wrap:wrap;background:radial-gradient(120% 160% at 0 0,#35305c 0,#2a2548 45%,#231f3b 100%);border:1px solid #454064;border-radius:22px;padding:22px 24px;box-shadow:0 14px 34px #0007,inset 0 1px #ffffff0d}
-.pf-banner .pf-ava{width:94px;height:94px;border-radius:22px;font-size:36px}
-.pf-bmain{display:flex;align-items:center;gap:16px;flex:1;min-width:260px}
-.pf-bid{min-width:0;display:grid;gap:7px}
-.pf-bname{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
-.pf-bname h2{margin:0;font-family:'Nunito',system-ui,Arial,sans-serif;font-weight:900;font-size:30px;line-height:1.05;letter-spacing:-.3px;color:#fff;overflow-wrap:anywhere}
-.pf-banner .pf-lvbadge{height:27px;font-size:16px;min-width:40px;border-radius:8px}
-.pf-banner .pf-role{height:27px;font-size:12px;padding:0 10px;border-radius:8px}
-.pf-banner .pf-meta{font-size:14px}
-.pf-bacts{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end;margin-left:auto}
-.pf-back{background:transparent;border:0;color:#e9e5ff;font-family:'Nunito',system-ui,Arial,sans-serif;font-weight:900;font-size:13px;letter-spacing:.2px;padding:10px 11px;border-radius:11px;display:inline-flex;align-items:center;gap:6px;cursor:pointer;text-transform:uppercase}
-.pf-back:hover{background:#ffffff10;color:#fff}
-.pf-btn.sm{min-height:40px;padding:8px 15px;font-size:12.5px}
-.pf-lvlcard{display:flex;align-items:center;gap:20px;background:linear-gradient(160deg,#262140,#1d1932 70%,#1a1630);border:1px solid #3a3458;border-radius:20px;padding:20px 24px;box-shadow:0 10px 26px #0006,inset 0 1px #ffffff0a}
-.pf-lvlbox{flex:none;width:92px;height:92px;border-radius:18px;background:linear-gradient(160deg,#3a2828,#2a1c26);border:1px solid #5e4038;display:grid;place-items:center;color:#ff8d66;font-weight:900;font-size:43px;line-height:1;box-shadow:inset 0 2px 0 #ffffff10,0 6px 14px #0005;text-shadow:0 3px #0006}
-.pf-lvlmain{flex:1;min-width:0;display:grid;gap:8px}
-.pf-lvlhead{font-size:12px;font-weight:900;letter-spacing:.7px;color:#a6a0c7;text-transform:uppercase;line-height:1.35}
-.pf-lvlhead b{color:#fff;font-weight:900}
-.pf-lvlcard .pf-bar{height:12px}
-.pf-lvlcard .pf-level-note{margin-top:0;font-size:12.5px}
-.pf-fstats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
-.pf-fstat{background:linear-gradient(160deg,#25203f,#1c1832);border:1px solid #393356;border-radius:17px;padding:16px 16px 15px;min-width:0;box-shadow:0 8px 18px #0005,inset 0 1px #ffffff08}
-.pf-fstat small{display:block;font-size:10.5px;font-weight:900;letter-spacing:.4px;color:#9993bc;text-transform:uppercase;margin-bottom:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pf-fstat .pf-fval{display:flex;align-items:center;min-width:0;font-size:23px;font-weight:900;color:#fff;line-height:1.15;letter-spacing:-.3px;white-space:nowrap;overflow:hidden}
-.pf-fstat .pf-fval .ic{width:19px;height:19px;margin:0 5px 0 0;flex:none}
-.pf-fstat .pf-fsub{font-size:11.5px;font-weight:800;color:#8f89b0;line-height:1.35;margin-top:7px}
-.pf-fstat.green .pf-fval{color:#50e39b}
-.pf-fstat.red .pf-fval{color:#ff808c}
-.pf-fstat .pf-fsub.wl{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:7px}
-.pf-wlbar{display:flex;height:6px;border-radius:99px;overflow:hidden;background:#3b1f32;margin-top:9px}
-.pf-wlbar i{display:block;height:100%}
-.pf-wlbar .w{background:#3ddc97}
-.pf-wlbar .l{background:#a83b58}
-.pf-wlbar .e{background:#4a4470}
-/* game history slide styles are in the Christmas profile theme block below */
-.pf-tip-card{position:relative;width:min(390px,100%);margin:auto;background:linear-gradient(160deg,#241f42,#17132e);border:1px solid #4a4370;border-radius:20px;padding:20px 18px 18px;box-shadow:0 26px 70px #000c;color:#f4f1ff;font-family:'Nunito',system-ui,Arial,sans-serif;font-weight:700}
+/* avatars */
+.pf-ava{position:relative;flex:none;display:grid;place-items:center;overflow:hidden;background:#123328;color:#fff8e8;font-weight:900;line-height:1;text-transform:uppercase;border-radius:18px;width:72px;height:72px;border:3px solid #ffd166;font-size:27px}
+.pf-ava b{font-weight:900}
+.pf-ava img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.pf-ava-round{width:112px;height:112px;border-radius:50%;border:3px solid #ffd166;font-size:42px;box-shadow:0 0 0 4px #0b241b,0 0 0 6px rgba(255,209,102,.4),0 12px 24px rgba(0,0,0,.55)}
+/* career stats + level progress primitives */
+.pf-cgrid{display:grid;grid-template-columns:1fr 1fr;column-gap:26px;row-gap:16px;flex:1;align-content:center}
+.pf-cstat{position:relative;min-width:0}
+.pf-cstat:nth-child(even){border-left:1px solid rgba(86,130,109,.28);padding-left:24px}
+.pf-cstat small{display:block;font-size:9.5px;font-weight:900;letter-spacing:1.1px;color:#c9b982;text-transform:uppercase;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pf-cstat b{display:flex;align-items:center;font-family:var(--hf);font-weight:400;font-size:26px;letter-spacing:.3px;line-height:1.1;color:#fff8ea;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pf-cstat b .ic{width:18px;height:18px;margin:0 5px 0 0;flex:none}
+.pf-cstat.green b{color:#63e6a6}
+.pf-cstat.red b{color:#ff7b86}
+.pf-cprog-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-size:10.5px;font-weight:900;letter-spacing:1.1px;color:#f3e7c4;text-transform:uppercase}
+.pf-cprog-top b{font-family:var(--hf);font-weight:400;font-size:15px;letter-spacing:.5px;color:#fff8ea}
+.pf-cprog-top em{font-style:normal;color:#93b5a3;margin:0 3px}
+.pf-cprog-gems{display:inline-flex;align-items:center;gap:4px;color:#d7e8dd;font-size:10.5px;letter-spacing:.6px;white-space:nowrap}
+.pf-cprog-gems .ic{width:13px;height:13px;margin:0;flex:none}
+.pf-bar{height:10px;border-radius:999px;background:#05150f;box-shadow:inset 0 1px 3px #000b;overflow:hidden;border:1px solid rgba(86,130,109,.22)}
+.pf-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#e8a92e,#ffd166);box-shadow:0 0 10px rgba(255,190,80,.45)}
+.pf-diamond{width:9px;height:9px;flex:none;background:#ffd166;transform:rotate(45deg);border-radius:1.5px;box-shadow:0 0 8px rgba(255,209,102,.5)}
+/* faceted gold player card (popup + full profile) */
+.pf-poly{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:0;pointer-events:none}
+.pf-idtop,.pf-idmid,.pf-idbot{position:relative;z-index:2}
+.pf-idtop{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.pf-idlv{display:grid;gap:2px;line-height:1}
+.pf-idlv small{font-size:9.5px;font-weight:900;letter-spacing:1.5px;color:#ecd9a4;text-transform:uppercase}
+.pf-idlv b{font-family:var(--hf);font-weight:400;font-size:27px;letter-spacing:.5px;color:#fff8e8;line-height:1;text-shadow:0 2px 0 rgba(0,0,0,.45)}
+.pf-idcrown{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 50% 35%,#16402f,#0a241c);border:2px solid #ffd166;box-shadow:0 0 0 2px rgba(8,28,21,.65),0 4px 10px rgba(0,0,0,.45),inset 0 1px rgba(255,246,229,.15)}
+.pf-idcrown .ic{width:24px;height:24px;margin:0;filter:drop-shadow(0 2px 2px rgba(0,0,0,.4))}
+.pf-idmid{display:flex;justify-content:center;padding:10px 0 12px}
+.pf-idbot{display:grid;gap:4px;min-width:0}
+.pf-idname{margin:0;font-family:var(--hf);font-weight:400;font-size:27px;line-height:1.05;letter-spacing:.4px;color:#ffd166;text-shadow:0 2px 0 rgba(0,0,0,.45);overflow-wrap:anywhere}
+.pf-idtitle{font-size:11px;font-weight:900;letter-spacing:1.5px;text-transform:uppercase;color:#f3c64f;line-height:1.25}
+.pf-idpills{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:3px}
+.pf-idpill{display:inline-flex;align-items:center;height:24px;padding:0 12px;border-radius:999px;background:rgba(7,26,19,.72);border:1px solid rgba(255,209,102,.35);color:#ffd166;font-size:11px;font-weight:900;letter-spacing:.4px;line-height:1;white-space:nowrap}
+.pf-idmeta{font-size:11px;font-weight:800;color:#9fbfae;line-height:1.3;overflow-wrap:anywhere;margin-top:2px}
+/* compact popup card */
+.pf-card{position:relative;width:min(372px,100%);margin:auto;background:linear-gradient(170deg,#0f2e23,#0a2119 60%,#081c15);border:1px solid #385f4d;border-radius:20px;box-shadow:0 26px 70px #000d,inset 0 1px rgba(255,246,229,.08);color:#fff6e5;font-family:'Nunito',system-ui,Arial,sans-serif;font-weight:700}
+.pf-card>.pf-x{top:-12px;right:-10px;width:34px;height:34px;border-radius:50%;background:#1b4434;border:1px solid #2f5c48;color:#fff6e5;font-size:14px;box-shadow:0 4px 12px rgba(0,0,0,.5)}
+.pf-card>.pf-x:hover{background:#a51c2c;color:#fff6e5}
+.pf-chead{position:relative;overflow:hidden;isolation:isolate;border-radius:19px 19px 0 0;border-bottom:3px solid #ffd166;background:#0d2a20;padding:13px 16px 15px}
+.pf-chead:before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,#0a241c 0,#0a241c 42px,rgba(10,36,28,.42) 56px,rgba(10,36,28,0) 82px,rgba(4,20,14,0) 46%,rgba(4,20,14,.62) 70%,rgba(4,20,14,.95) 100%)}
+.pf-chead .pf-idmid{padding:8px 0 11px}
+.pf-chead .pf-ava-round{width:96px;height:96px;font-size:36px}
+.pf-chead .pf-idname{font-size:26px}
+.pf-cbody{padding:15px 16px 16px;display:grid;gap:14px}
+.pf-cbody .pf-cgrid{flex:none;column-gap:18px;row-gap:13px}
+.pf-cbody .pf-cstat:nth-child(even){padding-left:16px}
+.pf-cbody .pf-cstat small{font-size:9px;letter-spacing:1px}
+.pf-cbody .pf-cstat b{font-size:23px}
+.pf-cbody .pf-cstat b .ic{width:16px;height:16px;margin-right:4px}
+.pf-actions{display:grid;grid-template-columns:1fr 1.08fr;gap:10px}
+.pf-actions .pf-btn{font-size:12px;white-space:nowrap;padding-left:7px;padding-right:7px}
+/* full profile */
+.pf-wrap{width:min(1000px,100%);margin:0 auto;color:#fff6e5;display:grid;gap:14px;font-family:'Nunito',system-ui,Arial,sans-serif;font-weight:700}
+.pf-actions-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.pf-abtns{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-left:auto}
+.pf-abtns .pf-x{position:static;width:38px;height:38px;border-radius:50%;background:#1b4434;border:1px solid #2f5c48;color:#fff6e5;font-size:15px;box-shadow:inset 0 1px rgba(255,255,255,.08)}
+.pf-abtns .pf-x:hover{background:#a51c2c;color:#fff6e5}
+.pf-back{background:rgba(10,35,27,.6);border:1px solid rgba(255,209,102,.22);color:#ffe9c9;font-family:'Nunito',system-ui,Arial,sans-serif;font-weight:900;font-size:12px;letter-spacing:.8px;padding:9px 13px;border-radius:11px;display:inline-flex;align-items:center;gap:6px;cursor:pointer;text-transform:uppercase}
+.pf-back:hover{background:rgba(255,255,255,.09);color:#fff;border-color:rgba(255,209,102,.5)}
+.pf-hero{display:grid;grid-template-columns:296px minmax(0,1fr);gap:14px;align-items:stretch}
+.pf-idcard{position:relative;overflow:hidden;isolation:isolate;border-radius:16px;border:1px solid #335a48;border-bottom:4px solid #ffd166;background:#0d2a20;padding:14px 18px 18px;display:flex;flex-direction:column;min-height:352px;box-shadow:0 14px 30px rgba(0,0,0,.4),inset 0 1px rgba(255,246,229,.06)}
+.pf-idcard:before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,#0a241c 0,#0a241c 46px,rgba(10,36,28,.42) 60px,rgba(10,36,28,0) 86px,rgba(4,20,14,0) 52%,rgba(4,20,14,.55) 70%,rgba(4,20,14,.93) 100%)}
+.pf-idcard .pf-idmid{flex:1;align-items:center;padding:12px 0 14px}
+.pf-idcard .pf-idbot{margin-top:auto}
+.pf-idcard .pf-idname{font-size:30px}
+.pf-idcard .pf-ava-round{width:118px;height:118px;font-size:44px}
+.pf-career{position:relative;background:linear-gradient(170deg,#0f2f23,#0a2219 64%,#081c15);border:1px solid #2d5a47;border-radius:16px;padding:18px 22px 20px;display:flex;flex-direction:column;min-width:0;box-shadow:inset 0 1px rgba(255,246,229,.05)}
+.pf-career-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.pf-career-head h3{margin:0;font-size:11px;font-weight:900;letter-spacing:1.8px;color:#f3e7c4;text-transform:uppercase}
+.pf-career .pf-cfirst:before{content:"";position:absolute;left:-22px;top:2px;bottom:2px;width:3px;border-radius:99px;background:linear-gradient(180deg,#ffe08a,#e0a233);box-shadow:0 0 8px rgba(255,180,80,.4)}
+.pf-cprog{margin-top:16px}
+/* recent matches */
+.pf-recent{min-width:0}
+.pf-rhead{display:flex;align-items:center;gap:12px;margin:2px 2px 10px}
+.pf-rhead h3{margin:0;font-size:11px;font-weight:900;letter-spacing:1.8px;color:#f3e7c4;text-transform:uppercase}
+.pf-rline{flex:1;height:1px;background:linear-gradient(90deg,rgba(255,209,102,.35),rgba(86,130,109,.2) 55%,rgba(86,130,109,0))}
+.pf-mlist{display:grid;gap:7px}
+.pf-mrow{display:flex;align-items:center;gap:12px;background:linear-gradient(180deg,#0f2d22,#0b231a);border:1px solid #214836;border-radius:11px;padding:9px 14px 9px 10px;min-width:0;transition:border-color .15s,background .15s}
+.pf-mrow:hover{border-color:#4d7a63;background:linear-gradient(180deg,#123327,#0d271e)}
+.pf-mico{flex:none;width:38px;height:38px;display:grid;place-items:center}
+.pf-mico .ic{width:33px;height:33px;margin:0;border-radius:7px}
+.pf-mmain{flex:1;min-width:0;display:grid;gap:2px}
+.pf-mtitle{font-size:14.5px;font-weight:900;color:#fff8ea;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pf-msub{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:11.5px;font-weight:800;color:#9fbfae;line-height:1.3}
+.pf-msub .ic{width:12px;height:12px;margin:0 1px 0 0;flex:none}
+.pf-msub i{font-style:normal;color:#6f9382}
+.pf-mamt{flex:none;font-size:14.5px;font-weight:900;color:#fff8ea;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pf-mamt.win{color:#63e6a6}
+.pf-mamt.lose{color:#ff6b78}
+.pf-mchev{flex:none;color:#7fa595;font-size:20px;font-weight:900;line-height:1;margin-left:2px}
+.pf-rempty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:26px 12px;border:1px dashed #35624d;border-radius:14px;text-align:center;color:#a7c5b6;font-size:12.5px;font-weight:800;background:rgba(6,22,16,.45)}
+.pf-rempty .pf-flake{width:24px;height:24px;color:#ffd166;opacity:.9}
+.pf-rempty b{color:#fff4e2;font-size:13.5px;font-weight:900}
+.pf-flake{display:inline-block;width:12px;height:12px;flex:none;color:#ffe9b3}
+/* donation panel (tip modal) */
+.pf-tip-card{position:relative;width:min(390px,100%);margin:auto;overflow:hidden;padding:28px 18px 18px;background-image:radial-gradient(circle at 14% 22%,rgba(255,255,255,.5) 0 1.1px,transparent 1.8px),radial-gradient(circle at 74% 14%,rgba(255,255,255,.35) 0 1.3px,transparent 2px),linear-gradient(160deg,#113628,#0a241c 60%,#1a101c);background-size:140px 140px,180px 180px,100% 100%;border:1px solid #49745f;border-radius:20px;box-shadow:0 26px 70px #000c,0 0 0 1px rgba(255,207,107,.13),inset 0 1px #ffffff12;color:#fff6e5;font-family:'Nunito',system-ui,Arial,sans-serif;font-weight:700}
+.pf-tip-card>.pf-lights{top:7px;left:16px;right:58px}
+.pf-tip-card>.pf-x{z-index:3}
+.pf-tip-h,.pf-tip-l,.pf-tip-field,.pf-tip-chips,.pf-tip-actions,.pf-tip-msg{position:relative;z-index:1}
 .pf-tip-h{display:flex;align-items:flex-start;gap:12px;padding-right:36px;margin-bottom:14px}
-.pf-tip-ico{flex:none;width:40px;height:40px;border-radius:12px;background:linear-gradient(#f7d678,#c99a34);border:1px solid #ffe6a3;color:#2d2000;display:grid;place-items:center;box-shadow:0 3px #705216}
+.pf-tip-ico{flex:none;width:40px;height:40px;border-radius:12px;background:linear-gradient(#ffe08a,#d79a2e);border:1px solid #fff0bd;color:#3a2000;display:grid;place-items:center;box-shadow:0 3px #7a4a10}
 .pf-tip-ico .ic{width:20px;height:20px;margin:0}
-.pf-tip-h h3{margin:0 0 4px;font-family:'Nunito',system-ui,Arial,sans-serif;font-weight:900;font-size:19px;color:#fff;line-height:1.1}
-.pf-tip-h p{margin:0;font-size:12px;font-weight:800;color:#a8a2c8;line-height:1.4}
-.pf-tip-h p b{color:#ffd466}
-.pf-tip-l{display:block;font-size:11px;font-weight:900;letter-spacing:.5px;text-transform:uppercase;color:#a8a2c8;margin-bottom:6px}
-.pf-tip-field{display:flex;align-items:center;gap:8px;background:#110d26;border:1px solid #3c3560;border-radius:12px;padding:0 12px;height:46px;margin-bottom:9px}
-.pf-tip-field:focus-within{border-color:#ffc94d;box-shadow:0 0 0 3px #ffc94d1f}
+.pf-tip-h h3{margin:0 0 4px;font-family:'Nunito',system-ui,Arial,sans-serif;font-weight:900;font-size:19px;color:#fff7e8;line-height:1.1}
+.pf-tip-h p{margin:0;font-size:12px;font-weight:800;color:#b9cec1;line-height:1.4}
+.pf-tip-h p b{color:#ffd166}
+.pf-tip-l{display:block;font-size:11px;font-weight:900;letter-spacing:.5px;text-transform:uppercase;color:#a9c6b5;margin-bottom:6px}
+.pf-tip-field{display:flex;align-items:center;gap:8px;background:#071b15;border:1px solid #2f5c48;border-radius:12px;padding:0 12px;height:46px;margin-bottom:9px}
+.pf-tip-field:focus-within{border-color:#ffd166;box-shadow:0 0 0 3px rgba(255,209,102,.16)}
 .pf-tip-field .ic{width:18px;height:18px;margin:0;color:#6fdcff;flex:none}
-.pf-tip-field input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:#fff;font:inherit;font-weight:900;font-size:16px;height:100%;padding:0}
-.pf-tip-field input::placeholder{color:#777196;font-weight:700;font-size:13px}
+.pf-tip-field input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:#fffaf0;font:inherit;font-weight:900;font-size:16px;height:100%;padding:0}
+.pf-tip-field input::placeholder{color:#7f9f8e;font-weight:700;font-size:13px}
 .pf-tip-chips{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px}
-.pf-tip-chips button{background:#211c44;border:1px solid #3b3567;border-radius:9px;color:#d7d1ff;font-weight:900;font-size:12px;padding:7px 12px;cursor:pointer}
-.pf-tip-chips button:hover{background:#2c2656;border-color:#5a5296;color:#fff}
+.pf-tip-chips button{background:#123126;border:1px solid #2f5c48;border-radius:9px;color:#e6f3eb;font-weight:900;font-size:12px;padding:7px 12px;cursor:pointer}
+.pf-tip-chips button:hover{background:#1b4435;border-color:#d6a84a;color:#fff}
 .pf-tip-actions{display:grid;grid-template-columns:1fr 1.2fr;gap:9px}
-.pf-tip-msg{display:block;min-height:17px;margin-top:9px;font-size:12px;font-weight:900;color:#a8a2c8;line-height:1.35}
-.pf-tip-msg.err{color:#ff8490}
+.pf-tip-msg{display:block;min-height:17px;margin-top:9px;font-size:12px;font-weight:900;color:#a9c6b5;line-height:1.35}
+.pf-tip-msg.err{color:#ff9aa3}
+/* profile responsive */
+@media(max-width:820px){
+ .pf-hero{grid-template-columns:1fr}
+ .pf-idcard{min-height:0}
+ .pf-idcard .pf-idmid{padding:14px 0 16px}
+ .pf-career{padding:16px 16px 18px}
+ .pf-career .pf-cfirst:before{display:none}
+}
+@media(max-width:560px){
+ .pf-full{padding:14px 10px 30px}
+ .pf-wrap{gap:12px}
+ .pf-abtns{width:100%;margin-left:0}
+ .pf-abtns .pf-btn{flex:1 1 auto}
+ .pf-cgrid{column-gap:16px;row-gap:13px}
+ .pf-cstat:nth-child(even){padding-left:16px}
+ .pf-cstat b{font-size:22px}
+ .pf-cstat b .ic{width:15px;height:15px;margin-right:4px}
+ .pf-idcard .pf-idname{font-size:26px}
+ .pf-mrow{gap:9px;padding:9px 10px 9px 9px}
+ .pf-mico{width:32px;height:32px}
+ .pf-mico .ic{width:28px;height:28px}
+ .pf-mtitle{font-size:13px}
+ .pf-mamt{font-size:13px}
+ .pf-mchev{font-size:17px}
+}
+@media(max-width:420px){
+ .pf-cbody{padding:13px 13px 14px}
+ .pf-chead{padding:12px 13px 14px}
+ .pf-cbody .pf-cstat b{font-size:21px}
+ .pf-cbody .pf-cstat small{font-size:8.5px;letter-spacing:.8px}
+ .pf-idtitle{letter-spacing:1.1px}
+ .pf-actions{gap:8px}
+ .pf-actions .pf-btn{font-size:11px;padding-left:5px;padding-right:5px}
+ .pf-btn{font-size:12px;min-height:38px;padding:8px 9px}
+ .pf-back{padding:8px 10px}
+}
+@media(prefers-reduced-motion:reduce){
+ .pf-snow,.pf-lights{animation:none}
+ .pf-btn,.pf-mrow{transition:none}
+}
 /* make player names clickable */
 .lb-pod-open{display:flex;flex-direction:column;align-items:center;max-width:100%;min-width:0;background:transparent;border:0;padding:0;margin:0;color:inherit;font:inherit;cursor:pointer;border-radius:14px}
 .lb-pod-open:hover .lb-pod-name b{color:#ffd466}
@@ -6228,179 +6317,6 @@ body.pf-lock{overflow:hidden}
 .me-av[data-profile]:hover,.cd-wait-avatar[data-profile]:hover,#cdWaitAvatar[data-profile]:hover,#cdWaitName[data-profile]:hover,#cdAiName[data-profile]:hover{filter:brightness(1.14)}
 .cd-live-face[data-profile]:hover{border-color:#ffc94d;filter:brightness(1.08)}
 .cd-av-player[data-profile]{cursor:pointer}
-@media(max-width:1050px){.pf-fstats{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:720px){
- .pf-full{padding:14px 10px 30px}
- .pf-banner{padding:16px;gap:14px;border-radius:18px}
- .pf-banner .pf-ava{width:78px;height:78px;font-size:29px;border-radius:18px}
- .pf-bmain{flex:1 1 100%;min-width:0;gap:13px}
- .pf-bname h2{font-size:23px}
- .pf-banner .pf-meta{font-size:12.5px}
- .pf-bacts{width:100%;justify-content:flex-start;margin-left:0;gap:8px}
- .pf-bacts .pf-btn{flex:1 1 auto}
- .pf-back{flex:1 1 100%;justify-content:flex-start;padding-left:4px;background:transparent}
- .pf-lvlcard{padding:15px;gap:14px;border-radius:17px}
- .pf-lvlbox{width:68px;height:68px;font-size:32px;border-radius:15px}
- .pf-lvlhead{font-size:10.5px}
- .pf-fstats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
- .pf-fstat{padding:13px 12px;border-radius:14px}
- .pf-fstat .pf-fval{font-size:20px}
- .pf-fstat .pf-fsub{font-size:11px}
-}
-@media(max-width:420px){
- .pf-card{padding:17px 14px 15px;border-radius:20px}
- .pf-ava{width:62px;height:62px;border-radius:16px;font-size:24px}
- .pf-name{font-size:20px}
- .pf-stat{padding:9px 9px}
- .pf-stat b{font-size:17px}
- .pf-stat b .ic{width:14px;height:14px;margin-right:3px}
- .pf-actions{gap:8px}
- .pf-actions .pf-btn{font-size:11px;padding-left:5px;padding-right:5px}
- .pf-btn{font-size:12px;min-height:40px;padding:8px 9px}
- .pf-lvlcard{padding:13px 12px;gap:11px}
- .pf-lvlbox{width:58px;height:58px;font-size:27px;border-radius:13px}
- .pf-lvlcard .pf-level-note{font-size:11.5px}
- .pf-full{padding:10px 8px 26px}
- .pf-banner{padding:14px}
-}
-/* ===== Christmas profile theme + game history slide ===== */
-.pf-modal{background:radial-gradient(circle at 12% 8%,rgba(214,48,66,.26),transparent 42%),radial-gradient(circle at 88% 12%,rgba(34,150,98,.28),transparent 46%),#04120fe8;backdrop-filter:blur(6px)}
-.pf-tip-modal{background:radial-gradient(circle at 14% 10%,rgba(214,48,66,.24),transparent 42%),radial-gradient(circle at 86% 14%,rgba(34,150,98,.26),transparent 46%),#04120ff2;backdrop-filter:blur(6px)}
-.pf-full{background:radial-gradient(circle at 10% 6%,rgba(214,48,66,.2),transparent 40%),radial-gradient(circle at 90% 10%,rgba(34,150,98,.22),transparent 44%),#04120fed;backdrop-filter:blur(6px);scrollbar-width:thin;scrollbar-color:#3e6a55 #0a1d16}
-.pf-full::-webkit-scrollbar{width:11px}
-.pf-full::-webkit-scrollbar-track{background:#0a1d16}
-.pf-full::-webkit-scrollbar-thumb{background:#3e6a55;border-radius:99px;border:2px solid #0a1d16}
-.pf-card{overflow:hidden;padding:28px 18px 18px;background-image:radial-gradient(circle at 12% 18%,rgba(255,255,255,.55) 0 1.1px,transparent 1.8px),radial-gradient(circle at 68% 8%,rgba(255,255,255,.4) 0 1.4px,transparent 2.1px),radial-gradient(circle at 34% 62%,rgba(255,255,255,.32) 0 1px,transparent 1.7px),radial-gradient(circle at 86% 76%,rgba(255,255,255,.38) 0 1.2px,transparent 1.9px),radial-gradient(110% 80% at 88% 0%,rgba(214,48,66,.28),transparent 55%),radial-gradient(90% 70% at 0% 100%,rgba(25,120,78,.28),transparent 55%),linear-gradient(160deg,#113628,#0a241c 58%,#18101e);background-size:130px 130px,170px 170px,150px 150px,190px 190px,100% 100%,100% 100%,100% 100%;border-color:#49745f;box-shadow:0 26px 70px #000d,0 0 0 1px rgba(255,207,107,.15),inset 0 1px #ffffff14;color:#f7f2e8}
-.pf-top,.pf-level,.pf-stats,.pf-actions{position:relative;z-index:1}
-.pf-x{background:#4a1824;border-color:#a94755;color:#ffece0;box-shadow:inset 0 1px #ffffff18,0 2px 6px #0006;z-index:3}
-.pf-x:hover{background:#652131;color:#fff}
-.pf-ava{border-color:#ffd166;background-color:#123328;box-shadow:0 0 0 3px #c92a3e,0 0 0 5px rgba(42,155,102,.32),0 8px 18px #0008;color:#fff8e8}
-.pf-name,.pf-bname h2{color:#fffaf0}
-.pf-meta{color:#b8cdbf}
-.pf-lvbadge{background:linear-gradient(180deg,#ff6b75,#c92439);border-color:#ffb3a8;color:#fff8ef;box-shadow:0 2px #6e0c1c}
-.pf-role{background:linear-gradient(180deg,#267a54,#175239);border-color:#66c79a;color:#f2fff8;box-shadow:0 2px #0a2e1e}
-.pf-role.staff{background:linear-gradient(180deg,#ffe08a,#e2a431);border-color:#fff0bd;color:#3a2100;box-shadow:0 2px #8a5a12}
-.pf-role.you{background:linear-gradient(180deg,#2c8f62,#1b5c3f);border-color:#7fe0ac;color:#f2fff8;box-shadow:0 2px #0a2e1e}
-.pf-level{background:linear-gradient(160deg,#103126,#0a211a);border-color:#2a5643}
-.pf-level-top{color:#cfe2d7}
-.pf-level-top b{color:#ffd166}
-.pf-bar{background:#061711;box-shadow:inset 0 1px 3px #000a}
-.pf-bar i{background:linear-gradient(90deg,#2bb673 0%,#ffd166 52%,#f0545f 100%);box-shadow:0 0 12px rgba(255,180,80,.55)}
-.pf-level-note{color:#d2e2d8}
-.pf-level-note .ic{color:#6fdcff}
-.pf-max{color:#ffd166}
-.pf-stat,.pf-fstat{background:linear-gradient(160deg,#123328,#0b251d);border-color:#2c5644;box-shadow:0 8px 18px #0005,inset 0 2px 0 rgba(255,207,107,.1),inset 0 1px #ffffff08}
-.pf-stat small,.pf-fstat small{color:#a3c4b3}
-.pf-stat b,.pf-fstat .pf-fval{color:#fff8ea}
-.pf-stat.green b,.pf-fstat.green .pf-fval{color:#63e6a6}
-.pf-stat.red b,.pf-fstat.red .pf-fval{color:#ff8d98}
-.pf-fstat .pf-fsub{color:#92b4a2}
-.pf-wlbar{background:#17382b}
-.pf-wlbar .w{background:#4fe39a}
-.pf-wlbar .l{background:#d84556}
-.pf-lvlcard{background-image:radial-gradient(circle at 18% 22%,rgba(255,255,255,.4) 0 1.1px,transparent 1.8px),radial-gradient(circle at 72% 70%,rgba(255,255,255,.3) 0 1.2px,transparent 1.9px),linear-gradient(160deg,#143a2c,#0d2a20 68%,#201521);background-size:130px 130px,170px 170px,100% 100%;border-color:#345f4c;box-shadow:0 10px 26px #0006,inset 0 1px #ffffff10}
-.pf-lvlbox{background:linear-gradient(160deg,#4c1b27,#2b1019);border-color:#9b4a4f;color:#ffd166;box-shadow:inset 0 2px 0 #ffffff12,0 6px 14px #0005;text-shadow:0 3px #25080d}
-.pf-lvlhead{color:#a9c8b7}
-.pf-lvlhead b{color:#fff7e8}
-.pf-banner{position:relative;overflow:hidden;padding:34px 24px 22px;background-image:radial-gradient(circle at 14% 24%,rgba(255,255,255,.5) 0 1.2px,transparent 1.9px),radial-gradient(circle at 63% 16%,rgba(255,255,255,.35) 0 1.5px,transparent 2.2px),radial-gradient(circle at 86% 72%,rgba(255,255,255,.36) 0 1.2px,transparent 1.9px),radial-gradient(120% 160% at 0 0,rgba(214,48,66,.3),transparent 52%),radial-gradient(110% 150% at 100% 100%,rgba(25,130,84,.34),transparent 55%),linear-gradient(145deg,#163c2e 0%,#0e2a21 52%,#211420 100%);background-size:140px 140px,180px 180px,160px 160px,100% 100%,100% 100%,100% 100%;border-color:#3f6b55;box-shadow:0 14px 34px #0008,0 0 0 1px rgba(255,207,107,.12),inset 0 1px #ffffff12}
-.pf-banner .pf-bmain,.pf-banner .pf-bacts{position:relative;z-index:1}
-.pf-banner .pf-bflake{position:absolute;z-index:0;color:#eafff3;opacity:.13;pointer-events:none;line-height:0}
-.pf-banner .pf-bflake svg{display:block;width:100%;height:100%}
-.pf-banner .pf-bflake.b1{width:92px;height:92px;right:24px;bottom:-26px;transform:rotate(12deg)}
-.pf-banner .pf-bflake.b2{width:46px;height:46px;left:41%;top:38px;opacity:.11;transform:rotate(-14deg)}
-.pf-banner>.pf-lights{top:9px;left:24px;right:24px}
-.pf-back{color:#ffe9d2}
-.pf-back:hover{background:rgba(255,255,255,.1);color:#fff}
-.pf-btn{color:#fff8ec}
-.pf-btn.tip{background:linear-gradient(#ffe18b,#d79a2e);border-color:#fff0bd;color:#3c2200;box-shadow:0 3px #7a4a10}
-.pf-btn.gold{background:linear-gradient(#2fa46d,#17653f);border-color:#7fe0ac;color:#f5fff9;box-shadow:0 3px #0a3721}
-.pf-btn.gold[aria-expanded="true"]{background:linear-gradient(#1c7d51,#115436);border-color:#ffd166;box-shadow:0 1px #082a19,inset 0 2px 4px #0006}
-.pf-btn.dark{background:linear-gradient(#5a2130,#37121d);border-color:#9c4050;color:#ffe9dc;box-shadow:0 3px #19060c}
-.pf-actions .pf-btn.dark{background:linear-gradient(#b52c41,#771526);border-color:#ff8d96;color:#fff6ee;box-shadow:0 3px #400812}
-.pf-lights{position:absolute;z-index:2;height:12px;pointer-events:none;background-image:radial-gradient(circle,#ff6b75 0 3px,transparent 3.5px),radial-gradient(circle,#ffd166 0 3px,transparent 3.5px),radial-gradient(circle,#62e3a0 0 3px,transparent 3.5px),radial-gradient(circle,#8ab8ff 0 3px,transparent 3.5px),linear-gradient(90deg,rgba(255,255,255,.12),rgba(38,118,84,.95) 10%,rgba(38,118,84,.95) 90%,rgba(255,255,255,.12));background-size:72px 12px,72px 12px,72px 12px,72px 12px,100% 2px;background-position:0 0,18px 0,36px 0,54px 0,0 7px;background-repeat:repeat-x,repeat-x,repeat-x,repeat-x,no-repeat;filter:drop-shadow(0 0 4px rgba(255,200,90,.4));opacity:.95;animation:pfTwinkle 3.8s ease-in-out infinite alternate}
-.pf-card>.pf-lights{top:7px;left:16px;right:58px}
-.pf-snow{position:absolute;inset:-24px;z-index:0;pointer-events:none;opacity:.55;background-image:radial-gradient(circle,rgba(255,255,255,.95) 0 1.6px,transparent 2.1px),radial-gradient(circle,rgba(255,255,255,.65) 0 1.2px,transparent 1.7px),radial-gradient(circle,rgba(255,255,255,.5) 0 2px,transparent 2.6px);background-size:110px 110px,150px 150px,190px 190px;background-position:0 0,40px 30px,20px 80px;animation:pfSnowDrift 18s linear infinite}
-@keyframes pfSnowDrift{from{background-position:0 -110px,40px -120px,20px -110px}to{background-position:24px 110px,12px 180px,58px 270px}}
-@keyframes pfTwinkle{from{opacity:.8}to{opacity:1}}
-.pf-xmas{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;width:max-content;max-width:100%;min-height:23px;padding:3px 10px;border-radius:999px;background:linear-gradient(180deg,#cf2f43,#8e1728);border:1px solid #ffd58a;color:#ffe9b3;font-size:10px;font-weight:900;letter-spacing:1px;text-transform:uppercase;line-height:1.1;box-shadow:0 2px 0 #510a15,0 0 14px rgba(255,100,100,.22);white-space:nowrap}
-.pf-flake{display:inline-block;width:12px;height:12px;flex:none;color:#ffe9b3}
-.pf-tip-card{overflow:hidden;padding:28px 18px 18px;background-image:radial-gradient(circle at 14% 22%,rgba(255,255,255,.5) 0 1.1px,transparent 1.8px),radial-gradient(circle at 74% 14%,rgba(255,255,255,.35) 0 1.3px,transparent 2px),linear-gradient(160deg,#113628,#0a241c 60%,#1a101c);background-size:140px 140px,180px 180px,100% 100%;border-color:#49745f;box-shadow:0 26px 70px #000c,0 0 0 1px rgba(255,207,107,.13),inset 0 1px #ffffff12}
-.pf-tip-card>.pf-lights{top:7px;left:16px;right:58px}
-.pf-tip-card>.pf-x{z-index:3}
-.pf-tip-h,.pf-tip-l,.pf-tip-field,.pf-tip-chips,.pf-tip-actions,.pf-tip-msg{position:relative;z-index:1}
-.pf-tip-ico{background:linear-gradient(#ffe08a,#d79a2e);border-color:#fff0bd;color:#3a2000;box-shadow:0 3px #7a4a10}
-.pf-tip-h h3{color:#fff7e8}
-.pf-tip-h p{color:#b9cec1}
-.pf-tip-h p b{color:#ffd166}
-.pf-tip-l{color:#a9c6b5}
-.pf-tip-field{background:#071b15;border-color:#2f5c48}
-.pf-tip-field:focus-within{border-color:#ffd166;box-shadow:0 0 0 3px rgba(255,209,102,.16)}
-.pf-tip-field input{color:#fffaf0}
-.pf-tip-field input::placeholder{color:#7f9f8e}
-.pf-tip-chips button{background:#123126;border-color:#2f5c48;color:#e6f3eb}
-.pf-tip-chips button:hover{background:#1b4435;border-color:#d6a84a;color:#fff}
-.pf-tip-msg{color:#a9c6b5}
-.pf-tip-msg.err{color:#ff9aa3}
-/* game history: built-in slide panel with its own scroll area and scrollbar */
-.pf-lower{min-width:0}
-.pf-hist[hidden]{display:none}
-.pf-hist{max-height:0;margin-top:0;padding:0;border:0 solid #355f4b;border-radius:20px;background-image:radial-gradient(circle at 16% 20%,rgba(255,255,255,.35) 0 1.1px,transparent 1.8px),radial-gradient(circle at 78% 72%,rgba(255,255,255,.28) 0 1.2px,transparent 1.9px),linear-gradient(160deg,#0e2e23,#081c16 70%,#16101b);background-size:140px 140px,170px 170px,100% 100%;box-shadow:0 12px 28px #0007,inset 0 1px #ffffff10;opacity:0;overflow:hidden;visibility:hidden;pointer-events:none;transform:translateY(-8px);transition:max-height .45s cubic-bezier(.2,.75,.2,1),margin-top .45s ease,padding .35s ease,opacity .3s ease,transform .45s cubic-bezier(.2,.75,.2,1),visibility 0s linear .45s}
-.pf-hist.open{max-height:480px;margin-top:14px;padding:16px 18px;border-width:1px;opacity:1;visibility:visible;pointer-events:auto;transform:translateY(0);transition:max-height .45s cubic-bezier(.2,.75,.2,1),margin-top .45s ease,padding .35s ease,opacity .3s ease .08s,transform .45s cubic-bezier(.2,.75,.2,1),visibility 0s linear 0s}
-.pf-hist-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:11px}
-.pf-hist h3{margin:0;font-family:'Nunito',system-ui,Arial,sans-serif;font-weight:900;font-size:15px;letter-spacing:.7px;color:#fff5e6;text-transform:uppercase;display:flex;align-items:center;gap:8px}
-.pf-hist h3 .ic{width:18px;height:18px;margin:0;color:#ffd166;filter:drop-shadow(0 0 5px rgba(255,200,90,.4))}
-.pf-hist-count{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;background:rgba(201,42,62,.24);border:1px solid rgba(255,165,150,.36);color:#ffd9cc;font-size:10px;font-weight:900;letter-spacing:.5px;text-transform:uppercase;white-space:nowrap}
-.pf-hist-list{display:grid;gap:7px;max-height:318px;overflow-y:auto;overscroll-behavior:contain;padding-right:5px;scrollbar-width:thin;scrollbar-color:#e04a57 #0a211a}
-.pf-hist-list:focus-visible{outline:2px solid #ffd166;outline-offset:3px;border-radius:8px}
-.pf-hist-list::-webkit-scrollbar{width:10px}
-.pf-hist-list::-webkit-scrollbar-track{background:#0a211a;border-radius:99px;box-shadow:inset 0 0 0 1px #1e4534}
-.pf-hist-list::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#ffd166,#d8404e);border-radius:99px;border:2px solid #0a211a}
-.pf-hist-list::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,#ffe39a,#ee5863)}
-.pf-hist-row{display:grid;grid-template-columns:minmax(110px,1.05fr) minmax(105px,.95fr) minmax(95px,.8fr) minmax(145px,1fr);align-items:center;gap:12px;background:linear-gradient(180deg,#102a21,#0b211a);border:1px solid #254a3b;border-radius:12px;padding:10px 13px;font-size:12.5px;font-weight:800;color:#e7f1ea;transition:border-color .15s,background .15s}
-.pf-hist-row:hover{border-color:#6b8f78;background:linear-gradient(180deg,#143227,#0d251d)}
-.pf-hist-g{display:inline-flex;align-items:center;gap:7px;min-width:0;color:#ffd166}
-.pf-hist-g .ic{width:16px;height:16px;margin:0;flex:none;color:#ffd166}
-.pf-hist-g b{color:#fff7e8;font-size:12.5px;font-weight:900;letter-spacing:.35px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pf-hist-c{display:inline-flex;align-items:center;gap:4px;color:#e9f0ea;white-space:nowrap;min-width:0}
-.pf-hist-c em{font-style:normal;color:#93b5a3;font-weight:800;font-size:11px;letter-spacing:.2px;margin-right:2px}
-.pf-hist-c .ic,.pf-hist-p .ic{width:14px;height:14px;margin:0 3px 0 0;vertical-align:-2px;flex:none}
-.pf-hist-p{display:inline-flex;align-items:center;justify-content:flex-end;gap:4px;color:#f0f4ef;white-space:nowrap;justify-self:end;min-width:0}
-.pf-hist-p em{font-style:normal;color:#93b5a3;font-weight:800;font-size:11px;letter-spacing:.2px;margin-right:2px}
-.pf-hist-p.win{color:#63e6a6}
-.pf-hist-p.lose{color:#ff8d98}
-.pf-hist-p.win em,.pf-hist-p.lose em{color:inherit;opacity:.75}
-.pf-hist-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:26px 12px;border:1px dashed #35624d;border-radius:14px;text-align:center;color:#a7c5b6;font-size:12.5px;font-weight:800;background:rgba(6,22,16,.45)}
-.pf-hist-empty .pf-flake{width:24px;height:24px;color:#ffd166;opacity:.9}
-.pf-hist-empty b{color:#fff4e2;font-size:13.5px;font-weight:900}
-@media(max-width:720px){
- .pf-card{padding:26px 16px 16px}
- .pf-tip-card{padding:27px 16px 16px}
- .pf-banner{padding:32px 16px 16px}
- .pf-banner>.pf-lights{left:16px;right:16px;top:8px}
- .pf-banner .pf-bflake.b1{width:68px;height:68px;right:14px;bottom:-18px}
- .pf-banner .pf-bflake.b2{display:none}
- .pf-hist.open{padding:14px 12px}
- .pf-hist-list{max-height:296px;padding-right:3px}
- .pf-hist-row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"game payout" "bet multi";gap:5px 10px;padding:9px 10px}
- .pf-hist-g{grid-area:game}
- .pf-hist-p{grid-area:payout;justify-self:end}
- .pf-hist-bet{grid-area:bet;justify-self:start}
- .pf-hist-multi{grid-area:multi;justify-self:start}
-}
-@media(max-width:420px){
- .pf-card{padding:25px 14px 15px}
- .pf-tip-card{padding:26px 14px 16px}
- .pf-banner{padding:31px 14px 14px}
- .pf-xmas{font-size:9.5px;letter-spacing:.8px;padding:3px 8px}
- .pf-hist-row{font-size:11.5px;padding:8px 9px}
- .pf-hist-g b{font-size:11.5px}
- .pf-hist-c em,.pf-hist-p em{font-size:10px}
- .pf-hist-p .ic,.pf-hist-c .ic{width:13px;height:13px}
-}
-@media(prefers-reduced-motion:reduce){
- .pf-snow,.pf-lights{animation:none}
- .pf-hist,.pf-hist.open{transition:none}
-}
 /* ===== Color Dice in-page game room (reference layout) ===== */
 .cd-room-panel{display:block;color:#f6f3ff;min-width:0}
 .cd-room-panel.hidden{display:none!important}
@@ -7159,30 +7075,6 @@ body.xmas .adm-promo-info em.expired{background:#3a151b!important;color:#ff9aa4!
 body.xmas .adm-staff-pick{background:#0a231a!important;border:1px solid #2c5e49!important;color:#fff6e5!important;}
 body.xmas .adm-staff-pick.on{background:linear-gradient(180deg,#8fd4ff,#2f8df0)!important;border-color:#bfe5ff!important;color:#061c3a!important;}
 body.xmas .adm-owner-pick.on{background:linear-gradient(180deg,#ffb454,#ee7a12)!important;border-color:#ffd6a3!important;color:#2e1600!important;}
-/* ----- Profile modals: Christmas re-tint ----- */
-body.xmas .pf-modal,body.xmas .pf-tip-modal,body.xmas .pf-full{background:rgba(2,10,7,.84)!important;backdrop-filter:blur(5px);}
-body.xmas .pf-card,body.xmas .pf-tip-card{background:radial-gradient(520px 220px at 50% 0,rgba(255,209,102,.10),transparent 65%),linear-gradient(165deg,#123527 0%,#0a2219 62%,#081d16 100%)!important;border:1px solid #3a735c!important;box-shadow:0 26px 70px rgba(0,0,0,.75),inset 0 1px rgba(255,246,229,.08)!important;color:#fff6e5!important;}
-body.xmas .pf-x{background:linear-gradient(180deg,#1c4a38,#102d22)!important;border:1px solid rgba(255,209,102,.3)!important;color:#ffd166!important;}
-body.xmas .pf-x:hover{background:linear-gradient(180deg,#a51c2c,#6d0f1d)!important;color:#fff6e5!important;}
-body.xmas .pf-name,body.xmas .pf-tip-h h3,body.xmas .pf-bname h2{color:#fff6e5!important;}
-body.xmas .pf-meta,body.xmas .pf-tip-l,body.xmas .pf-tip-h p{color:#a6c4b5!important;}
-body.xmas .pf-level{background:#0a231a!important;border:1px solid #2c5e49!important;}
-body.xmas .pf-bar{background:#061711!important;}
-body.xmas .pf-bar i{background:linear-gradient(90deg,#cf2336 0%,#ffd166 55%,#4bd98a 100%)!important;box-shadow:0 0 12px rgba(255,209,102,.45)!important;}
-body.xmas .pf-stat,body.xmas .pf-fstat{background:linear-gradient(165deg,#103024,#0a2119)!important;border:1px solid #2c5e49!important;}
-body.xmas .pf-stat small,body.xmas .pf-fstat small{color:#a6c4b5!important;}
-body.xmas .pf-role{background:linear-gradient(180deg,#c82033,#9d1b2c)!important;border-color:#ffd166!important;color:#fff6e5!important;box-shadow:0 2px #6d0f1d!important;}
-body.xmas .pf-role.staff{background:linear-gradient(180deg,#ffd75f,#e0a233)!important;border-color:#fff1c4!important;color:#2a1c05!important;box-shadow:0 2px #8a5a12!important;}
-body.xmas .pf-role.owner{background:linear-gradient(180deg,#ff8aa0,#b91636)!important;border-color:#ffc2cc!important;color:#fff!important;box-shadow:0 2px #5e0b1b!important;}
-body.xmas .pf-role.you{background:linear-gradient(180deg,#1c4a38,#102d22)!important;border-color:#3a735c!important;color:#fff6e5!important;box-shadow:0 2px #071a13!important;}
-body.xmas .pf-btn.dark{background:linear-gradient(180deg,#1c4a38,#102d22)!important;border-color:#3a735c!important;color:#fff6e5!important;}
-body.xmas .pf-banner{background:radial-gradient(120% 160% at 0 0,rgba(255,209,102,.2) 0,rgba(207,35,54,.3) 38%,#103024 100%)!important;border:1px solid rgba(255,209,102,.35)!important;}
-body.xmas .pf-lvlcard{background:linear-gradient(170deg,#113426,#0a2119)!important;border:1px solid #2d604b!important;}
-body.xmas .pf-lvlbox{background:linear-gradient(160deg,#8f1828,#5a1020)!important;border:1px solid rgba(255,209,102,.45)!important;color:#ffd166!important;}
-body.xmas .pf-tip-field{background:#071c15!important;border:1px solid #2c5e49!important;}
-body.xmas .pf-tip-field input{background:transparent!important;border:0!important;box-shadow:none!important;color:#fff6e5!important;}
-body.xmas .pf-full{color:#fff6e5!important;}
-body.xmas .pf-back{color:#ffe9c9!important;}
 /* ----- Motion / responsive ----- */
 body.xmas .sound,body.xmas .vol{background:linear-gradient(180deg,#164030,#0d281e)!important;border-color:rgba(255,209,102,.3)!important;}
 @media(max-width:700px){body.xmas .xmas-snow{opacity:.45;}body.xmas #blackjack .bj-table{border-width:3px;}}
@@ -7772,7 +7664,7 @@ html::-webkit-scrollbar-track{border-radius:0;border-left:1px solid var(--sb-edg
 'use strict';
 const PF_STATS_KEY='bloxyProfileStatsV1',PF_JOIN_KEY='bloxyProfileJoinedV1';
 const PF_LMAX=(typeof LEVEL_MAX==='number'?LEVEL_MAX:200);
-let pfCurrent={name:'',hint:''},pfLastFocus=null,pfTipName='',pfTipFocus=null,pfHistTimer=0,pfHistScrollTimer=0;
+let pfCurrent={name:'',hint:''},pfLastFocus=null,pfTipName='',pfTipFocus=null;
 
 function pfEsc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function pfNorm(v){let s='';try{s=typeof staffNorm==='function'?staffNorm(v):String(v==null?'':v).trim().slice(0,32)}catch(e){s=String(v==null?'':v).trim().slice(0,32)}return s||'Guest'}
@@ -7863,90 +7755,126 @@ function pfBuild(raw,hint){
    return {name:name,isSelf:isSelf,owner:owner,staff:staff,avatar:av,lv:lv,level:level,wagered:totalW,totalWon:totalWon,profit:profit,ratio:ratio,stats:{played:played,wins:wins,losses:losses,totalWon:totalWon,best:best},bestWin:best,winRate:winRate,joinedAt:joinedAt,handle:pfHandle(name),row:row};
 }
 
-function pfAvaHtml(name,av){
+function pfAvaHtml(name,av,cls){
  const initial=((pfNorm(name).match(/[A-Za-z0-9]/)||['?'])[0]||'?').toUpperCase();
  const hue=pfHash(pfKey(name))%360;
- return '<span class="pf-ava" style="background:hsl('+hue+' 48% 34%)"><b>'+pfEsc(initial)+'</b>'+(av?'<img src="'+pfEsc(av)+'" alt="'+pfEsc(name)+' Roblox avatar" loading="lazy" onerror="this.remove()">':'')+'</span>';
+ return '<span class="pf-ava'+(cls?' '+cls:'')+'" style="background:hsl('+hue+' 48% 34%)"><b>'+pfEsc(initial)+'</b>'+(av?'<img src="'+pfEsc(av)+'" alt="'+pfEsc(name)+' Roblox avatar" loading="lazy" onerror="this.remove()">':'')+'</span>';
 }
-function pfSignedGems(n){n=Math.floor(+n||0);if(n>0)return '+'+GEM+pfShort(n);if(n<0)return '-'+GEM+pfShort(-n);return GEM+'0'}
+function pfShortU(n){return pfShort(n).toUpperCase()}
+function pfSignedGems(n){n=Math.floor(+n||0);return GEM+(n>0?'+':n<0?'-':'')+pfShortU(Math.abs(n))}
+function pfSignedShort(n){n=Math.floor(+n||0);if(n>0)return '+'+pfShortU(n);if(n<0)return '-'+pfShortU(-n);return '0'}
 function pfRoles(p){return (p.owner?'<span class="pf-role owner">OWNER</span>':'')+(p.staff?'<span class="pf-role staff">STAFF</span>':'')+(p.isSelf?'<span class="pf-role you">YOU</span>':'')}
-function pfLevelNoteHtml(p){const L=p.level;if(L.maxed)return '<span class="pf-max">Max level reached</span>';return GEM+' <span>'+pfShort(L.rest)+' /</span> '+GEM+' <span>'+pfShort(L.need)+' to level '+(L.lv+1)+'</span>'}
-function pfStatHtml(label,val,cls){return '<div class="pf-stat'+(cls?' '+cls:'')+'"><small>'+pfEsc(label)+'</small><b>'+val+'</b></div>'}
+const PF_TIERS=[[0,'Bronze','BRONZE ROOKIE'],[15,'Silver','SILVER SEEKER'],[35,'Gold','GOLD DIGGER'],[75,'Platinum','PLATINUM PLAYER'],[105,'Diamond','DIAMOND HUNTER'],[140,'Legend','LEGENDARY UNBOXER'],[180,'Mythic','MYTHIC MASTER']];
+function pfTier(lv){let t=PF_TIERS[0];for(const x of PF_TIERS){if(lv>=x[0])t=x}return{name:t[1],title:t[2]}}
+function pfRng(seed){let a=seed>>>0;return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function pfPolyBg(seed){
+ const rng=pfRng((seed|0)>>>0),cols=5,rows=6,W=300,H=340,pts=[],pal=['#2a3417','#343b18','#404019','#4d481b','#5b521d','#695c20','#786723','#877326','#967e29','#a6892d','#b59431','#c7a43a'];
+ for(let r=0;r<=rows;r++){const row=[];for(let c=0;c<=cols;c++){const ex=c===0||c===cols,ey=r===0||r===rows;row.push([c*W/cols+(ex?0:(rng()-.5)*48),r*H/rows+(ey?0:(rng()-.5)*36)])}pts.push(row)}
+ let out='<svg class="pf-poly" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" aria-hidden="true" focusable="false">';
+ for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+  const a=pts[r][c],b=pts[r][c+1],d=pts[r+1][c],e=pts[r+1][c+1],cx=(c+.5)/cols,cy=(r+.5)/rows;
+  const glow=Math.max(0,1-Math.hypot((cx-.42)/.62,(cy-.4)/.72));
+  [[a,b,e],[a,e,d]].forEach(function(t){
+   const idx=Math.max(0,Math.min(pal.length-1,Math.round(2.2+rng()*4.2+glow*4.1)));
+   out+='<polygon points="'+t.map(function(q){return q[0].toFixed(1)+','+q[1].toFixed(1)}).join(' ')+'" fill="'+pal[idx]+'"/>';
+  });
+ }
+ return out+'</svg>';
+}
+function pfLevelRowHtml(p){
+ const L=p.level;
+ if(L.maxed)return '<span>LEVEL <b>'+L.lv+'</b> · MAX</span><span class="pf-cprog-gems">'+GEM+' <span>'+pfShortU(p.wagered)+' wagered</span></span>';
+ return '<span>LEVEL <b>'+L.lv+'</b> <em>→</em> '+(L.lv+1)+'</span><span class="pf-cprog-gems">'+GEM+' <span>'+pfShortU(L.rest)+' / '+pfShortU(L.need)+'</span></span>';
+}
+function pfCstatHtml(label,val,cls,extra){return '<div class="pf-cstat'+(cls?' '+cls:'')+(extra?' '+extra:'')+'"><small>'+pfEsc(label)+'</small><b>'+val+'</b></div>'}
+function pfCareerStatsHtml(p){
+ const profitCls=p.profit>0?'green':(p.profit<0?'red':'');
+ return '<div class="pf-cgrid">'+
+  pfCstatHtml('Matches',pfFmt(p.stats.played),'','pf-cfirst')+
+  pfCstatHtml('Win rate',p.winRate+'%')+
+  pfCstatHtml('Won',GEM+pfShortU(p.totalWon))+
+  pfCstatHtml('Lost',GEM+pfShortU(p.wagered))+
+  pfCstatHtml('Net',pfSignedGems(p.profit),profitCls)+
+  pfCstatHtml('Best win',pfSignedGems(p.bestWin),'green')+
+ '</div>';
+}
 function pfFlakeSvg(){return '<svg class="pf-flake" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5v19M3.8 7.25l16.4 9.5M20.2 7.25L3.8 16.75M12 5.6L9.8 7.8M12 5.6l2.2 2.2M12 18.4l-2.2-2.2M12 18.4l2.2-2.2M5.9 9.1l2.8.75M5.9 9.1l.75-2.8M18.1 14.9l-2.8-.75M18.1 14.9l-.75 2.8M18.1 9.1l-2.8.75M18.1 9.1l-.75-2.8M5.9 14.9l2.8-.75M5.9 14.9l.75 2.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>'}
-function pfXmasTag(){return '<div class="pf-xmas">'+pfFlakeSvg()+'<span>Merry Christmas</span>'+pfFlakeSvg()+'</div>'}
 function pfDecor(){return '<div class="pf-snow" aria-hidden="true"></div><div class="pf-lights" aria-hidden="true"></div>'}
 function pfInert(el,on){if(!el)return;try{el.inert=!!on}catch(e){}if(on)el.setAttribute('inert','');else el.removeAttribute('inert')}
 
 function pfCompactHtml(p){
- const L=p.level,pct=Math.max(0,Math.min(100,L.pct)),profitCls=p.profit>0?'green':(p.profit<0?'red':''),ratioCls=p.wagered>0?(p.ratio>=1?'green':'red'):'';
- return pfDecor()+
- '<button type="button" class="pf-x" onclick="pfClose()" aria-label="Close profile">✕</button>'+
- '<div class="pf-top">'+pfAvaHtml(p.name,p.avatar)+'<div class="pf-id"><div class="pf-name">'+pfEsc(p.name)+'</div><div class="pf-badges"><span class="pf-lvbadge">'+p.lv+'</span>'+pfRoles(p)+'</div><div class="pf-meta">'+pfEsc(p.handle)+' · joined '+pfDate(p.joinedAt)+'</div>'+pfXmasTag()+'</div></div>'+
- '<div class="pf-level"><div class="pf-level-top"><span>Level <b>'+p.lv+'</b> / '+PF_LMAX+'</span><span>'+pct+'%</span></div><div class="pf-bar" role="progressbar" aria-label="Level progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><i style="width:'+pct+'%"></i></div><div class="pf-level-note">'+pfLevelNoteHtml(p)+'</div></div>'+
- '<div class="pf-stats">'+
-  pfStatHtml('Total wagered',GEM+pfShort(p.wagered))+
-  pfStatHtml('Games played',pfFmt(p.stats.played))+
-  pfStatHtml('Total won',GEM+pfShort(p.totalWon))+
-  pfStatHtml('Best win',GEM+pfShort(p.bestWin))+
-  pfStatHtml('Profit',pfSignedGems(p.profit),profitCls)+
-  pfStatHtml('P/L ratio',p.ratio.toFixed(2)+'x',ratioCls)+
-  pfStatHtml('Wins / losses',pfFmt(p.stats.wins)+' – '+pfFmt(p.stats.losses))+
-  pfStatHtml('Win rate',p.winRate+'%')+
+ const L=p.level,pct=Math.max(0,Math.min(100,L.pct)),tier=pfTier(p.lv);
+ return '<button type="button" class="pf-x" onclick="pfClose()" aria-label="Close profile">✕</button>'+
+ '<div class="pf-chead">'+pfPolyBg(pfHash(pfKey(p.name)+':poly'))+
+  '<div class="pf-idtop"><div class="pf-idlv"><small>LEVEL</small><b>'+p.lv+'</b></div><span class="pf-idcrown" aria-hidden="true">'+IC('crown')+'</span></div>'+
+  '<div class="pf-idmid">'+pfAvaHtml(p.name,p.avatar,'pf-ava-round')+'</div>'+
+  '<div class="pf-idbot"><div class="pf-idname">'+pfEsc(p.name)+'</div><div class="pf-idtitle">'+pfEsc(tier.title)+'</div><div class="pf-idpills"><span class="pf-idpill">'+pfEsc(tier.name)+'</span>'+pfRoles(p)+'</div><div class="pf-idmeta">'+pfEsc(p.handle)+' · joined '+pfDate(p.joinedAt)+'</div></div>'+
  '</div>'+
- '<div class="pf-actions"><button type="button" class="pf-btn tip" data-pf-tip="'+pfEsc(p.name)+'">'+IC('gift')+' DONATE</button><button type="button" class="pf-btn dark" data-pf-full="'+pfEsc(p.name)+'">VIEW FULL PROFILE</button></div>';
+ '<div class="pf-cbody">'+pfCareerStatsHtml(p)+
+  '<div class="pf-cprog"><div class="pf-cprog-top">'+pfLevelRowHtml(p)+'</div><div class="pf-bar" role="progressbar" aria-label="Level progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><i style="width:'+pct+'%"></i></div></div>'+
+  '<div class="pf-actions"><button type="button" class="pf-btn tip" data-pf-tip="'+pfEsc(p.name)+'">'+IC('gift')+' DONATE</button><button type="button" class="pf-btn gold" data-pf-full="'+pfEsc(p.name)+'">VIEW FULL PROFILE</button></div>'+
+ '</div>';
 }
-
-function pfRng(seed){let a=seed>>>0;return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const PF_GNAME={upgrader:'Upgrader',dice:'Dice',mines:'Mines',cases:'Cases',blackjack:'Blackjack'};
+const PF_SELF_OPP={upgrader:'House',dice:'AI',mines:'House',cases:'House',blackjack:'Dealer'};
+const PF_OPPS=['killerking','jannlee','shadowfox','almert','vuurguy','petchamp','pixiepaws','gemgoblin','lunawolf','bloxbaron','hugehunter','spinplug','rollypolly','turbotim','megamax','novaknight','frostyfin','cometkid','ziggyzig','boltben'];
+function pfAgo(mins){mins=Math.max(0,Math.floor(+mins||0));if(mins<1)return 'just now';if(mins<60)return mins+'m ago';const h=Math.floor(mins/60);if(h<24)return h+'h ago';const d=Math.floor(h/24);return d+'d ago'}
 function pfDemoHistory(p){
  const rng=pfRng(pfHash(pfKey(p.name)+':history')),played=Math.max(1,Math.floor(+(p.stats.played||0)||0));
- const count=Math.min(40,Math.max(1,played)),wins=Math.max(0,+p.stats.wins||0),losses=Math.max(0,+p.stats.losses||0),decided=wins+losses;
+ const count=Math.min(8,Math.max(1,played)),wins=Math.max(0,+p.stats.wins||0),losses=Math.max(0,+p.stats.losses||0),decided=wins+losses;
  const wr=decided>0?wins/decided:.4,avg=Math.max(1000,Math.floor((+p.wagered||0)/Math.max(1,played)));
- const games=['cases','cases','cases','cases','upgrader','upgrader','mines','mines','blackjack','dice'],list=[];
+ const games=['dice','dice','cases','upgrader','mines','blackjack','dice','cases'],list=[];
+ let ago=2+Math.floor(rng()*10);
  for(let i=0;i<count;i++){
   const g=games[Math.floor(rng()*games.length)],bet=Math.max(1000,Math.round(avg*(.4+rng()*1.35))),win=rng()<wr;
   const m=win?Math.round((1.05+rng()*rng()*7)*100)/100:Math.round((.06+rng()*.93)*100)/100;
-  list.push({g:g,bet:bet,pay:Math.max(0,Math.floor(bet*m)),m:m});
+  const opp=PF_OPPS[Math.floor(rng()*PF_OPPS.length)]+(100+Math.floor(rng()*900));
+  list.push({g:g,bet:bet,pay:Math.max(0,Math.floor(bet*m)),m:m,opp:opp,ago:ago});
+  ago+=2+Math.floor(rng()*14);
  }
  return list;
 }
-function pfHistRowHtml(r){
- const g=String(r.g||'').toLowerCase(),gname=(typeof FEED_NAME!=='undefined'&&FEED_NAME[g])||g.toUpperCase()||'GAME';
- const bet=Math.max(0,Math.floor(+r.bet||0)),pay=Math.max(0,Math.floor(+r.pay||0)),m=Math.max(0,+r.m||0),cls=pay>bet?'win':(pay<bet?'lose':'');
- return '<div class="pf-hist-row"><span class="pf-hist-g">'+(typeof feedGameIcon==='function'?feedGameIcon(g):'')+'<b>'+pfEsc(gname)+'</b></span><span class="pf-hist-c pf-hist-bet"><em>Bet</em>'+GEM+pfShort(bet)+'</span><span class="pf-hist-c pf-hist-multi"><em>Multi</em>'+m.toFixed(2)+'x</span><span class="pf-hist-p '+cls+'"><em>Payout</em>'+GEM+pfShort(pay)+'</span></div>';
+function pfMatchRowHtml(r){
+ const g=String(r.g||'').toLowerCase(),gname=PF_GNAME[g]||((typeof FEED_NAME!=='undefined'&&FEED_NAME[g])||g.toUpperCase()||'Game');
+ const bet=Math.max(0,Math.floor(+r.bet||0)),pay=Math.max(0,Math.floor(+r.pay||0)),diff=pay-bet,cls=diff>0?'win':(diff<0?'lose':'');
+ const opp=String(r.opp||PF_SELF_OPP[g]||'House');
+ const sub=[pfEsc(gname),'<span class="pf-msub-bet">'+GEM+' '+pfShortU(bet)+'</span>'];
+ if(r.ago!=null)sub.push(pfEsc(pfAgo(r.ago)));
+ return '<div class="pf-mrow"><span class="pf-mico">'+(typeof feedGameIcon==='function'?feedGameIcon(g):'')+'</span><div class="pf-mmain"><b class="pf-mtitle">vs '+pfEsc(opp)+'</b><span class="pf-msub">'+sub.join('<i>•</i>')+'</span></div><span class="pf-mamt '+cls+'">'+pfSignedShort(diff)+'</span><span class="pf-mchev" aria-hidden="true">›</span></div>';
 }
 function pfHistoryHtml(p){
  let rows=[];
  if(p.isSelf){
   let feed=[];try{feed=Array.isArray(FEED)?FEED:[]}catch(e){}
-  rows=feed.filter(function(x){return !!x}).slice(0,40).map(function(x){const bet=Math.max(0,+x.bet||0),pay=Math.max(0,+x.pay||0);return {g:x.g,bet:bet,pay:pay,m:Number.isFinite(+x.m)&&+x.m!==0?+x.m:(bet>0?pay/bet:0)}});
+  const now=Date.now();
+  rows=feed.filter(function(x){return !!x}).slice(0,8).map(function(x){const bet=Math.max(0,Math.floor(+x.bet||0)),pay=Math.max(0,Math.floor(+x.pay||0)),g=String(x.g||'').toLowerCase();return {g:g,bet:bet,pay:pay,m:Number.isFinite(+x.m)&&+x.m!==0?+x.m:(bet>0?pay/bet:0),opp:PF_SELF_OPP[g]||'House',ago:x.t!=null?Math.max(0,Math.round((now-(+x.t||now))/60000)):null}});
  }else rows=pfDemoHistory(p);
- const total=rows.length,playedTotal=Math.max(0,Math.floor(+p.stats.played||0));
- const chip=!total?'0 games':(playedTotal>total?'Recent '+pfFmt(total):(total===1?'1 game':pfFmt(total)+' games'));
- const head='<div class="pf-hist-head"><h3>'+IC('clock')+' Game history</h3><span class="pf-hist-count">'+chip+'</span></div>';
- if(!total)return head+'<div class="pf-hist-empty">'+pfFlakeSvg()+'<b>No games yet</b><span>Play a game and your history will slide in here.</span></div>';
- return head+'<div class="pf-hist-list" tabindex="0" role="region" aria-label="Game history list">'+rows.map(pfHistRowHtml).join('')+'</div>';
+ const head='<div class="pf-rhead"><h3>Recent matches</h3><span class="pf-rline" aria-hidden="true"></span><span class="pf-diamond" aria-hidden="true"></span></div>';
+ if(!rows.length)return head+'<div class="pf-rempty">'+pfFlakeSvg()+'<b>No recent matches yet</b><span>Play a game and your recent matches will show here.</span></div>';
+ return head+'<div class="pf-mlist">'+rows.map(pfMatchRowHtml).join('')+'</div>';
 }
-
 function pfFullHtml(p){
- const L=p.level,pct=Math.max(0,Math.min(100,L.pct)),profitCls=p.profit>0?'green':(p.profit<0?'red':''),ratioCls=p.wagered>0?(p.ratio>=1?'green':'red'):'';
- const decided=p.stats.wins+p.stats.losses;
- const wlBar=decided>0?'<div class="pf-wlbar" role="img" aria-label="'+p.winRate+'% wins"><i class="w" style="width:'+p.winRate+'%"></i><i class="l" style="width:'+(100-p.winRate)+'%"></i></div>':'<div class="pf-wlbar empty" role="img" aria-label="No wins or losses yet"><i class="e" style="width:100%"></i></div>';
+ const L=p.level,pct=Math.max(0,Math.min(100,L.pct)),tier=pfTier(p.lv);
  return '<div class="pf-wrap">'+
-  '<div class="pf-banner">'+pfDecor()+'<span class="pf-bflake b1" aria-hidden="true">'+pfFlakeSvg()+'</span><span class="pf-bflake b2" aria-hidden="true">'+pfFlakeSvg()+'</span><div class="pf-bmain">'+pfAvaHtml(p.name,p.avatar)+'<div class="pf-bid"><div class="pf-bname"><h2>'+pfEsc(p.name)+'</h2><span class="pf-lvbadge">'+p.lv+'</span>'+pfRoles(p)+'</div><div class="pf-meta">'+pfEsc(p.handle)+' · joined '+pfDate(p.joinedAt)+'</div>'+pfXmasTag()+'</div></div>'+
-   '<div class="pf-bacts"><button type="button" class="pf-back" onclick="pfClose(true)" aria-label="Back to games">← BATTLES</button><button type="button" class="pf-btn sm tip" data-pf-tip="'+pfEsc(p.name)+'">'+IC('gift')+' DONATE</button><button type="button" class="pf-btn sm gold" id="pfHistBtn" data-pf-hist="1" aria-expanded="false" aria-controls="pfHist">'+IC('clock')+' GAME HISTORY</button><button type="button" class="pf-btn sm dark" data-pf-copy="'+pfEsc(p.name)+'">'+IC('link')+' COPY PROFILE LINK</button></div></div>'+
-  '<div class="pf-lvlcard"><div class="pf-lvlbox">'+p.lv+'</div><div class="pf-lvlmain"><div class="pf-lvlhead"><b>LEVEL '+p.lv+' / '+PF_LMAX+'</b> · XP = TOTAL WAGERED</div><div class="pf-bar" role="progressbar" aria-label="Level progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><i style="width:'+pct+'%"></i></div><div class="pf-level-note">'+pfLevelNoteHtml(p)+'</div></div></div>'+
-  '<div class="pf-lower"><div class="pf-fstats">'+
-   '<div class="pf-fstat"><small>TOTAL WAGERED</small><div class="pf-fval">'+GEM+pfShort(p.wagered)+'</div><div class="pf-fsub">Everything paid into games</div></div>'+
-   '<div class="pf-fstat"><small>GAMES PLAYED</small><div class="pf-fval">'+pfFmt(p.stats.played)+'</div><div class="pf-fsub">'+pfFmt(p.stats.wins)+' won · '+pfFmt(p.stats.losses)+' lost</div></div>'+
-   '<div class="pf-fstat"><small>TOTAL WON</small><div class="pf-fval">'+GEM+pfShort(p.totalWon)+'</div><div class="pf-fsub">Payouts from winning games</div></div>'+
-   '<div class="pf-fstat'+(profitCls?' '+profitCls:'')+'"><small>TOTAL PROFIT</small><div class="pf-fval">'+pfSignedGems(p.profit)+'</div><div class="pf-fsub">Won minus wagered</div></div>'+
-   '<div class="pf-fstat'+(ratioCls?' '+ratioCls:'')+'"><small>PROFIT / LOSS RATIO</small><div class="pf-fval">'+p.ratio.toFixed(2)+'x</div><div class="pf-fsub">Returned for every gem wagered</div></div>'+
-   '<div class="pf-fstat"><small>WIN / LOSS</small><div class="pf-fval">'+pfFmt(p.stats.wins)+' – '+pfFmt(p.stats.losses)+'</div><div class="pf-fsub wl">'+p.winRate+'% win rate</div>'+wlBar+'</div>'+
+  '<div class="pf-actions-bar">'+
+   '<button type="button" class="pf-back" onclick="pfClose(true)" aria-label="Back to games">← BATTLES</button>'+
+   '<div class="pf-abtns"><button type="button" class="pf-btn sm tip" data-pf-tip="'+pfEsc(p.name)+'">'+IC('gift')+' DONATE</button><button type="button" class="pf-btn sm dark" data-pf-copy="'+pfEsc(p.name)+'">'+IC('link')+' COPY LINK</button><button type="button" class="pf-x" onclick="pfClose(true)" aria-label="Close profile">✕</button></div>'+
   '</div>'+
-  '<div class="pf-hist" id="pfHist" aria-hidden="true" hidden inert>'+pfHistoryHtml(p)+'</div></div>'+
+  '<div class="pf-hero">'+
+   '<section class="pf-idcard" aria-label="Player card">'+pfPolyBg(pfHash(pfKey(p.name)+':poly'))+
+    '<div class="pf-idtop"><div class="pf-idlv"><small>LEVEL</small><b>'+p.lv+'</b></div><span class="pf-idcrown" aria-hidden="true">'+IC('crown')+'</span></div>'+
+    '<div class="pf-idmid">'+pfAvaHtml(p.name,p.avatar,'pf-ava-round')+'</div>'+
+    '<div class="pf-idbot"><h2 class="pf-idname">'+pfEsc(p.name)+'</h2><div class="pf-idtitle">'+pfEsc(tier.title)+'</div><div class="pf-idpills"><span class="pf-idpill">'+pfEsc(tier.name)+'</span>'+pfRoles(p)+'</div><div class="pf-idmeta">'+pfEsc(p.handle)+' · joined '+pfDate(p.joinedAt)+'</div></div>'+
+   '</section>'+
+   '<section class="pf-career" aria-label="Career stats">'+
+    '<div class="pf-career-head"><h3>Career</h3><span class="pf-diamond" aria-hidden="true"></span></div>'+
+    pfCareerStatsHtml(p)+
+    '<div class="pf-cprog"><div class="pf-cprog-top">'+pfLevelRowHtml(p)+'</div><div class="pf-bar" role="progressbar" aria-label="Level progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><i style="width:'+pct+'%"></i></div></div>'+
+   '</section>'+
+  '</div>'+
+  '<section class="pf-recent" aria-label="Recent matches">'+pfHistoryHtml(p)+'</section>'+
  '</div>';
 }
-
 function pfAvatarFromEl(el){
  try{
   const h=el&&el.closest?el.closest('[data-avatar]'):null;
@@ -7969,8 +7897,7 @@ function openProfile(name,hint){
 }
 function pfViewFull(name,hint){
  const raw=String(name==null?'':name).trim();if(!raw)return;
- if(pfHistTimer){clearTimeout(pfHistTimer);pfHistTimer=0}if(pfHistScrollTimer){clearTimeout(pfHistScrollTimer);pfHistScrollTimer=0}
- let h=pfSafeAvatar(hint);
+  let h=pfSafeAvatar(hint);
  if(!h&&pfCurrent&&pfKey(pfCurrent.name)===pfKey(raw))h=pfCurrent.hint;
  const p=pfBuild(raw,h);
  pfCurrent={name:p.name,hint:pfSafeAvatar(h||p.avatar)};
@@ -7986,17 +7913,12 @@ function pfRefreshOpen(){
  const modal=document.getElementById('pfModal'),full=document.getElementById('pfFull');if(!modal||!full)return;
  const cardOpen=modal.style.display==='flex',fullOpen=full.classList.contains('open');
  if(!cardOpen&&!fullOpen)return;
- let wasHist=false,histTop=0,listFocus=false,fullTop=0,actKey='',compactKey='';
+ let fullTop=0,actKey='',compactKey='';
  if(fullOpen){
   fullTop=full.scrollTop;
-  const hp=document.getElementById('pfHist'),hl=hp?hp.querySelector('.pf-hist-list'):null;
-  wasHist=!!(hp&&hp.classList.contains('open'));
-  if(hl)histTop=hl.scrollTop;
   const ae=document.activeElement,fc=document.getElementById('pfFullCard');
   if(ae&&fc&&fc.contains(ae)){
-   if(ae===hl)listFocus=true;
-   else if(ae.classList&&ae.classList.contains('pf-back'))actKey='back';
-   else if(ae.hasAttribute&&ae.hasAttribute('data-pf-hist'))actKey='hist';
+   if(ae.classList&&ae.classList.contains('pf-back'))actKey='back';
    else if(ae.hasAttribute&&ae.hasAttribute('data-pf-tip'))actKey='tip';
    else if(ae.hasAttribute&&ae.hasAttribute('data-pf-copy'))actKey='copy';
   }
@@ -8016,13 +7938,9 @@ function pfRefreshOpen(){
  }
  if(fullOpen){
   const c=document.getElementById('pfFullCard');if(c)c.innerHTML=pfFullHtml(p);
-  const hp=document.getElementById('pfHist'),hb=document.getElementById('pfHistBtn');
-  if(wasHist&&hp){pfInert(hp,false);hp.hidden=false;hp.classList.add('open');hp.setAttribute('aria-hidden','false');if(hb)hb.setAttribute('aria-expanded','true');const hl=hp.querySelector('.pf-hist-list');if(hl)hl.scrollTop=histTop}
   full.scrollTop=fullTop;
   let target=null;
-  if(listFocus)target=hp?hp.querySelector('.pf-hist-list'):null;
-  else if(actKey==='back')target=c?c.querySelector('.pf-back'):null;
-  else if(actKey==='hist')target=hb;
+  if(actKey==='back')target=c?c.querySelector('.pf-back'):null;
   else if(actKey==='tip')target=c?c.querySelector('[data-pf-tip]'):null;
   else if(actKey==='copy')target=c?c.querySelector('[data-pf-copy]'):null;
   if(target&&document.activeElement!==target)try{target.focus({preventScroll:true})}catch(e){}
@@ -8030,8 +7948,7 @@ function pfRefreshOpen(){
 }
 function closeProfile(back){
  const modal=document.getElementById('pfModal'),full=document.getElementById('pfFull');
- if(pfHistTimer){clearTimeout(pfHistTimer);pfHistTimer=0}if(pfHistScrollTimer){clearTimeout(pfHistScrollTimer);pfHistScrollTimer=0}
- if(modal)modal.style.display='none';
+  if(modal)modal.style.display='none';
  if(full)full.classList.remove('open');
  pfTipFocus=null;pfCloseTip();document.body.classList.remove('pf-lock');
  const ae=pfLastFocus;pfLastFocus=null;if(ae&&ae.focus&&document.body.contains(ae))try{ae.focus({preventScroll:true})}catch(e){}
@@ -8049,24 +7966,6 @@ function pfCopyLink(name,btn){
  if(navigator.clipboard&&navigator.clipboard.writeText){try{navigator.clipboard.writeText(url).then(function(){done(true)},function(){done(pfFallbackCopy(url))})}catch(e){done(pfFallbackCopy(url))}}
  else done(pfFallbackCopy(url));
 }
-function pfToggleHist(btn){
- const h=document.getElementById('pfHist');if(!h)return;
- const open=!h.classList.contains('open');
- if(pfHistTimer){clearTimeout(pfHistTimer);pfHistTimer=0}
- if(pfHistScrollTimer){clearTimeout(pfHistScrollTimer);pfHistScrollTimer=0}
- if(open){
-  pfInert(h,false);h.hidden=false;void h.offsetHeight;h.classList.add('open');h.setAttribute('aria-hidden','false');
-  if(btn)btn.setAttribute('aria-expanded','true');
-  pfHistScrollTimer=setTimeout(function(){pfHistScrollTimer=0;if(!h.classList.contains('open'))return;let rm=false;try{rm=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)}catch(e){}try{h.scrollIntoView({behavior:rm?'auto':'smooth',block:'nearest'})}catch(e){}},280);
- }else{
-  const hadFocus=h.contains(document.activeElement);
-  pfInert(h,true);h.classList.remove('open');h.setAttribute('aria-hidden','true');
-  if(btn)btn.setAttribute('aria-expanded','false');
-  if(hadFocus&&btn)try{btn.focus({preventScroll:true})}catch(e){}
-  pfHistTimer=setTimeout(function(){pfHistTimer=0;if(!h.classList.contains('open'))h.hidden=true},470);
- }
-}
-
 function pfOpenTip(name){
  const n=pfNorm(name),u=typeof rbxGet==='function'?rbxGet():null,self=u?u.name:'Guest';
  if(pfKey(n)===pfKey(self)){try{toast('You cannot donate to yourself')}catch(e){}return}
@@ -8152,12 +8051,11 @@ function pfBind(){
  },true);
  document.addEventListener('click',function(e){
   const t=e.target;if(!t||!t.closest)return;
-  const b=t.closest('[data-pf-tip],[data-pf-full],[data-pf-copy],[data-pf-hist],[data-pf-amt],[data-pf-tipsend]');
+  const b=t.closest('[data-pf-tip],[data-pf-full],[data-pf-copy],[data-pf-amt],[data-pf-tipsend]');
   if(b){
    if(b.hasAttribute('data-pf-tip')){e.preventDefault();pfOpenTip(b.getAttribute('data-pf-tip'));return}
    if(b.hasAttribute('data-pf-full')){e.preventDefault();pfViewFull(b.getAttribute('data-pf-full'));return}
    if(b.hasAttribute('data-pf-copy')){e.preventDefault();pfCopyLink(b.getAttribute('data-pf-copy'),b);return}
-   if(b.hasAttribute('data-pf-hist')){e.preventDefault();pfToggleHist(b);return}
    if(b.hasAttribute('data-pf-amt')){e.preventDefault();pfSetTipAmt(b.getAttribute('data-pf-amt'));return}
    if(b.hasAttribute('data-pf-tipsend')){e.preventDefault();pfSendTip();return}
   }
