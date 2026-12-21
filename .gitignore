@@ -1,0 +1,9 @@
+# Build output (created by bloxyunbox-site-src/build.mjs)
+bloxyunbox-site-src/assets/
+
+# Local and temporary files
+.tmp/
+node_modules/
+*.log
+.DS_Store
+Thumbs.db
