@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="1.7"><title>BloxyUnbox PS99 Christmas Edition</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="1.8"><title>BloxyUnbox PS99 Christmas Edition</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -311,7 +311,7 @@ body.chat-closed .layout{grid-template-columns:minmax(0,1fr)}
 .chat-close:hover{background:#2a2458;border-color:#5b4fc4;color:#fff}
 .chat-close:focus-visible{outline:2px solid #ffd166;outline-offset:2px}
 .chat-close .ic{width:16px;height:16px;margin:0}
-.chat-fab{position:fixed;right:18px;bottom:18px;z-index:45;display:none;align-items:center;gap:8px;height:52px;padding:0 20px 0 15px;border-radius:17px;background:linear-gradient(160deg,#1b5a45,#0e392c);border:1px solid #ffd166;color:#fff6e5;font-family:var(--hf);font-size:17px;letter-spacing:.4px;box-shadow:0 4px 0 #071c15,0 10px 24px #000a;cursor:pointer;transition:transform .15s,filter .15s}
+.chat-fab{position:fixed;right:18px;bottom:18px;z-index:15;display:none;align-items:center;gap:8px;height:52px;padding:0 20px 0 15px;border-radius:17px;background:linear-gradient(160deg,#1b5a45,#0e392c);border:1px solid #ffd166;color:#fff6e5;font-family:var(--hf);font-size:17px;letter-spacing:.4px;box-shadow:0 4px 0 #071c15,0 10px 24px #000a;cursor:pointer;transition:transform .15s,filter .15s}
 .chat-fab:hover{transform:translateY(-2px);filter:brightness(1.1)}
 .chat-fab:active{transform:translateY(1px)}
 .chat-fab:focus-visible{outline:2px solid #ffd166;outline-offset:3px}
@@ -497,6 +497,22 @@ body.chat-closed .chat-fab{display:inline-flex}
  body.chat-open .chatinput button.chat-at{width:46px;font-size:19px}
  body.chat-open .rules{flex:1 1 auto;min-height:0;max-height:none}
  .chat-fab{right:max(14px,env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));height:54px;padding:0 20px 0 16px;border-radius:27px;font-size:18px}
+}
+@media(max-width:1100px) and (max-height:540px){
+ body.chat-open .chat{padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:calc(6px + env(safe-area-inset-bottom))}
+ body.chat-open .chattop{margin-bottom:6px}
+ body.chat-open .ctab{height:36px;padding:0 13px;font-size:14px}
+ body.chat-open .chat-close{width:38px;height:38px;border-radius:11px}
+ body.chat-open .chat-close .ic{width:18px;height:18px}
+ body.chat-open .rain{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:7px 10px;margin-bottom:6px}
+ body.chat-open .rain-h{gap:8px}
+ body.chat-open .rain-ico,body.chat-open .rain small,body.chat-open .rain p{display:none}
+ body.chat-open .rain-h b{font-size:20px}
+ body.chat-open .rain-m{margin:0 0 0 auto}
+ body.chat-open .rain-btn{width:auto;flex:1 1 160px;padding:6px 10px;font-size:12.5px}
+ body.chat-open .chatinput input{min-height:42px;padding:9px 12px}
+ body.chat-open .chatinput button{min-height:42px}
+ body.chat-open .chatinput button.chat-at{width:42px}
 }
 @media(max-width:900px){
  :root{--hh:64px}
@@ -1773,7 +1789,7 @@ body.alt-banned>*:not(#altBanScreen){display:none!important}
 <div class="card adm"><h3><svg class="ic " aria-hidden="true"><use href="#i-cloud"/></svg>Rain</h3><div class="adm-read"><span>Drops in <b id="admRainT">2:09</b></span><span id="admRainJ" class="muted"></span></div><input id="admRain" type="number" min="0" step="1" placeholder="Amount"><div class="adm-row"><button class="btn sm blue" onclick="admRainDrop()">Drop rain now</button><button class="btn sm dark" onclick="admRainPool()">Set pool</button></div><small class="muted">Rain pays you only if you joined it.</small></div>
 <div class="card adm"><h3><svg class="ic " aria-hidden="true"><use href="#i-ticket"/></svg>Promo codes</h3><p class="muted">Create codes with your own gem reward. Each code can be used once per person. Set a quantity to limit how many people can use it before it expires. Codes and uses are saved in this browser.</p><div class="adm-promo-form"><input id="admPromoCode" placeholder="Code, e.g. BLOXY10" maxlength="24" autocomplete="off" spellcheck="false" aria-label="New promo code" onkeydown="if(event.key==='Enter')admPromoAdd()"><input id="admPromoReward" placeholder="Reward, e.g. 10m" maxlength="16" autocomplete="off" spellcheck="false" aria-label="Promo reward in gems" onkeydown="if(event.key==='Enter')admPromoAdd()"><label class="adm-promo-qty"><span>Quantity (max people)</span><input id="admPromoQty" type="number" min="1" step="1" inputmode="numeric" placeholder="Blank = unlimited" autocomplete="off" aria-label="Quantity: maximum number of people who can use this code" onkeydown="if(event.key==='Enter')admPromoAdd()"></label><button class="btn sm blue" onclick="admPromoAdd()">Create promo code</button></div><small class="adm-msg" id="admPromoMsg" role="status" aria-live="polite"></small><div class="adm-promo-list" id="admPromoList"></div><small class="muted">Rewards accept 10m, 500k, 1b or a plain number like 10000000. Quantity is the number of different people who can use the code before it expires. Leave it blank for no limit.</small></div>
 <div class="card adm"><h3><svg class="ic " aria-hidden="true"><use href="#i-bomb"/></svg>Danger zone</h3><div class="adm-read"><small id="admStats"></small></div><div class="adm-row"><button class="btn sm danger" onclick="admResetAll()">Reset everything</button></div><small class="muted">Clears balance, items, history and XP.</small></div>
-</div></section></main><button type="button" class="chat-fab" id="chatOpenBtn" onclick="chatSetOpen(true)" aria-controls="chatPanel" aria-expanded="false" aria-label="Open chat" title="Open chat"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg><span>Chat</span></button><aside class="chat" id="chatPanel"><div class="chattop"><button class="ctab on" id="tabChat" onclick="chatTab('chat')"><svg class="ic " aria-hidden="true"><use href="#i-chat"/></svg>Chat</button><button class="ctab" id="tabRules" onclick="chatTab('rules')"><svg class="ic " aria-hidden="true"><use href="#i-shield"/></svg>Rules</button><button type="button" class="chat-close" id="chatCloseBtn" onclick="chatSetOpen(false)" aria-label="Close chat" title="Close chat"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+</div></section></main><button type="button" class="chat-fab" id="chatOpenBtn" onclick="chatSetOpen(true)" aria-controls="chatPanel" aria-expanded="false" aria-label="Open chat" title="Open chat"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg><span>Chat</span></button><aside class="chat" id="chatPanel" aria-label="Chat"><div class="chattop"><button class="ctab on" id="tabChat" onclick="chatTab('chat')"><svg class="ic " aria-hidden="true"><use href="#i-chat"/></svg>Chat</button><button class="ctab" id="tabRules" onclick="chatTab('rules')"><svg class="ic " aria-hidden="true"><use href="#i-shield"/></svg>Rules</button><button type="button" class="chat-close" id="chatCloseBtn" onclick="chatSetOpen(false)" aria-label="Close chat" title="Close chat"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div>
 <div id="chatView"><div id="chatPin" class="chatpin hidden" role="status" aria-live="polite" aria-label="Pinned message"></div><div class="rain"><div class="rain-h"><span class="rain-ico" role="img" aria-label="Christmas rain cloud"><svg class="ic" aria-hidden="true"><use href="#i-cloud"/></svg></span><div><small>CHRISTMAS RAIN POOL</small><b><svg class="ic gem" aria-hidden="true"><use href="#i-gem"/></svg> <span id="rainPool">25m</span></b></div></div><div class="rain-m"><span><b id="rainN">0</b> joined</span></div><button class="btn rain-btn waiting" id="rainBtn" onclick="joinRain()" disabled>Join rain · 20:00 left</button><p id="rainNote"></p></div>
 <div id="msgs" class="msgs" role="log" aria-label="Chat messages"></div><div class="chat-compose"><div class="chat-mentions hidden" id="chatMentions" role="listbox" aria-label="Mention a player"></div><div class="chat-reply-bar hidden" id="chatReplyBar"><span class="crb-ic" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M9.5 7 4.5 12l5 5M4.5 12h9.2a5.3 5.3 0 0 1 5.3 5.3V19" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div class="crb-main"><b id="chatReplyName"></b><span id="chatReplyText"></span></div><button type="button" class="crb-x" id="chatReplyCancel" onclick="chatCancelReply()" aria-label="Cancel reply" title="Cancel reply"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div><div class="chatinput"><input id="chatText" type="text" placeholder="Send a message or @name" autocomplete="off" maxlength="300" aria-label="Chat message" aria-autocomplete="list" aria-controls="chatMentions" aria-expanded="false" oninput="chatInputChange()" onkeydown="chatInputKey(event)" onclick="chatInputChange()"><button type="button" class="chat-at" id="chatMentionBtn" onmousedown="event.preventDefault()" onclick="chatMentionBtnClick()" aria-label="Mention someone" title="Mention someone">@</button><button type="button" class="chat-send" onclick="sendChat()">SEND</button></div><div class="chat-timeout hidden" id="chatTimeoutNote" role="status" aria-live="polite"></div></div></div>
 <div id="rulesView" class="rules hidden"><h3>Chat rules</h3><div class="rules-list">
@@ -1792,7 +1808,7 @@ body.alt-banned>*:not(#altBanScreen){display:none!important}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v1.7</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v1.8</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">All updates and changes for BloxyUnbox.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -2013,13 +2029,27 @@ document.addEventListener('click',closeDD);
 /* ---- chat ---- */
 let chatReplyTo=null,chatMentionState={open:false,items:[],idx:0,start:-1,end:-1},chatMidSeq=0;
 const CHAT_CLIENT_KEY='bloxyChatClientV1';let chatCursor=0,chatPollBusy=false,chatSendBusy=false,chatRemoteUp=false,chatTimeoutUntil=0,chatTimeoutTick=null;
+function chatIsNarrow(){return window.matchMedia('(max-width:1100px)').matches}
 function chatSetOpen(open,quiet){
- open=!!open;
+ open=!!open;const narrow=chatIsNarrow(),p=document.getElementById('chatPanel');
  document.body.classList.toggle('chat-open',open);document.body.classList.toggle('chat-closed',!open);
  const b=document.getElementById('chatOpenBtn');if(b)b.setAttribute('aria-expanded',open?'true':'false');
- if(open){const m=document.getElementById('msgs');if(m)setTimeout(function(){m.scrollTop=m.scrollHeight},0)}else{chatMentionClose();const t=document.getElementById('chatText');if(t&&document.activeElement===t)t.blur()}
+ if(p){if(open&&narrow){p.setAttribute('role','dialog');p.setAttribute('aria-modal','true')}else{p.removeAttribute('role');p.removeAttribute('aria-modal')}}
+ if(open){const m=document.getElementById('msgs');if(m)setTimeout(function(){m.scrollTop=m.scrollHeight},0);if(!quiet){const x=document.getElementById('chatCloseBtn');if(x)setTimeout(function(){x.focus({preventScroll:true})},0)}}
+ else{chatMentionClose();const t=document.getElementById('chatText');if(t&&document.activeElement===t)t.blur();if(!quiet&&b)setTimeout(function(){b.focus({preventScroll:true})},0)}
  if(!quiet){try{localStorage.setItem('bloxyChatOpenV1',open?'1':'0')}catch(e){}}
 }
+document.addEventListener('keydown',function(e){
+ if(!document.body.classList.contains('chat-open')||!chatIsNarrow())return;
+ if(e.key==='Escape'){e.preventDefault();chatSetOpen(false);return}
+ if(e.key!=='Tab')return;
+ const p=document.getElementById('chatPanel');if(!p)return;
+ const f=Array.prototype.slice.call(p.querySelectorAll('button,input,[tabindex]')).filter(function(el){return !el.disabled&&el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden'});
+ if(!f.length)return;
+ const a=document.activeElement,first=f[0],last=f[f.length-1];
+ if(e.shiftKey){if(a===first||!p.contains(a)){e.preventDefault();last.focus()}}
+ else if(a===last||!p.contains(a)){e.preventDefault();first.focus()}
+});
 chatSetOpen(!document.body.classList.contains('chat-closed'),true);
 function chatFmtTimeout(ms){const t=Math.max(0,Math.ceil(ms/1000)),m=Math.floor(t/60),s=t%60;return m?m+'m '+String(s).padStart(2,'0')+'s':s+'s'}
 function chatTimeoutApply(){
@@ -3739,6 +3769,11 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
  catch(e){e1.textContent="Couldn't reach the server. Try again. ("+e.message+")";return false}}
 /* ===== Changelog + automatic updates ===== */
 const SITE_CHANGELOG=[
+ {version:'1.8',date:'December 21, 2026',title:'Chat fixes',changes:[
+  'Chat now fits small landscape phone screens.',
+  'Keyboard focus stays inside full-screen chat, and Escape closes it.',
+  'The Chat button no longer shows above pop-up windows.'
+ ]},
  {version:'1.7',date:'December 21, 2026',title:'Chat open and close',changes:[
   'Added a Chat button to open chat and a close button (X) to hide it on PC and mobile.',
   'On phones and tablets, chat now opens full screen and is fully hidden when closed.'
