@@ -9,7 +9,7 @@ BloxyUnbox is a Pet Simulator 99 (PS99) unboxing and betting site. The whole app
 ## Features
 
 - **Games:** Upgrader, Mines, Color Dice Duels, Blackjack and Cases. Cases have a spinning pet reel and pay gems.
-- **Cases:** Dragon's Hoard, Cosmic Vault, Inferno Chest and Deep Sea Chest. Each case card shows a flat 2D open chest with a random Huge from that case's drop pool.
+- **Cases:** Rare Chest, Epic Chest, Cosmic Chest and Mythic Chest. Each case card shows a flat 2D open chest with a random Huge from that case's drop pool, shown in full above the chest.
 - **Wallet:** Gems and pets, with a Shop, marketplace listings, leaderboards, level rewards, promo codes, creator codes and giveaways.
 - **Shared chat:** One chat for all visitors. It has a 300 character limit, a short wait between messages, replies, @mentions and a 5 minute timeout for cuss words or slurs. Messages are stored in D1.
 - **Roblox verification:** Players enter their Roblox username, join the site's Roblox group and press Verify. The proxy Worker checks group membership. The verified name is saved with their wallet and items.
