@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="2.3"><title>BloxyUnbox PS99 Christmas Edition</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="2.4"><title>BloxyUnbox PS99 Christmas Edition</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -1809,7 +1809,7 @@ body.alt-banned>*:not(#altBanScreen){display:none!important}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v2.3</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v2.4</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">All updates and changes for BloxyUnbox.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -3709,6 +3709,10 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
  catch(e){e1.textContent="Couldn't reach the server. Try again. ("+e.message+")";return false}}
 /* ===== Changelog + automatic updates ===== */
 const SITE_CHANGELOG=[
+ {version:'2.4',date:'December 21, 2026',title:'Shop hover and keyboard polish',changes:[
+  'Shop buttons, tabs and sorts now show a gold ring when focused with the keyboard, and the variant dropdown gets a gold border on focus.',
+  'Fixed hover colors on the Shop quantity button, own listings and the Unlist button.'
+ ]},
  {version:'2.3',date:'December 21, 2026',title:'Christmas Shop',changes:[
   'The Shop now has the Christmas theme: pine-green panels, red and gold controls, string lights and falling snow.',
   'Added a Merry Christmas banner at the top of the Shop and a gold snowflake in the empty state.'
@@ -7718,6 +7722,8 @@ body.xmas #marketplace .shop-tab:hover{color:#fff6e5!important;background:#173f3
 body.xmas #marketplace .shop-tab.active{background:linear-gradient(180deg,#cf2b3f,#9d1b2c)!important;border-color:#ffd166!important;color:#fff6e5!important;box-shadow:0 3px 10px rgba(137,21,38,.45)!important}
 body.xmas #marketplace .shop-select{background-color:#071c15!important;border:1px solid #2c5e49!important;color:#fff6e5!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5l5-5' fill='none' stroke='%23ffd166' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 9px center!important;background-size:10px!important}
 body.xmas #marketplace .shop-select option{background:#0b241b!important;color:#fff6e5!important}
+body.xmas #marketplace .shop-select:focus{border-color:#ffd166!important;box-shadow:0 0 0 3px rgba(255,209,102,.18)!important}
+body.xmas #marketplace .shop-tab:focus-visible,body.xmas #marketplace .shop-sort:focus-visible,body.xmas #marketplace .shop-refresh:focus-visible,body.xmas #marketplace .shop-plus:focus-visible,body.xmas #marketplace .shop-buy:focus-visible,body.xmas #marketplace .shop-unlist:focus-visible,body.xmas #marketplace .shop-listbtn:focus-visible{outline:2px solid #ffd666!important;outline-offset:2px!important}
 body.xmas #marketplace .shop-sorts{background:#071c15!important;border:1px solid #2c5e49!important}
 body.xmas #marketplace .shop-sort{color:#b8d3c4!important}
 body.xmas #marketplace .shop-sort:hover{color:#fff6e5!important}
@@ -7727,6 +7733,7 @@ body.xmas #marketplace .shop-refresh:hover{background:linear-gradient(180deg,#24
 body.xmas #marketplace .shop-card{background:radial-gradient(circle at 50% 0,rgba(255,209,102,.10),transparent 58%),linear-gradient(165deg,#143d2e 0%,#0b261d 62%,#081d16 100%)!important;border:1px solid #2d604b!important;box-shadow:inset 0 1px rgba(255,246,229,.06),0 6px 14px rgba(0,0,0,.22)!important}
 body.xmas #marketplace .shop-card:hover{border-color:#ffd166!important;box-shadow:0 10px 22px rgba(0,0,0,.4),0 0 0 1px rgba(255,209,102,.25)!important}
 body.xmas #marketplace .shop-card.own{border-color:rgba(255,209,102,.5)!important;box-shadow:inset 0 0 0 1px rgba(255,209,102,.2)!important}
+body.xmas #marketplace .shop-card.own:hover{border-color:#ffd166!important;box-shadow:0 10px 22px rgba(0,0,0,.4),0 0 0 1px rgba(255,209,102,.25)!important}
 body.xmas #marketplace .shop-ago{color:#cfe3d8!important;background:#071c15!important;border:1px solid #2c5e49!important}
 body.xmas #marketplace .shop-ago .ic{color:#ffd166!important}
 body.xmas #marketplace .shop-stock{background:linear-gradient(180deg,#ffe08a,#e0a233)!important;color:#2a1c05!important;border:1px solid #fff1c4!important}
@@ -7739,14 +7746,16 @@ body.xmas #marketplace .shop-price,body.xmas #marketplace .shop-price b{color:#f
 body.xmas #marketplace .shop-price .ic{color:#ffd166!important}
 body.xmas #marketplace .shop-valtag{color:#ffe9c9!important;background:#0a231a!important;border:1px solid rgba(255,209,102,.24)!important}
 body.xmas #marketplace .shop-each{color:#a6c4b5!important}
+body.xmas #marketplace .shop-fallback-paw{box-shadow:inset 0 0 0 2px rgba(255,246,229,.28),0 5px 10px rgba(0,0,0,.35),0 0 0 2px rgba(255,209,102,.35)!important}
 body.xmas #marketplace .shop-plus{background:linear-gradient(180deg,#1c4a38,#102d22)!important;border:1px solid rgba(255,209,102,.32)!important;color:#ffd166!important}
 body.xmas #marketplace .shop-plus:hover:not(:disabled){background:linear-gradient(180deg,#286249,#143a2c)!important;border-color:#ffd166!important;color:#fff6e5!important}
 body.xmas #marketplace .shop-plus.has-qty{background:linear-gradient(180deg,#cf2b3f,#9d1b2c)!important;border-color:#ffd166!important;color:#fff6e5!important}
 body.xmas #marketplace .shop-plus.has-qty:after{background:linear-gradient(180deg,#ffe08a,#e0a233)!important;color:#2a1c05!important}
+body.xmas #marketplace .shop-plus.has-qty:hover:not(:disabled){background:linear-gradient(180deg,#e02b40,#a51c2c)!important;border-color:#ffd166!important;color:#fff6e5!important}
 body.xmas #marketplace .shop-buy{background:linear-gradient(180deg,#ffe08a,#e0a233)!important;border:1px solid #fff1c4!important;color:#2a1c05!important;box-shadow:0 3px 0 #8a5a12!important}
 body.xmas #marketplace .shop-buy:hover{background:linear-gradient(180deg,#fff0b0,#f0b23f)!important;border-color:#fff8dc!important}
 body.xmas #marketplace .shop-unlist{background:linear-gradient(180deg,#c82033,#8f1524)!important;border-color:#ff8d96!important;color:#fff6e5!important;box-shadow:0 3px 0 #5a0d17!important}
-body.xmas #marketplace .shop-unlist:hover{background:linear-gradient(180deg,#e02b40,#a51c2c)!important;border-color:#ffd166!important}
+body.xmas #marketplace .shop-unlist:hover{background:linear-gradient(180deg,#b51d30,#7d1120)!important;border-color:#ffd166!important}
 body.xmas #marketplace .shop-empty{border:1px dashed rgba(255,209,102,.42)!important;background:radial-gradient(360px 140px at 50% 0,rgba(255,209,102,.08),transparent 70%),#0b251c!important;color:#b8d3c4!important}
 body.xmas #marketplace .shop-empty b{color:#fff6e5!important;font-size:16px}
 body.xmas #marketplace .shop-empty:before{content:"";display:block;width:34px;height:34px;margin:0 auto 4px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.5v19M3.8 7.25l16.4 9.5M20.2 7.25L3.8 16.75M12 5.6L9.8 7.8M12 5.6l2.2 2.2M12 18.4l-2.2-2.2M12 18.4l2.2-2.2M5.9 9.1l2.8.75M5.9 9.1l.75-2.8M18.1 14.9l-2.8-.75M18.1 14.9l-.75 2.8M18.1 9.1l-2.8.75M18.1 9.1l-.75-2.8M5.9 14.9l2.8-.75M5.9 14.9l.75 2.8' fill='none' stroke='%23ffd166' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat;filter:drop-shadow(0 0 8px rgba(255,209,102,.4));opacity:.95}
