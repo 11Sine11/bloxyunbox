@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="2.10"><title>BloxyUnbox PS99 Christmas Edition</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="2.11"><title>BloxyUnbox PS99 Christmas Edition</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -1046,7 +1046,7 @@ svg.spark{color:#fff;animation:twinkle 2.2s ease-in-out infinite;filter:drop-sha
 .cd-lobby .cd-live-status i{background:#ff6b78;box-shadow:0 0 0 3px rgba(255,107,120,.2)}
 .cd-lobby .cd-view{background:linear-gradient(180deg,#1c4b38,#143a2b);border:1px solid #2f654e;border-radius:10px;padding:9px 12px;color:#f3faf5;font-family:'Nunito',system-ui,Arial,sans-serif;font-weight:1000;font-size:11px;letter-spacing:.4px;line-height:1.1;cursor:pointer;box-shadow:0 3px 0 #0a241b}
 .cd-lobby .cd-view:hover{filter:brightness(1.1);border-color:#3f7e64}
-.cd-lobby .cdx-join{background:linear-gradient(180deg,#ff9189 0%,#f8636b 48%,#e64655 100%);border:1px solid #ffb1ab;border-radius:10px;padding:9px 13px;color:#fff;font-weight:1000;font-size:11px;letter-spacing:.4px;box-shadow:0 3px 0 #9c2231}
+.cd-lobby .cdx-join{flex:1 1 auto;cursor:pointer;font-family:inherit;line-height:1.1;background:linear-gradient(180deg,#ff9189 0%,#f8636b 48%,#e64655 100%);border:1px solid #ffb1ab;border-radius:10px;padding:9px 13px;color:#fff;font-weight:1000;font-size:11px;letter-spacing:.4px;box-shadow:0 3px 0 #9c2231}
 .cd-lobby .cdx-join:hover{filter:brightness(1.07)}
 /* recent matches rows in the new palette */
 .cd-lobby .cd-recent-list{display:grid;gap:8px;align-content:start}
@@ -1077,7 +1077,6 @@ svg.spark{color:#fff;animation:twinkle 2.2s ease-in-out infinite;filter:drop-sha
 .cd-hamt{flex:none;font-size:14px;font-weight:900;line-height:1.2;white-space:nowrap;color:#fff8ea;font-variant-numeric:tabular-nums}
 .cd-hamt.win{color:#63e6a6}
 .cd-hamt.lose{color:#ff7b86}
-.cd-lobby-note{margin-top:13px;color:#86a999;font-size:11px;font-weight:800;text-align:center}
 /* create-game modal base (kept from the old lobby stylesheet) */
 .cd-create-panel,.cd-waiting-panel{position:fixed;inset:0;z-index:50;background:#080617d9;display:grid;place-items:center;padding:16px}.cd-create-panel.hidden,.cd-waiting-panel.hidden{display:none!important}.cd-create-card{width:min(440px,100%);background:linear-gradient(145deg,#29243d,#19162b);border:1px solid #514766;border-radius:22px;padding:23px;box-shadow:0 22px 70px #000b}.cd-create-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px}.cd-create-head small{color:#b49bff;font-weight:1000;letter-spacing:1.5px}.cd-create-head h2{margin:5px 0 0}.cd-x{background:#39334d;border-radius:50%;width:34px;height:34px}.cd-create-card>label{display:block;color:#aaa2c3;font-size:10px;font-weight:1000;letter-spacing:1px;margin:14px 0 6px}.cd-create-card select{width:100%;background:#171329;border:1px solid #49405e;color:white;border-radius:12px;padding:12px;font-weight:800}.cd-create-full{display:block;width:100%;margin-top:18px}.cd-create-hint{font-size:11px;color:#938ca9;text-align:center;line-height:1.5;margin:15px 0 0}
 /* responsive */
@@ -1647,7 +1646,6 @@ body.alt-banned>*:not(#altBanScreen){display:none!important}
       <div id="cdTopWinsList" class="cd-hlist"></div>
     </div>
   </div>
-  <div class="cd-lobby-note">Live rooms open in other tabs on this browser show up here.</div>
 </div>
 <div id="cdCreatePanel" class="cd-create-panel hidden" onclick="if(event.target===this)cdCloseCreate()"><div class="cd-create-card cd-create-menu" role="dialog" aria-modal="true" aria-labelledby="cdCreateTitle" tabindex="-1">
 <div class="cd-create-head"><div><h2 id="cdCreateTitle">Create a Color Dice game</h2><p>Your opponent picks the same number of colours.</p></div><button type="button" class="cd-create-x" onclick="cdCloseCreate()" aria-label="Close create game">✕</button></div>
@@ -1990,7 +1988,7 @@ body.alt-banned>*:not(#altBanScreen){display:none!important}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v2.10</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v2.11</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyUnbox.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -3187,10 +3185,17 @@ function cdEmptyHtml(title,text,extra){
 }
 function cdRenderRecent(){
  const host=document.getElementById('cdRecentList');if(!host)return;
- const matches=cdGetCompleted();
- if(!matches.length){host.innerHTML=cdEmptyHtml('No matches yet','Finish a Color Dice duel and it will show here.','cd-empty-sm');return}
- const u=rbxGet(),curAv=u&&u.avatar?u.avatar:'';
- host.innerHTML=matches.slice(0,12).map((m,i)=>{const pet=cdMatchPet(m),bn=m.real?(m.oppName||'Opponent'):(m.botName||(pet?'Bot '+pet.name:'AI opponent'));const result=m.winner==='You'?'You won':(m.winner==='AI'||m.winner==='Opponent')?bn+' won':'Match drawn';const target=Math.max(1,+m.rounds||1),rounds=m.format==='firstTo'?'FIRST TO '+target:(target===1?'1 ROUND':target+' ROUNDS');const score=(m.youScore??0)+' – '+(m.aiScore??0);const stake=Math.max(CD_MIN_STAKE,Math.floor(+m.stake||CD_MIN_STAKE));const av=m.youAvatar||curAv;const botFace=cdRecordBotFace(m);return '<div class="cd-recent-row"><div class="cd-recent-players"><span class="cd-face cd-face-you">'+cdAvatarHtml(av,m.youName||(u?u.name:'You'))+'</span><b>VS</b>'+botFace+'</div><div class="cd-recent-stake">'+GEM+' '+cdStakeLabel(stake)+'</div><div class="cd-recent-result"><b>'+escapeMarket(result)+'</b><small>Completed match · '+rounds+' · '+score+'</small></div><div class="cd-recent-rounds"><b>'+rounds+'</b><small>'+score+'</small></div><button class="cd-view" onclick="cdViewRecent('+i+')">VIEW</button></div>'}).join('')
+ const matches=cdGetCompleted();let html;
+ if(!matches.length){html=cdEmptyHtml('No matches yet','Finish a Color Dice duel and it will show here.','cd-empty-sm')}
+ else{
+  const u=rbxGet(),curAv=u&&u.avatar?u.avatar:'';
+  html=matches.slice(0,12).map((m,i)=>{const pet=cdMatchPet(m),bn=m.real?(m.oppName||'Opponent'):(m.botName||(pet?'Bot '+pet.name:'AI opponent'));const result=m.winner==='You'?'You won':(m.winner==='AI'||m.winner==='Opponent')?bn+' won':'Match drawn';const target=Math.max(1,+m.rounds||1),rounds=m.format==='firstTo'?'FIRST TO '+target:(target===1?'1 ROUND':target+' ROUNDS');const score=(m.youScore??0)+' – '+(m.aiScore??0);const stake=Math.max(CD_MIN_STAKE,Math.floor(+m.stake||CD_MIN_STAKE));const av=m.youAvatar||curAv;const botFace=cdRecordBotFace(m);return '<div class="cd-recent-row"><div class="cd-recent-players"><span class="cd-face cd-face-you">'+cdAvatarHtml(av,m.youName||(u?u.name:'You'))+'</span><b>VS</b>'+botFace+'</div><div class="cd-recent-stake">'+GEM+' '+cdStakeLabel(stake)+'</div><div class="cd-recent-result"><b>'+escapeMarket(result)+'</b><small>Completed match · '+rounds+' · '+score+'</small></div><div class="cd-recent-rounds"><b>'+rounds+'</b><small>'+score+'</small></div><button class="cd-view" onclick="cdViewRecent('+i+')">VIEW</button></div>'}).join('');
+ }
+ if(host.dataset.cdSig===html)return;
+ let focusIdx=-1;const ae=document.activeElement;
+ if(ae&&host.contains(ae)&&ae.getAttribute){const mm=(ae.getAttribute('onclick')||'').match(/cdViewRecent\((\d+)\)/);if(mm)focusIdx=+mm[1]}
+ host.dataset.cdSig=html;host.innerHTML=html;
+ if(focusIdx>=0){const b=host.querySelector('.cd-view[onclick="cdViewRecent('+focusIdx+')"]');if(b)try{b.focus({preventScroll:true})}catch(e){}}
 }
 function cdSaveCompleted(stake,payout){const real=cdRealGuest;const bot=real?null:(cdAiPet||cdPickPet());const u=rbxGet();const record={format:'firstTo',winner:cdYou>cdAi?'You':cdAi>cdYou?(real?'Opponent':'AI'):'Draw',rounds:cdRounds,youScore:cdYou,aiScore:cdAi,stake:Math.max(CD_MIN_STAKE,Math.floor(+stake||CD_MIN_STAKE)),payout:Math.max(0,Math.floor(+payout||0)),playedAt:Date.now(),youName:u?u.name:'You',youAvatar:u&&u.avatar?u.avatar:'',history:[...cdHistory],colors:[...cdPlayerColors].map(c=>CD_NAMES[c]||c).join(' + '),aiColors:[...cdAiColors].map(c=>CD_NAMES[c]||c).join(' + ')};if(real){record.real=true;record.oppName=real.name;record.oppAvatar=real.avatar||''}else{record.botName=cdBotName(bot);record.botPet=bot.id;record.botPetData=cdPetData(bot)}const all=cdGetCompleted();all.unshift(record);try{localStorage.setItem(CD_MATCH_KEY,JSON.stringify(all.slice(0,30)))}catch(e){}cdRenderRecent()}
 function cdViewRecent(index){
@@ -3900,6 +3905,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+ {version:'2.11',date:'December 21, 2026',summary:'Color Dice menu polish'},
  {version:'2.10',date:'December 21, 2026',summary:'New Color Dice menu layout'},
  {version:'2.9',date:'December 21, 2026',summary:'Profile card polish'},
  {version:'2.8',date:'December 21, 2026',summary:'New profile card layout'},
@@ -4656,7 +4662,13 @@ function cdUpdateStats(list){
  const openEl=document.getElementById('cdStatOpen');
  if(openEl){const live=list||cdAllLive();openEl.textContent=String(live.filter(function(e){return e&&e.status==='waiting'}).length)}
  const itemsEl=document.getElementById('cdStatItems');
- if(itemsEl){let n=0;try{if(typeof pkPets==='function')n=pkPets().length}catch(e){}itemsEl.textContent=String(n)}
+ if(itemsEl){
+  let n=0;
+  try{if(typeof cdWaitingStake!=='undefined'&&cdWaitingStake>0&&Array.isArray(cdWaitingPetItems))n+=cdWaitingPetItems.length}catch(e){}
+  try{if(typeof cdMatchPetStake!=='undefined'&&cdMatchPetStake&&Array.isArray(cdMatchPetItems))n+=cdMatchPetItems.length}catch(e){}
+  (list||cdAllLive()).forEach(function(e){const g=e&&e.guest;if(g&&g.ai&&(g.petData||g.pet))n++});
+  itemsEl.textContent=String(n);
+ }
 }
 function cdPaintMenu(){
  const panes={rooms:'cdRoomsView',history:'cdHistoryView',myhistory:'cdMyHistoryView',topwins:'cdTopWinsView'};
@@ -4669,13 +4681,12 @@ function cdPaintMenu(){
 function cdMenuRefresh(){
  if(cdMenuView==='history')cdRenderHistory();
  else if(cdMenuView==='topwins')cdRenderTopWins();
- else if(cdMenuView==='myhistory')cdRenderRecent();
  cdUpdateStats();
 }
 function cdMenuGo(view){
  cdMenuView=view;cdPaintMenu();
  if(view==='rooms')cdRenderLive();else if(view==='history')cdRenderHistory();else if(view==='myhistory')cdRenderRecent();else if(view==='topwins')cdRenderTopWins();
- cdUpdateStats();
+ if(view!=='rooms')cdUpdateStats();
 }
 function cdSetView(v){
  if(['history','myhistory','topwins'].indexOf(v)<0)v='rooms';
@@ -6677,7 +6688,6 @@ body.pf-lock{overflow:hidden}
 .cd-live-row.cdx-joinable{grid-template-columns:minmax(100px,.7fr) minmax(140px,1.35fr) minmax(76px,.5fr) minmax(150px,1.05fr) 150px}
 .cdx-live-acts{display:flex;align-items:center;justify-content:flex-end;gap:6px;min-width:0}
 .cdx-live-acts .cd-view{flex:0 0 auto;justify-self:auto}
-.cdx-join{flex:1 1 auto;background:linear-gradient(#ffd868,#dca021);border:1px solid #ffe9a3;border-radius:13px;padding:11px 14px;color:#2a1c05;font-weight:1000;font-size:12px;letter-spacing:.3px;cursor:pointer;box-shadow:0 4px #6b4a10;font-family:inherit;line-height:1.1}
 .cdx-join:hover{filter:brightness(1.08)}
 .cdx-join:active{transform:translateY(1px)}
 /* Color Dice — in-play arena look: big dice, centre score and round pill */
@@ -7138,7 +7148,6 @@ body.xmas #upgrader .ux-more{background:linear-gradient(180deg,#1c4a38,#102d22)!
 /* ----- Color Dice ----- */
 body.xmas .cd-recent-row{background:linear-gradient(180deg,#16422f,#0f3124)!important;border:1px solid #2a5d48!important;color:#f4faf6!important;}
 body.xmas .cd-recent-row:hover{border-color:#ff8d92!important;}
-body.xmas .cd-lobby-note{color:#8fb3a2!important;}
 body.xmas .cd-create-panel{background:rgba(3,14,10,.86)!important;backdrop-filter:blur(6px);}
 body.xmas .cd-create-card,body.xmas .cd-create-card.cd-create-menu,body.xmas .cd-create-menu{background:radial-gradient(520px 220px at 50% 0,rgba(255,209,102,.10),transparent 65%),linear-gradient(165deg,#123527 0%,#0a2219 62%,#081d16 100%)!important;border:1px solid #3a735c!important;color:#fff6e5!important;box-shadow:0 28px 90px rgba(0,0,0,.8),inset 0 1px rgba(255,246,229,.08)!important;}
 body.xmas .cd-create-menu h2,body.xmas .cd-create-head h2,body.xmas .cd-create-card h2{color:#fff6e5!important;}
