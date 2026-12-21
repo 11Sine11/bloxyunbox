@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="2.9"><title>BloxyUnbox PS99 Christmas Edition</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="2.10"><title>BloxyUnbox PS99 Christmas Edition</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -954,16 +954,164 @@ svg.spark{color:#fff;animation:twinkle 2.2s ease-in-out infinite;filter:drop-sha
 @media(max-width:640px){.topmain:after{left:10px;right:10px}.brand{gap:5px}.walletbox{height:44px;border-radius:12px}.walletbox #topBal{font-size:18px}.topright{gap:5px}}
 
 
-/* Color Dice lobby — layout inspired by the supplied lobby reference */
-.cd-lobby{position:relative;padding:4px 0 18px}.cd-lobby:before{content:"";position:absolute;left:-18px;right:-18px;top:-18px;height:8px;background:radial-gradient(circle,#ffcc52 0 2px,transparent 3px) 0 0/48px 8px,radial-gradient(circle,#4ddc9a 0 2px,transparent 3px) 24px 0/48px 8px;opacity:.9}
-.cd-lobby-head{display:flex;align-items:center;justify-content:space-between;gap:15px;margin:8px 0 20px}.cd-brand{display:flex;align-items:center;gap:13px}.cd-brand-icon{width:50px;height:50px;flex:none;border-radius:16px;display:grid;place-items:center;font-size:27px;background:linear-gradient(145deg,#9b65ff,#4932d5);box-shadow:0 5px 0 #2b1b86}.cd-brand h1{font-size:25px;margin:0;font-weight:1000}.cd-brand p{margin:2px 0 0;color:#9690b9;font-size:12px;font-weight:700}.cd-lobby-actions{display:flex;gap:10px}.cd-fair,.cd-create,.cd-join,.cd-view{border-radius:13px;padding:11px 17px;font-weight:1000;letter-spacing:.3px}.cd-fair{background:#292440;color:#ddd8f5;box-shadow:0 4px #171326}.cd-create{background:linear-gradient(#9b7b3f,#5e4724);border:1px solid #b18b4b;color:#ffe18a;box-shadow:0 4px #342714}.cd-open-game,.cd-recent-row{display:grid;grid-template-columns:minmax(150px,1.05fr) minmax(90px,.55fr) minmax(160px,1.5fr) minmax(90px,.65fr) 120px;align-items:center;gap:14px;background:#252237;border:1px solid #3a3551;border-radius:16px;padding:12px 15px;min-height:86px}.cd-open-players,.cd-recent-players{display:flex;align-items:center;gap:9px;font-weight:1000}.cd-face,.cd-empty-face{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#51456e,#29223e);border:2px solid #8b78a7;font-size:25px}.cd-empty-face{background:#211c38;border:2px dashed #5d547e;color:#7c729d;font-size:15px}.cd-open-stake,.cd-recent-stake{justify-self:center;background:#1a2437;border:1px solid #34465a;border-radius:12px;padding:9px 13px;color:#c5d9e8;font-weight:1000}.cd-open-prize,.cd-recent-result{text-align:center;display:grid;gap:4px}.cd-open-prize b,.cd-recent-result b{font-size:16px}.cd-open-prize small,.cd-recent-result small{color:#8f89a9;font-size:10px;font-weight:700}.cd-open-rounds,.cd-recent-rounds{text-align:center;display:grid;gap:5px;font-size:10px;color:#c0bad6}.cd-open-rounds small,.cd-recent-rounds small{color:#9389c7;letter-spacing:3px}.cd-open-buttons{display:grid;gap:6px}.cd-join{background:linear-gradient(#fa5260,#c92840);box-shadow:0 4px #721b2b;color:#fff}.cd-view{background:#302b47;color:#e0dcf2;box-shadow:0 4px #171326}.cd-lobby-section{margin-top:23px}.cd-lobby-section h3{font-size:11px;letter-spacing:1px;color:#8f89ac;margin:0 0 9px}.cd-recent-list{display:grid;gap:9px}.cd-recent-row{min-height:76px;padding:9px 14px}.cd-recent-players .cd-face{width:45px;height:45px}.cd-recent-players b{font-size:11px;color:#8e87aa}.cd-face-bot{border-color:#c3a04b}.cd-recent-stake{font-size:13px}.cd-recent-result b{font-size:13px}.cd-recent-row>.cd-view{justify-self:stretch}.cd-lobby-note{margin-top:15px;color:#8983a5;font-size:11px;text-align:center}.cd-create-panel,.cd-waiting-panel{position:fixed;inset:0;z-index:50;background:#080617d9;display:grid;place-items:center;padding:16px}.cd-create-panel.hidden,.cd-waiting-panel.hidden{display:none!important}.cd-create-card{width:min(440px,100%);background:linear-gradient(145deg,#29243d,#19162b);border:1px solid #514766;border-radius:22px;padding:23px;box-shadow:0 22px 70px #000b}.cd-create-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px}.cd-create-head small{color:#b49bff;font-weight:1000;letter-spacing:1.5px}.cd-create-head h2{margin:5px 0 0}.cd-x{background:#39334d;border-radius:50%;width:34px;height:34px}.cd-create-card>label{display:block;color:#aaa2c3;font-size:10px;font-weight:1000;letter-spacing:1px;margin:14px 0 6px}.cd-create-card select{width:100%;background:#171329;border:1px solid #49405e;color:white;border-radius:12px;padding:12px;font-weight:800}.cd-create-full{display:block;width:100%;margin-top:18px}.cd-create-hint{font-size:11px;color:#938ca9;text-align:center;line-height:1.5;margin:15px 0 0}
-@media(max-width:760px){.cd-lobby-head{align-items:flex-start;flex-direction:column}.cd-lobby-actions{width:100%}.cd-lobby-actions button{flex:1}.cd-open-game,.cd-recent-row{grid-template-columns:1fr 1fr;gap:9px}.cd-open-players,.cd-recent-players{grid-column:1}.cd-open-stake,.cd-recent-stake{grid-column:2;justify-self:end}.cd-open-prize,.cd-recent-result{grid-column:1/-1;text-align:left}.cd-open-rounds,.cd-recent-rounds{grid-column:1}.cd-open-buttons,.cd-recent-row>.cd-view{grid-column:2;grid-row:4}.cd-open-buttons{display:flex}.cd-open-buttons button{flex:1}.cd-recent-row>.cd-view{justify-self:stretch}.cd-brand p{max-width:260px}}
+/* Color Dice lobby — shared recent-row base (palette comes from the menu theme below) */
+.cd-recent-row{display:grid;grid-template-columns:minmax(150px,1.05fr) minmax(90px,.55fr) minmax(160px,1.5fr) minmax(90px,.65fr) 120px;align-items:center;gap:14px;padding:9px 14px;min-height:76px}
+.cd-recent-players{display:flex;align-items:center;gap:9px;font-weight:1000}
+.cd-face,.cd-empty-face{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#51456e,#29223e);border:2px solid #8b78a7;font-size:25px}
+.cd-empty-face{background:#211c38;border:2px dashed #5d547e;color:#7c729d;font-size:15px}
+.cd-face-bot{border-color:#c3a04b}
+.cd-recent-players .cd-face{width:45px;height:45px}
+.cd-recent-players b{font-size:11px}
+.cd-recent-stake{justify-self:center;border-radius:12px;padding:9px 13px;font-weight:1000;font-size:13px}
+.cd-recent-result{text-align:center;display:grid;gap:4px}
+.cd-recent-result b{font-size:13px}
+.cd-recent-result small{font-size:10px;font-weight:700}
+.cd-recent-rounds{text-align:center;display:grid;gap:5px;font-size:10px}
+.cd-recent-rounds small{letter-spacing:3px}
+.cd-recent-row>.cd-view{justify-self:stretch}
+@media(max-width:760px){.cd-recent-row{grid-template-columns:1fr 1fr;gap:9px}.cd-recent-players{grid-column:1}.cd-recent-stake{grid-column:2;justify-self:end}.cd-recent-result{grid-column:1/-1;text-align:left}.cd-recent-rounds{grid-column:1}.cd-recent-row>.cd-view{grid-column:2;grid-row:4;justify-self:stretch}}
+
+/* Color Dice menu — green festive lobby */
+.cd-bg{position:fixed;inset:0;z-index:0;pointer-events:none;background-color:#0b2820;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='280' height='240' viewBox='0 0 280 240' fill='none' stroke='%231d5340' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg transform='translate(34 34)'%3E%3Cpath d='M0-13V13M-11-6.5L11 6.5M-11 6.5L11-6.5M-4-10L0-7L4-10M-4 10L0 7L4 10M-10-3L-5 0L-10 3M10-3L5 0L10 3'/%3E%3C/g%3E%3Cg transform='translate(103 16)'%3E%3Cpath d='M0 6h26v22c0 2 1 4 3 6l7 7c5 5 3 13-4 13-5 0-9-2-12-5l-3-3c-3-3-7-4-11-4-6 0-10-4-10-10V14c0-5 1-8 4-8z'/%3E%3Cpath d='M0 15h26'/%3E%3C/g%3E%3Cg transform='translate(186 22)'%3E%3Crect x='0' y='8' width='30' height='24' rx='3'/%3E%3Cpath d='M15 8v24M0 18h30M15 8c-4-6-12-7-12-2 0 3 6 2 12 2 6 0 12 1 12-2 0-5-8-4-12 2z'/%3E%3C/g%3E%3Cg transform='translate(40 132)'%3E%3Ccircle cx='0' cy='-2' r='9'/%3E%3Ccircle cx='0' cy='17' r='13'/%3E%3Cpath d='M-12 12l-11-5M12 12l11-5M0-11l13-5M-14 8h28'/%3E%3C/g%3E%3Cg transform='translate(112 122)'%3E%3Cpath d='M-14 22c4-3 6-8 6-16 0-9 3-15 8-15s8 6 8 15c0 8 2 13 6 16z'/%3E%3Cpath d='M-4 26a4 4 0 008 0'/%3E%3Ccircle cx='0' cy='-14' r='3'/%3E%3C/g%3E%3Cg transform='translate(196 128)'%3E%3Cpath d='M-13 24V2c0-9 6-16 13-16 5 0 8 4 10 8l7-7c4-4 9 1 6 5l-8 8 5 3c4 3 3 9-2 11l-12 5v5z'/%3E%3C/g%3E%3Cg fill='%231d5340' stroke='none'%3E%3Ccircle cx='64' cy='78' r='1.8'/%3E%3Ccircle cx='150' cy='86' r='1.5'/%3E%3Ccircle cx='236' cy='92' r='1.8'/%3E%3Ccircle cx='84' cy='186' r='1.6'/%3E%3Ccircle cx='160' cy='206' r='1.8'/%3E%3Ccircle cx='252' cy='192' r='1.5'/%3E%3C/g%3E%3C/svg%3E");background-size:280px 240px}
+#dice{position:relative}
+.cd-lobby{position:relative;z-index:1;padding:2px 0 22px;color:#f4faf6;font-family:'Nunito',system-ui,Arial,sans-serif;font-weight:700}
+.cd-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.cd-stat{position:relative;overflow:hidden;isolation:isolate;display:flex;align-items:center;gap:12px;min-width:0;min-height:68px;padding:11px 16px;border-radius:14px;border:1px solid #275a45;background:linear-gradient(145deg,#17422f 0%,#0f3023 55%,#0a241b 100%);box-shadow:inset 0 1px rgba(255,255,255,.06),0 6px 16px rgba(0,0,0,.22)}
+.cd-stat-ico{position:relative;z-index:2;flex:none;width:40px;height:40px;border-radius:11px;display:grid;place-items:center;background:#0b2a1f;border:1px solid #2c604a;box-shadow:inset 0 1px rgba(255,255,255,.07),0 2px 5px rgba(0,0,0,.3)}
+.cd-stat-ico .ic{width:24px;height:24px;margin:0;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
+.cd-stat-ico .colordice-ic{width:30px;height:30px;display:block}
+.cd-stat-txt{position:relative;z-index:2;display:grid;gap:1px;min-width:0}
+.cd-stat-txt b{font-family:'Nunito',system-ui,Arial,sans-serif;font-weight:1000;font-size:23px;line-height:1.05;letter-spacing:.2px;color:#fff8ec;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cd-stat-txt small{display:inline-flex;align-items:center;gap:5px;font-size:9.5px;font-weight:1000;letter-spacing:.9px;text-transform:uppercase;line-height:1.2;color:#9bbcab;white-space:nowrap}
+.cd-stat-txt small i{width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+.cd-stat-value .cd-stat-txt b{color:#63dce8}
+.cd-stat-value .cd-stat-txt small{color:#58cbd8}
+.cd-stat-open .cd-stat-txt small{color:#63e6a6}
+.cd-stat-items .cd-stat-txt small{color:#ff7b86}
+.cd-stat-art{position:absolute;z-index:1;right:8px;top:50%;transform:translateY(-50%);width:128px;height:84px;pointer-events:none;opacity:.3;filter:saturate(.9)}
+.cd-stat-art .cd-stat-svg{width:100%;height:100%;display:block}
+.cd-stat-value .cd-stat-art{opacity:.34}
+.cd-stat-items .cd-stat-art{opacity:.36}
+/* toolbar */
+.cd-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.cd-tools-l,.cd-tools-r{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cd-tb{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:0 15px;border-radius:11px;border:1px solid #2a5b46;background:linear-gradient(180deg,#1a4635,#143a2b);color:#f3f7f2;font-family:'Nunito',system-ui,Arial,sans-serif;font-weight:900;font-size:12.5px;letter-spacing:.1px;line-height:1;white-space:nowrap;cursor:pointer;box-shadow:inset 0 1px rgba(255,255,255,.07),0 2px 0 rgba(0,0,0,.28);transition:filter .12s,border-color .12s,background .12s}
+.cd-tb:hover{filter:brightness(1.1);border-color:#3d7a61}
+.cd-tb:active{transform:translateY(1px)}
+.cd-tb .ic{width:15px;height:15px;margin:0;flex:none}
+.cd-tb.on{background:linear-gradient(180deg,#2a644c,#1a4735);border-color:#ff9aa1;color:#fff;box-shadow:inset 0 1px rgba(255,255,255,.1),0 2px 0 rgba(0,0,0,.3),0 0 0 2px rgba(255,122,132,.16)}
+.cd-tb-create,.cd-tb-create:hover{padding:0 17px;border-color:#ffb3ad;background:linear-gradient(180deg,#ff948d 0%,#f8636b 48%,#e64655 100%);color:#fff;font-size:13px;box-shadow:0 2px 0 #9c2030,inset 0 1px rgba(255,255,255,.35),0 4px 12px rgba(0,0,0,.22)}
+.cd-tb-create:hover{filter:brightness(1.07)}
+.cd-tb-filter{padding:0 16px}
+.cd-tb-filter.on,.cd-tb-filter.on:hover{border-color:#ffb3ad;background:linear-gradient(180deg,#ff948d 0%,#f8636b 48%,#e64655 100%);color:#fff;box-shadow:0 2px 0 #9c2030,inset 0 1px rgba(255,255,255,.35)}
+.cd-sort{position:relative;display:inline-flex;align-items:center}
+.cd-sort select{appearance:none;-webkit-appearance:none;min-height:36px;padding:0 32px 0 15px;border-radius:11px;border:1px solid #2a5b46;background:linear-gradient(180deg,#1a4635,#143a2b);color:#f3f7f2;font-family:'Nunito',system-ui,Arial,sans-serif;font-weight:900;font-size:12.5px;line-height:1;cursor:pointer;box-shadow:inset 0 1px rgba(255,255,255,.07),0 2px 0 rgba(0,0,0,.28)}
+.cd-sort select:hover{border-color:#3d7a61}
+.cd-sort select:focus-visible,.cd-tb:focus-visible,.cd-coral-btn:focus-visible{outline:2px solid #ffd166;outline-offset:2px}
+.cd-sort select option{background:#0e2f23;color:#f3f7f2}
+.cd-sort .ic{position:absolute;right:11px;top:50%;transform:translateY(-50%);width:13px;height:13px;margin:0;color:#cfe6da;pointer-events:none}
+/* main panel */
+.cd-panel{position:relative;display:flex;flex-direction:column;min-height:436px;padding:14px;border-radius:16px;border:1px solid #24533f;background:linear-gradient(180deg,#123a2b 0%,#0d2e22 100%);box-shadow:inset 0 1px rgba(255,255,255,.05),0 12px 28px rgba(0,0,0,.24)}
+.cd-pane{flex:1;display:flex;flex-direction:column;min-width:0}
+.cd-pane.hidden,.cd-tools-r.hidden{display:none!important}
+.cd-pane-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:2px 2px 11px;margin-bottom:12px;border-bottom:1px solid rgba(94,150,124,.22)}
+.cd-pane-head h3{margin:0;font-size:15px;font-weight:1000;letter-spacing:.1px;color:#fff6ea}
+.cd-pane-head p{margin:3px 0 0;font-size:11.5px;font-weight:800;color:#9bbcab}
+.cd-pane-head .cd-coral-btn{margin-top:0;min-height:36px;padding:0 16px;font-size:12.5px}
+.cd-lobby .cd-live-list{display:grid;gap:9px;align-content:start;flex:1}
+/* empty states */
+.cd-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;min-height:380px;padding:48px 12px 60px;text-align:center}
+.cd-empty-dice{width:112px;height:112px;display:block;filter:drop-shadow(0 10px 16px rgba(0,0,0,.38));margin-bottom:4px}
+.cd-empty b{font-size:19px;font-weight:1000;letter-spacing:.1px;color:#ff7a84;line-height:1.2}
+.cd-empty span{font-size:12.5px;font-weight:800;color:#a7c8b8;line-height:1.4;max-width:330px}
+.cd-empty .cd-coral-btn{margin-top:8px}
+.cd-empty-sm{min-height:280px;padding:30px 12px 40px}
+.cd-empty-sm .cd-empty-dice{width:84px;height:84px}
+.cd-empty-sm b{font-size:16.5px}
+.cd-coral-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:0 24px;border-radius:12px;border:1px solid #ffb1ab;background:linear-gradient(180deg,#ff9189 0%,#f8666c 45%,#e54757 100%);color:#fff;font-family:'Nunito',system-ui,Arial,sans-serif;font-weight:1000;font-size:14px;letter-spacing:.1px;line-height:1;white-space:nowrap;cursor:pointer;box-shadow:0 3px 0 #9c2231,inset 0 1px rgba(255,255,255,.3),0 6px 14px rgba(0,0,0,.28);transition:filter .12s,transform .06s}
+.cd-coral-btn:hover{filter:brightness(1.07)}
+.cd-coral-btn:active{transform:translateY(1px)}
+.cd-coral-btn .ic{width:15px;height:15px;margin:0;flex:none}
+/* live room rows in the new palette */
+.cd-lobby .cd-live-row{padding:11px 14px;border-radius:14px;border:1px solid #2a5d48;background:linear-gradient(180deg,#16422f,#0f3124);color:#f4faf6;box-shadow:inset 0 1px rgba(255,255,255,.04)}
+.cd-lobby .cd-live-players b{color:#ff9aa1}
+.cd-lobby .cd-live-face{border-color:#3d7a61;background:#123426;color:#fff}
+.cd-lobby .cd-live-face.cd-empty-face{background:#0c2a20;border-color:#3a6e58;color:#8fb3a2}
+.cd-lobby .cd-live-info b{color:#fff8ec}
+.cd-lobby .cd-live-info .pf-link{color:#fff8ec}
+.cd-lobby .cd-live-info .pf-link:hover{color:#ffd166}
+.cd-lobby .cd-live-info small{color:#9bbcab;font-weight:800}
+.cd-lobby .cd-live-stake{background:#0b2a1f;border:1px solid #2c604a;border-radius:999px;padding:7px 12px;color:#e9f5ef;font-size:12px}
+.cd-lobby .cd-live-status{color:#cfe6da}
+.cd-lobby .cd-live-status i{background:#ff6b78;box-shadow:0 0 0 3px rgba(255,107,120,.2)}
+.cd-lobby .cd-view{background:linear-gradient(180deg,#1c4b38,#143a2b);border:1px solid #2f654e;border-radius:10px;padding:9px 12px;color:#f3faf5;font-family:'Nunito',system-ui,Arial,sans-serif;font-weight:1000;font-size:11px;letter-spacing:.4px;line-height:1.1;cursor:pointer;box-shadow:0 3px 0 #0a241b}
+.cd-lobby .cd-view:hover{filter:brightness(1.1);border-color:#3f7e64}
+.cd-lobby .cdx-join{background:linear-gradient(180deg,#ff9189 0%,#f8636b 48%,#e64655 100%);border:1px solid #ffb1ab;border-radius:10px;padding:9px 13px;color:#fff;font-weight:1000;font-size:11px;letter-spacing:.4px;box-shadow:0 3px 0 #9c2231}
+.cd-lobby .cdx-join:hover{filter:brightness(1.07)}
+/* recent matches rows in the new palette */
+.cd-lobby .cd-recent-list{display:grid;gap:8px;align-content:start}
+.cd-lobby .cd-recent-row{min-height:72px;border-radius:14px;border:1px solid #2a5d48;background:linear-gradient(180deg,#16422f,#0f3124);color:#f4faf6}
+.cd-lobby .cd-recent-players b{color:#ff9aa1}
+.cd-lobby .cd-face{background:linear-gradient(145deg,#1d4b38,#113223);border-color:#3d7a61}
+.cd-lobby .cd-face.cd-face-bot{border-color:#c3a04b}
+.cd-lobby .cd-recent-stake{background:#0b2a1f;border:1px solid #2c604a;border-radius:999px;color:#e9f5ef}
+.cd-lobby .cd-recent-result b{color:#fff8ec}
+.cd-lobby .cd-recent-result small{color:#9bbcab;font-weight:800}
+.cd-lobby .cd-recent-rounds b{color:#ffe08a}
+.cd-lobby .cd-recent-rounds small{color:#9bbcab}
+
+/* history + top wins lists */
+.cd-hlist{display:grid;gap:8px;align-content:start}
+.cd-hrow{display:flex;align-items:center;gap:11px;min-width:0;min-height:60px;padding:10px 14px;border-radius:13px;border:1px solid #2a5d48;background:linear-gradient(180deg,#16422f,#0f3124);box-shadow:inset 0 1px rgba(255,255,255,.04)}
+.cd-hico{flex:none;width:37px;height:37px;border-radius:10px;display:grid;place-items:center;background:#0b2a1f;border:1px solid #2c604a}
+.cd-hico .ic{width:26px;height:26px;margin:0;border-radius:6px}
+.cd-hrank{flex:none;width:28px;height:28px;border-radius:9px;display:grid;place-items:center;font-family:var(--hf);font-weight:400;font-size:14px;line-height:1;background:#0b2a1f;border:1px solid #2c604a;color:#d7e8dd}
+.cd-hrank.r1{background:linear-gradient(180deg,#ffe08a,#d79a2e);border-color:#fff0bd;color:#3a2100}
+.cd-hrank.r2{background:linear-gradient(180deg,#e8f1ee,#9fb8ad);border-color:#f4fbf8;color:#1d3a2e}
+.cd-hrank.r3{background:linear-gradient(180deg,#e6a877,#b97642);border-color:#f6cfa9;color:#3a1e08}
+.cd-hmain{flex:1;min-width:0;display:grid;gap:3px}
+.cd-hmain b{font-size:14px;font-weight:900;line-height:1.2;color:#fff8ec;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cd-hsub{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:11.5px;font-weight:800;line-height:1.3;color:#9bbcab}
+.cd-hsub .ic{width:12px;height:12px;margin:0;flex:none}
+.cd-hsub i{font-style:normal;color:#6f9382}
+.cd-hamt{flex:none;font-size:14px;font-weight:900;line-height:1.2;white-space:nowrap;color:#fff8ea;font-variant-numeric:tabular-nums}
+.cd-hamt.win{color:#63e6a6}
+.cd-hamt.lose{color:#ff7b86}
+.cd-lobby-note{margin-top:13px;color:#86a999;font-size:11px;font-weight:800;text-align:center}
+/* create-game modal base (kept from the old lobby stylesheet) */
+.cd-create-panel,.cd-waiting-panel{position:fixed;inset:0;z-index:50;background:#080617d9;display:grid;place-items:center;padding:16px}.cd-create-panel.hidden,.cd-waiting-panel.hidden{display:none!important}.cd-create-card{width:min(440px,100%);background:linear-gradient(145deg,#29243d,#19162b);border:1px solid #514766;border-radius:22px;padding:23px;box-shadow:0 22px 70px #000b}.cd-create-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px}.cd-create-head small{color:#b49bff;font-weight:1000;letter-spacing:1.5px}.cd-create-head h2{margin:5px 0 0}.cd-x{background:#39334d;border-radius:50%;width:34px;height:34px}.cd-create-card>label{display:block;color:#aaa2c3;font-size:10px;font-weight:1000;letter-spacing:1px;margin:14px 0 6px}.cd-create-card select{width:100%;background:#171329;border:1px solid #49405e;color:white;border-radius:12px;padding:12px;font-weight:800}.cd-create-full{display:block;width:100%;margin-top:18px}.cd-create-hint{font-size:11px;color:#938ca9;text-align:center;line-height:1.5;margin:15px 0 0}
+/* responsive */
+@media(max-width:900px){
+ .cd-stats{grid-template-columns:1fr;gap:9px}
+ .cd-stat{min-height:62px;padding:10px 14px}
+ .cd-stat-txt b{font-size:21px}
+ .cd-toolbar{gap:8px}
+ .cd-tools-l,.cd-tools-r{gap:7px}
+ .cd-tb{min-height:35px;padding:0 12px;font-size:12px}
+ .cd-tb-create{padding:0 14px;font-size:12.5px}
+ .cd-sort select{min-height:35px;font-size:12px}
+ .cd-panel{min-height:360px;padding:10px}
+ .cd-empty{min-height:310px;padding:38px 10px 46px}
+ .cd-empty-dice{width:98px;height:98px}
+ .cd-empty b{font-size:17.5px}
+}
+@media(max-width:420px){
+ .cd-tools-l{display:grid;grid-template-columns:1fr 1fr;width:100%}
+ .cd-tools-l .cd-tb{width:100%}
+ .cd-tools-r{width:100%}
+ .cd-tools-r .cd-tb{flex:0 0 auto}
+ .cd-sort{flex:1 1 auto}
+ .cd-sort select{width:100%}
+ .cd-hrow{gap:9px;padding:9px 10px}
+ .cd-hamt{font-size:13px}
+ .cd-hmain b{font-size:13px}
+}
 
 /* Color Dice Duels — colour-pick game with a 10M minimum game amount */
 .cd-players{display:grid;grid-template-columns:minmax(130px, .75fr) minmax(280px,2fr) minmax(130px,.75fr);gap:16px;align-items:center}.cd-player{background:#100b30;border:1px solid #2b235f;border-radius:18px;padding:18px 14px;text-align:center;min-width:0}.cd-avatar{width:66px;height:66px;border-radius:50%;display:grid;place-items:center;font-size:36px;margin:0 auto 9px;background:#28204f;border:3px solid #8e86b8}.cd-avatar.bot{border-color:#ffc94d}.cd-player>b{display:block;font-size:18px;margin-bottom:14px}.cd-ai-colour{display:flex;align-items:center;justify-content:center;gap:8px;background:#0d082c;border:1px solid #3b3174;border-radius:12px;padding:11px 6px;margin-bottom:14px;font-weight:900}.cd-score{font-size:36px;font-weight:1000;color:#ffc94d;line-height:1.1}.cd-player small{color:#9189bf;font-size:9px;font-weight:1000;letter-spacing:1px}.cd-stage{text-align:center;min-width:0;padding:25px 12px;background:radial-gradient(ellipse at center,#29214d 0%,#130e34 72%);border:1px solid #302765;border-radius:20px}.cd-dice{display:grid;grid-template-columns:repeat(4,minmax(48px,76px));justify-content:center;gap:clamp(7px,1.6vw,15px);margin:8px auto 20px}.cd-die{aspect-ratio:1;border-radius:18px;display:grid;place-items:center;font-size:clamp(28px,4vw,42px);color:#fff;text-shadow:0 3px 4px #0005;box-shadow:0 7px 0 #0004,inset 0 2px 3px #ffffff50;border:1px solid #ffffff28;transition:background .2s,transform .2s}.cd-die.red{background:linear-gradient(#ff6876,#d92f4c)}.cd-die.blue{background:linear-gradient(#61b6ff,#2765d5)}.cd-die.green{background:linear-gradient(#54e2a0,#1eaa70)}.cd-die.yellow{background:linear-gradient(#ffe16c,#e9a82c)}.cd-die.purple{background:linear-gradient(#c18bff,#7947ce)}.cd-die.orange{background:linear-gradient(#ffb05f,#e56a27)}@property --cd-lip{syntax:'<color>';inherits:false;initial-value:#9d3341}@keyframes cdColourFlash{0%,100%{--cd-lip:#9d3341;background:linear-gradient(180deg,#ff5f6e 0%,#fd4c5e 4%,#d94559 100%)}16.66%{--cd-lip:#9d612e;background:linear-gradient(180deg,#ffa450 0%,#fd993c 4%,#d9853d 100%)}33.33%{--cd-lip:#a78124;background:linear-gradient(180deg,#ffe278 0%,#fbce55 4%,#e6b233 100%)}50%{--cd-lip:#2b885c;background:linear-gradient(180deg,#53e096 0%,#3eda8a 4%,#3ab97c 100%)}66.66%{--cd-lip:#2c67a8;background:linear-gradient(180deg,#6ab9ff 0%,#58aeff 4%,#3d8fe8 100%)}83.33%{--cd-lip:#7145a1;background:linear-gradient(180deg,#bc7bff 0%,#b26bfe 4%,#9b5fde 100%)}}.cd-dice.spinning .cd-die{animation:cdColourFlash .54s steps(1,end) infinite}.cd-dice.spinning .cd-die:nth-child(2){animation-delay:-.09s}.cd-dice.spinning .cd-die:nth-child(3){animation-delay:-.18s}.cd-dice.spinning .cd-die:nth-child(4){animation-delay:-.27s}@media(prefers-reduced-motion:reduce){.cd-dice.spinning .cd-die{animation:none;filter:saturate(.35) brightness(1.15);opacity:.88}}.cd-round{font-size:10px;font-weight:1000;letter-spacing:1.7px;color:#aaa2d4}.cd-banner{font-size:clamp(17px,2vw,23px);font-weight:1000;color:#fff;margin:10px 0 18px;min-height:30px}.cd-foot{display:flex;justify-content:space-between;color:#928aba;font-size:11px;font-weight:800;margin-top:18px}.cd-history{border-top:1px solid #2a225b;margin-top:17px;padding-top:14px;display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap;color:#aaa2d4;font-size:12px}.cd-history>b{font-size:10px;letter-spacing:1px;color:#ff6974}.cd-history span{flex:1;text-align:right}.cd-history .cd-history-win{color:#56e6a1;font-weight:900}.cd-history .cd-history-tie{color:#ffc94d;font-weight:900}
 @media(max-width:760px){.cd-players{grid-template-columns:1fr 1.4fr 1fr;gap:7px}.cd-player{padding:12px 7px}.cd-player>b{font-size:14px}.cd-avatar{width:48px;height:48px;font-size:26px}.cd-stage{padding:18px 5px}.cd-dice{grid-template-columns:repeat(2,minmax(55px,70px));gap:10px}.cd-ai-colour{font-size:11px}.cd-foot{gap:8px}.cd-history span{text-align:left;flex-basis:100%}}
 
-.cd-empty-history{padding:24px 18px;text-align:center;color:#9189b7;background:#211d35;border:1px dashed #494064;border-radius:14px;font-size:13px;font-weight:700}
+
 
 /* Color Dice create-game modal */
 .cd-create-card-wide{width:min(760px,100%);padding:26px;background:#171522;border-color:#39334b}
@@ -1462,11 +1610,44 @@ body.alt-banned>*:not(#altBanScreen){display:none!important}
 </div><div id="feed" class="feed"><h2 class="fd-title">Previous games</h2><div class="fd-tabs"><button class="fd-tab on" onclick="feedTab('all',this)">All Bets</button><button class="fd-tab" onclick="feedTab('high',this)">High Rollers</button><button class="fd-tab" onclick="feedTab('lucky',this)">Lucky Wins</button></div><div class="fd-head"><span>Gamemode</span><span>Player</span><span>Bet</span><span class="r">Multi</span><span class="r">Payout</span></div><div id="feedRows"></div></div><div id="hiw" class="hiw"><h2>HOW BLOXY UNBOX WORKS</h2><p class="muted">From your PS99 inventory to the site and back again — gift-wrapped for Christmas</p><div class="hiw-grid"><div class="hiw-card"><div class="hiw-art"><svg class="ic" aria-hidden="true"><use href="#i-deposit"/></svg><svg class="ic" aria-hidden="true"><use href="#i-wallet"/></svg></div><h3><span class="hiw-n" style="background:#4a8dff">1</span>DEPOSIT</h3><p>Join our trade bot's server and trade it your Huges, Titanics, Gargantuans or diamonds. They land in your wallet.</p><div class="hiw-tags"><i style="color:#8ab6ff">Huges</i><i style="color:#8ab6ff">Titanics</i><i style="color:#8ab6ff">Gargantuans</i><i style="color:#8ab6ff">Diamonds</i></div><button class="hiw-btn" style="background:#4a8dff" onclick="modal('deposit')">Deposit now <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></button></div><div class="hiw-card"><div class="hiw-art"><svg class="ic" aria-hidden="true"><use href="#i-crown"/></svg><svg class="ic" aria-hidden="true"><use href="#i-upgrade"/></svg><svg class="ic" aria-hidden="true"><use href="#i-colordice"/></svg><svg class="ic" aria-hidden="true"><use href="#i-bomb"/></svg></div><h3><span class="hiw-n" style="background:#ff9a3c">2</span>PLAY</h3><p>Beat the dealer at Blackjack, upgrade pets, roll Color Dice, find the gems in Mines or open Cases.</p><div class="hiw-tags"><i style="color:#ffb96b">Blackjack</i><i style="color:#ffb96b">Upgrader</i><i style="color:#ffb96b">Color Dice</i><i style="color:#ffb96b">Mines</i></div><button class="hiw-btn" style="background:#ff9a3c" onclick="pickGame()">Pick a game <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></button></div><div class="hiw-card"><div class="hiw-art"><svg class="ic" aria-hidden="true"><use href="#i-wallet"/></svg><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></div><h3><span class="hiw-n" style="background:#35d98a">3</span>WITHDRAW</h3><p>Pick pets or gems in your wallet and the bot sends them to you in-game, with no fees.</p><div class="hiw-tags"><i style="color:#6df0b0">Pets</i><i style="color:#6df0b0">Gems</i></div><button class="hiw-btn" style="background:#35d98a" onclick="page('wallet')">Open wallet <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></button></div></div></div></section>
 <section id="blackjack" class="hidden"><div class="bj"><div class="bj-table"><div class="bj-shoe"><svg class="ic" aria-hidden="true"><use href="#i-chest"/></svg><small>BLOXY<span>UNBOX</span></small></div><div id="bjDealer" class="bj-dealer"></div><div class="bj-logo"><b>BLOXY<span>UNBOX</span></b></div><div id="bjMsg" class="bj-msg" role="status" aria-live="polite"></div><div id="bjPlayer" class="bj-player"></div></div><div class="bj-panel"><div class="bj-head"><span>Bet Amount</span><span id="bjBal"></span></div><div class="bj-row"><div class="bj-input"><svg class="ic gem" aria-hidden="true"><use href="#i-gem"/></svg><input id="bjBetIn" value="1m" autocomplete="off"><button class="bj-mini" onclick="bjBetMul(.5)">½</button><button class="bj-mini" onclick="bjBetMul(2)">2x</button><button class="bj-mini" onclick="bjBetMax()">MAX</button></div><div id="bjActions"></div></div></div></div></section>
 <section id="dice" class="hidden">
+<div class="cd-bg" aria-hidden="true"></div>
 <div id="cdLobby" class="cd-lobby">
-  <div class="cd-lobby-head"><div class="cd-brand"><div class="cd-brand-icon"><svg class="colordice-ic" viewBox="0 0 64 64" aria-hidden="true"><use href="#i-colordice"/></svg></div><div><h1>Color Dice</h1><p>Pick your colours. Most dice on your colours wins the round. Minimum game amount: 10M.</p></div></div><div class="cd-lobby-actions"><button class="cd-create" onclick="cdOpenCreate()">＋ CREATE GAME</button></div></div>
-  <div class="cd-lobby-section"><h3>LIVE GAMES <span class="cd-live-count" id="cdLiveCount"></span></h3><div class="cd-live-list" id="cdLiveList"><div class="cd-empty-history">Loading live games…</div></div></div>
-  <div class="cd-lobby-section"><h3>RECENT MATCHES</h3><div class="cd-recent-list" id="cdRecentList"><div class="cd-empty-history">No matches played yet. Finished matches will appear here.</div></div></div>
-  <div class="cd-lobby-note">Only real games in other open tabs on this browser appear here.</div>
+  <div class="cd-stats">
+    <div class="cd-stat cd-stat-value"><span class="cd-stat-ico"><svg class="ic gem" aria-hidden="true"><use href="#i-gem"/></svg></span><div class="cd-stat-txt"><b id="cdStatValue">0</b><small><i></i>TOTAL VALUE</small></div><span class="cd-stat-art" aria-hidden="true"><svg class="cd-stat-svg" viewBox="0 0 120 100"><polygon points="34,18 86,18 108,42 60,90 12,42" fill="#2f8fb0"/><polygon points="34,18 86,18 108,42 12,42" fill="#3fa9cc"/><polygon points="34,18 60,42 86,18" fill="#69d2ea"/><polygon points="12,42 60,42 60,90" fill="#2a80a0"/><polygon points="108,42 60,42 60,90" fill="#236c88"/></svg></span></div>
+    <div class="cd-stat cd-stat-open"><span class="cd-stat-ico"><svg class="colordice-ic" viewBox="0 0 64 64" aria-hidden="true"><use href="#i-colordice"/></svg></span><div class="cd-stat-txt"><b id="cdStatOpen">0</b><small><i></i>OPEN MATCHES</small></div><span class="cd-stat-art" aria-hidden="true"><svg class="cd-stat-svg" viewBox="0 0 120 100"><g transform="rotate(-12 44 52)"><rect x="18" y="22" width="52" height="56" rx="12" fill="#d84a58"/><rect x="26" y="30" width="36" height="40" rx="8" fill="#e8636f"/></g><g transform="rotate(14 78 48)"><rect x="52" y="18" width="52" height="56" rx="12" fill="#3a6fc4"/><rect x="60" y="26" width="36" height="40" rx="8" fill="#5b8de0"/></g></svg></span></div>
+    <div class="cd-stat cd-stat-items"><span class="cd-stat-ico"><svg class="ic" aria-hidden="true"><use href="#i-chest"/></svg></span><div class="cd-stat-txt"><b id="cdStatItems">0</b><small>ITEMS IN PLAY</small></div><span class="cd-stat-art" aria-hidden="true"><svg class="cd-stat-svg" viewBox="0 0 120 100"><rect x="18" y="36" width="84" height="46" rx="10" fill="#5a3f2b"/><rect x="26" y="24" width="68" height="22" rx="8" fill="#6f4c33"/><rect x="52" y="24" width="16" height="58" fill="#b58145"/><rect x="47" y="43" width="26" height="17" rx="5" fill="#e0b265"/><circle cx="60" cy="51.5" r="3" fill="#3a2515"/></svg></span></div>
+  </div>
+  <div class="cd-toolbar">
+    <div class="cd-tools-l">
+      <button type="button" class="cd-tb cd-tb-create" onclick="cdOpenCreate()"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Create</button>
+      <button type="button" class="cd-tb" data-cdview="history" aria-pressed="false" onclick="cdSetView('history')"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>History</button>
+      <button type="button" class="cd-tb" data-cdview="myhistory" aria-pressed="false" onclick="cdSetView('myhistory')"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg>My history</button>
+      <button type="button" class="cd-tb" data-cdview="topwins" aria-pressed="false" onclick="cdSetView('topwins')"><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg>Top wins</button>
+    </div>
+    <div class="cd-tools-r" id="cdToolsR">
+      <button type="button" class="cd-tb cd-tb-filter on" id="cdWaitOnlyBtn" aria-pressed="true" onclick="cdToggleWaitOnly()">Waiting only</button>
+      <label class="cd-sort"><span class="sr-only">Sort rooms</span><select id="cdSortSel" aria-label="Sort rooms" onchange="cdSetSort(this.value)"><option value="high">Highest first</option><option value="low">Lowest first</option><option value="new">Newest</option></select><svg class="ic" aria-hidden="true"><use href="#i-caret"/></svg></label>
+    </div>
+  </div>
+  <div class="cd-panel" id="cdLobbyPanel">
+    <div id="cdRoomsView" class="cd-pane">
+      <div class="cd-live-list" id="cdLiveList"><div class="cd-empty"><svg class="cd-empty-dice" viewBox="0 0 64 64" aria-hidden="true"><use href="#i-colordice"/></svg><b>No rooms waiting</b><button type="button" class="cd-coral-btn" onclick="cdOpenCreate()"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Create a duel</button></div></div>
+      <span id="cdLiveCount" class="sr-only" aria-hidden="true"></span>
+    </div>
+    <div id="cdHistoryView" class="cd-pane hidden">
+      <div class="cd-pane-head"><div><h3>History</h3><p>Recent Color Dice bets on this browser.</p></div></div>
+      <div id="cdHistoryList" class="cd-hlist"></div>
+    </div>
+    <div id="cdMyHistoryView" class="cd-pane hidden">
+      <div class="cd-pane-head"><div><h3>My history</h3><p>Your finished Color Dice duels.</p></div></div>
+      <div class="cd-recent-list" id="cdRecentList"></div>
+    </div>
+    <div id="cdTopWinsView" class="cd-pane hidden">
+      <div class="cd-pane-head"><div><h3>Top wins</h3><p>Your biggest Color Dice payouts.</p></div></div>
+      <div id="cdTopWinsList" class="cd-hlist"></div>
+    </div>
+  </div>
+  <div class="cd-lobby-note">Live rooms open in other tabs on this browser show up here.</div>
 </div>
 <div id="cdCreatePanel" class="cd-create-panel hidden" onclick="if(event.target===this)cdCloseCreate()"><div class="cd-create-card cd-create-menu" role="dialog" aria-modal="true" aria-labelledby="cdCreateTitle" tabindex="-1">
 <div class="cd-create-head"><div><h2 id="cdCreateTitle">Create a Color Dice game</h2><p>Your opponent picks the same number of colours.</p></div><button type="button" class="cd-create-x" onclick="cdCloseCreate()" aria-label="Close create game">✕</button></div>
@@ -1809,7 +1990,7 @@ body.alt-banned>*:not(#altBanScreen){display:none!important}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v2.9</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v2.10</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyUnbox.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -1899,7 +2080,7 @@ return{
  spin(sec){const N=42;for(let i=1;i<=N;i++){const x=i/N;tone(700+Math.random()*120,.03,'square',.04,sec*Math.pow(x,2.2))}},
  caseOpen(win){tone(180,.5,'sawtooth',.08,0,900);noise(.3,.12,6000,800);setTimeout(()=>win?this.win():this.lose(),520)}
 }})();
-document.addEventListener('DOMContentLoaded',()=>{sfxPaint();if(document.getElementById('cdDice')){cdInitStakeUI();if(cdRestorePending()){page('dice')}else{cdResetTable()}cdRenderRecent();cdRefreshIdentity();if(typeof cdRenderLive==='function')cdRenderLive()}try{cdSyncChatInvites()}catch(e){}});
+document.addEventListener('DOMContentLoaded',()=>{sfxPaint();if(document.getElementById('cdDice')){cdInitStakeUI();if(cdRestorePending()){page('dice')}else{cdResetTable()}cdRenderRecent();cdRefreshIdentity();if(typeof cdRenderMenu==='function')cdRenderMenu();else if(typeof cdRenderLive==='function')cdRenderLive()}try{cdSyncChatInvites()}catch(e){}});
 
 /* Blackjack: dealer stands on all 17s, blackjack pays 3:2, double on any two cards, one split */
 let bjDeck=[],bjHands=[],bjDealer=[],bjCur=0,bjPhase='idle',bjHide=true;
@@ -1954,7 +2135,7 @@ function logBet(g,bet,pay){const u=rbxGet();try{if(typeof pfRecordBet==='functio
 function renderFeed(){const el=document.getElementById('feedRows');if(!el)return;let l=FEED.slice();if(feedMode==='high')l.sort((a,b)=>b.bet-a.bet);else if(feedMode==='lucky')l=l.filter(x=>x.m>=1.5).sort((a,b)=>b.m-a.m);
  el.innerHTML=l.slice(0,8).map(x=>{const pn=x.you?((rbxGet()||{}).name||'Guest'):String(x.name||'Guest');return `<div class="fd-row${x.you?' you':''}"><span class="fd-g">${feedGameIcon(x.g)}${FEED_NAME[x.g]||String(x.g||'').toUpperCase()}</span><span class="fd-p"><button type="button" class="fd-avbtn" data-profile="${escapeMarket(pn)}" title="View ${escapeMarket(pn)} profile" aria-label="View ${escapeMarket(pn)} profile">${feedAvatar(x)}</button><em>${x.lv}</em><button type="button" class="fd-prof" data-profile="${escapeMarket(pn)}" title="View ${escapeMarket(pn)} profile">${escapeMarket(x.name)}</button></span><span class="fd-b">${GEM}${bjF(x.bet)}</span><span class="fd-m ${x.m>=1?'win':''}">${x.m.toFixed(2)}x</span><span class="fd-y ${x.pay>0?'win':''}">${GEM}${bjF(x.pay)}</span></div>`}).join('')||'<div class="notice">No games yet. Play something and your wins and losses will show up here.</div>'}
 function feedTab(m,b){feedMode=m;document.querySelectorAll('.fd-tab').forEach(x=>x.classList.toggle('on',x===b));SFX.click();renderFeed()}
-function placeFeed(p){const f=document.getElementById('feed'),h=document.getElementById(p);if(!f||!h)return;if(p==='home'){h.insertBefore(f,document.getElementById('hiw'));f.style.display=''}else if(FEED_ICON[p]){h.appendChild(f);f.style.display=''}else f.style.display='none'}
+function placeFeed(p){const f=document.getElementById('feed'),h=document.getElementById(p);if(!f||!h)return;if(p==='home'){h.insertBefore(f,document.getElementById('hiw'));f.style.display=''}else if(FEED_ICON[p]&&p!=='dice'){h.appendChild(f);f.style.display=''}else f.style.display='none'}
 function pickGame(){page('home');setTimeout(()=>document.querySelector('.gcards').scrollIntoView({behavior:'smooth',block:'center'}),50)}
 document.addEventListener('DOMContentLoaded',renderFeed);
 function toggleSfx(){SFX.toggle();sfxPaint()}
@@ -2342,7 +2523,7 @@ function showWin(n){const e=document.getElementById('winPop');e.innerHTML='+ '+G
 function persist(){try{const u=rbxGet();if(u)rbxStore(u)}catch(e){}localStorage.wallet=wallet;localStorage.items=JSON.stringify(items);localStorage.hist=JSON.stringify(hist);wagerSave();renderWallet();bjBal()}
 function toast(s){if(/^(Enter|Insufficient|Not enough|Wallet must|Find a gem|Finish|Item removal|Roblox deposits)/.test(s))SFX.error();let t=document.getElementById('toast');t.textContent=s;t.style.display='block';setTimeout(()=>t.style.display='none',2200)}
 function modal(id){document.getElementById(id).style.display='flex'}function closeModal(id){document.getElementById(id).style.display='none'}
-function page(p){if(rbxGate(p))return;if(p==='admin'&&ADMIN_ENABLED&&!ownerAccess()){const a=document.getElementById('admin'),viewing=!!(a&&!a.classList.contains('hidden'));try{admAccessSync()}catch(e){}if(!viewing)toast('Only owners can open the admin panel.');return}document.querySelectorAll('main > section').forEach(s=>s.classList.add('hidden'));document.getElementById(p).classList.remove('hidden');document.querySelectorAll('[data-p]').forEach(b=>b.classList.toggle('active',b.dataset.p===p));closeDD();placeFeed(p);if(p==='blackjack')bjRender();if(p==='mines'){if(!active)buildBoard();renderMineTabs();updateMinePanel();mzSyncSetup()}if(p==='wallet')renderWallet();if(p==='cases')renderCases();if(p==='marketplace')renderMarketplace();if(p==='admin')admRender();if(p==='levelrewards'&&typeof renderLevelRewards==='function')renderLevelRewards();if(p==='affiliates'&&typeof renderAffiliates==='function')renderAffiliates();if(p==='dice'&&typeof cdRenderLive==='function'){cdRenderLive();cdRenderWatch()}if(p==='leaderboard'&&typeof renderLeaderboard==='function')renderLeaderboard();scrollTo(0,0)}
+function page(p){if(rbxGate(p))return;if(p==='admin'&&ADMIN_ENABLED&&!ownerAccess()){const a=document.getElementById('admin'),viewing=!!(a&&!a.classList.contains('hidden'));try{admAccessSync()}catch(e){}if(!viewing)toast('Only owners can open the admin panel.');return}document.querySelectorAll('main > section').forEach(s=>s.classList.add('hidden'));document.getElementById(p).classList.remove('hidden');document.querySelectorAll('[data-p]').forEach(b=>b.classList.toggle('active',b.dataset.p===p));closeDD();placeFeed(p);if(p==='blackjack')bjRender();if(p==='mines'){if(!active)buildBoard();renderMineTabs();updateMinePanel();mzSyncSetup()}if(p==='wallet')renderWallet();if(p==='cases')renderCases();if(p==='marketplace')renderMarketplace();if(p==='admin')admRender();if(p==='levelrewards'&&typeof renderLevelRewards==='function')renderLevelRewards();if(p==='affiliates'&&typeof renderAffiliates==='function')renderAffiliates();if(p==='dice'&&typeof cdRenderMenu==='function'){cdRenderMenu();cdRenderWatch()}if(p==='leaderboard'&&typeof renderLeaderboard==='function')renderLeaderboard();scrollTo(0,0)}
 function val(id,n){document.getElementById(id).value=n}
 /* ---- wallet: filters, sorting, selection, deposits/withdrawals and the gem wager requirement ---- */
 let inventoryFilter='All',walletSort='high',walletSel=new Set();
@@ -2998,10 +3179,19 @@ function cdRestorePending(){
   cdClearPending();return false;
 }
 const CD_MATCH_KEY='colorDiceCompletedMatchesV1';
-const CD_RECENT_TTL=120000;
+const CD_RECENT_TTL=86400000;
 function cdGetCompleted(){try{const all=JSON.parse(localStorage.getItem(CD_MATCH_KEY)||'[]'),now=Date.now(),keep=all.filter(m=>m&&+m.playedAt>0&&now-m.playedAt<CD_RECENT_TTL);if(keep.length!==all.length){try{localStorage.setItem(CD_MATCH_KEY,JSON.stringify(keep))}catch(e){}}return keep}catch(e){return []}}
-setInterval(()=>{try{cdRenderRecent()}catch(e){}},5000);
-function cdRenderRecent(){const host=document.getElementById('cdRecentList');if(!host)return;const matches=cdGetCompleted();if(!matches.length){host.innerHTML='<div class="cd-empty-history">No matches played yet. Finished matches will appear here.</div>';return}const u=rbxGet(),curAv=u&&u.avatar?u.avatar:'';host.innerHTML=matches.slice(0,12).map((m,i)=>{const pet=cdMatchPet(m),bn=m.real?(m.oppName||'Opponent'):(m.botName||(pet?'Bot '+pet.name:'AI opponent'));const result=m.winner==='You'?'You won':(m.winner==='AI'||m.winner==='Opponent')?bn+' won':'Match drawn';const target=Math.max(1,+m.rounds||1),rounds=m.format==='firstTo'?'FIRST TO '+target:(target===1?'1 ROUND':target+' ROUNDS');const score=(m.youScore??0)+' – '+(m.aiScore??0);const stake=Math.max(CD_MIN_STAKE,Math.floor(+m.stake||CD_MIN_STAKE));const av=m.youAvatar||curAv;const botFace=cdRecordBotFace(m);return '<div class="cd-recent-row"><div class="cd-recent-players"><span class="cd-face cd-face-you">'+cdAvatarHtml(av,m.youName||(u?u.name:'You'))+'</span><b>VS</b>'+botFace+'</div><div class="cd-recent-stake">'+GEM+' '+cdStakeLabel(stake)+'</div><div class="cd-recent-result"><b>'+escapeMarket(result)+'</b><small>Completed match · '+rounds+' · '+score+'</small></div><div class="cd-recent-rounds"><b>'+rounds+'</b><small>'+score+'</small></div><button class="cd-view" onclick="cdViewRecent('+i+')">VIEW</button></div>'}).join('')}
+setInterval(()=>{try{cdRenderRecent();cdMenuRefresh()}catch(e){}},5000);
+function cdEmptyHtml(title,text,extra){
+ return '<div class="cd-empty'+(extra?' '+extra:'')+'"><svg class="cd-empty-dice" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="#i-colordice"/></svg><b>'+escapeMarket(title)+'</b>'+(text?'<span>'+escapeMarket(text)+'</span>':'')+'<button type="button" class="cd-coral-btn" onclick="cdOpenCreate()"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Create a duel</button></div>';
+}
+function cdRenderRecent(){
+ const host=document.getElementById('cdRecentList');if(!host)return;
+ const matches=cdGetCompleted();
+ if(!matches.length){host.innerHTML=cdEmptyHtml('No matches yet','Finish a Color Dice duel and it will show here.','cd-empty-sm');return}
+ const u=rbxGet(),curAv=u&&u.avatar?u.avatar:'';
+ host.innerHTML=matches.slice(0,12).map((m,i)=>{const pet=cdMatchPet(m),bn=m.real?(m.oppName||'Opponent'):(m.botName||(pet?'Bot '+pet.name:'AI opponent'));const result=m.winner==='You'?'You won':(m.winner==='AI'||m.winner==='Opponent')?bn+' won':'Match drawn';const target=Math.max(1,+m.rounds||1),rounds=m.format==='firstTo'?'FIRST TO '+target:(target===1?'1 ROUND':target+' ROUNDS');const score=(m.youScore??0)+' – '+(m.aiScore??0);const stake=Math.max(CD_MIN_STAKE,Math.floor(+m.stake||CD_MIN_STAKE));const av=m.youAvatar||curAv;const botFace=cdRecordBotFace(m);return '<div class="cd-recent-row"><div class="cd-recent-players"><span class="cd-face cd-face-you">'+cdAvatarHtml(av,m.youName||(u?u.name:'You'))+'</span><b>VS</b>'+botFace+'</div><div class="cd-recent-stake">'+GEM+' '+cdStakeLabel(stake)+'</div><div class="cd-recent-result"><b>'+escapeMarket(result)+'</b><small>Completed match · '+rounds+' · '+score+'</small></div><div class="cd-recent-rounds"><b>'+rounds+'</b><small>'+score+'</small></div><button class="cd-view" onclick="cdViewRecent('+i+')">VIEW</button></div>'}).join('')
+}
 function cdSaveCompleted(stake,payout){const real=cdRealGuest;const bot=real?null:(cdAiPet||cdPickPet());const u=rbxGet();const record={format:'firstTo',winner:cdYou>cdAi?'You':cdAi>cdYou?(real?'Opponent':'AI'):'Draw',rounds:cdRounds,youScore:cdYou,aiScore:cdAi,stake:Math.max(CD_MIN_STAKE,Math.floor(+stake||CD_MIN_STAKE)),payout:Math.max(0,Math.floor(+payout||0)),playedAt:Date.now(),youName:u?u.name:'You',youAvatar:u&&u.avatar?u.avatar:'',history:[...cdHistory],colors:[...cdPlayerColors].map(c=>CD_NAMES[c]||c).join(' + '),aiColors:[...cdAiColors].map(c=>CD_NAMES[c]||c).join(' + ')};if(real){record.real=true;record.oppName=real.name;record.oppAvatar=real.avatar||''}else{record.botName=cdBotName(bot);record.botPet=bot.id;record.botPetData=cdPetData(bot)}const all=cdGetCompleted();all.unshift(record);try{localStorage.setItem(CD_MATCH_KEY,JSON.stringify(all.slice(0,30)))}catch(e){}cdRenderRecent()}
 function cdViewRecent(index){
   const m=cdGetCompleted()[index];if(!m)return toast('Match not found');
@@ -3710,6 +3900,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+ {version:'2.10',date:'December 21, 2026',summary:'New Color Dice menu layout'},
  {version:'2.9',date:'December 21, 2026',summary:'Profile card polish'},
  {version:'2.8',date:'December 21, 2026',summary:'New profile card layout'},
  {version:'2.7',date:'December 21, 2026',summary:'Color Dice icon polish'},
@@ -4458,16 +4649,87 @@ function cdStatusText(e){
  const r=+e.round||0,n=Math.max(1,r+(e.status==='rolling'?1:0));
  return 'Round '+n+' · first to '+(+e.rounds||3)+(e.status==='rolling'?' · rolling':'');
 }
+let cdMenuView='rooms',cdWaitOnly=true,cdMenuSort='high';
+function cdUpdateStats(list){
+ const valEl=document.getElementById('cdStatValue');
+ if(valEl){let w=0;try{w=Math.max(0,Math.floor(+(typeof wallet!=='undefined'?wallet:0)||0))}catch(e){}valEl.textContent=cdStakeLabel(w)}
+ const openEl=document.getElementById('cdStatOpen');
+ if(openEl){const live=list||cdAllLive();openEl.textContent=String(live.filter(function(e){return e&&e.status==='waiting'}).length)}
+ const itemsEl=document.getElementById('cdStatItems');
+ if(itemsEl){let n=0;try{if(typeof pkPets==='function')n=pkPets().length}catch(e){}itemsEl.textContent=String(n)}
+}
+function cdPaintMenu(){
+ const panes={rooms:'cdRoomsView',history:'cdHistoryView',myhistory:'cdMyHistoryView',topwins:'cdTopWinsView'};
+ Object.keys(panes).forEach(function(k){const el=document.getElementById(panes[k]);if(el)el.classList.toggle('hidden',k!==cdMenuView)});
+ document.querySelectorAll('[data-cdview]').forEach(function(b){const on=b.getAttribute('data-cdview')===cdMenuView;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false')});
+ const toolsR=document.getElementById('cdToolsR');if(toolsR)toolsR.classList.toggle('hidden',cdMenuView!=='rooms');
+ const wob=document.getElementById('cdWaitOnlyBtn');if(wob){wob.classList.toggle('on',cdWaitOnly);wob.setAttribute('aria-pressed',cdWaitOnly?'true':'false')}
+ const sel=document.getElementById('cdSortSel');if(sel&&sel.value!==cdMenuSort)sel.value=cdMenuSort;
+}
+function cdMenuRefresh(){
+ if(cdMenuView==='history')cdRenderHistory();
+ else if(cdMenuView==='topwins')cdRenderTopWins();
+ else if(cdMenuView==='myhistory')cdRenderRecent();
+ cdUpdateStats();
+}
+function cdMenuGo(view){
+ cdMenuView=view;cdPaintMenu();
+ if(view==='rooms')cdRenderLive();else if(view==='history')cdRenderHistory();else if(view==='myhistory')cdRenderRecent();else if(view==='topwins')cdRenderTopWins();
+ cdUpdateStats();
+}
+function cdSetView(v){
+ if(['history','myhistory','topwins'].indexOf(v)<0)v='rooms';
+ cdMenuGo(cdMenuView===v?'rooms':v);
+ try{if(typeof SFX!=='undefined'&&SFX&&SFX.click)SFX.click()}catch(e){}
+}
+function cdToggleWaitOnly(){
+ cdWaitOnly=!cdWaitOnly;cdPaintMenu();cdRenderLive();
+ try{if(typeof SFX!=='undefined'&&SFX&&SFX.click)SFX.click()}catch(e){}
+}
+function cdSetSort(v){cdMenuSort=(v==='low'||v==='new')?v:'high';cdRenderLive()}
+function cdRenderMenu(){cdMenuGo(cdMenuView)}
+function cdFeedDice(){try{return (Array.isArray(FEED)?FEED:[]).filter(function(x){return x&&String(x.g||'').toLowerCase()==='dice'})}catch(e){return []}}
+function cdFeedWhen(t){if(!t)return '';const mins=Math.max(0,Math.round((Date.now()-(+t||0))/60000));if(mins<1)return 'just now';if(mins<60)return mins+'m ago';const h=Math.floor(mins/60);if(h<24)return h+'h ago';return Math.floor(h/24)+'d ago'}
+function cdSignedShort(n){n=Math.floor(+n||0);if(n>0)return '+'+cdStakeLabel(n);if(n<0)return '-'+cdStakeLabel(-n);return '0'}
+function cdMultLabel(m){m=+m||0;if(!(m>0))return '';return '×'+(m>=10?Math.round(m*10)/10:Math.round(m*100)/100)}
+function cdRenderHistory(){
+ const host=document.getElementById('cdHistoryList');if(!host)return;
+ const rows=cdFeedDice().slice(0,12);
+ if(!rows.length){host.innerHTML=cdEmptyHtml('No history yet','Your Color Dice bets will show up here.','cd-empty-sm');return}
+ host.innerHTML=rows.map(function(x){
+  const bet=Math.max(0,Math.floor(+x.bet||0)),pay=Math.max(0,Math.floor(+x.pay||0)),diff=pay-bet,cls=diff>0?'win':(diff<0?'lose':'');
+  const parts=['<span>'+GEM+' '+cdStakeLabel(bet)+'</span>'];
+  const ml=cdMultLabel(x.m);if(ml)parts.push('<span>'+ml+'</span>');
+  const when=cdFeedWhen(x.t);if(when)parts.push('<span>'+when+'</span>');
+  return '<div class="cd-hrow"><span class="cd-hico">'+feedGameIcon('dice')+'</span><div class="cd-hmain"><b>'+extEsc(x.you?'You':(x.name||'Player'))+'</b><small class="cd-hsub">'+parts.join('<i>•</i>')+'</small></div><span class="cd-hamt '+cls+'">'+cdSignedShort(diff)+'</span></div>';
+ }).join('');
+}
+function cdRenderTopWins(){
+ const host=document.getElementById('cdTopWinsList');if(!host)return;
+ const rows=cdFeedDice().filter(function(x){return (+x.pay||0)>0}).sort(function(a,b){return (+b.pay||0)-(+a.pay||0)}).slice(0,8);
+ if(!rows.length){host.innerHTML=cdEmptyHtml('No top wins yet','Win a Color Dice duel to start the list.','cd-empty-sm');return}
+ host.innerHTML=rows.map(function(x,i){
+  const bet=Math.max(0,Math.floor(+x.bet||0)),pay=Math.max(0,Math.floor(+x.pay||0));
+  const parts=['<span>'+GEM+' '+cdStakeLabel(bet)+'</span>'];
+  const ml=cdMultLabel(x.m);if(ml)parts.push('<span>'+ml+'</span>');
+  return '<div class="cd-hrow"><span class="cd-hrank'+(i<3?' r'+(i+1):'')+'">'+(i+1)+'</span><span class="cd-hico">'+feedGameIcon('dice')+'</span><div class="cd-hmain"><b>'+extEsc(x.you?'You':(x.name||'Player'))+'</b><small class="cd-hsub">'+parts.join('<i>•</i>')+'</small></div><span class="cd-hamt win">+'+cdStakeLabel(pay)+'</span></div>';
+ }).join('');
+}
 function cdRenderLive(){
  const host=document.getElementById('cdLiveList');if(!host)return;
- const list=cdAllLive(),countEl=document.getElementById('cdLiveCount');
- if(countEl)countEl.textContent=list.length?list.length+' LIVE':'';
- if(!list.length){host.innerHTML='<div class="cd-empty-history">No live games right now. Create a game or open this page in another tab.</div>';return}
- host.innerHTML=list.map(e=>{
-     const waiting=e.status==='waiting',key=cdLiveKey(e),canJoin=waiting&&!e.guest;
-   const gname=e.guest?extEsc(e.guest.name):(waiting?'Waiting for a real opponent':'Waiting...');
-   const acts='<div class="cdx-live-acts">'+(canJoin?'<button type="button" class="cdx-join" onclick="cdJoinLive(\''+extEsc(key)+'\')">JOIN</button>':'')+'<button class="cd-view" onclick="cdWatchLive(\''+extEsc(key)+'\')">VIEW</button></div>';
-   return '<div class="cd-live-row'+(canJoin?' cdx-joinable':'')+'"><div class="cd-live-players">'+cdLiveFace(e.host)+'<b>VS</b>'+(e.guest?cdLiveFace(e.guest):'<span class="cd-live-face cd-empty-face">?</span>')+'</div><div class="cd-live-info"><b><button type="button" class="pf-link" data-profile="'+extEsc(e.host.name||'Player')+'" data-avatar="'+extEsc(e.host.avatar||'')+'">'+extEsc(e.host.name||'Player')+'</button>'+roleTagsHtml(e.host.name||'Player')+(e.guest?' vs <button type="button" class="pf-link" data-profile="'+extEsc(e.guest.name)+'" data-avatar="'+extEsc(e.guest.avatar||'')+'">'+extEsc(e.guest.name)+'</button>'+roleTagsHtml(e.guest.name):'')+'</b><small>'+(waiting?((+e.startAt||0)>0?'Match starting':'Waiting room'):'Battle in progress')+' · '+gname+'</small></div><div class="cd-live-stake">'+GEM+' '+cdStakeLabel(e.stake)+'</div><div class="cd-live-status"><i></i>'+cdStatusText(e)+'</div>'+acts+'</div>';
+ const all=cdAllLive(),countEl=document.getElementById('cdLiveCount');
+ if(countEl)countEl.textContent=all.length?all.length+' LIVE':'';
+ cdUpdateStats(all);
+ let list=all.filter(function(e){return !cdWaitOnly||e.status==='waiting'});
+ if(cdMenuSort==='low')list.sort(function(a,b){return (+a.stake||0)-(+b.stake||0)});
+ else if(cdMenuSort==='new')list.sort(function(a,b){return (+b.updatedAt||0)-(+a.updatedAt||0)});
+ else list.sort(function(a,b){return (+b.stake||0)-(+a.stake||0)});
+ if(!list.length){host.innerHTML=cdEmptyHtml(cdWaitOnly?'No rooms waiting':'No rooms open','');return}
+ host.innerHTML=list.map(function(e){
+  const waiting=e.status==='waiting',key=cdLiveKey(e),canJoin=waiting&&!e.guest;
+  const gname=e.guest?extEsc(e.guest.name):(waiting?'Waiting for a real opponent':'Waiting...');
+  const acts='<div class="cdx-live-acts">'+(canJoin?'<button type="button" class="cdx-join" onclick="cdJoinLive(\''+extEsc(key)+'\')">JOIN</button>':'')+'<button class="cd-view" onclick="cdWatchLive(\''+extEsc(key)+'\')">VIEW</button></div>';
+  return '<div class="cd-live-row'+(canJoin?' cdx-joinable':'')+'"><div class="cd-live-players">'+cdLiveFace(e.host)+'<b>VS</b>'+(e.guest?cdLiveFace(e.guest):'<span class="cd-live-face cd-empty-face">?</span>')+'</div><div class="cd-live-info"><b><button type="button" class="pf-link" data-profile="'+extEsc(e.host.name||'Player')+'" data-avatar="'+extEsc(e.host.avatar||'')+'">'+extEsc(e.host.name||'Player')+'</button>'+roleTagsHtml(e.host.name||'Player')+(e.guest?' vs <button type="button" class="pf-link" data-profile="'+extEsc(e.guest.name)+'" data-avatar="'+extEsc(e.guest.avatar||'')+'">'+extEsc(e.guest.name)+'</button>'+roleTagsHtml(e.guest.name):'')+'</b><small>'+(waiting?((+e.startAt||0)>0?'Match starting':'Waiting room'):'Battle in progress')+' · '+gname+'</small></div><div class="cd-live-stake">'+GEM+' '+cdStakeLabel(e.stake)+'</div><div class="cd-live-status"><i></i>'+cdStatusText(e)+'</div>'+acts+'</div>';
  }).join('');
 }
 let cdWatchKey='',cdWatchLast=null;
@@ -5374,8 +5636,6 @@ window.addEventListener('storage',function(e){if(e.key===ALT_BAN_LOG_KEY||e.key=
 
 /* ===== Additions: colour dice icon, pfps, live games, rewards, creator codes ===== */
 .hero:after{display:none!important}
-.cd-brand-icon{background:transparent!important;box-shadow:none!important;padding:0!important}
-.cd-brand-icon .colordice-ic{width:46px;height:46px;display:block;filter:drop-shadow(0 3px 0 rgba(0,0,0,.28))}
 .ddmenu .mi .cd-mi-ic{width:32px;height:32px}
 .cd-home-ico{width:128px;height:128px;filter:drop-shadow(0 12px 16px #0008);transition:transform .25s}
 .gc:hover .cd-home-ico{transform:scale(1.07) rotate(-3deg)}
@@ -6876,16 +7136,8 @@ body.xmas #upgrader .ux-pc:hover{border-color:#ffd166!important;}
 body.xmas #upgrader .ux-pc.sel{border-color:#c82033!important;box-shadow:0 0 0 1px rgba(255,209,102,.45),0 6px 16px rgba(0,0,0,.3)!important;}
 body.xmas #upgrader .ux-more{background:linear-gradient(180deg,#1c4a38,#102d22)!important;color:#fff6e5!important;border:1px solid rgba(255,209,102,.22)!important;}
 /* ----- Color Dice ----- */
-body.xmas #cdLobby .cd-lobby:before{background:radial-gradient(circle,#cf2336 0 2px,transparent 3px) 0 0/48px 8px,radial-gradient(circle,#ffd166 0 2px,transparent 3px) 24px 0/48px 8px!important;opacity:.9;}
-body.xmas .cd-brand-icon{background:linear-gradient(145deg,#c82033,#8f1828)!important;box-shadow:0 5px 0 #5a0d18,0 0 0 1px rgba(255,209,102,.5)!important;}
-body.xmas .cd-brand h1{color:#fff6e5!important;text-shadow:0 2px 0 rgba(0,0,0,.3);}
-body.xmas .cd-brand p{color:#a6c4b5!important;}
-body.xmas .cd-create{background:linear-gradient(180deg,#ffe08a,#e0a233)!important;border:1px solid #fff1c4!important;color:#2a1c05!important;box-shadow:0 4px #8a5a12!important;}
-body.xmas .cd-lobby-section h3{color:#ffd166!important;}
-body.xmas .cd-live-count{background:#8f1828!important;color:#fff6e5!important;border:1px solid rgba(255,209,102,.4)!important;}
-body.xmas .cd-empty-history{background:linear-gradient(170deg,#0f2e22,#0a2119)!important;border:1px dashed #3a735c!important;color:#a6c4b5!important;}
-body.xmas .cd-open-game,body.xmas .cd-recent-row{background:linear-gradient(170deg,#113426,#0a2119)!important;border:1px solid #2a5a46!important;color:#fff6e5!important;}
-body.xmas .cd-open-game:hover,body.xmas .cd-recent-row:hover{border-color:#ffd166!important;}
+body.xmas .cd-recent-row{background:linear-gradient(180deg,#16422f,#0f3124)!important;border:1px solid #2a5d48!important;color:#f4faf6!important;}
+body.xmas .cd-recent-row:hover{border-color:#ff8d92!important;}
 body.xmas .cd-lobby-note{color:#8fb3a2!important;}
 body.xmas .cd-create-panel{background:rgba(3,14,10,.86)!important;backdrop-filter:blur(6px);}
 body.xmas .cd-create-card,body.xmas .cd-create-card.cd-create-menu,body.xmas .cd-create-menu{background:radial-gradient(520px 220px at 50% 0,rgba(255,209,102,.10),transparent 65%),linear-gradient(165deg,#123527 0%,#0a2219 62%,#081d16 100%)!important;border:1px solid #3a735c!important;color:#fff6e5!important;box-shadow:0 28px 90px rgba(0,0,0,.8),inset 0 1px rgba(255,246,229,.08)!important;}
@@ -6938,7 +7190,7 @@ body.xmas .cdx-rh-bar,body.xmas .cdx-wager-line{background:#071c15!important;bor
 body.xmas .cdx-wager-top small{color:#a6c4b5!important;}
 body.xmas .cdx-wager-top b,body.xmas .cdx-wager-line strong{color:#ffd166!important;}
 body.xmas .cdx-wager-item{color:#d6e8de!important;}
-body.xmas .cdx-join{background:linear-gradient(180deg,#ffe08a,#e0a233)!important;border:1px solid #fff1c4!important;color:#2a1c05!important;box-shadow:0 4px #8a5a12!important;}
+body.xmas .cdx-join{background:linear-gradient(180deg,#ff9189 0%,#f8636b 48%,#e64655 100%)!important;border:1px solid #ffb1ab!important;color:#fff!important;box-shadow:0 3px 0 #9c2231!important;}
 body.xmas .cdx-dice .cd-die.cd-die-empty{--cd-lip:#071a13;background:linear-gradient(180deg,#2b6652 0%,#1d4d3b 4%,#0b261c 100%)!important;border:0!important;box-shadow:0 var(--cd-depth) 0 var(--cd-lip),0 15px 22px rgba(0,0,0,.42)!important;}body.xmas .cdx-dice .cd-die.cd-die-empty:after{background:#5f8d79;box-shadow:none;}
 body.xmas .cdx-wi{color:#8cffc8!important;}
 /* ----- Cases ----- */
@@ -7120,7 +7372,7 @@ body.xmas .wlt-trades h4{color:#ffd166!important;}
 body.xmas .wlt-demo{color:#8fb3a2!important;}
 body.xmas #history{color:#a6c4b5!important;}
 body.xmas .chatpin{color:#a6c4b5!important;}
-@media(max-width:700px){body.xmas #cases .sectionhead,body.xmas #admin .sectionhead{flex-wrap:wrap;row-gap:4px;align-items:center;}body.xmas #cases .sectionhead .muted,body.xmas #admin .sectionhead .muted{flex:1 1 100%;}body.xmas .cd-brand-icon{width:44px;height:44px;border-radius:13px;}body.xmas .cd-brand-icon .colordice-ic{width:40px;height:40px;}body.xmas .cd-brand h1{font-size:23px!important;line-height:1.1;}}
+@media(max-width:700px){body.xmas #cases .sectionhead,body.xmas #admin .sectionhead{flex-wrap:wrap;row-gap:4px;align-items:center;}body.xmas #cases .sectionhead .muted,body.xmas #admin .sectionhead .muted{flex:1 1 100%;}}
 /* ----- Final Christmas polish ----- */
 body.xmas .hiw-art{background:radial-gradient(circle at 50% 18%,rgba(255,209,102,.16),transparent 64%),linear-gradient(170deg,#123527,#0a2119 70%,#081d16)!important;border:1px solid rgba(255,209,102,.2)!important;box-shadow:inset 0 1px rgba(255,246,229,.06);}
 body.xmas .cdx-rr{background:linear-gradient(90deg,#0d2b20,#0a231a 55%,#0d2b20)!important;border:1px solid #2a5a46!important;}
