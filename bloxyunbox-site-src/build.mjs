@@ -4,6 +4,7 @@
 import { mkdirSync, readFileSync, writeFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { runInNewContext } from 'node:vm';
 
 const dir = dirname(fileURLToPath(import.meta.url));
 const root = join(dir, '..');
@@ -16,9 +17,27 @@ const problems = [];
 const metaCount = (html.match(/<meta\s+name="site-version"\s+content="[^"]*">/gi) || []).length;
 const htmlVersion = (html.match(/<meta\s+name="site-version"\s+content="([^"]+)">/i) || [])[1];
 const workerVersion = (worker.match(/const SITE_VERSION\s*=\s*'([^']+)'/) || [])[1];
-const changelogBlock = (html.match(/const SITE_CHANGELOG=\[([\s\S]*?)\n\];/) || [])[1] || '';
-const changelogEntries = [...changelogBlock.matchAll(/\{\s*version:\s*'([^']+)'\s*,\s*date:\s*'([^']+)'\s*,\s*summary:\s*'([^']*)'\s*\}/g)];
-const changelogVersions = changelogEntries.map(m => m[1]);
+const startIdx = html.indexOf('const SITE_CHANGELOG=');
+let changelogEntries = [];
+if (startIdx === -1) {
+  problems.push('SITE_CHANGELOG is missing from bloxyunbox.html');
+} else {
+  const arrStart = html.indexOf('[', startIdx);
+  const endMatch = arrStart === -1 ? null : /\r?\n[ \t]*\];/.exec(html.slice(arrStart));
+  if (!endMatch) {
+    problems.push('SITE_CHANGELOG array could not be read from bloxyunbox.html (the array must end with a line that has only ];)');
+  } else {
+    const literal = html.slice(arrStart, arrStart + endMatch.index + endMatch[0].indexOf(']') + 1);
+    try {
+      const list = runInNewContext('(' + literal + ')', Object.create(null), { timeout: 1000 });
+      if (!Array.isArray(list)) throw new Error('SITE_CHANGELOG is not an array');
+      changelogEntries = list;
+    } catch (e) {
+      problems.push('SITE_CHANGELOG could not be read from bloxyunbox.html: ' + e.message);
+    }
+  }
+}
+const changelogVersions = changelogEntries.map(v => (v && typeof v.version === 'string') ? v.version : '');
 
 if (metaCount !== 1 || !htmlVersion) problems.push(`page meta site-version must exist once (found ${metaCount})`);
 if (!workerVersion) problems.push('worker SITE_VERSION is missing');
@@ -26,14 +45,19 @@ if (htmlVersion && workerVersion && htmlVersion !== workerVersion) problems.push
 if (!changelogVersions.length) problems.push('SITE_CHANGELOG entries could not be read from bloxyunbox.html');
 if (htmlVersion && changelogVersions[0] !== htmlVersion) problems.push(`newest SITE_CHANGELOG version is "${changelogVersions[0] || 'missing'}" but page/worker version is "${htmlVersion}"`);
 if (htmlVersion && !html.includes(`id="changelogCur">v${htmlVersion}<`)) problems.push(`static changelog badge must show v${htmlVersion}`);
-const changelogStarts = (changelogBlock.match(/\{\s*version\s*:/g) || []).length;
-if (changelogStarts !== changelogEntries.length) problems.push(`every SITE_CHANGELOG entry must be {version:'...',date:'...',summary:'...'} (found ${changelogStarts} entries, parsed ${changelogEntries.length})`);
-if (/\bchanges\s*:/.test(changelogBlock)) problems.push('SITE_CHANGELOG must use short summary lines only (no changes lists)');
-changelogEntries.forEach(m => {
-  const s = m[3].trim();
-  if (!s) problems.push(`changelog ${m[1]} summary is empty`);
-  if (s.length > 60) problems.push(`changelog ${m[1]} summary is too long (${s.length} chars, max 60): "${s}"`);
-  if (/[\r\n]/.test(m[3])) problems.push(`changelog ${m[1]} summary must be one line`);
+changelogEntries.forEach((entry, i) => {
+  const label = entry && entry.version ? `changelog ${entry.version}` : `SITE_CHANGELOG entry #${i + 1}`;
+  if (!entry || typeof entry !== 'object' || Array.isArray(entry)) { problems.push(`${label} must be {version:'x.y',date:'...',summary:'...'}`); return; }
+  const keys = Object.keys(entry).sort().join(',');
+  if ('changes' in entry || 'title' in entry) problems.push(`${label} must use one short summary line only (no title or changes list)`);
+  else if (keys !== 'date,summary,version') problems.push(`${label} must have only version, date and summary (found: ${keys || 'none'})`);
+  if (typeof entry.version !== 'string' || !entry.version.trim()) problems.push(`${label} version must be a non-empty string`);
+  if (typeof entry.date !== 'string' || !entry.date.trim()) problems.push(`${label} date is missing`);
+  if (typeof entry.summary !== 'string') { problems.push(`${label} summary is missing`); return; }
+  const s = entry.summary.trim();
+  if (!s) problems.push(`${label} summary is empty`);
+  if (s.length > 60) problems.push(`${label} summary is too long (${s.length} chars, max 60): "${s}"`);
+  if (/[\r\n]/.test(entry.summary)) problems.push(`${label} summary must be one line`);
 });
 
 const seen = new Set();
