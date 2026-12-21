@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="2.1"><title>BloxyUnbox PS99 Christmas Edition</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="2.2"><title>BloxyUnbox PS99 Christmas Edition</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -1806,7 +1806,7 @@ body.alt-banned>*:not(#altBanScreen){display:none!important}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v2.1</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v2.2</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">All updates and changes for BloxyUnbox.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -1910,11 +1910,6 @@ function bjBal(){const e=document.getElementById('bjBal');if(e)e.textContent=bjF
 function bjMsg(t,cls){const e=document.getElementById('bjMsg');e.textContent=t;e.className='bj-msg'+(t?' show'+(cls?' '+cls:''):'');if(t){e.style.animation='none';void e.offsetWidth;e.style.animation=''}}
 function bjBetMul(x){if(bjPhase!=='idle')return;const e=document.getElementById('bjBetIn');e.value=bjF(Math.max(1,Math.floor(bjParse(e.value)*x)))}
 function bjBetMax(){if(bjPhase!=='idle')return;document.getElementById('bjBetIn').value=bjF(wallet)}
-function bjSyncStake(){
- const inp=document.getElementById('bjBetIn'),idle=bjPhase==='idle';
- if(inp){inp.disabled=!idle;inp.removeAttribute('aria-invalid');}
- document.querySelectorAll('.bj-mini').forEach(b=>b.disabled=!idle);
-}
 function bjCard(c,hide){if(hide)return`<div class="bj-card back ${c.fresh?'new':''}">${document.querySelector('.bj-shoe').innerHTML}</div>`;const n=c.fresh?' new':'';return`<div class="bj-card${'♥♦'.includes(c.s)?' red':''}${n}"><b>${c.r}</b><i>${c.s}</i><em>${c.s}</em></div>`}
 function bjRender(){
  const cards=(cs,hideSecond)=>{const h=cs.map((c,i)=>bjCard(c,hideSecond&&i===1)).join('');cs.forEach(c=>c.fresh=false);return h};
@@ -1925,7 +1920,7 @@ function bjRender(){
  document.getElementById('bjBetIn').disabled=!idle;document.querySelectorAll('.bj-mini').forEach(b=>b.disabled=!idle);
  if(bjPhase==='play'){const two=h.c.length===2;el.innerHTML=`<button class="bj-b" onclick="bjHit()">Hit</button><button class="bj-b" onclick="bjNext()">Stand</button><button class="bj-b" ${two&&bjHands.length<2&&bjVal([h.c[0]])===bjVal([h.c[1]])&&wallet>=h.bet?'':'disabled'} onclick="bjSplit()">Split</button><button class="bj-b" ${two&&wallet>=h.bet?'':'disabled'} onclick="bjDbl()">Double</button>`}
  else el.innerHTML=idle?`<button class="bj-place" onclick="bjDeal()">Place Bet</button>`:`<button class="bj-place" disabled>Dealer's turn…</button>`;
- bjBal();bjSyncStake()}
+ bjBal()}
 function bjDeal(){if(bjPhase!=='idle')return;
  const b=bjParse(document.getElementById('bjBetIn').value);if(!b||b>wallet)return toast('Enter a bet within your wallet');
  wallet-=b;addWager(b);persist();
@@ -3580,8 +3575,8 @@ function csSync(){const c=csCur;if(!c)return;const cost=c.price*csMulti,btn=docu
 const csRoll=()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296;
 function csPick(pool){const r=csRoll();let a=0;for(const p of pool){a+=p.chance;if(r<a)return p}return pool[pool.length-1]}
 function csOpen(demo){
- if(csSpinning||!csCur)return;const c=csCur,n=csMulti,cost=c.price*n,pool=csPool(c);
-   if(!demo){
+   if(csSpinning||!csCur)return;const c=csCur,n=csMulti,cost=c.price*n,pool=csPool(c);
+  if(!demo){
    if(wallet<cost)return toast('Not enough RAP');
    wallet-=cost;addWager(cost);persist();
   }
@@ -3711,6 +3706,9 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
  catch(e){e1.textContent="Couldn't reach the server. Try again. ("+e.message+")";return false}}
 /* ===== Changelog + automatic updates ===== */
 const SITE_CHANGELOG=[
+ {version:'2.2',date:'December 21, 2026',title:'Pet change cleanup',changes:[
+  'Removed leftover pet-bet code from Blackjack and Cases. How the games work is unchanged: Blackjack, Mines and Cases use gems only; Upgrader and Color Dice still take pets or gems.'
+ ]},
  {version:'2.1',date:'December 21, 2026',title:'Gems only in Blackjack and Cases',changes:[
   'Blackjack and Cases now take gems only. The Pets option is gone from both games.',
   'Upgrader and Color Dice are the only games that take pets.'
