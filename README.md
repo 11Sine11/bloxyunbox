@@ -15,7 +15,7 @@ BloxyUnbox is a Pet Simulator 99 (PS99) unboxing and betting site. The whole app
 - **Shared chat:** One chat for all visitors. It has a 300 character limit, a short wait between messages, replies, @mentions and a 5 minute timeout for cuss words or slurs. Messages are stored in D1.
 - **Roblox verification:** Players enter their Roblox username, join the site's Roblox group and press Verify. The proxy Worker checks group membership. The verified name is saved with their wallet and items.
 - **Owner tools:** Owner roles are shared between browsers and stored in D1. Only verified owners can open the Admin panel.
-- **Auto updates and changelog:** Open pages check `/api/version` every 10 seconds and when you return to the tab. When a new version is deployed, the page refreshes and shows what changed.
+- **Auto updates and changelog:** Open pages check `/api/version` every 10 seconds and when you return to the tab. When a new version is deployed, the page refreshes and shows what changed. Each changelog entry is one short line, such as "Improved chat" or 'Added "Mines"'.
 
 ## Repository layout
 
@@ -59,6 +59,8 @@ The build copies `bloxyunbox.html` to `bloxyunbox-site-src/assets/index.html` an
 3. The newest entry at the top of `SITE_CHANGELOG` in `bloxyunbox.html`
 4. `SITE_VERSION` in `bloxyunbox-site-src/worker.js`
 
+Each `SITE_CHANGELOG` entry is one short summary: `{version:'x.y',date:'...',summary:'...'}`. The build fails if an entry has a changes list, an empty summary, or a summary longer than 60 characters.
+
 ## Deploy
 
 Deploy `bloxyunbox-site-src/manifest.json` to Freebuff Sites (or any host that can run an ES module Worker with static assets and a D1 binding):
@@ -92,7 +94,7 @@ HTML responses are sent with `Cache-Control: no-cache, must-revalidate`, so open
 
 1. Edit `bloxyunbox.html` (and `worker.js` if the server changes).
 2. Bump the version in the four places listed under **Build**.
-3. Add a new entry at the top of `SITE_CHANGELOG` in `bloxyunbox.html` with a date and short change lines.
+3. Add a new entry at the top of `SITE_CHANGELOG` in `bloxyunbox.html` with a date and one short summary, for example `Improved chat` for chat changes or `Added "Mines"` for a new game. Do not list every detail.
 4. Run `node bloxyunbox-site-src/build.mjs`.
 5. Deploy to Preview, test, then deploy to Production.
 
