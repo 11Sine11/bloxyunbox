@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="2.8"><title>BloxyUnbox PS99 Christmas Edition</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="2.9"><title>BloxyUnbox PS99 Christmas Edition</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -1809,7 +1809,7 @@ body.alt-banned>*:not(#altBanScreen){display:none!important}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v2.8</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v2.9</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyUnbox.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -3710,6 +3710,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+ {version:'2.9',date:'December 21, 2026',summary:'Profile card polish'},
  {version:'2.8',date:'December 21, 2026',summary:'New profile card layout'},
  {version:'2.7',date:'December 21, 2026',summary:'Color Dice icon polish'},
  {version:'2.6',date:'December 21, 2026',summary:'New Color Dice icon'},
@@ -6175,7 +6176,7 @@ body.pf-lock{overflow:hidden}
 .pf-idmeta{font-size:11px;font-weight:800;color:#9fbfae;line-height:1.3;overflow-wrap:anywhere;margin-top:2px}
 /* compact popup card */
 .pf-card{position:relative;width:min(372px,100%);margin:auto;background:linear-gradient(170deg,#0f2e23,#0a2119 60%,#081c15);border:1px solid #385f4d;border-radius:20px;box-shadow:0 26px 70px #000d,inset 0 1px rgba(255,246,229,.08);color:#fff6e5;font-family:'Nunito',system-ui,Arial,sans-serif;font-weight:700}
-.pf-card>.pf-x{top:-12px;right:-10px;width:34px;height:34px;border-radius:50%;background:#1b4434;border:1px solid #2f5c48;color:#fff6e5;font-size:14px;box-shadow:0 4px 12px rgba(0,0,0,.5)}
+.pf-card>.pf-x{top:-20px;right:-12px;width:30px;height:30px;border-radius:50%;background:#1b4434;border:1px solid #2f5c48;color:#fff6e5;font-size:12px;box-shadow:0 4px 12px rgba(0,0,0,.5)}
 .pf-card>.pf-x:hover{background:#a51c2c;color:#fff6e5}
 .pf-chead{position:relative;overflow:hidden;isolation:isolate;border-radius:19px 19px 0 0;border-bottom:3px solid #ffd166;background:#0d2a20;padding:13px 16px 15px}
 .pf-chead:before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,#0a241c 0,#0a241c 42px,rgba(10,36,28,.42) 56px,rgba(10,36,28,0) 82px,rgba(4,20,14,0) 46%,rgba(4,20,14,.62) 70%,rgba(4,20,14,.95) 100%)}
@@ -6216,14 +6217,14 @@ body.pf-lock{overflow:hidden}
 .pf-rhead h3{margin:0;font-size:11px;font-weight:900;letter-spacing:1.8px;color:#f3e7c4;text-transform:uppercase}
 .pf-rline{flex:1;height:1px;background:linear-gradient(90deg,rgba(255,209,102,.35),rgba(86,130,109,.2) 55%,rgba(86,130,109,0))}
 .pf-mlist{display:grid;gap:7px}
-.pf-mrow{display:flex;align-items:center;gap:12px;background:linear-gradient(180deg,#0f2d22,#0b231a);border:1px solid #214836;border-radius:11px;padding:9px 14px 9px 10px;min-width:0;transition:border-color .15s,background .15s}
-.pf-mrow:hover{border-color:#4d7a63;background:linear-gradient(180deg,#123327,#0d271e)}
+.pf-mrow{display:flex;align-items:center;gap:12px;background:linear-gradient(180deg,#0f2d22,#0b231a);border:1px solid #214836;border-radius:11px;padding:9px 14px 9px 10px;min-width:0}
 .pf-mico{flex:none;width:38px;height:38px;display:grid;place-items:center}
 .pf-mico .ic{width:33px;height:33px;margin:0;border-radius:7px}
 .pf-mmain{flex:1;min-width:0;display:grid;gap:2px}
 .pf-mtitle{font-size:14.5px;font-weight:900;color:#fff8ea;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pf-msub{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:11.5px;font-weight:800;color:#9fbfae;line-height:1.3}
 .pf-msub .ic{width:12px;height:12px;margin:0 1px 0 0;flex:none}
+.pf-msub-bet{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
 .pf-msub i{font-style:normal;color:#6f9382}
 .pf-mamt{flex:none;font-size:14.5px;font-weight:900;color:#fff8ea;white-space:nowrap;font-variant-numeric:tabular-nums}
 .pf-mamt.win{color:#63e6a6}
@@ -6294,7 +6295,7 @@ body.pf-lock{overflow:hidden}
 }
 @media(prefers-reduced-motion:reduce){
  .pf-snow,.pf-lights{animation:none}
- .pf-btn,.pf-mrow{transition:none}
+ .pf-btn{transition:none}
 }
 /* make player names clickable */
 .lb-pod-open{display:flex;flex-direction:column;align-items:center;max-width:100%;min-width:0;background:transparent;border:0;padding:0;margin:0;color:inherit;font:inherit;cursor:pointer;border-radius:14px}
@@ -7128,7 +7129,7 @@ body.xmas .cdx-rr.is-final{border-color:#ffd166!important;background:radial-grad
 body.xmas .cdx-rr-badge{background:#0a231a!important;border:1px solid #2c5e49!important;color:#ffd166!important;}
 body.xmas .cdx-rr.is-final .cdx-rr-badge{background:linear-gradient(180deg,#ffe08a,#e0a233)!important;border-color:#fff1c4!important;color:#2a1c05!important;box-shadow:0 3px 0 #8a5a12!important;}
 /* ----- Avatar + scorecard tints ----- */
-body.xmas .me-av .ic,body.xmas .cd-av-fallback .ic,body.xmas .cdx-oppavatar .cd-av-fallback .ic,body.xmas .pf-ava .ic{filter:hue-rotate(140deg) saturate(1.15) brightness(1.08);}
+body.xmas .me-av .ic,body.xmas .cd-av-fallback .ic,body.xmas .cdx-oppavatar .cd-av-fallback .ic{filter:hue-rotate(140deg) saturate(1.15) brightness(1.08);}
 body.xmas .cdx-rr-side{background:linear-gradient(180deg,#fff8ea,#f0e2c6)!important;border:1px solid #ffe9bd!important;box-shadow:0 2px 8px rgba(0,0,0,.28),inset 0 -2px 0 #d8c6a2!important;}
 body.xmas .cdx-rr-side *{color:#1d3a2c!important;}
 body.xmas .cdx-rr-side .red{color:#fff!important;}
@@ -7800,22 +7801,23 @@ function pfCareerStatsHtml(p){
 }
 function pfFlakeSvg(){return '<svg class="pf-flake" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5v19M3.8 7.25l16.4 9.5M20.2 7.25L3.8 16.75M12 5.6L9.8 7.8M12 5.6l2.2 2.2M12 18.4l-2.2-2.2M12 18.4l2.2-2.2M5.9 9.1l2.8.75M5.9 9.1l.75-2.8M18.1 14.9l-2.8-.75M18.1 14.9l-.75 2.8M18.1 9.1l-2.8.75M18.1 9.1l-.75-2.8M5.9 14.9l2.8-.75M5.9 14.9l.75 2.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>'}
 function pfDecor(){return '<div class="pf-snow" aria-hidden="true"></div><div class="pf-lights" aria-hidden="true"></div>'}
-function pfInert(el,on){if(!el)return;try{el.inert=!!on}catch(e){}if(on)el.setAttribute('inert','');else el.removeAttribute('inert')}
 
+function pfIdTopHtml(p){return '<div class="pf-idtop"><div class="pf-idlv"><small>LEVEL</small><b>'+p.lv+'</b></div><span class="pf-idcrown" aria-hidden="true">'+IC('crown')+'</span></div>'}
+function pfIdBotHtml(p,tag){
+ const tier=pfTier(p.lv),open='<'+tag+' class="pf-idname">',close='</'+tag+'>';
+ return '<div class="pf-idbot">'+open+pfEsc(p.name)+close+'<div class="pf-idtitle">'+pfEsc(tier.title)+'</div><div class="pf-idpills"><span class="pf-idpill">'+pfEsc(tier.name)+'</span>'+pfRoles(p)+'</div><div class="pf-idmeta">'+pfEsc(p.handle)+' · joined '+pfDate(p.joinedAt)+'</div></div>';
+}
+function pfIdInnerHtml(p,tag){return pfPolyBg(pfHash(pfKey(p.name)+':poly'))+pfIdTopHtml(p)+'<div class="pf-idmid">'+pfAvaHtml(p.name,p.avatar,'pf-ava-round')+'</div>'+pfIdBotHtml(p,tag)}
+function pfProgressHtml(p){const pct=Math.max(0,Math.min(100,p.level.pct));return '<div class="pf-cprog"><div class="pf-cprog-top">'+pfLevelRowHtml(p)+'</div><div class="pf-bar" role="progressbar" aria-label="Level progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><i style="width:'+pct+'%"></i></div></div>'}
 function pfCompactHtml(p){
- const L=p.level,pct=Math.max(0,Math.min(100,L.pct)),tier=pfTier(p.lv);
+ const n=pfEsc(p.name);
  return '<button type="button" class="pf-x" onclick="pfClose()" aria-label="Close profile">✕</button>'+
- '<div class="pf-chead">'+pfPolyBg(pfHash(pfKey(p.name)+':poly'))+
-  '<div class="pf-idtop"><div class="pf-idlv"><small>LEVEL</small><b>'+p.lv+'</b></div><span class="pf-idcrown" aria-hidden="true">'+IC('crown')+'</span></div>'+
-  '<div class="pf-idmid">'+pfAvaHtml(p.name,p.avatar,'pf-ava-round')+'</div>'+
-  '<div class="pf-idbot"><div class="pf-idname">'+pfEsc(p.name)+'</div><div class="pf-idtitle">'+pfEsc(tier.title)+'</div><div class="pf-idpills"><span class="pf-idpill">'+pfEsc(tier.name)+'</span>'+pfRoles(p)+'</div><div class="pf-idmeta">'+pfEsc(p.handle)+' · joined '+pfDate(p.joinedAt)+'</div></div>'+
- '</div>'+
- '<div class="pf-cbody">'+pfCareerStatsHtml(p)+
-  '<div class="pf-cprog"><div class="pf-cprog-top">'+pfLevelRowHtml(p)+'</div><div class="pf-bar" role="progressbar" aria-label="Level progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><i style="width:'+pct+'%"></i></div></div>'+
-  '<div class="pf-actions"><button type="button" class="pf-btn tip" data-pf-tip="'+pfEsc(p.name)+'">'+IC('gift')+' DONATE</button><button type="button" class="pf-btn gold" data-pf-full="'+pfEsc(p.name)+'">VIEW FULL PROFILE</button></div>'+
+ '<div class="pf-chead">'+pfIdInnerHtml(p,'div')+'</div>'+
+ '<div class="pf-cbody">'+pfCareerStatsHtml(p)+pfProgressHtml(p)+
+  '<div class="pf-actions"><button type="button" class="pf-btn tip" data-pf-tip="'+n+'">'+IC('gift')+' DONATE</button><button type="button" class="pf-btn gold" data-pf-full="'+n+'">VIEW FULL PROFILE</button></div>'+
  '</div>';
 }
-const PF_GNAME={upgrader:'Upgrader',dice:'Dice',mines:'Mines',cases:'Cases',blackjack:'Blackjack'};
+const PF_GNAME=(typeof FEED_NAME!=='undefined'&&FEED_NAME)?FEED_NAME:{upgrader:'Upgrader',dice:'Dice',mines:'Mines',cases:'Cases',blackjack:'Blackjack'};
 const PF_SELF_OPP={upgrader:'House',dice:'AI',mines:'House',cases:'House',blackjack:'Dealer'};
 const PF_OPPS=['killerking','jannlee','shadowfox','almert','vuurguy','petchamp','pixiepaws','gemgoblin','lunawolf','bloxbaron','hugehunter','spinplug','rollypolly','turbotim','megamax','novaknight','frostyfin','cometkid','ziggyzig','boltben'];
 function pfAgo(mins){mins=Math.max(0,Math.floor(+mins||0));if(mins<1)return 'just now';if(mins<60)return mins+'m ago';const h=Math.floor(mins/60);if(h<24)return h+'h ago';const d=Math.floor(h/24);return d+'d ago'}
@@ -7835,7 +7837,7 @@ function pfDemoHistory(p){
  return list;
 }
 function pfMatchRowHtml(r){
- const g=String(r.g||'').toLowerCase(),gname=PF_GNAME[g]||((typeof FEED_NAME!=='undefined'&&FEED_NAME[g])||g.toUpperCase()||'Game');
+ const g=String(r.g||'').toLowerCase(),gname=PF_GNAME[g]||g.toUpperCase()||'Game';
  const bet=Math.max(0,Math.floor(+r.bet||0)),pay=Math.max(0,Math.floor(+r.pay||0)),diff=pay-bet,cls=diff>0?'win':(diff<0?'lose':'');
  const opp=String(r.opp||PF_SELF_OPP[g]||'House');
  const sub=[pfEsc(gname),'<span class="pf-msub-bet">'+GEM+' '+pfShortU(bet)+'</span>'];
@@ -7854,22 +7856,17 @@ function pfHistoryHtml(p){
  return head+'<div class="pf-mlist">'+rows.map(pfMatchRowHtml).join('')+'</div>';
 }
 function pfFullHtml(p){
- const L=p.level,pct=Math.max(0,Math.min(100,L.pct)),tier=pfTier(p.lv);
+ const n=pfEsc(p.name);
  return '<div class="pf-wrap">'+
   '<div class="pf-actions-bar">'+
    '<button type="button" class="pf-back" onclick="pfClose(true)" aria-label="Back to games">← BATTLES</button>'+
-   '<div class="pf-abtns"><button type="button" class="pf-btn sm tip" data-pf-tip="'+pfEsc(p.name)+'">'+IC('gift')+' DONATE</button><button type="button" class="pf-btn sm dark" data-pf-copy="'+pfEsc(p.name)+'">'+IC('link')+' COPY LINK</button><button type="button" class="pf-x" onclick="pfClose(true)" aria-label="Close profile">✕</button></div>'+
+   '<div class="pf-abtns"><button type="button" class="pf-btn sm tip" data-pf-tip="'+n+'">'+IC('gift')+' DONATE</button><button type="button" class="pf-btn sm dark" data-pf-copy="'+n+'">'+IC('link')+' COPY LINK</button><button type="button" class="pf-x" onclick="pfClose(true)" aria-label="Close profile">✕</button></div>'+
   '</div>'+
   '<div class="pf-hero">'+
-   '<section class="pf-idcard" aria-label="Player card">'+pfPolyBg(pfHash(pfKey(p.name)+':poly'))+
-    '<div class="pf-idtop"><div class="pf-idlv"><small>LEVEL</small><b>'+p.lv+'</b></div><span class="pf-idcrown" aria-hidden="true">'+IC('crown')+'</span></div>'+
-    '<div class="pf-idmid">'+pfAvaHtml(p.name,p.avatar,'pf-ava-round')+'</div>'+
-    '<div class="pf-idbot"><h2 class="pf-idname">'+pfEsc(p.name)+'</h2><div class="pf-idtitle">'+pfEsc(tier.title)+'</div><div class="pf-idpills"><span class="pf-idpill">'+pfEsc(tier.name)+'</span>'+pfRoles(p)+'</div><div class="pf-idmeta">'+pfEsc(p.handle)+' · joined '+pfDate(p.joinedAt)+'</div></div>'+
-   '</section>'+
+   '<section class="pf-idcard" aria-label="Player card">'+pfIdInnerHtml(p,'h2')+'</section>'+
    '<section class="pf-career" aria-label="Career stats">'+
     '<div class="pf-career-head"><h3>Career</h3><span class="pf-diamond" aria-hidden="true"></span></div>'+
-    pfCareerStatsHtml(p)+
-    '<div class="pf-cprog"><div class="pf-cprog-top">'+pfLevelRowHtml(p)+'</div><div class="pf-bar" role="progressbar" aria-label="Level progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><i style="width:'+pct+'%"></i></div></div>'+
+    pfCareerStatsHtml(p)+pfProgressHtml(p)+
    '</section>'+
   '</div>'+
   '<section class="pf-recent" aria-label="Recent matches">'+pfHistoryHtml(p)+'</section>'+
@@ -7918,7 +7915,8 @@ function pfRefreshOpen(){
   fullTop=full.scrollTop;
   const ae=document.activeElement,fc=document.getElementById('pfFullCard');
   if(ae&&fc&&fc.contains(ae)){
-   if(ae.classList&&ae.classList.contains('pf-back'))actKey='back';
+   if(ae.classList&&ae.classList.contains('pf-x'))actKey='x';
+   else if(ae.classList&&ae.classList.contains('pf-back'))actKey='back';
    else if(ae.hasAttribute&&ae.hasAttribute('data-pf-tip'))actKey='tip';
    else if(ae.hasAttribute&&ae.hasAttribute('data-pf-copy'))actKey='copy';
   }
@@ -7940,7 +7938,8 @@ function pfRefreshOpen(){
   const c=document.getElementById('pfFullCard');if(c)c.innerHTML=pfFullHtml(p);
   full.scrollTop=fullTop;
   let target=null;
-  if(actKey==='back')target=c?c.querySelector('.pf-back'):null;
+  if(actKey==='x')target=c?c.querySelector('.pf-x'):null;
+  else if(actKey==='back')target=c?c.querySelector('.pf-back'):null;
   else if(actKey==='tip')target=c?c.querySelector('[data-pf-tip]'):null;
   else if(actKey==='copy')target=c?c.querySelector('[data-pf-copy]'):null;
   if(target&&document.activeElement!==target)try{target.focus({preventScroll:true})}catch(e){}
