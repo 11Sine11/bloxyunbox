@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="1.9"><title>BloxyUnbox PS99 Christmas Edition</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="2.0"><title>BloxyUnbox PS99 Christmas Edition</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -1808,7 +1808,7 @@ body.alt-banned>*:not(#altBanScreen){display:none!important}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v1.9</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v2.0</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">All updates and changes for BloxyUnbox.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -3512,11 +3512,12 @@ function upgrade(demo){
 
 /* ===== Cases: 4 themed chests, pet reel, winnings paid in gems ===== */
 const CS_RTP=.90; /* average payout as a share of the case price */
+/* Names are display names only. Keep the ids stable for CS_THEME, pools, history and handlers. */
 const CS_CASES=[
- {id:'dragon',name:'Mythic Chest',price:5e8,badge:'TITANIC',color:'#ff9a3c',desc:'Scales, fire and the biggest jackpots'},
+ {id:'dragon',name:'Mythic Chest',price:5e8,badge:'TITANIC',color:'#ff9a3c',desc:'The biggest Huges and the biggest jackpots'},
  {id:'cosmic',name:'Cosmic Chest',price:2.5e8,badge:'TITANIC',color:'#a46bff',desc:'Stars, galaxies and a shot at a Titanic'},
- {id:'inferno',name:'Epic Chest',price:1e8,badge:'',color:'#ff5a4a',desc:'Molten Huges with a fiery top drop'},
- {id:'deepsea',name:'Rare Chest',price:5e7,badge:'POPULAR',color:'#35d98a',desc:'Ocean Huges at a friendly price'}];
+ {id:'inferno',name:'Epic Chest',price:1e8,badge:'',color:'#ff5a4a',desc:'Big Huges with a fiery top drop'},
+ {id:'deepsea',name:'Rare Chest',price:5e7,badge:'POPULAR',color:'#35d98a',desc:'Great Huges at a friendly price'}];
 /* Offline list used only when the PS99 API cannot be reached. Values are approximate. */
 const CS_OFFLINE=[['Huge Hell Rock',22e6],['Huge Cat',18e6],['Huge Dog',14e6],['Huge Corgi',30e6],['Huge Panda',25e6],['Huge Bunny',20e6],['Huge Bear',24e6],['Huge Fox',33e6],['Huge Tiger',36e6],['Huge Penguin',40e6],['Huge Kraken',55e6],['Huge Evil Deer',98e6],['Huge Unicorn',110e6],['Huge Angel Cow',120e6],['Huge Starry Owl',150e6],['Huge Dragon',180e6],['Huge Axolotl',260e6],['Huge Cosmic Axolotl',368e6],['Huge Celestial Dragon',415e6],['Huge Black Hole Kitsune',750e6],['Huge Angel Cat',1.96e9],['Titanic Starlight Pony',3.9e9],['Titanic Crackling Dragon',6.2e9]];
 const csEsc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -3769,6 +3770,10 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
  catch(e){e1.textContent="Couldn't reach the server. Try again. ("+e.message+")";return false}}
 /* ===== Changelog + automatic updates ===== */
 const SITE_CHANGELOG=[
+ {version:'2.0',date:'December 21, 2026',title:'Case card polish',changes:[
+  'The full Huge pet now shows above the chest coins on every case card.',
+  'Case descriptions now match the new chest names.'
+ ]},
  {version:'1.9',date:'December 21, 2026',title:'Case cards and new case names',changes:[
   'Huge pets on case cards are no longer covered by the chest.',
   'Cases have new names: Rare Chest, Epic Chest, Cosmic Chest and Mythic Chest.'
@@ -6035,8 +6040,8 @@ body.xmas .cl-changes li{color:#e8f4ed}
 .cs-card:hover .cs-stage{transform:translateY(-2px)}
 .cs-layer{position:absolute;inset:0;width:100%;height:100%;display:block}
 .cs-lid{z-index:0}.cs-front{z-index:2}
-.cs-pet{position:absolute;z-index:1;left:50%;top:0;width:45%;height:50%;transform:translateX(-50%);display:grid;place-items:center}
-.cs-pet img{width:100%;height:100%;object-fit:contain;object-position:center bottom;border-radius:12px;filter:drop-shadow(0 5px 6px #0009);display:block}
+.cs-pet{position:absolute;z-index:1;left:50%;top:0;height:48%;aspect-ratio:1/1;transform:translateX(-50%);display:grid;place-items:center}
+.cs-pet img{width:100%;height:100%;min-height:0;object-fit:contain;object-position:center bottom;border-radius:12px;filter:drop-shadow(0 5px 6px #0009);display:block}
 .cs-body{display:grid;justify-items:center;gap:10px;width:100%;padding:12px 13px 11px;background:linear-gradient(180deg,#1c1a2b,#151321)}
 .cs-card h3{margin:0;padding:1px 2px 0;font-family:var(--hf);font-weight:400;font-style:italic;font-size:22px;line-height:1.08;letter-spacing:.5px;color:#fff;text-transform:uppercase;text-shadow:0 2px #0007}
 .cs-luck{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:5px;width:100%;align-items:center;height:15px}
