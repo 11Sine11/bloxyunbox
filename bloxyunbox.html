@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="2.15"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="2.16"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -1995,7 +1995,7 @@ body.alt-banned>*:not(#altBanScreen){display:none!important}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v2.15</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v2.16</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -3940,6 +3940,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+ {version:'2.16',date:'December 22, 2026',summary:'Candy cane scrollbar'},
  {version:'2.15',date:'December 22, 2026',summary:'Renamed to BloxyTurn, new header'},
  {version:'2.14',date:'December 22, 2026',summary:'Christmas chat boxes'},
  {version:'2.13',date:'December 21, 2026',summary:'Christmas volume control'},
@@ -8004,13 +8005,13 @@ body.xmas .vol-btn:focus-visible,body.xmas .vol-range:focus-visible,body.xmas .v
 html{
  --sb-size:12px;
  --sb-track:#061611;
- --sb-track-bg:linear-gradient(180deg,#0c2c21 0%,#061611 46%,#04120d 100%);
- --sb-edge:rgba(255,209,102,.18);
- --sb-thumb:linear-gradient(90deg,transparent 0 44%,rgba(255,255,255,.26) 44% 56%,transparent 56% 100%),linear-gradient(180deg,#fff0b8 0%,#ffd166 28%,#e0a233 55%,#c82033 100%);
- --sb-thumb-hover:linear-gradient(90deg,transparent 0 44%,rgba(255,255,255,.42) 44% 56%,transparent 56% 100%),linear-gradient(180deg,#fff8dc 0%,#ffe08a 28%,#f0b23f 55%,#e02b40 100%);
- --sb-thumb-active:linear-gradient(90deg,transparent 0 44%,rgba(255,255,255,.6) 44% 56%,transparent 56% 100%),linear-gradient(180deg,#fff 0%,#ffe9a6 28%,#ffd166 55%,#cf2336 100%);
- --sb-glow:rgba(255,209,102,.36);
- --sb-color:#e0a233;
+ --sb-track-bg:radial-gradient(circle at 50% 9px,rgba(255,255,255,.13) 0 1.3px,transparent 2px) 0 0/100% 36px,linear-gradient(180deg,#0e3327 0%,#061611 46%,#04120d 100%);
+ --sb-edge:rgba(255,209,102,.24);
+ --sb-thumb:linear-gradient(90deg,transparent 0 42%,rgba(255,255,255,.28) 42% 58%,transparent 58% 100%),repeating-linear-gradient(135deg,#cf2336 0 6px,#fff6e5 6px 12px);
+ --sb-thumb-hover:linear-gradient(90deg,transparent 0 42%,rgba(255,255,255,.42) 42% 58%,transparent 58% 100%),repeating-linear-gradient(135deg,#e42b41 0 6px,#fff 6px 12px);
+ --sb-thumb-active:linear-gradient(90deg,transparent 0 42%,rgba(255,255,255,.55) 42% 58%,transparent 58% 100%),repeating-linear-gradient(135deg,#ffd166 0 6px,#c82033 6px 12px);
+ --sb-glow:rgba(255,209,102,.5);
+ --sb-color:#cf2336;
 }
 html:not(:has(body.xmas)){
  --sb-track:#08061d;
