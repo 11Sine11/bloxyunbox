@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="2.32"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="2.33"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -1970,7 +1970,7 @@ body.alt-banned>*:not(#altBanScreen){display:none!important}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v2.32</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v2.33</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -3937,6 +3937,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'2.33',date:'December 22, 2026',summary:'Merge duplicate rows for one player on the leaderboard'},
   {version:'2.32',date:'December 22, 2026',summary:'Show Roblox avatars in the Owner and Staff lists'},
   {version:'2.31',date:'December 22, 2026',summary:'Remove the helper notes in the admin panel'},
   {version:'2.30',date:'December 22, 2026',summary:'Remove the Players on this browser picks in Admin'},
@@ -5343,6 +5344,28 @@ function lbPlayers(now){
  }
  return out;
 }
+/* Each tab stores its own player entry, so one Roblox account can own several entries. Merge entries that share a Roblox username or a Roblox id so the board, profiles and monthly prizes count each player once. */
+function lbMergePlayers(o){
+ const ids=Object.keys(o).filter(id=>o[id]),parent={},byKey={},groups={},out=[];
+ const find=x=>{while(parent[x]!==x){parent[x]=parent[parent[x]];x=parent[x]}return x};
+ const link=(a,b)=>{a=find(a);b=find(b);if(a!==b)parent[b]=a};
+ for(const id of ids){
+  parent[id]=id;const p=o[id],nm=String(p.name||'').trim().toLowerCase(),rbx=String(p.rbxId||'').trim(),keys=[];
+  if(nm&&!/^guest #/.test(nm))keys.push('name:'+nm);if(rbx)keys.push('rbx:'+rbx);
+  for(const k of keys){if(Object.prototype.hasOwnProperty.call(byKey,k))link(byKey[k],id);else byKey[k]=id}
+ }
+ for(const id of ids){
+  const p=o[id],root=find(id);let g=groups[root];
+  if(!g){g=groups[root]={id:id,ids:[],name:p.name,avatar:'',avatarFull:'',rbxId:'',lv:1,days:{},updatedAt:0,you:false};out.push(g)}
+  g.ids.push(id);
+  const at=p.updatedAt||0;
+  if(at>=g.updatedAt){g.id=id;g.name=p.name;g.updatedAt=at;if(p.lv)g.lv=p.lv}
+  if(p.avatar)g.avatar=p.avatar;if(p.avatarFull)g.avatarFull=p.avatarFull;if(p.rbxId)g.rbxId=p.rbxId;if(p.lv&&p.lv>g.lv)g.lv=p.lv;if(p.you)g.you=true;
+  for(const k of Object.keys(p.days||{}))g.days[k]=(g.days[k]||0)+p.days[k];
+ }
+ for(const g of out){let t=0;for(const k of Object.keys(g.days))t+=g.days[k];g.total=t}
+ return out;
+}
 function lbSaveSelf(p){
  const self=lbSelf(),key=LB_PREFIX+self.id;
  try{
@@ -5399,10 +5422,11 @@ function lbNextMonthKey(month){
  return m>=12?(y+1)+'-01':y+'-'+String(m+1).padStart(2,'0');
 }
 function lbMonthWinners(raw,month){
- const rows=[];
- for(const id of Object.keys(raw)){const p=raw[id],total=lbMonthTotal(p,month);if(total>0)rows.push({id,name:p.name,avatar:p.avatar,avatarFull:p.avatarFull,rbxId:p.rbxId,lv:p.lv,total,updatedAt:p.updatedAt});}
+ const o={};
+ for(const id of Object.keys(raw)){const p=raw[id],t=lbMonthTotal(p,month);if(t>0)o[id]={name:p.name,avatar:p.avatar,avatarFull:p.avatarFull,rbxId:p.rbxId,lv:p.lv,updatedAt:p.updatedAt,days:{'2000-01-01':t}}}
+ const rows=lbMergePlayers(o);
  rows.sort((a,b)=>b.total-a.total||a.updatedAt-b.updatedAt||a.name.localeCompare(b.name)||a.id.localeCompare(b.id));
- return rows.slice(0,3).map((r,i)=>({...r,rank:i+1,prize:LB_PRIZES[i]}));
+ return rows.slice(0,3).map((r,i)=>({id:r.id,name:r.name,avatar:r.avatar,avatarFull:r.avatarFull,rbxId:r.rbxId,lv:r.lv,total:r.total,updatedAt:r.updatedAt,rank:i+1,prize:LB_PRIZES[i]}));
 }
 function lbSettleMonths(months,newMonth,now){
  const raw=lbRawPlayers(),self=lbSelf(),wins=[];
@@ -5444,14 +5468,12 @@ function lbEnsurePeriod(now){
 }
 function lbRanking(now){
  const o=lbPlayers(now),self=lbSelf(),rows=[];
- for(const id of Object.keys(o)){
-  const p=o[id];let total=0;
-  for(const k of Object.keys(p.days))total+=p.days[k];
-  if(total<=0)continue;
-  const you=lbIsSelfEntry(id,p.name,self);
-  rows.push({id,name:p.name,avatar:p.avatar,avatarFull:p.avatarFull,rbxId:p.rbxId,lv:you?levelInfo().lv:p.lv,total,you,updatedAt:p.updatedAt});
+ for(const g of lbMergePlayers(o)){
+  if(g.total<=0)continue;
+  const you=g.ids.some(id=>lbIsSelfEntry(id,g.name,self));
+  rows.push({id:g.id,ids:g.ids,name:g.name,avatar:g.avatar,avatarFull:g.avatarFull,rbxId:g.rbxId,lv:you?levelInfo().lv:g.lv,total:g.total,you,updatedAt:g.updatedAt});
  }
- rows.sort((a,b)=>b.total-a.total||a.updatedAt-b.updatedAt||a.name.localeCompare(b.name)||a.id.localeCompare(b.id));
+ rows.sort((a,b)=>b.total-a.total||b.updatedAt-a.updatedAt||a.name.localeCompare(b.name)||a.id.localeCompare(b.id));
  rows.forEach((r,i)=>{r.rank=i+1});
  return rows;
 }
