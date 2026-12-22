@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="2.34"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="2.35"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -1593,7 +1593,7 @@ body.alt-banned>*:not(#altBanScreen){display:none!important}
 <div class="cd-bg" aria-hidden="true"></div>
 <div id="cdLobby" class="cd-lobby">
   <div class="cd-stats">
-    <div class="cd-stat cd-stat-value"><span class="cd-stat-ico"><svg class="ic gem" aria-hidden="true"><use href="#i-gem"/></svg></span><div class="cd-stat-txt"><b id="cdStatValue">0</b><small><i></i>TOTAL VALUE</small></div><span class="cd-stat-art" aria-hidden="true"><svg class="cd-stat-svg" viewBox="0 0 24 24"><use href="#i-gem"/></svg></span></div>
+    <div class="cd-stat cd-stat-value" title="Gems at stake in live games right now: open rooms count the host's stake, games with an opponent count both stakes"><span class="cd-stat-ico"><svg class="ic gem" aria-hidden="true"><use href="#i-gem"/></svg></span><div class="cd-stat-txt"><b id="cdStatValue">0</b><small><i></i>TOTAL VALUE</small></div><span class="cd-stat-art" aria-hidden="true"><svg class="cd-stat-svg" viewBox="0 0 24 24"><use href="#i-gem"/></svg></span></div>
     <div class="cd-stat cd-stat-open"><span class="cd-stat-ico"><svg class="colordice-ic" viewBox="0 0 64 64" aria-hidden="true"><use href="#i-colordice"/></svg></span><div class="cd-stat-txt"><b id="cdStatOpen">0</b><small><i></i>OPEN MATCHES</small></div><span class="cd-stat-art" aria-hidden="true"><svg class="cd-stat-svg" viewBox="0 0 120 100"><g transform="rotate(-12 44 52)"><rect x="18" y="22" width="52" height="56" rx="12" fill="#d84a58"/><rect x="26" y="30" width="36" height="40" rx="8" fill="#e8636f"/></g><g transform="rotate(14 78 48)"><rect x="52" y="18" width="52" height="56" rx="12" fill="#3a6fc4"/><rect x="60" y="26" width="36" height="40" rx="8" fill="#5b8de0"/></g></svg></span></div>
     <div class="cd-stat cd-stat-items"><span class="cd-stat-ico"><svg class="ic" aria-hidden="true"><use href="#i-chest"/></svg></span><div class="cd-stat-txt"><b id="cdStatItems">0</b><small>ITEMS IN PLAY</small></div><span class="cd-stat-art" aria-hidden="true"><svg class="cd-stat-svg" viewBox="0 0 120 100"><rect x="18" y="36" width="84" height="46" rx="10" fill="#5a3f2b"/><rect x="26" y="24" width="68" height="22" rx="8" fill="#6f4c33"/><rect x="52" y="24" width="16" height="58" fill="#b58145"/><rect x="47" y="43" width="26" height="17" rx="5" fill="#e0b265"/><circle cx="60" cy="51.5" r="3" fill="#3a2515"/></svg></span></div>
   </div>
@@ -1967,7 +1967,7 @@ body.alt-banned>*:not(#altBanScreen){display:none!important}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v2.34</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v2.35</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -3934,6 +3934,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'2.35',date:'December 22, 2026',summary:'Total value stat shows gems in live games, not wallet'},
   {version:'2.34',date:'December 22, 2026',summary:'Christmas header wordmark without the PS99 tagline'},
   {version:'2.33',date:'December 22, 2026',summary:'Merge duplicate rows for one player on the leaderboard'},
   {version:'2.32',date:'December 22, 2026',summary:'Show Roblox avatars in the Owner and Staff lists'},
@@ -4702,9 +4703,16 @@ function cdStatusText(e){
  return 'Round '+n+' · first to '+(+e.rounds||3)+(e.status==='rolling'?' · rolling':'');
 }
 let cdMenuView='rooms',cdWaitOnly=true,cdMenuSort='high';
+/* Value on the table for one live game: the open stake while the host waits alone, both stakes (the pot) once an opponent is seated. */
+function cdLiveValue(e){return e?Math.max(0,Math.floor(+e.stake||0))*(e.guest?2:1):0}
 function cdUpdateStats(list){
  const valEl=document.getElementById('cdStatValue');
- if(valEl){let w=0;try{w=Math.max(0,Math.floor(+(typeof wallet!=='undefined'?wallet:0)||0))}catch(e){}valEl.textContent=cdStakeLabel(w)}
+ if(valEl){
+  const games=(list||cdAllLive()).slice();
+  try{const own=cdOwnLiveEntry();if(own)games.push(own)}catch(e){}
+  let v=0;games.forEach(function(e){v+=cdLiveValue(e)});
+  valEl.textContent=cdStakeLabel(v);
+ }
  const openEl=document.getElementById('cdStatOpen');
  if(openEl){const live=list||cdAllLive();openEl.textContent=String(live.filter(function(e){return e&&e.status==='waiting'}).length)}
  const itemsEl=document.getElementById('cdStatItems');
