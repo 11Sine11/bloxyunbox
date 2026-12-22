@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="2.25"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="2.26"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -1976,7 +1976,7 @@ body.alt-banned>*:not(#altBanScreen){display:none!important}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v2.25</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v2.26</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -3238,7 +3238,7 @@ function cdCloseMatch(){document.getElementById('cdMatchPanel')?.classList.add('
 let cdCreateReturnFocus=null;
 function cdOpenCreate(){cdCreateReturnFocus=document.activeElement;cdCreateColors=['red'];cdCreateRounds=3;cdCreateMode='gems';cdCreatePetSel.clear();cdCreateStake=CD_MIN_STAKE;const inp=document.getElementById('cdStakeInput');if(inp)inp.value=cdStakeLabel(CD_MIN_STAKE).toLowerCase();cdGemStakeText=inp?inp.value:'10m';cdSyncCreateStake();cdSyncCreateMenu();document.getElementById('cdCreatePanel').classList.remove('hidden');const card=document.querySelector('.cd-create-menu');if(card)card.focus({preventScroll:true})}
 function cdSyncCreateMenu(){document.querySelectorAll('#cdCreateColors .cd-colour-tile').forEach(b=>{const on=cdCreateColors.includes(b.dataset.colour);b.classList.toggle('selected',on);b.setAttribute('aria-pressed',String(on))});document.querySelectorAll('#cdFirstTo button').forEach(b=>{const on=+b.textContent===cdCreateRounds;b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on))})}
-function cdToggleCreateColor(c){if(cdCreateColors.includes(c)){if(cdCreateColors.length===1)return;cdCreateColors=cdCreateColors.filter(x=>x!==c)}else{if(cdCreateColors.length>=2)return toast('Choose up to 2 colours');cdCreateColors.push(c)}cdSyncCreateMenu()}
+function cdToggleCreateColor(c){if(cdCreateColors.includes(c)){if(cdCreateColors.length===1)return;cdCreateColors=cdCreateColors.filter(x=>x!==c)}else{if(cdCreateColors.length>=2)cdCreateColors.shift();cdCreateColors.push(c)}cdSyncCreateMenu()}
 function cdChooseRounds(n){cdCreateRounds=n;cdSyncCreateMenu()}
 function cdCreateBetMode(mode){if(mode!=='pets'&&mode!=='gems')return;const inp=document.getElementById('cdStakeInput');if(mode==='pets'&&cdCreateMode!=='pets'&&inp)cdGemStakeText=inp.value||'10m';if(mode==='gems'&&cdCreateMode==='pets'&&inp)inp.value=cdGemStakeText||'10m';cdCreateMode=mode;cdSyncCreateStake();SFX.click()}
 function cdQuickStake(kind){
@@ -3929,6 +3929,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'2.26',date:'December 22, 2026',summary:'Third colour pick replaces the first'},
   {version:'2.25',date:'December 22, 2026',summary:'Dice lobby toolbar icons have no colour'},
   {version:'2.24',date:'December 22, 2026',summary:'Dice total value card uses the wallet gem'},
   {version:'2.23',date:'December 22, 2026',summary:'New shop button icon'},
