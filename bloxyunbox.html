@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="2.37"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="2.38"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -339,7 +339,7 @@ body.chat-closed .chat-fab{display:inline-flex}
 .msg .mbody{min-width:0;display:flex;flex-direction:column;gap:5px}
 .msg .mh{display:flex;align-items:center;gap:5px;min-width:0;min-height:24px;font-size:12.5px;color:#918ab8;font-weight:800}
 .msg .mname{flex:0 1 auto;min-width:0;font-weight:900;letter-spacing:.2px;color:#9690bd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.msg .mh .owner-tag,.msg .mh .staff-tag{font-size:9.5px;padding:1px 5px;letter-spacing:.2px;line-height:1.35}
+.msg .mh .owner-tag,.msg .mh .dev-tag,.msg .mh .staff-tag{font-size:9.5px;padding:1px 5px;letter-spacing:.2px;line-height:1.35}
 .msg .mh .lvb{flex:none;background:#2d284f;border:1px solid #3a3466;border-radius:8px;padding:2px 8px;color:#b69bff;font-family:var(--hf);font-size:12px;line-height:1;font-weight:900}
 .msg .mh .tm{margin-left:auto;flex:none;font-size:11px;font-weight:800;color:#817aa8;opacity:.85;letter-spacing:.1px}
 .msg .msg-reply-btn{position:absolute;right:9px;bottom:9px;z-index:2;width:24px;height:24px;padding:0;border-radius:7px;background:#282344;border:1px solid #3a3566;color:#a79cf2;display:grid;place-items:center;cursor:pointer;opacity:.55;transition:opacity .12s,background .12s,color .12s,border-color .12s}
@@ -855,7 +855,9 @@ svg.spark{color:#fff;animation:twinkle 2.2s ease-in-out infinite;filter:drop-sha
 .adm-promo-row>small.muted{flex:none;font-size:10px;font-weight:800}
 .btn.danger{background:linear-gradient(#ff7a88,#d02a44);color:#fff;box-shadow:0 3px #7a1226}
 .msg.staff{background:linear-gradient(160deg,#28233c,#1b1731);border-color:#3a78c2}
+.msg.dev{background:linear-gradient(160deg,#2c2149,#1f1838);border-color:#8b5cf6}
 .msg.owner{background:linear-gradient(160deg,#2a1b3f,#1e1636);border-color:#a8621d}
+.dev-tag{display:inline-flex;align-items:center;flex:none;padding:1px 7px;border-radius:7px;background:linear-gradient(180deg,#d3b3ff,#9d72fb);color:#1e0b3d;font-family:var(--hf);font-size:11px;line-height:1.35;letter-spacing:.4px;font-weight:900;text-transform:uppercase;vertical-align:middle;white-space:nowrap;box-shadow:0 1px 0 #4c1d95}
 .staff-tag{display:inline-flex;align-items:center;flex:none;padding:1px 7px;border-radius:7px;background:linear-gradient(180deg,#8fd4ff,#2f8df0);color:#061c3a;font-family:var(--hf);font-size:11px;line-height:1.35;letter-spacing:.4px;font-weight:900;text-transform:uppercase;vertical-align:middle;white-space:nowrap;box-shadow:0 1px 0 #1359ad}
 .owner-tag{display:inline-flex;align-items:center;flex:none;padding:1px 7px;border-radius:7px;background:linear-gradient(180deg,#ffb454,#ee7a12);color:#2e1600;font-family:var(--hf);font-size:11px;line-height:1.35;letter-spacing:.4px;font-weight:900;text-transform:uppercase;vertical-align:middle;white-space:nowrap;box-shadow:0 1px 0 #8f4306}
 .rbx-name{display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:100%}
@@ -1668,7 +1670,7 @@ body.alt-banned>*:not(#altBanScreen){display:none!important}
           <span class="cdx-dots" id="cdWaitDots" aria-hidden="true"></span>
           <div class="cdx-avatar" id="cdWaitAvatar"><span class="cd-av-fallback"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg></span></div>
         </div>
-        <div class="cdx-name"><span class="cdx-level" id="cdWaitLevel">1</span><strong id="cdWaitName">YOU</strong><span class="owner-tag hidden" id="cdWaitOwner">OWNER</span><span class="staff-tag hidden" id="cdWaitStaff">STAFF</span></div>
+        <div class="cdx-name"><span class="cdx-level" id="cdWaitLevel">1</span><strong id="cdWaitName">YOU</strong><span class="owner-tag hidden" id="cdWaitOwner">OWNER</span><span class="dev-tag hidden" id="cdWaitDev">DEV</span><span class="staff-tag hidden" id="cdWaitStaff">STAFF</span></div>
         <div class="cdx-colours" id="cdWaitingColours"><span class="orange">Orange</span></div>
         <div class="cdx-winamt hidden" id="cdYouWin"></div>
       </div>
@@ -1946,6 +1948,7 @@ body.alt-banned>*:not(#altBanScreen){display:none!important}
 
 <div class="card adm" id="admOwnerCard"><h3><svg class="ic " aria-hidden="true"><use href="#i-crown"/></svg>Owner</h3><p class="muted">Assign owner to a member. Owners see Admin after they verify on their browser.</p><input id="admOwnerName" placeholder="Player name, e.g. Pizzaguy" maxlength="32" autocomplete="off" onkeydown="if(event.key==='Enter')admOwnerAdd()"><div class="adm-row"><button class="btn sm blue" onclick="admOwnerAdd()">Assign owner</button></div><small class="adm-msg" id="admOwnerMsg" role="status" aria-live="polite"></small><div class="adm-staff-list" id="admOwnerList"></div></div>
 <div class="card adm"><h3><svg class="ic " aria-hidden="true"><use href="#i-shield"/></svg>Staff</h3><p class="muted">Assign staff to a member</p><input id="admStaffName" placeholder="Player name, e.g. Pizzaguy" maxlength="32" autocomplete="off" onkeydown="if(event.key==='Enter')admStaffAdd()"><div class="adm-row"><button class="btn sm blue" onclick="admStaffAdd()">Assign staff</button></div><small class="adm-msg" id="admStaffMsg" role="status" aria-live="polite"></small><div class="adm-staff-list" id="admStaffList"></div></div>
+<div class="card adm"><h3><svg class="ic " aria-hidden="true"><use href="#i-gear"/></svg>Developer</h3><p class="muted">Assign developer to a member</p><input id="admDevName" placeholder="Player name, e.g. Pizzaguy" maxlength="32" autocomplete="off" onkeydown="if(event.key==='Enter')admDevAdd()"><div class="adm-row"><button class="btn sm blue" onclick="admDevAdd()">Assign developer</button></div><small class="adm-msg" id="admDevMsg" role="status" aria-live="polite"></small><div class="adm-staff-list" id="admDevList"></div></div>
 <div class="card adm"><h3><svg class="ic " aria-hidden="true"><use href="#i-cloud"/></svg>Rain</h3><div class="adm-read"><span>Drops in <b id="admRainT">2:09</b></span><span id="admRainJ" class="muted"></span></div><input id="admRain" type="text" placeholder="Pool amount, e.g. 100m" autocomplete="off" spellcheck="false"><div class="adm-row"><button class="btn sm blue" onclick="admRainDrop()">Drop rain now</button><button class="btn sm dark" onclick="admRainPool()">Set pool</button></div></div>
 <div class="card adm"><h3><svg class="ic " aria-hidden="true"><use href="#i-ticket"/></svg>Promo codes</h3><div class="adm-promo-form"><input id="admPromoCode" placeholder="Code, e.g. BLOXY10" maxlength="24" autocomplete="off" spellcheck="false" aria-label="New promo code" onkeydown="if(event.key==='Enter')admPromoAdd()"><input id="admPromoReward" placeholder="Reward, e.g. 10m" maxlength="16" autocomplete="off" spellcheck="false" aria-label="Promo reward in gems" onkeydown="if(event.key==='Enter')admPromoAdd()"><label class="adm-promo-qty"><span>Quantity (max people)</span><input id="admPromoQty" type="text" placeholder="Blank = unlimited" autocomplete="off" aria-label="Quantity: maximum number of people who can use this code" onkeydown="if(event.key==='Enter')admPromoAdd()"></label><button class="btn sm blue" onclick="admPromoAdd()">Create promo code</button></div><small class="adm-msg" id="admPromoMsg" role="status" aria-live="polite"></small><div class="adm-promo-list" id="admPromoList"></div></div>
 <div class="card adm"><h3><svg class="ic " aria-hidden="true"><use href="#i-bomb"/></svg>Danger zone</h3><div class="adm-read"><small id="admStats"></small></div><div class="adm-row"><button class="btn sm danger" onclick="admResetAll()">Reset everything</button></div><small class="muted">Clears balance, items, history and XP.</small></div>
@@ -1967,7 +1970,7 @@ body.alt-banned>*:not(#altBanScreen){display:none!important}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v2.37</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v2.38</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -2251,7 +2254,7 @@ function chatBuildMessage(o){
  const lb=document.createElement('span');lb.className='lvb';lb.textContent=o.lv;
  const tm=document.createElement('span');tm.className='tm';tm.textContent=o.time;
  const rt=typeof roleTagsEl==='function'?roleTagsEl(o.name):[];
- if(rt.length){if(typeof ownerIs==='function'&&ownerIs(o.name))m.classList.add('owner');if(typeof staffIs==='function'&&staffIs(o.name))m.classList.add('staff')}
+ if(rt.length){if(typeof ownerIs==='function'&&ownerIs(o.name))m.classList.add('owner');if(typeof devIs==='function'&&devIs(o.name))m.classList.add('dev');if(typeof staffIs==='function'&&staffIs(o.name))m.classList.add('staff')}
  hd.append(nm,...rt,lb,tm);
  body.append(hd);
  return {m:m,av:av,body:body,hd:hd};
@@ -2277,7 +2280,7 @@ async function chatPoll(initial){
 }
 async function sendChat(){const i=document.getElementById('chatText');if(!i||chatSendBusy)return;if(chatTimeoutUntil>Date.now()){toast('You are timed out from chat for '+chatFmtTimeout(chatTimeoutUntil-Date.now())+'.');chatTimeoutApply();return}const v=i.value.trim();if(!v)return;if(v.length>300){toast('Messages can be up to 300 characters');return}const u=rbxGet(),reply=chatReplyTo?{id:chatReplyTo.id,name:chatReplyTo.name,text:chatReplyTo.text}:null;const payload={author:chatClientId(),name:u?u.name:'Guest',lv:levelInfo().lv,avatar:u&&u.avatar?u.avatar:'',text:v,reply:reply};const d=new Date(),time=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');i.value='';chatReplyTo=null;chatRenderReplyBar();chatMentionClose();chatSetMentionExpanded(false);chatSendBusy=true;try{const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(payload)});const data=await r.json().catch(()=>null);if(data&&data.ok===false&&data.error==='chat_timeout'){chatRemoteUp=true;chatApplyServerTimeout(data.timeout);toast(data.message||'Cuss words are not allowed. You are timed out from chat for 5 minutes.');return}if(r.ok&&data&&data.ok&&data.message){chatRemoteUp=true;chatRenderBatch([data.message],true);i.focus();return}if((r.status===400||r.status===429)&&data&&data.message){toast(data.message);if(!i.value)i.value=v;i.focus();return}throw new Error('chat_send_failed')}catch(e){addMsg(payload.name,payload.lv,v,time,true,u,reply);chatRemoteUp=false;toast('Chat is offline. Message shown in this browser only.');i.focus()}finally{chatSendBusy=false}}
 function chatSetMentionExpanded(on){const i=document.getElementById('chatText');if(i)i.setAttribute('aria-expanded',on?'true':'false')}
-function chatMentionCandidates(){const out=[],seen=new Set(),add=n=>{const v=chatNormName(n);if(!/^[\p{L}\p{N}\p{M}_]{2,32}$/u.test(v))return;const k=v.toLowerCase();if(seen.has(k))return;seen.add(k);out.push(v)};try{const box=document.getElementById('msgs');if(box)box.querySelectorAll('.msg').forEach(m=>add(m.dataset.name))}catch(e){}try{if(typeof cdReadChatInvites==='function'){const inv=cdReadChatInvites();Object.keys(inv).forEach(k=>{const it=inv[k];if(it)add(it.name)})}}catch(e){}try{if(typeof lbRanking==='function')lbRanking(Date.now()).slice(0,12).forEach(r=>add(r.name))}catch(e){}try{if(typeof staffLoad==='function')staffLoad().forEach(s=>add(s.name))}catch(e){}try{if(typeof ownerLoad==='function')ownerLoad().forEach(o=>add(o.name))}catch(e){}try{const u=rbxGet();if(u)add(u.name)}catch(e){}return out}
+function chatMentionCandidates(){const out=[],seen=new Set(),add=n=>{const v=chatNormName(n);if(!/^[\p{L}\p{N}\p{M}_]{2,32}$/u.test(v))return;const k=v.toLowerCase();if(seen.has(k))return;seen.add(k);out.push(v)};try{const box=document.getElementById('msgs');if(box)box.querySelectorAll('.msg').forEach(m=>add(m.dataset.name))}catch(e){}try{if(typeof cdReadChatInvites==='function'){const inv=cdReadChatInvites();Object.keys(inv).forEach(k=>{const it=inv[k];if(it)add(it.name)})}}catch(e){}try{if(typeof lbRanking==='function')lbRanking(Date.now()).slice(0,12).forEach(r=>add(r.name))}catch(e){}try{if(typeof staffLoad==='function')staffLoad().forEach(s=>add(s.name))}catch(e){}try{if(typeof devLoad==='function')devLoad().forEach(s=>add(s.name))}catch(e){}try{if(typeof ownerLoad==='function')ownerLoad().forEach(o=>add(o.name))}catch(e){}try{const u=rbxGet();if(u)add(u.name)}catch(e){}return out}
 function chatMentionFind(){const i=document.getElementById('chatText');if(!i)return null;const pos=typeof i.selectionStart==='number'?i.selectionStart:i.value.length;const before=i.value.slice(0,pos);const m=before.match(/(?:^|\s)@([\p{L}\p{N}\p{M}_]*)$/u);if(!m)return null;return {start:pos-m[1].length-1,query:m[1],end:pos}}
 function chatRenderMentions(){const box=document.getElementById('chatMentions');if(!box)return;const open=chatMentionState.open,inp=document.getElementById('chatText');box.classList.toggle('hidden',!open);chatSetMentionExpanded(open);if(!open){box.innerHTML='';if(inp)inp.removeAttribute('aria-activedescendant');return}box.innerHTML='';const head=document.createElement('span');head.className='chat-mentions-head';head.textContent='Mention a player';box.appendChild(head);if(!chatMentionState.items.length){if(inp)inp.removeAttribute('aria-activedescendant');const e=document.createElement('span');e.className='chat-mentions-empty';e.textContent='No matching players. Keep typing to mention them.';box.appendChild(e);return}chatMentionState.items.forEach((name,idx)=>{const b=document.createElement('button');b.type='button';b.id='chatMentionOpt'+idx;b.className='chat-mention-item'+(idx===chatMentionState.idx?' on':'');b.setAttribute('role','option');b.setAttribute('aria-selected',idx===chatMentionState.idx?'true':'false');b.dataset.mention=name;const at=document.createElement('span');at.className='cm-at';at.textContent='@';const nm=document.createElement('span');nm.className='cm-name';nm.textContent=name;b.append(at,nm);box.appendChild(b)});const act=box.querySelector('.chat-mention-item.on');if(inp){if(act)inp.setAttribute('aria-activedescendant',act.id);else inp.removeAttribute('aria-activedescendant')}if(act&&act.scrollIntoView)try{act.scrollIntoView({block:'nearest'})}catch(e){}}
 function chatMentionClose(){if(!chatMentionState.open)return;chatMentionState.open=false;chatMentionState.items=[];chatMentionState.idx=0;chatMentionState.start=-1;chatMentionState.end=-1;chatRenderMentions()}
@@ -2442,7 +2445,7 @@ function admSetLevel(){const n=admReadAmt('admLvIn','Enter a level number like 5
 function admAddXp(){const n=admReadAmt('admAmt');if(n==null)return;addWager(n);persist();toast('XP added')}
 function admResetXp(){wagered=0;localStorage.wagered=0;if(typeof lbResetSelf==='function')lbResetSelf();if(typeof renderLevel==='function')renderLevel();persist();toast('XP reset')}
 /* ---- pinned chat message + staff badge ---- */
-const PIN_KEY='bloxyPinV1',PIN_MAX=160,STAFF_KEY='bloxyStaffV1',STAFF_MAX=100,STAFF_NAME_MAX=32,OWNER_KEY='bloxyOwnerV1',OWNER_MAX=100,OWNER_NAME_MAX=32;
+const PIN_KEY='bloxyPinV1',PIN_MAX=160,STAFF_KEY='bloxyStaffV1',STAFF_MAX=100,STAFF_NAME_MAX=32,DEV_KEY='bloxyDevV1',DEV_MAX=100,DEV_NAME_MAX=32,OWNER_KEY='bloxyOwnerV1',OWNER_MAX=100,OWNER_NAME_MAX=32;
 function admNote(el,text,ok){if(!el)return;el.textContent=text;el.classList.toggle('ok',!!ok);el.classList.toggle('err',!ok)}
 function pinClean(v){return String(v==null?'':v).replace(/[\u0000-\u001f\u007f]+/g,' ').replace(/\s+/g,' ').trim().slice(0,PIN_MAX)}
 function pinLoad(){try{const p=JSON.parse(localStorage.getItem(PIN_KEY)||'null');if(!p||typeof p!=='object')return null;const text=pinClean(p.text);return text?{text:text,at:+p.at||0}:null}catch(e){return null}}
@@ -2460,16 +2463,35 @@ function staffNameSet(){const set=new Set();staffLoad().forEach(s=>set.add(s.nam
 function staffIs(name){const k=staffNorm(name).toLowerCase();return !!k&&staffNameSet().has(k)}
 function staffTagEl(){const t=document.createElement('span');t.className='staff-tag';t.title='Staff member';t.textContent='STAFF';return t}
 function staffTagHtml(name,set){const k=staffNorm(name).toLowerCase();return k&&(set||staffNameSet()).has(k)?'<span class="staff-tag" title="Staff member">STAFF</span>':''}
+function devNorm(v){return String(v==null?'':v).replace(/[\u0000-\u001f\u007f]+/g,' ').replace(/\s+/g,' ').trim().slice(0,DEV_NAME_MAX)}
+function devLoad(){try{const a=JSON.parse(localStorage.getItem(DEV_KEY)||'[]');if(!Array.isArray(a))return[];const out=[],seen=new Set();for(const raw of a){const name=devNorm(typeof raw==='string'?raw:(raw&&raw.name));const k=name.toLowerCase();if(!name||seen.has(k))continue;seen.add(k);out.push({name:name,at:+(raw&&raw.at)||0});if(out.length>=DEV_MAX)break}return out}catch(e){return[]}}
+function devSave(list){try{localStorage.setItem(DEV_KEY,JSON.stringify(list.slice(0,DEV_MAX)))}catch(e){return false}const saved=devLoad(),want=list.slice(0,DEV_MAX);return saved.length===want.length&&want.every((d,i)=>saved[i]&&saved[i].name===d.name)}
+function devNameSet(){const set=new Set();devLoad().forEach(d=>set.add(d.name.toLowerCase()));return set}
+function devIs(name){const k=devNorm(name).toLowerCase();return !!k&&devNameSet().has(k)}
+function devTagEl(){const t=document.createElement('span');t.className='dev-tag';t.title='Developer';t.textContent='DEV';return t}
+function devTagHtml(name,set){const k=devNorm(name).toLowerCase();return k&&(set||devNameSet()).has(k)?'<span class="dev-tag" title="Developer">DEV</span>':''}
+function devAdd(name){const n=devNorm(name);if(!n)return{ok:false,msg:'Type a player name first.'};const list=devLoad();if(list.some(d=>d.name.toLowerCase()===n.toLowerCase()))return{ok:false,msg:n+' already has the DEVELOPER role.'};if(list.length>=DEV_MAX)return{ok:false,msg:'The developer list is full.'};list.push({name:n,at:Date.now()});if(!devSave(list))return{ok:false,msg:'Could not save developers in this browser.'};return{ok:true,msg:n+' now has the DEVELOPER role in this browser.'}}
+function devRemove(name){const n=devNorm(name).toLowerCase(),list=devLoad(),hit=list.find(d=>d.name.toLowerCase()===n);if(!hit)return{ok:false,msg:'That player is not a developer.'};if(!devSave(list.filter(d=>d.name.toLowerCase()!==n)))return{ok:false,msg:'Could not save developers in this browser.'};return{ok:true,msg:'Removed the DEVELOPER role from '+hit.name+'.'}}
+function devChanged(){try{staffSyncChat()}catch(e){extLogErr(e)}try{rbxApply()}catch(e){extLogErr(e)}try{if(typeof cdRenderLive==='function')cdRenderLive()}catch(e){extLogErr(e)}try{renderAdminDev()}catch(e){extLogErr(e)}try{if(typeof pfRefreshOpen==='function')pfRefreshOpen()}catch(e){extLogErr(e)}}
+function admDevResult(res){admNote(document.getElementById('admDevMsg'),res.msg,res.ok);if(res.ok)devChanged()}
+function admDevAdd(){const inp=document.getElementById('admDevName');const res=devAdd(inp?inp.value:'');if(res.ok&&inp)inp.value='';admDevResult(res)}
+function admDevRemove(name){admDevResult(devRemove(name))}
+function renderAdminDev(){
+ const listEl=document.getElementById('admDevList');if(!listEl)return;
+ const list=devLoad();listEl.innerHTML='';
+ if(!list.length){const e=document.createElement('small');e.className='adm-staff-empty';e.textContent='No developers yet. Type a player name above.';listEl.appendChild(e)}
+ else list.forEach(d=>{const row=document.createElement('div');row.className='adm-staff-row';const b=document.createElement('b');const nm=document.createElement('span');nm.textContent=d.name;b.append(admAvEl(d.name),nm,devTagEl());const btn=document.createElement('button');btn.type='button';btn.className='btn sm dark';btn.textContent='Remove';btn.addEventListener('click',()=>admDevRemove(d.name));row.append(b,btn);listEl.appendChild(row)});
+}
 function ownerTagHtml(){return '<span class="owner-tag" title="Owner">OWNER</span>'}
-function roleTagsEl(name){const out=[];if(typeof ownerIs==='function'&&ownerIs(name))out.push(ownerTagEl());if(typeof staffIs==='function'&&staffIs(name))out.push(staffTagEl());return out}
-function roleTagsHtml(name){let h='';if(typeof ownerIs==='function'&&ownerIs(name))h+=ownerTagHtml();if(typeof staffIs==='function'&&staffIs(name))h+=staffTagHtml(name);return h}
+function roleTagsEl(name){const out=[];if(typeof ownerIs==='function'&&ownerIs(name))out.push(ownerTagEl());if(typeof devIs==='function'&&devIs(name))out.push(devTagEl());if(typeof staffIs==='function'&&staffIs(name))out.push(staffTagEl());return out}
+function roleTagsHtml(name){let h='';if(typeof ownerIs==='function'&&ownerIs(name))h+=ownerTagHtml();if(typeof devIs==='function'&&devIs(name))h+=devTagHtml(name);if(typeof staffIs==='function'&&staffIs(name))h+=staffTagHtml(name);return h}
 function staffAdd(name){const n=staffNorm(name);if(!n)return{ok:false,msg:'Type a player name first.'};const list=staffLoad();if(list.some(s=>s.name.toLowerCase()===n.toLowerCase()))return{ok:false,msg:n+' already has the STAFF badge.'};if(list.length>=STAFF_MAX)return{ok:false,msg:'The staff list is full.'};list.push({name:n,at:Date.now()});if(!staffSave(list))return{ok:false,msg:'Could not save staff in this browser.'};return{ok:true,msg:n+' now has the STAFF badge.'}}
 function staffRemove(name){const n=staffNorm(name).toLowerCase(),list=staffLoad(),hit=list.find(s=>s.name.toLowerCase()===n);if(!hit)return{ok:false,msg:'That player is not staff.'};if(!staffSave(list.filter(s=>s.name.toLowerCase()!==n)))return{ok:false,msg:'Could not save staff in this browser.'};return{ok:true,msg:'Removed the STAFF badge from '+hit.name+'.'}}
-function staffChanged(){try{staffSyncChat()}catch(e){extLogErr(e)}try{rbxApply()}catch(e){extLogErr(e)}try{renderAdminStaff()}catch(e){extLogErr(e)}try{if(typeof pfRefreshOpen==='function')pfRefreshOpen()}catch(e){extLogErr(e)}}
+function staffChanged(){try{staffSyncChat()}catch(e){extLogErr(e)}try{rbxApply()}catch(e){extLogErr(e)}try{if(typeof cdRenderLive==='function')cdRenderLive()}catch(e){extLogErr(e)}try{renderAdminStaff()}catch(e){extLogErr(e)}try{if(typeof pfRefreshOpen==='function')pfRefreshOpen()}catch(e){extLogErr(e)}}
 function admStaffResult(res){admNote(document.getElementById('admStaffMsg'),res.msg,res.ok);if(res.ok)staffChanged()}
 function admStaffAdd(){const inp=document.getElementById('admStaffName');const res=staffAdd(inp?inp.value:'');if(res.ok&&inp)inp.value='';admStaffResult(res)}
 function admStaffRemove(name){admStaffResult(staffRemove(name))}
-function staffSyncChat(){const box=document.getElementById('msgs');if(!box)return;box.querySelectorAll('.msg').forEach(m=>{const name=m.dataset.name||'';m.classList.toggle('owner',ownerIs(name));m.classList.toggle('staff',staffIs(name));const hd=m.querySelector('.mh'),nm=hd&&hd.querySelector('.mname');if(!hd||!nm)return;hd.querySelectorAll('.owner-tag,.staff-tag').forEach(t=>t.remove());let anchor=nm;roleTagsEl(name).forEach(t=>{anchor.insertAdjacentElement('afterend',t);anchor=t})})}
+function staffSyncChat(){const box=document.getElementById('msgs');if(!box)return;box.querySelectorAll('.msg').forEach(m=>{const name=m.dataset.name||'';m.classList.toggle('owner',ownerIs(name));m.classList.toggle('dev',typeof devIs==='function'&&devIs(name));m.classList.toggle('staff',staffIs(name));const hd=m.querySelector('.mh'),nm=hd&&hd.querySelector('.mname');if(!hd||!nm)return;hd.querySelectorAll('.owner-tag,.dev-tag,.staff-tag').forEach(t=>t.remove());let anchor=nm;roleTagsEl(name).forEach(t=>{anchor.insertAdjacentElement('afterend',t);anchor=t})})}
 /* Roblox avatars for the Owner and Staff lists: current user, leaderboard, chat, then a cached Roblox lookup. */
 const ADM_AV_KEY='bloxyAdmAvV1',ADM_AV_MISS=5*60*1000,admAvBusy={},admAvMiss={};
 const admOpen=()=>{const a=document.getElementById('admin');return !!(a&&!a.classList.contains('hidden'))};
@@ -2542,7 +2564,7 @@ function admRender(){const el=id=>document.getElementById(id);if(!el('admBal'))r
  el('admBal').textContent=short(wallet);el('admBalRaw').textContent=fmt(wallet)+' RAP';el('admLv').textContent=L.lv;el('admXp').textContent=L.maxed?'MAX':(short(L.rest)+' / '+short(L.need)+' XP');
  el('admRainT').textContent=rainTimeText();el('admRainJ').textContent=rainJoined()?'You joined':'Not joined';
  el('admStats').textContent='Wagered '+short(wagered)+' · '+items.length+' items · '+hist.length+' history entries';
- if(typeof renderAdminPromos==='function')renderAdminPromos();try{renderAdminPin();renderAdminStaff();renderAdminOwner()}catch(e){extLogErr(e)}}
+ if(typeof renderAdminPromos==='function')renderAdminPromos();try{renderAdminPin();renderAdminStaff();renderAdminDev();renderAdminOwner()}catch(e){extLogErr(e)}}
 function admInit(){if(!ADMIN_ENABLED){document.querySelectorAll('[data-p=admin]').forEach(e=>e.remove());document.getElementById('admin')?.remove();return}admAccessSync()}
 const fmt=n=>Number(n).toLocaleString('en-US');const short=n=>new Intl.NumberFormat('en-US',{notation:'compact',maximumFractionDigits:2}).format(n).toLowerCase();
 function showWin(n){const e=document.getElementById('winPop');e.innerHTML='+ '+GEM+' '+short(n);e.getAnimations().forEach(a=>a.cancel());e.animate([{opacity:1},{opacity:0}],{duration:2000,easing:'ease-in'})}
@@ -3110,7 +3132,7 @@ function cdAvatarHtml(av,name){if(av)return '<img src="'+String(av).replace(/"/g
 function cdRefreshIdentity(){
   const u=typeof rbxGet==='function'?rbxGet():null,name=u?u.name:'You',av=u&&u.avatar?u.avatar:'',L=levelInfo();
   const wa=document.getElementById('cdWaitAvatar');if(wa){wa.innerHTML=cdAvatarHtml(av,name);wa.dataset.profile=u?name:'Guest';wa.setAttribute('role','button');wa.tabIndex=0;wa.title='View your profile'}
-  const wn=document.getElementById('cdWaitName');if(wn){wn.textContent=u?name.toUpperCase():'YOU';wn.dataset.profile=u?name:'Guest';wn.setAttribute('role','button');wn.tabIndex=0;wn.title='View your profile'}const wo=document.getElementById('cdWaitOwner');if(wo)wo.classList.toggle('hidden',!(u&&ownerIs(name)));const ws=document.getElementById('cdWaitStaff');if(ws)ws.classList.toggle('hidden',!(u&&staffIs(name)));
+  const wn=document.getElementById('cdWaitName');if(wn){wn.textContent=u?name.toUpperCase():'YOU';wn.dataset.profile=u?name:'Guest';wn.setAttribute('role','button');wn.tabIndex=0;wn.title='View your profile'}const wo=document.getElementById('cdWaitOwner');if(wo)wo.classList.toggle('hidden',!(u&&ownerIs(name)));const wdev=document.getElementById('cdWaitDev');if(wdev)wdev.classList.toggle('hidden',!(u&&devIs(name)));const ws=document.getElementById('cdWaitStaff');if(ws)ws.classList.toggle('hidden',!(u&&staffIs(name)));
   const wl=document.getElementById('cdWaitLevel');if(wl)wl.textContent=L.lv;
   const wd=document.getElementById('cdWaitDots');if(wd)wd.innerHTML=(cdPlayerColors||[]).filter(c=>CD_COLORS.includes(c)).map(c=>'<i class="cd-dot '+c+'"></i>').join('');
   if(typeof cdUpdateWagers==='function')cdUpdateWagers();
@@ -3915,8 +3937,8 @@ async function rbxDone(){const err=document.getElementById('rbxErr2'),btn=docume
  catch(e){err.textContent="Couldn't check Roblox right now. Try again in a moment. ("+e.message+")"}
  finally{btn.disabled=false;btn.textContent='Verify'}}
 function rbxApply(){const u=rbxGet();
- const uname=u?u.name:'Guest',ustaff=!!u&&staffIs(uname),uowner=!!u&&ownerIs(uname);
- document.querySelectorAll('.rbx-name').forEach(e=>{e.textContent=uname;if(u){if(uowner)e.appendChild(ownerTagEl());if(ustaff)e.appendChild(staffTagEl())}e.dataset.profile=uname;e.setAttribute('role','button');e.tabIndex=0;e.title='View your profile'});
+ const uname=u?u.name:'Guest',ustaff=!!u&&staffIs(uname),udev=!!u&&typeof devIs==='function'&&devIs(uname),uowner=!!u&&ownerIs(uname);
+ document.querySelectorAll('.rbx-name').forEach(e=>{e.textContent=uname;if(u){if(uowner)e.appendChild(ownerTagEl());if(udev)e.appendChild(devTagEl());if(ustaff)e.appendChild(staffTagEl())}e.dataset.profile=uname;e.setAttribute('role','button');e.tabIndex=0;e.title='View your profile'});
  document.querySelectorAll('.me-av').forEach(e=>{if(e.dataset.orig===undefined)e.dataset.orig=e.innerHTML;e.dataset.profile=uname;e.setAttribute('role','button');e.tabIndex=0;e.title='View your profile';e.setAttribute('aria-label','View your profile');
   if(u&&u.avatar){const i=document.createElement('img');i.alt=u.name;i.src=u.avatar;e.innerHTML='';e.appendChild(i)}else e.innerHTML=e.dataset.orig});
  const b=document.getElementById('rbxBtn');if(b){b.textContent=u?'Unlink':'Verify';b.classList.toggle('go',!u)}if(typeof cdRefreshIdentity==='function')cdRefreshIdentity();if(typeof renderAffiliates==='function')renderAffiliates();if(typeof renderFeed==='function')renderFeed();if(typeof renderLeaderboard==='function')renderLeaderboard();try{if(typeof shopCreditSelf==='function')shopCreditSelf();if(typeof renderMarketplace==='function'&&document.getElementById('marketplace')&&!document.getElementById('marketplace').classList.contains('hidden'))renderMarketplace()}catch(e){}try{if(typeof pfRefreshOpen==='function')pfRefreshOpen()}catch(e){}try{if(typeof admAccessSync==='function')admAccessSync()}catch(e){}try{if(u&&typeof altBanOnUser==='function')altBanOnUser(u)}catch(e){}}
@@ -3937,6 +3959,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'2.38',date:'December 22, 2026',summary:'Add a purple Developer role badge'},
   {version:'2.37',date:'December 22, 2026',summary:'Remove rule text from the blackjack table logo'},
   {version:'2.36',date:'December 22, 2026',summary:'Cancel match button on the Color Dice table'},
   {version:'2.35',date:'December 22, 2026',summary:'Total value stat shows gems in live games, not wallet'},
@@ -5570,7 +5593,7 @@ setInterval(()=>{try{cdHeartbeat()}catch(e){extLogErr(e)}},4000);
 let cdPollTick=0;
 setInterval(()=>{cdPollTick++;try{cdRenderWatch();cdHostPoll();cdGuestPoll();if(cdPollTick%4===0)cdSyncChatInvites();if(cdPollTick%3===0){const sec=document.getElementById('dice'),lobby=document.getElementById('cdLobby');if(sec&&!sec.classList.contains('hidden')&&lobby&&!lobby.classList.contains('hidden'))cdRenderLive()}}catch(e){extLogErr(e)}},500);
 window.addEventListener('pagehide',()=>{try{cdRemoveChatInvite(CD_TAB_ID)}catch(e){}});
-window.addEventListener('storage',e=>{if(e.key===CD_CHAT_KEY){try{cdSyncChatInvites()}catch(x){extLogErr(x)}}if(e.key===CD_LIVE_KEY||e.key===CD_WATCH_DONE_KEY||e.key===CD_ACTION_KEY||e.key===CD_RESULT_KEY){try{cdRenderLive();cdRenderWatch();cdHostPoll();cdGuestPoll();cdSyncChatInvites()}catch(x){extLogErr(x)}}if(e.key==='wallet'){try{const w=+(e.newValue||0);if(Number.isFinite(w)&&w!==wallet){wallet=w;renderWallet();bjBal()}}catch(x){extLogErr(x)}}if(e.key==='wagerNeed'||e.key==='wagerDone'){try{wagerSync();renderWallet();bjBal()}catch(x){extLogErr(x)}}if(e.key==='marketListings'||e.key==='shopStatsV1'||e.key==='shopSellerWalletsV1'){try{if(e.key==='marketListings'){marketLoaded=false;shopEnsureLoaded()}if(typeof shopCreditSelf==='function')shopCreditSelf();if(typeof renderMarketplace==='function'&&document.getElementById('marketplace')&&!document.getElementById('marketplace').classList.contains('hidden'))renderMarketplace()}catch(x){extLogErr(x)}}if(e.key===RAIN_KEY||(e.key&&e.key.indexOf('bloxyRainShareV1:')===0)){try{rainTick()}catch(x){extLogErr(x)}}if(e.key===PROMO_KEY||e.key===null){try{if(typeof renderPromo==='function')renderPromo();if(typeof renderAdminPromos==='function')renderAdminPromos()}catch(x){extLogErr(x)}}if(e.key===LB_KEY||e.key===null||(e.key&&e.key.indexOf(LB_PREFIX)===0)){try{renderLeaderboard()}catch(x){extLogErr(x)}}if(e.key===PIN_KEY||e.key===null){try{renderPin();renderAdminPin()}catch(x){extLogErr(x)}}if(e.key===OWNER_KEY||e.key===STAFF_KEY||e.key===null){try{if(e.key===OWNER_KEY||e.key===null)ownerChanged();else staffChanged()}catch(x){extLogErr(x)}}try{if(typeof pfRefreshOpen==='function')pfRefreshOpen()}catch(x){extLogErr(x)}});
+window.addEventListener('storage',e=>{if(e.key===CD_CHAT_KEY){try{cdSyncChatInvites()}catch(x){extLogErr(x)}}if(e.key===CD_LIVE_KEY||e.key===CD_WATCH_DONE_KEY||e.key===CD_ACTION_KEY||e.key===CD_RESULT_KEY){try{cdRenderLive();cdRenderWatch();cdHostPoll();cdGuestPoll();cdSyncChatInvites()}catch(x){extLogErr(x)}}if(e.key==='wallet'){try{const w=+(e.newValue||0);if(Number.isFinite(w)&&w!==wallet){wallet=w;renderWallet();bjBal()}}catch(x){extLogErr(x)}}if(e.key==='wagerNeed'||e.key==='wagerDone'){try{wagerSync();renderWallet();bjBal()}catch(x){extLogErr(x)}}if(e.key==='marketListings'||e.key==='shopStatsV1'||e.key==='shopSellerWalletsV1'){try{if(e.key==='marketListings'){marketLoaded=false;shopEnsureLoaded()}if(typeof shopCreditSelf==='function')shopCreditSelf();if(typeof renderMarketplace==='function'&&document.getElementById('marketplace')&&!document.getElementById('marketplace').classList.contains('hidden'))renderMarketplace()}catch(x){extLogErr(x)}}if(e.key===RAIN_KEY||(e.key&&e.key.indexOf('bloxyRainShareV1:')===0)){try{rainTick()}catch(x){extLogErr(x)}}if(e.key===PROMO_KEY||e.key===null){try{if(typeof renderPromo==='function')renderPromo();if(typeof renderAdminPromos==='function')renderAdminPromos()}catch(x){extLogErr(x)}}if(e.key===LB_KEY||e.key===null||(e.key&&e.key.indexOf(LB_PREFIX)===0)){try{renderLeaderboard()}catch(x){extLogErr(x)}}if(e.key===PIN_KEY||e.key===null){try{renderPin();renderAdminPin()}catch(x){extLogErr(x)}}if(e.key===OWNER_KEY||e.key===DEV_KEY||e.key===STAFF_KEY||e.key===null){try{if(e.key===OWNER_KEY||e.key===null)ownerChanged();else if(e.key===DEV_KEY)devChanged();else staffChanged()}catch(x){extLogErr(x)}}try{if(typeof pfRefreshOpen==='function')pfRefreshOpen()}catch(x){extLogErr(x)}});
 document.getElementById('promoModal')?.addEventListener('click',e=>{if(e.target.id==='promoModal')closeModal('promoModal')});
 document.getElementById('inventory')?.addEventListener('click',e=>{const b=e.target.closest?e.target.closest('.wlt-pick'):null;if(b&&b.dataset.id)togglePetSel(b.dataset.id)});
 document.getElementById('cdMatchPanel')?.addEventListener('click',e=>{if(e.target.id==='cdMatchPanel')cdCloseMatch()});
@@ -6476,6 +6499,7 @@ body.pf-lock{overflow:hidden}
 .pf-role{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;background:linear-gradient(180deg,#267a54,#175239);border:1px solid #66c79a;color:#f2fff8;font-weight:900;font-size:10px;letter-spacing:.6px;line-height:1;text-transform:uppercase;white-space:nowrap}
 .pf-role.staff{background:linear-gradient(180deg,#ffe08a,#e2a431);border-color:#fff0bd;color:#3a2100}
 .pf-role.owner{background:linear-gradient(180deg,#cf2f43,#8e1728);border-color:#ffd58a;color:#ffe9b3}
+.pf-role.dev{background:linear-gradient(180deg,#c9a8ff,#976cf4);border-color:#e7d8ff;color:#1d0b3f}
 .pf-role.you{background:linear-gradient(180deg,#1c4a38,#102d22);border-color:#3a735c;color:#fff6e5}
 .pf-btn{min-height:40px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:8px 14px;font-family:'Nunito',system-ui,Arial,sans-serif;font-weight:900;font-size:13px;letter-spacing:.2px;text-transform:uppercase;line-height:1.15;cursor:pointer;border:1px solid transparent;transition:filter .12s,transform .08s;color:#fff8ec}
 .pf-btn:hover{filter:brightness(1.1)}
@@ -7098,6 +7122,8 @@ body.xmas .msg{background:radial-gradient(240px 110px at 10% 0,rgba(255,209,102,
 body.xmas .msg:before{content:"";position:absolute;left:10px;right:10px;top:4px;height:2px;border-radius:99px;opacity:.9;background:repeating-linear-gradient(90deg,#ffd166 0 6px,#cf2336 6px 11px,#e9f7ef 11px 15px,#2e9d68 15px 19px);pointer-events:none;}
 body.xmas .msg.you{background:radial-gradient(240px 110px at 10% 0,rgba(255,209,102,.16),transparent 70%),linear-gradient(158deg,#1f5a42 0%,#154534 56%,#0d2e23 100%)!important;border-color:#ffd166!important;}
 body.xmas .msg.staff{background:radial-gradient(240px 110px at 10% 0,rgba(143,212,255,.14),transparent 70%),linear-gradient(158deg,#154552 0%,#0f303c 56%,#091f28 100%)!important;border-color:#4fa3e6!important;}
+body.xmas .msg.dev{background:radial-gradient(240px 110px at 10% 0,rgba(201,162,255,.2),transparent 70%),linear-gradient(158deg,#3a2666 0%,#2b1b4f 56%,#1b1035 100%)!important;border-color:#a878ff!important;}
+body.xmas .msg.dev .mname{color:#d9c2ff!important;}
 body.xmas .msg.owner{background:radial-gradient(260px 120px at 12% 0,rgba(255,209,102,.24),transparent 70%),linear-gradient(158deg,#8f1828 0%,#6d0f1d 56%,#4a0b15 100%)!important;border-color:#ffd166!important;box-shadow:0 4px 14px rgba(137,21,38,.42),inset 0 1px rgba(255,246,229,.14)!important;}
 body.xmas .msg .av{border-color:rgba(255,209,102,.55)!important;box-shadow:0 0 0 1px rgba(0,0,0,.25),0 3px 8px rgba(0,0,0,.3);}
 body.xmas .msg .mname{color:#ffe2a8!important;}
@@ -8150,8 +8176,8 @@ function pfBuild(raw,hint){
  const totalWon=stats.totalWon,wins=stats.wins,losses=stats.losses,played=stats.played,best=stats.best||0;
  const profit=totalWon-totalW,ratio=totalW>0?totalWon/totalW:0,decided=wins+losses,winRate=decided>0?Math.round(wins/decided*100):0;
  const av=pfSafeAvatar(hint)||pfSafeAvatar(row&&row.avatar)||pfSafeAvatar(isSelf&&u?u.avatar:'');
- const staff=typeof staffIs==='function'&&staffIs(name),owner=typeof ownerIs==='function'&&ownerIs(name);
-   return {name:name,isSelf:isSelf,owner:owner,staff:staff,avatar:av,lv:lv,level:level,wagered:totalW,totalWon:totalWon,profit:profit,ratio:ratio,stats:{played:played,wins:wins,losses:losses,totalWon:totalWon,best:best},bestWin:best,winRate:winRate,joinedAt:joinedAt,handle:pfHandle(name),row:row};
+ const staff=typeof staffIs==='function'&&staffIs(name),dev=typeof devIs==='function'&&devIs(name),owner=typeof ownerIs==='function'&&ownerIs(name);
+   return {name:name,isSelf:isSelf,owner:owner,dev:dev,staff:staff,avatar:av,lv:lv,level:level,wagered:totalW,totalWon:totalWon,profit:profit,ratio:ratio,stats:{played:played,wins:wins,losses:losses,totalWon:totalWon,best:best},bestWin:best,winRate:winRate,joinedAt:joinedAt,handle:pfHandle(name),row:row};
 }
 
 function pfAvaHtml(name,av,cls){
@@ -8162,7 +8188,7 @@ function pfAvaHtml(name,av,cls){
 function pfShortU(n){return pfShort(n).toUpperCase()}
 function pfSignedGems(n){n=Math.floor(+n||0);return GEM+(n>0?'+':n<0?'-':'')+pfShortU(Math.abs(n))}
 function pfSignedShort(n){n=Math.floor(+n||0);if(n>0)return '+'+pfShortU(n);if(n<0)return '-'+pfShortU(-n);return '0'}
-function pfRoles(p){return (p.owner?'<span class="pf-role owner">OWNER</span>':'')+(p.staff?'<span class="pf-role staff">STAFF</span>':'')+(p.isSelf?'<span class="pf-role you">YOU</span>':'')}
+function pfRoles(p){return (p.owner?'<span class="pf-role owner">OWNER</span>':'')+(p.dev?'<span class="pf-role dev">DEV</span>':'')+(p.staff?'<span class="pf-role staff">STAFF</span>':'')+(p.isSelf?'<span class="pf-role you">YOU</span>':'')}
 /* 21 reward tiers: every 10 levels gives a new profile title and card background (level 10 = Bronze, level 20 = Iron, ... level 200 = Legend) */
 const PF_TIERS=[
  ['Rookie','ROOKIE PLAYER',72,44,78],
