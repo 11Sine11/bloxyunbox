@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="2.13"><title>BloxyUnbox PS99 Christmas Edition</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="2.14"><title>BloxyUnbox PS99 Christmas Edition</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -348,7 +348,7 @@ body.chat-closed .chat-fab{display:inline-flex}
 .msg .msg-reply-btn:hover,.msg .msg-reply-btn:focus-visible{background:#3a3170;border-color:#6c5df0;color:#fff;outline:none}
 .msg .msg-reply-btn svg{width:14px;height:14px;display:block;margin:0}
 @media(hover:none){.msg .msg-reply-btn{opacity:.9}}
-.msg .mt{margin-top:1px;word-break:break-word;overflow-wrap:anywhere;font-weight:800;font-size:14px;line-height:1.4;color:#f5f2ff;letter-spacing:.1px}
+.msg .mt{margin-top:1px;padding-right:34px;word-break:break-word;overflow-wrap:anywhere;font-weight:800;font-size:14px;line-height:1.4;color:#f5f2ff;letter-spacing:.1px}
 .msg .mt .mmention{color:#c1b1ff;background:#8a7aff26;border-radius:5px;padding:0 3px;font-weight:900;cursor:pointer}
 .msg .mt .mmention:hover{background:#8a7aff42;color:#fff}
 .msg.you{background:linear-gradient(160deg,#221c49,#1b163a);border-color:#365f68}
@@ -1988,7 +1988,7 @@ body.alt-banned>*:not(#altBanScreen){display:none!important}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v2.13</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v2.14</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyUnbox.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -3933,6 +3933,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+ {version:'2.14',date:'December 22, 2026',summary:'Christmas chat boxes'},
  {version:'2.13',date:'December 21, 2026',summary:'Christmas volume control'},
  {version:'2.12',date:'December 21, 2026',summary:'Closable volume control'},
  {version:'2.11',date:'December 21, 2026',summary:'Color Dice menu polish'},
@@ -7019,29 +7020,67 @@ body.xmas .rain-btn{background:linear-gradient(180deg,#ffe08a,#e0a233)!important
 body.xmas .rain-btn.waiting{background:linear-gradient(180deg,#1c4a38,#102d22)!important;border-color:#3a735c!important;color:#cfe3d8!important;}
 body.xmas #rainNote{color:#a6c4b5!important;}
 body.xmas #rainNote b{color:#ffd166!important;}
-body.xmas .msgs{scrollbar-color:#3a5d6a transparent;}
-body.xmas .msg{background:linear-gradient(160deg,#1e1a3d,#191531)!important;border:1px solid #2d5d55!important;color:#fff!important;box-shadow:0 2px 10px #00000024,inset 0 1px #ffffff08!important;}
-body.xmas .msg.you{background:linear-gradient(160deg,#221c49,#1b163a)!important;border-color:#365f68!important;}
-body.xmas .msg.staff{background:linear-gradient(160deg,#28233c,#1b1731)!important;border-color:#3a78c2!important;}
-body.xmas .msg.owner{background:linear-gradient(160deg,#2a1b3f,#1e1636)!important;border-color:#a8621d!important;}
-body.xmas .msg.sys,body.xmas .msg.rain-msg{background:linear-gradient(160deg,#2c2430,#1c1830)!important;border-color:#7d632c!important;color:#ffe9c9!important;}
-body.xmas .msg .mname{color:#9690bd!important;}
-body.xmas .msg .mh .lvb{background:#2d284f!important;border-color:#3a3466!important;color:#b69bff!important;}
-body.xmas .msg .mh .tm{color:#817aa8!important;}
-body.xmas .msg .mt{color:#f5f2ff!important;}
-body.xmas .msg .mt .mmention{color:#c1b1ff!important;background:#8a7aff26!important;}
-body.xmas .msg .mreply{background:#292544!important;border-color:#38325f!important;color:#a99cf0!important;}
-body.xmas .msg .mreply-name{color:#c0b2ff!important;}
-body.xmas .msg .mreply-text{color:#aaa3cc!important;}
-body.xmas .msg .msg-reply-btn{background:#282344!important;border-color:#3a3566!important;color:#a79cf2!important;}
-body.xmas .chatinput input{background:#15122f!important;border:1px solid #2e2954!important;color:#f4f1ff!important;}
-body.xmas .chatinput input:focus{border-color:#7a6cff!important;box-shadow:0 0 0 3px #7a6cff24!important;outline:none!important;}
+body.xmas .msgs{scrollbar-color:#3a8062 transparent;}
+/* Christmas chat boxes: pine cards with gold trim, a light strip on top and red owner cards */
+body.xmas .msg{background:radial-gradient(240px 110px at 10% 0,rgba(255,209,102,.10),transparent 70%),linear-gradient(158deg,#1a4a37 0%,#123c2d 56%,#0b251c 100%)!important;border:1px solid #35795d!important;color:#fff6e5!important;box-shadow:0 4px 12px rgba(0,0,0,.28),inset 0 1px rgba(255,246,229,.08)!important;}
+body.xmas .msg:before{content:"";position:absolute;left:10px;right:10px;top:4px;height:2px;border-radius:99px;opacity:.9;background:repeating-linear-gradient(90deg,#ffd166 0 6px,#cf2336 6px 11px,#e9f7ef 11px 15px,#2e9d68 15px 19px);pointer-events:none;}
+body.xmas .msg.you{background:radial-gradient(240px 110px at 10% 0,rgba(255,209,102,.16),transparent 70%),linear-gradient(158deg,#1f5a42 0%,#154534 56%,#0d2e23 100%)!important;border-color:#ffd166!important;}
+body.xmas .msg.staff{background:radial-gradient(240px 110px at 10% 0,rgba(143,212,255,.14),transparent 70%),linear-gradient(158deg,#154552 0%,#0f303c 56%,#091f28 100%)!important;border-color:#4fa3e6!important;}
+body.xmas .msg.owner{background:radial-gradient(260px 120px at 12% 0,rgba(255,209,102,.24),transparent 70%),linear-gradient(158deg,#8f1828 0%,#6d0f1d 56%,#4a0b15 100%)!important;border-color:#ffd166!important;box-shadow:0 4px 14px rgba(137,21,38,.42),inset 0 1px rgba(255,246,229,.14)!important;}
+body.xmas .msg .av{border-color:rgba(255,209,102,.55)!important;box-shadow:0 0 0 1px rgba(0,0,0,.25),0 3px 8px rgba(0,0,0,.3);}
+body.xmas .msg .mname{color:#ffe2a8!important;}
+body.xmas .msg.you .mname,body.xmas .msg.owner .mname{color:#ffd166!important;}
+body.xmas .msg .mh .lvb{background:linear-gradient(180deg,#c82033,#9d1b2c)!important;border-color:#ffd166!important;color:#fff6e5!important;box-shadow:0 1px 0 rgba(0,0,0,.35);}
+body.xmas .msg.owner .mh .lvb{background:linear-gradient(180deg,#ffe08a,#e0a233)!important;border-color:#fff1c4!important;color:#2a1c05!important;box-shadow:0 1px 0 #7a4f0f;}
+body.xmas .msg.owner .owner-tag{background:linear-gradient(180deg,#ffe08a,#e0a233)!important;color:#3a2100!important;box-shadow:0 1px 0 #7a4f0f!important;}
+body.xmas .msg .mh .tm{color:#a6c4b5!important;opacity:.95;}
+body.xmas .msg.owner .mh .tm{color:#f3d9a4!important;}
+body.xmas .msg .mt{color:#fff6e5!important;}
+body.xmas .msg .mt .mmention{color:#ffd166!important;background:rgba(255,209,102,.16)!important;border-radius:6px;}
+body.xmas .msg .mt .mmention:hover{background:rgba(255,209,102,.3)!important;color:#fff6e5!important;}
+body.xmas .msg .mreply{background:#0a231a!important;border:1px solid rgba(255,209,102,.24)!important;color:#cfe3d8!important;}
+body.xmas .msg .mreply:hover,body.xmas .msg .mreply:focus-visible{background:#123527!important;border-color:rgba(255,209,102,.5)!important;}
+body.xmas .msg .mreply svg{color:#ffd166!important;}
+body.xmas .msg .mreply-name{color:#ffd166!important;}
+body.xmas .msg .mreply-text{color:#cfe3d8!important;}
+body.xmas .msg.owner .mreply{background:rgba(10,35,26,.8)!important;border-color:rgba(255,209,102,.34)!important;}
+body.xmas .msg .msg-reply-btn{background:linear-gradient(180deg,#1c4a38,#0e2c21)!important;border-color:rgba(255,209,102,.45)!important;color:#ffd166!important;}
+body.xmas .msg .msg-reply-btn:hover,body.xmas .msg .msg-reply-btn:focus-visible{background:linear-gradient(180deg,#c82033,#891526)!important;border-color:#ffd166!important;color:#fff6e5!important;}
+body.xmas .msg.owner .msg-reply-btn{background:rgba(10,35,26,.72)!important;}
+body.xmas .msg.owner .msg-reply-btn:hover,body.xmas .msg.owner .msg-reply-btn:focus-visible{background:linear-gradient(180deg,#ffe08a,#e0a233)!important;border-color:#fff1c4!important;color:#2a1c05!important;}
+body.xmas .msg .msg-reply-btn:focus-visible{outline:2px solid #ffd166!important;outline-offset:2px;}
+body.xmas .msg.is-reply-target{animation:chatReplyFlashXmas 1.2s ease;}
+@keyframes chatReplyFlashXmas{0%,100%{box-shadow:0 4px 12px rgba(0,0,0,.28),inset 0 1px rgba(255,246,229,.08)}25%,65%{box-shadow:0 0 0 2px rgba(255,209,102,.7),0 2px 16px rgba(255,209,102,.4)}}
+body.xmas .msg.cd-invite .mt.cd-chat-card{background:#071c15!important;border-color:rgba(255,209,102,.24)!important;color:#fff6e5!important;}
+body.xmas .msg.cd-invite .cd-chat-vs{color:#fff6e5!important;}
+body.xmas .msg.cd-invite .cd-chat-wait{color:#a6c4b5!important;}
+body.xmas .msg.cd-invite .cd-chat-stake{color:#ffd166!important;}
+body.xmas .msg.cd-invite .cd-chat-desc{color:#a6c4b5!important;}
+body.xmas .msg.cd-invite .cd-chat-dots .cd-dot{border-color:#071c15!important;}
+/* Christmas chat compose: reply bar, mentions list and input */
+body.xmas .chat-reply-bar{background:#0a231a!important;border:1px solid rgba(255,209,102,.24)!important;border-left:3px solid #ffd166!important;}
+body.xmas .chat-reply-bar .crb-ic{color:#ffd166!important;}
+body.xmas .chat-reply-bar .crb-main b{color:#ffd166!important;}
+body.xmas .chat-reply-bar .crb-main span{color:#cfe3d8!important;}
+body.xmas .chat-reply-bar .crb-x{background:linear-gradient(180deg,#1c4a38,#0e2c21)!important;border-color:rgba(255,209,102,.4)!important;color:#ffd166!important;}
+body.xmas .chat-reply-bar .crb-x:hover{background:linear-gradient(180deg,#c82033,#891526)!important;border-color:#ffd166!important;color:#fff6e5!important;}
+body.xmas .chat-mentions{background:linear-gradient(180deg,#113426,#081e16)!important;border-color:#3a735c!important;box-shadow:0 -12px 30px rgba(0,0,0,.6),inset 0 1px rgba(255,209,102,.12)!important;}
+body.xmas .chat-mentions-head{color:#ffd166!important;}
+body.xmas .chat-mention-item{color:#f3e8d2!important;}
+body.xmas .chat-mention-item:hover,body.xmas .chat-mention-item.on{background:linear-gradient(90deg,rgba(207,35,54,.4),rgba(207,35,54,.08))!important;border-color:rgba(255,209,102,.45)!important;color:#fff6e5!important;}
+body.xmas .chat-mention-item .cm-at{background:linear-gradient(180deg,#1c4a38,#0e2c21)!important;border:1px solid rgba(255,209,102,.35);color:#ffd166!important;}
+body.xmas .chat-mentions-empty{color:#a6c4b5!important;}
+body.xmas .chat-timeout{background:linear-gradient(180deg,#7f1422,#4a0b15)!important;border-color:#ffd166!important;color:#fff6e5!important;}
+body.xmas .chatinput input::placeholder{color:#7fa595!important;}
+body.xmas .chatinput input:not(:disabled):focus{border-color:#ffd166!important;box-shadow:0 0 0 3px rgba(255,209,102,.16)!important;outline:none!important;}
 body.xmas .chatinput .chat-send{background:linear-gradient(#ffd35e,#f2a41f)!important;border:1px solid #ffe9a3!important;color:#2e1c00!important;box-shadow:0 3px #a8680b!important;}
-body.xmas .chatinput button.chat-at{background:#242040!important;border:1px solid #3a3566!important;color:#b9a9ff!important;box-shadow:none!important;}
+body.xmas .chatinput button.chat-at{background:linear-gradient(180deg,#1c4a38,#0e2c21)!important;border:1px solid rgba(255,209,102,.4)!important;color:#ffd166!important;box-shadow:none!important;}
+body.xmas .chatinput button.chat-at:hover,body.xmas .chatinput button.chat-at:focus-visible{background:linear-gradient(180deg,#c82033,#891526)!important;border-color:#ffd166!important;color:#fff6e5!important;}
 body.xmas .rules h3{color:#ffd166!important;}
 body.xmas .rules .rule-item{background:rgba(255,246,229,.045)!important;border:1px solid rgba(255,209,102,.12)!important;}
 body.xmas .rules .rule-num{background:linear-gradient(180deg,#c82033,#9d1b2c)!important;border-color:#ffd166!important;color:#fff6e5!important;}
-body.xmas .rules .rule-copy b,body.xmas .rules .rule-copy{color:#e9f3ec!important;}
+body.xmas .rules .rule-copy,body.xmas .rules .rule-copy strong{color:#fff6e5!important;}
+body.xmas .rules .rule-copy span{color:#cfe3d8!important;}
 /* ----- Home ----- */
 body.xmas .promo{background:radial-gradient(420px 160px at 90% 0,rgba(255,209,102,.18),transparent 70%),linear-gradient(100deg,#8f1828 0%,#5f1220 52%,#123527 100%)!important;border:1px solid rgba(255,209,102,.45)!important;box-shadow:0 10px 26px rgba(0,0,0,.35),inset 0 1px rgba(255,246,229,.08)!important;}
 body.xmas .promo .promo-txt b{color:#fff6e5!important;}
