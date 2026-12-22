@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="2.23"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="2.24"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -1005,7 +1005,7 @@ svg.spark{color:#fff;animation:twinkle 2.2s ease-in-out infinite;filter:drop-sha
 .cd-stat-items .cd-stat-txt small{color:#ff7b86}
 .cd-stat-art{position:absolute;z-index:1;right:8px;top:50%;transform:translateY(-50%);width:128px;height:84px;pointer-events:none;opacity:.3;filter:saturate(.9)}
 .cd-stat-art .cd-stat-svg{width:100%;height:100%;display:block}
-.cd-stat-value .cd-stat-art{opacity:.34}
+.cd-stat-value .cd-stat-art{opacity:.42}.cd-stat-value .cd-stat-art .cd-stat-svg{width:56px;height:56px;margin:0 auto}
 .cd-stat-items .cd-stat-art{opacity:.36}
 /* toolbar */
 .cd-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}
@@ -1601,7 +1601,7 @@ body.alt-banned>*:not(#altBanScreen){display:none!important}
 <div class="cd-bg" aria-hidden="true"></div>
 <div id="cdLobby" class="cd-lobby">
   <div class="cd-stats">
-    <div class="cd-stat cd-stat-value"><span class="cd-stat-ico"><svg class="ic gem" aria-hidden="true"><use href="#i-gem"/></svg></span><div class="cd-stat-txt"><b id="cdStatValue">0</b><small><i></i>TOTAL VALUE</small></div><span class="cd-stat-art" aria-hidden="true"><svg class="cd-stat-svg" viewBox="0 0 120 100"><polygon points="34,18 86,18 108,42 60,90 12,42" fill="#2f8fb0"/><polygon points="34,18 86,18 108,42 12,42" fill="#3fa9cc"/><polygon points="34,18 60,42 86,18" fill="#69d2ea"/><polygon points="12,42 60,42 60,90" fill="#2a80a0"/><polygon points="108,42 60,42 60,90" fill="#236c88"/></svg></span></div>
+    <div class="cd-stat cd-stat-value"><span class="cd-stat-ico"><svg class="ic gem" aria-hidden="true"><use href="#i-gem"/></svg></span><div class="cd-stat-txt"><b id="cdStatValue">0</b><small><i></i>TOTAL VALUE</small></div><span class="cd-stat-art" aria-hidden="true"><svg class="cd-stat-svg" viewBox="0 0 24 24"><use href="#i-gem"/></svg></span></div>
     <div class="cd-stat cd-stat-open"><span class="cd-stat-ico"><svg class="colordice-ic" viewBox="0 0 64 64" aria-hidden="true"><use href="#i-colordice"/></svg></span><div class="cd-stat-txt"><b id="cdStatOpen">0</b><small><i></i>OPEN MATCHES</small></div><span class="cd-stat-art" aria-hidden="true"><svg class="cd-stat-svg" viewBox="0 0 120 100"><g transform="rotate(-12 44 52)"><rect x="18" y="22" width="52" height="56" rx="12" fill="#d84a58"/><rect x="26" y="30" width="36" height="40" rx="8" fill="#e8636f"/></g><g transform="rotate(14 78 48)"><rect x="52" y="18" width="52" height="56" rx="12" fill="#3a6fc4"/><rect x="60" y="26" width="36" height="40" rx="8" fill="#5b8de0"/></g></svg></span></div>
     <div class="cd-stat cd-stat-items"><span class="cd-stat-ico"><svg class="ic" aria-hidden="true"><use href="#i-chest"/></svg></span><div class="cd-stat-txt"><b id="cdStatItems">0</b><small>ITEMS IN PLAY</small></div><span class="cd-stat-art" aria-hidden="true"><svg class="cd-stat-svg" viewBox="0 0 120 100"><rect x="18" y="36" width="84" height="46" rx="10" fill="#5a3f2b"/><rect x="26" y="24" width="68" height="22" rx="8" fill="#6f4c33"/><rect x="52" y="24" width="16" height="58" fill="#b58145"/><rect x="47" y="43" width="26" height="17" rx="5" fill="#e0b265"/><circle cx="60" cy="51.5" r="3" fill="#3a2515"/></svg></span></div>
   </div>
@@ -1976,7 +1976,7 @@ body.alt-banned>*:not(#altBanScreen){display:none!important}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v2.23</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v2.24</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -3929,6 +3929,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'2.24',date:'December 22, 2026',summary:'Dice total value card uses the wallet gem'},
   {version:'2.23',date:'December 22, 2026',summary:'New shop button icon'},
   {version:'2.22',date:'December 22, 2026',summary:'Rain pool winnings need wagering'},
  {version:'2.21',date:'December 22, 2026',summary:'New wallet design'},
