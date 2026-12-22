@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="2.38"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="2.39"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -334,32 +334,38 @@ body.chat-closed .chat-fab{display:inline-flex}
 .rain p{margin:9px 0 0;text-align:center;font-size:10.5px;color:#b3a9f5}
 .msgs{flex:1;overflow:auto;padding-right:3px;display:flex;flex-direction:column;gap:8px}
 .msgs>*{flex:0 0 auto}
-.msg{position:relative;display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px;align-items:start;background:linear-gradient(160deg,#1e1a3d,#191531);border:1px solid #2d5d55;border-radius:15px;padding:11px 12px;margin:0;color:#fff;font-size:13px;min-height:62px;box-shadow:0 2px 10px #00000024,inset 0 1px #ffffff08}
-.msg .av{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;overflow:hidden;font-family:var(--hf);font-size:16px;color:#fff;border:1px solid #ffffff1c;background:#29234f;align-self:start}.msg .av img{width:100%;height:100%;object-fit:cover;display:block}
-.msg .mbody{min-width:0;display:flex;flex-direction:column;gap:5px}
-.msg .mh{display:flex;align-items:center;gap:5px;min-width:0;min-height:24px;font-size:12.5px;color:#918ab8;font-weight:800}
-.msg .mname{flex:0 1 auto;min-width:0;font-weight:900;letter-spacing:.2px;color:#9690bd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msg{--ct:150;--ct2:166;position:relative;display:grid;grid-template-columns:46px minmax(0,1fr);gap:10px;align-items:start;margin:0;font-size:12px;background:linear-gradient(92deg,hsl(var(--ct) 32% 20%) 0%,#132e21 62%);border:1px solid hsl(var(--ct2) 24% 42%);border-radius:15px;padding:11px 12px 11px;color:#f4efe6;box-shadow:0 2px 10px #00000024}
+.msg .avw{position:relative;width:44px;height:44px}
+.msg .av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;overflow:hidden;font-family:var(--hf);font-size:17px;font-weight:900;color:#fff;border:2px solid hsl(var(--ct2) 28% 48%);box-sizing:border-box;box-shadow:0 2px 6px #0000003d}
+.msg .av img{width:100%;height:100%;object-fit:cover;display:block}
+.msg .avw .lvb{position:absolute;right:-4px;bottom:-4px;z-index:2;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#0f251b;border:1.5px solid hsl(var(--ct2) 28% 48%);color:#f4efe6;font-family:var(--hf);font-size:10.5px;line-height:1;font-weight:900;display:grid;place-items:center;box-sizing:border-box}
+.msg .mbody{min-width:0;display:flex;flex-direction:column;gap:6px}
+.msg .mh{display:flex;align-items:center;gap:5px;min-width:0;min-height:22px;font-size:12.5px;color:#9db6aa;font-weight:800}
+.msg .mname{flex:0 1 auto;min-width:0;font-weight:900;font-size:14.5px;letter-spacing:.1px;color:#f7f3ea;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .msg .mh .owner-tag,.msg .mh .dev-tag,.msg .mh .staff-tag{font-size:9.5px;padding:1px 5px;letter-spacing:.2px;line-height:1.35}
-.msg .mh .lvb{flex:none;background:#2d284f;border:1px solid #3a3466;border-radius:8px;padding:2px 8px;color:#b69bff;font-family:var(--hf);font-size:12px;line-height:1;font-weight:900}
-.msg .mh .tm{margin-left:auto;flex:none;font-size:11px;font-weight:800;color:#817aa8;opacity:.85;letter-spacing:.1px}
-.msg .msg-reply-btn{position:absolute;right:9px;bottom:9px;z-index:2;width:24px;height:24px;padding:0;border-radius:7px;background:#282344;border:1px solid #3a3566;color:#a79cf2;display:grid;place-items:center;cursor:pointer;opacity:.55;transition:opacity .12s,background .12s,color .12s,border-color .12s}
+.msg .mh .tm{margin-left:auto;flex:none;font-size:11px;font-weight:800;color:#86a598;letter-spacing:.1px}
+.msg .msg-reply-btn{position:absolute;right:9px;bottom:9px;z-index:2;width:28px;height:28px;padding:0;border-radius:8px;background:#0a1d14;border:1px solid hsl(var(--ct2) 24% 42%);color:#d9c9a3;display:grid;place-items:center;cursor:pointer;opacity:.75;transition:opacity .12s,background .12s,color .12s,border-color .12s}
 .msg:hover .msg-reply-btn,.msg:focus-within .msg-reply-btn,.msg .msg-reply-btn:focus-visible{opacity:1}
-.msg .msg-reply-btn:hover,.msg .msg-reply-btn:focus-visible{background:#3a3170;border-color:#6c5df0;color:#fff;outline:none}
-.msg .msg-reply-btn svg{width:14px;height:14px;display:block;margin:0}
-@media(hover:none){.msg .msg-reply-btn{opacity:.9}}
-.msg .mt{margin-top:1px;padding-right:34px;word-break:break-word;overflow-wrap:anywhere;font-weight:800;font-size:14px;line-height:1.4;color:#f5f2ff;letter-spacing:.1px}
-.msg .mt .mmention{color:#c1b1ff;background:#8a7aff26;border-radius:5px;padding:0 3px;font-weight:900;cursor:pointer}
-.msg .mt .mmention:hover{background:#8a7aff42;color:#fff}
-.msg.you{background:linear-gradient(160deg,#221c49,#1b163a);border-color:#365f68}
-.msg .mreply{display:flex;align-items:center;gap:6px;width:100%;min-width:0;background:#292544;border:1px solid #38325f;border-radius:10px;padding:6px 9px;color:#a99cf0;font-size:12px;line-height:1.25;text-align:left;cursor:pointer;transition:background .12s,border-color .12s;overflow:hidden}
-.msg .mreply:hover,.msg .mreply:focus-visible{background:#332e53;border-color:#534b94;outline:none}
-.msg .mreply svg{width:15px;height:15px;flex:none;margin:0;color:#a99cf0}
-.msg .mreply-name{flex:none;max-width:45%;color:#c0b2ff;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.msg .mreply-text{flex:1 1 auto;min-width:0;color:#aaa3cc;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msg .msg-reply-btn:hover,.msg .msg-reply-btn:focus-visible{background:#16382a;border-color:hsl(var(--ct2) 32% 58%);color:#fff}
+.msg .msg-reply-btn:focus-visible{outline:2px solid hsl(var(--ct2) 40% 58%);outline-offset:2px}
+.msg .msg-reply-btn svg{width:15px;height:15px;display:block;margin:0}
+@media(hover:none){.msg .msg-reply-btn{opacity:.95}}
+.msg .mt{margin-top:0;padding-right:34px;word-break:break-word;overflow-wrap:anywhere;font-weight:800;font-size:14.5px;line-height:1.42;color:#f4efe6;letter-spacing:.1px}
+.msg .mt .mmention{color:#63c0da;background:#63c0da1f;border-radius:5px;padding:0 3px;font-weight:900;cursor:pointer}
+.msg .mt .mmention:hover{background:#63c0da3d;color:#fff}
+.msg.you{background:linear-gradient(92deg,hsl(var(--ct) 36% 24%) 0%,#163528 68%);border-color:hsl(var(--ct2) 32% 52%)}
+.msg .mreply{display:flex;align-items:flex-start;gap:8px;width:100%;min-width:0;background:#0f251b;border:1px solid hsl(var(--ct2) 22% 24%);border-radius:11px;padding:7px 9px;color:#63c0da;font-size:12px;line-height:1.3;text-align:left;cursor:pointer;transition:background .12s,border-color .12s}
+.msg .mreply:hover,.msg .mreply:focus-visible{background:#132f22;border-color:hsl(var(--ct2) 26% 34%);outline:none}
+.msg .mreply .mreply-ic{flex:none;display:grid;place-items:center;margin-top:1px;color:#63c0da}
+.msg .mreply svg{width:15px;height:15px;flex:none;margin:0;color:#63c0da}
+.msg .mreply-main{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 auto}
+.msg .mreply-head{display:flex;align-items:baseline;gap:6px;min-width:0}
+.msg .mreply-name{flex:0 1 auto;min-width:0;color:#63c0da;font-weight:900;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msg .mreply-time{flex:none;color:#86a598;font-size:11px;font-weight:800}
+.msg .mreply-text{min-width:0;color:#f4efe6;font-weight:800;font-size:13px;line-height:1.35;white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .msg.has-reply .mreply{padding-right:44px}
-.msg.has-reply .mh .tm{position:absolute;top:13px;right:12px;margin:0;z-index:1}
 .msg.is-reply-target{animation:chatReplyFlash 1.2s ease}
-@keyframes chatReplyFlash{0%,100%{box-shadow:0 2px 10px #00000024,inset 0 1px #ffffff08}25%,65%{box-shadow:0 0 0 2px #8a7aff80,0 2px 14px #0000003d}}
+@keyframes chatReplyFlash{0%,100%{box-shadow:0 2px 10px #00000024}25%,65%{box-shadow:0 0 0 2px hsl(var(--ct2) 40% 50% / .8),0 2px 14px #0000003d}}
 .chat-compose{position:relative;margin-top:8px}
 .chat-reply-bar{display:flex;align-items:center;gap:8px;min-width:0;margin-bottom:6px;padding:6px 8px 6px 9px;background:#211d42;border:1px solid #38325f;border-left:3px solid #8a7aff;border-radius:10px}
 .chat-reply-bar.hidden{display:none}
@@ -854,9 +860,6 @@ svg.spark{color:#fff;animation:twinkle 2.2s ease-in-out infinite;filter:drop-sha
 .adm-promo-row .btn.sm{flex:none;padding:6px 10px;font-size:11px}
 .adm-promo-row>small.muted{flex:none;font-size:10px;font-weight:800}
 .btn.danger{background:linear-gradient(#ff7a88,#d02a44);color:#fff;box-shadow:0 3px #7a1226}
-.msg.staff{background:linear-gradient(160deg,#28233c,#1b1731);border-color:#3a78c2}
-.msg.dev{background:linear-gradient(160deg,#2c2149,#1f1838);border-color:#8b5cf6}
-.msg.owner{background:linear-gradient(160deg,#2a1b3f,#1e1636);border-color:#a8621d}
 .dev-tag{display:inline-flex;align-items:center;flex:none;padding:1px 7px;border-radius:7px;background:linear-gradient(180deg,#d3b3ff,#9d72fb);color:#1e0b3d;font-family:var(--hf);font-size:11px;line-height:1.35;letter-spacing:.4px;font-weight:900;text-transform:uppercase;vertical-align:middle;white-space:nowrap;box-shadow:0 1px 0 #4c1d95}
 .staff-tag{display:inline-flex;align-items:center;flex:none;padding:1px 7px;border-radius:7px;background:linear-gradient(180deg,#8fd4ff,#2f8df0);color:#061c3a;font-family:var(--hf);font-size:11px;line-height:1.35;letter-spacing:.4px;font-weight:900;text-transform:uppercase;vertical-align:middle;white-space:nowrap;box-shadow:0 1px 0 #1359ad}
 .owner-tag{display:inline-flex;align-items:center;flex:none;padding:1px 7px;border-radius:7px;background:linear-gradient(180deg,#ffb454,#ee7a12);color:#2e1600;font-family:var(--hf);font-size:11px;line-height:1.35;letter-spacing:.4px;font-weight:900;text-transform:uppercase;vertical-align:middle;white-space:nowrap;box-shadow:0 1px 0 #8f4306}
@@ -1970,7 +1973,7 @@ body.alt-banned>*:not(#altBanScreen){display:none!important}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v2.38</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v2.39</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -2242,24 +2245,29 @@ function chatEsc(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&am
 function chatReplyIcon(){return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.5 7 4.5 12l5 5M4.5 12h9.2a5.3 5.3 0 0 1 5.3 5.3V19" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>'}
 function chatFormatText(text){return chatEsc(text).replace(/(^|[\s(])@([\p{L}\p{N}\p{M}_]{2,32})/gu,(m,pre,name)=>pre+'<span class="mmention" data-profile="'+chatEsc(name)+'" role="button" tabindex="0" title="View '+chatEsc(name)+' profile">@'+name+'</span>')}
 function chatMakeAvatar(name,avatarUrl){const n=String(name??'');const av=document.createElement('span');av.className='av';av.textContent=(n||'?')[0].toUpperCase();av.style.background='hsl('+([...n].reduce((a,c)=>a+c.charCodeAt(0),0)*37%360)+' 55% 38%)';av.dataset.profile=n;av.setAttribute('role','button');av.tabIndex=0;av.title='View profile';av.setAttribute('aria-label','View '+n+' profile');if(avatarUrl){const im=document.createElement('img');im.src=avatarUrl;im.alt=n+' Roblox avatar';im.onerror=()=>{im.remove();av.textContent=(n||'?')[0].toUpperCase()};av.textContent='';av.appendChild(im)}return av}
-function chatReplyNode(reply){const b=document.createElement('button');b.type='button';b.className='mreply';b.dataset.replyMid=String(reply.id||'');b.title='Go to replied message';b.setAttribute('aria-label','Reply to '+reply.name+': '+reply.text);b.innerHTML=chatReplyIcon()+'<span class="mreply-name"></span><span class="mreply-text"></span>';b.querySelector('.mreply-name').textContent=reply.name;b.querySelector('.mreply-text').textContent=reply.text;return b}
+function chatReplyTime(reply){if(reply&&reply.time)return String(reply.time);const id=String(reply&&reply.id||'');if(!id)return '';try{const t=document.querySelector('#msgs .msg[data-mid="'+(window.CSS&&CSS.escape?CSS.escape(id):id.replace(/"/g,'\\"'))+'"] .tm');return t&&t.textContent?String(t.textContent):''}catch(e){return ''}}
+function chatReplyNode(reply){const b=document.createElement('button');b.type='button';b.className='mreply';b.dataset.replyMid=String(reply.id||'');b.title='Go to replied message';b.setAttribute('aria-label','Reply to '+reply.name+': '+reply.text);const rtime=chatReplyTime(reply);b.innerHTML='<span class="mreply-ic">'+chatReplyIcon()+'</span><span class="mreply-main"><span class="mreply-head"><span class="mreply-name"></span>'+(rtime?'<span class="mreply-time"></span>':'')+'</span><span class="mreply-text"></span></span>';b.querySelector('.mreply-name').textContent=reply.name;const rt=b.querySelector('.mreply-time');if(rt&&rtime)rt.textContent=rtime;b.querySelector('.mreply-text').textContent=reply.text;return b}
 function chatReplyBtn(name){const b=document.createElement('button');b.type='button';b.className='msg-reply-btn';b.title='Reply';b.setAttribute('aria-label','Reply to '+(name||'message'));b.innerHTML=chatReplyIcon();return b}
+function chatTierIdx(lv){const n=Math.max(1,Math.floor(+lv||1));return Math.max(0,Math.min(20,Math.floor(n/10)))}
+function chatTierHues(lv,ti){const a=window.PF_TIER_HUES;if(a&&a[ti])return [a[ti][0],a[ti][1]];return [150,166]}
 function chatBuildMessage(o){
  const m=document.createElement('div');m.className='msg'+(o.you?' you':'');m.dataset.name=String(o.name??'');m.dataset.mid=o.mid||chatNextMid();
+ const ti=chatTierIdx(o.lv),th=chatTierHues(o.lv,ti);m.dataset.tier=String(ti);m.style.setProperty('--ct',th[0]);m.style.setProperty('--ct2',th[1]);
  const av=chatMakeAvatar(o.name,o.avatar);
  const body=document.createElement('div');body.className='mbody';
- if(o.reply&&o.reply.name){m.classList.add('has-reply');body.appendChild(chatReplyNode(o.reply))}
  const hd=document.createElement('div');hd.className='mh';
  const nm=document.createElement('span');nm.className='mname';nm.textContent=o.name;nm.dataset.profile=String(o.name??'');nm.setAttribute('role','button');nm.tabIndex=0;nm.title='View profile';
- const lb=document.createElement('span');lb.className='lvb';lb.textContent=o.lv;
+ const lb=document.createElement('span');lb.className='lvb';lb.textContent=o.lv;lb.title='Level '+(o.lv??'');
  const tm=document.createElement('span');tm.className='tm';tm.textContent=o.time;
  const rt=typeof roleTagsEl==='function'?roleTagsEl(o.name):[];
  if(rt.length){if(typeof ownerIs==='function'&&ownerIs(o.name))m.classList.add('owner');if(typeof devIs==='function'&&devIs(o.name))m.classList.add('dev');if(typeof staffIs==='function'&&staffIs(o.name))m.classList.add('staff')}
- hd.append(nm,...rt,lb,tm);
+ hd.append(nm,...rt,tm);
  body.append(hd);
- return {m:m,av:av,body:body,hd:hd};
+ if(o.reply&&o.reply.name){m.classList.add('has-reply');body.appendChild(chatReplyNode(o.reply))}
+ const avw=document.createElement('div');avw.className='avw';avw.append(av,lb);
+ return {m:m,av:av,avw:avw,body:body,hd:hd};
 }
-function chatMessageNode(o,text){const parts=chatBuildMessage(o);const tx=document.createElement('div');tx.className='mt';tx.innerHTML=chatFormatText(text);parts.body.append(tx);parts.m.append(parts.av,parts.body,chatReplyBtn(o.name));return parts.m}
+function chatMessageNode(o,text){const parts=chatBuildMessage(o);const tx=document.createElement('div');tx.className='mt';tx.innerHTML=chatFormatText(text);parts.body.append(tx);parts.m.append(parts.avw,parts.body,chatReplyBtn(o.name));return parts.m}
 function addMsg(name,lv,text,time,you,user,reply){const m=chatMessageNode({name:name,lv:lv,time:time,you:you,avatar:user&&user.avatar,reply:reply},text);const box=document.getElementById('msgs');box.append(m);box.scrollTop=box.scrollHeight;return m}
 function chatRenderReplyBar(){const bar=document.getElementById('chatReplyBar'),n=document.getElementById('chatReplyName'),t=document.getElementById('chatReplyText');if(!bar)return;const on=!!chatReplyTo;bar.classList.toggle('hidden',!on);if(on){if(n)n.textContent=chatReplyTo.name;if(t)t.textContent=chatReplyTo.text}}
 function chatStartReply(mid){const box=document.getElementById('msgs');if(!box)return;const m=[...box.querySelectorAll('.msg')].find(x=>x.dataset.mid===String(mid||''));if(!m)return;if(!m.dataset.mid)m.dataset.mid=chatNextMid();const name=chatNormName(m.dataset.name||'Player')||'Player';const mt=m.querySelector('.mt');const text=chatSnippet(m.dataset.replyText||(mt?mt.textContent:'')||'Message');chatReplyTo={id:m.dataset.mid,name:name,text:text};chatRenderReplyBar();chatMentionClose();const i=document.getElementById('chatText');if(i){i.focus();const p=i.value.length;try{i.setSelectionRange(p,p)}catch(e){}}}
@@ -2309,7 +2317,7 @@ function cdChatInviteNode(inv){
  const card=document.createElement('div');card.className='mt cd-chat-card';card.setAttribute('role','group');card.setAttribute('aria-label','Color Dice invite: '+colors.map(c=>CD_NAMES[c]||c).join(' and ')+', '+cdStakeLabel(stake)+' gems, first to '+rounds);
  card.innerHTML='<div class="cd-chat-top"><span class="cd-chat-dots" aria-hidden="true">'+colors.map(c=>'<i class="cd-dot '+c+'"></i>').join('')+'</span><span class="cd-chat-vs">VS</span><span class="cd-chat-wait">waiting</span></div><div class="cd-chat-bottom"><span class="cd-chat-stake">'+GEM+'<b>'+extEsc(cdStakeLabel(stake).toLowerCase())+'</b></span><span class="cd-chat-desc">Color Dice, first to '+rounds+'</span><button type="button" class="cd-chat-join">JOIN</button></div>';
  const btn=card.querySelector('.cd-chat-join');if(btn){btn.setAttribute('aria-label','Join '+name+"'s Color Dice game");btn.addEventListener('click',()=>{try{cdJoinLive(String(inv.ownerTab||''))}catch(e){}})}
- parts.body.append(card);m.append(parts.av,parts.body,chatReplyBtn(name));return m;
+ parts.body.append(card);m.append(parts.avw,parts.body,chatReplyBtn(name));return m;
 }
 function cdChatInviteSig(it){return [it.ownerTab,it.name,it.lv,it.avatar,Array.isArray(it.colors)?it.colors.join('+'):'',it.stake,it.rounds,it.ts].join('|')}
 function cdSyncChatInvites(){
@@ -3959,6 +3967,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'2.39',date:'December 22, 2026',summary:'Chat boxes colored by level tier'},
   {version:'2.38',date:'December 22, 2026',summary:'Add a purple Developer role badge'},
   {version:'2.37',date:'December 22, 2026',summary:'Remove rule text from the blackjack table logo'},
   {version:'2.36',date:'December 22, 2026',summary:'Cancel match button on the Color Dice table'},
@@ -7117,44 +7126,6 @@ body.xmas .rain-btn.waiting{background:linear-gradient(180deg,#1c4a38,#102d22)!i
 body.xmas #rainNote{color:#a6c4b5!important;}
 body.xmas #rainNote b{color:#ffd166!important;}
 body.xmas .msgs{scrollbar-color:#3a8062 transparent;}
-/* Christmas chat boxes: pine cards with gold trim, a light strip on top and red owner cards */
-body.xmas .msg{background:radial-gradient(240px 110px at 10% 0,rgba(255,209,102,.10),transparent 70%),linear-gradient(158deg,#1a4a37 0%,#123c2d 56%,#0b251c 100%)!important;border:1px solid #35795d!important;color:#fff6e5!important;box-shadow:0 4px 12px rgba(0,0,0,.28),inset 0 1px rgba(255,246,229,.08)!important;}
-body.xmas .msg:before{content:"";position:absolute;left:10px;right:10px;top:4px;height:2px;border-radius:99px;opacity:.9;background:repeating-linear-gradient(90deg,#ffd166 0 6px,#cf2336 6px 11px,#e9f7ef 11px 15px,#2e9d68 15px 19px);pointer-events:none;}
-body.xmas .msg.you{background:radial-gradient(240px 110px at 10% 0,rgba(255,209,102,.16),transparent 70%),linear-gradient(158deg,#1f5a42 0%,#154534 56%,#0d2e23 100%)!important;border-color:#ffd166!important;}
-body.xmas .msg.staff{background:radial-gradient(240px 110px at 10% 0,rgba(143,212,255,.14),transparent 70%),linear-gradient(158deg,#154552 0%,#0f303c 56%,#091f28 100%)!important;border-color:#4fa3e6!important;}
-body.xmas .msg.dev{background:radial-gradient(240px 110px at 10% 0,rgba(201,162,255,.2),transparent 70%),linear-gradient(158deg,#3a2666 0%,#2b1b4f 56%,#1b1035 100%)!important;border-color:#a878ff!important;}
-body.xmas .msg.dev .mname{color:#d9c2ff!important;}
-body.xmas .msg.owner{background:radial-gradient(260px 120px at 12% 0,rgba(255,209,102,.24),transparent 70%),linear-gradient(158deg,#8f1828 0%,#6d0f1d 56%,#4a0b15 100%)!important;border-color:#ffd166!important;box-shadow:0 4px 14px rgba(137,21,38,.42),inset 0 1px rgba(255,246,229,.14)!important;}
-body.xmas .msg .av{border-color:rgba(255,209,102,.55)!important;box-shadow:0 0 0 1px rgba(0,0,0,.25),0 3px 8px rgba(0,0,0,.3);}
-body.xmas .msg .mname{color:#ffe2a8!important;}
-body.xmas .msg.you .mname,body.xmas .msg.owner .mname{color:#ffd166!important;}
-body.xmas .msg .mh .lvb{background:linear-gradient(180deg,#c82033,#9d1b2c)!important;border-color:#ffd166!important;color:#fff6e5!important;box-shadow:0 1px 0 rgba(0,0,0,.35);}
-body.xmas .msg.owner .mh .lvb{background:linear-gradient(180deg,#ffe08a,#e0a233)!important;border-color:#fff1c4!important;color:#2a1c05!important;box-shadow:0 1px 0 #7a4f0f;}
-body.xmas .msg.owner .owner-tag{background:linear-gradient(180deg,#ffe08a,#e0a233)!important;color:#3a2100!important;box-shadow:0 1px 0 #7a4f0f!important;}
-body.xmas .msg .mh .tm{color:#a6c4b5!important;opacity:.95;}
-body.xmas .msg.owner .mh .tm{color:#f3d9a4!important;}
-body.xmas .msg .mt{color:#fff6e5!important;}
-body.xmas .msg .mt .mmention{color:#ffd166!important;background:rgba(255,209,102,.16)!important;border-radius:6px;}
-body.xmas .msg .mt .mmention:hover{background:rgba(255,209,102,.3)!important;color:#fff6e5!important;}
-body.xmas .msg .mreply{background:#0a231a!important;border:1px solid rgba(255,209,102,.24)!important;color:#cfe3d8!important;}
-body.xmas .msg .mreply:hover,body.xmas .msg .mreply:focus-visible{background:#123527!important;border-color:rgba(255,209,102,.5)!important;}
-body.xmas .msg .mreply svg{color:#ffd166!important;}
-body.xmas .msg .mreply-name{color:#ffd166!important;}
-body.xmas .msg .mreply-text{color:#cfe3d8!important;}
-body.xmas .msg.owner .mreply{background:rgba(10,35,26,.8)!important;border-color:rgba(255,209,102,.34)!important;}
-body.xmas .msg .msg-reply-btn{background:linear-gradient(180deg,#1c4a38,#0e2c21)!important;border-color:rgba(255,209,102,.45)!important;color:#ffd166!important;}
-body.xmas .msg .msg-reply-btn:hover,body.xmas .msg .msg-reply-btn:focus-visible{background:linear-gradient(180deg,#c82033,#891526)!important;border-color:#ffd166!important;color:#fff6e5!important;}
-body.xmas .msg.owner .msg-reply-btn{background:rgba(10,35,26,.72)!important;}
-body.xmas .msg.owner .msg-reply-btn:hover,body.xmas .msg.owner .msg-reply-btn:focus-visible{background:linear-gradient(180deg,#ffe08a,#e0a233)!important;border-color:#fff1c4!important;color:#2a1c05!important;}
-body.xmas .msg .msg-reply-btn:focus-visible{outline:2px solid #ffd166!important;outline-offset:2px;}
-body.xmas .msg.is-reply-target{animation:chatReplyFlashXmas 1.2s ease;}
-@keyframes chatReplyFlashXmas{0%,100%{box-shadow:0 4px 12px rgba(0,0,0,.28),inset 0 1px rgba(255,246,229,.08)}25%,65%{box-shadow:0 0 0 2px rgba(255,209,102,.7),0 2px 16px rgba(255,209,102,.4)}}
-body.xmas .msg.cd-invite .mt.cd-chat-card{background:#071c15!important;border-color:rgba(255,209,102,.24)!important;color:#fff6e5!important;}
-body.xmas .msg.cd-invite .cd-chat-vs{color:#fff6e5!important;}
-body.xmas .msg.cd-invite .cd-chat-wait{color:#a6c4b5!important;}
-body.xmas .msg.cd-invite .cd-chat-stake{color:#ffd166!important;}
-body.xmas .msg.cd-invite .cd-chat-desc{color:#a6c4b5!important;}
-body.xmas .msg.cd-invite .cd-chat-dots .cd-dot{border-color:#071c15!important;}
 /* Christmas chat compose: reply bar, mentions list and input */
 body.xmas .chat-reply-bar{background:#0a231a!important;border:1px solid rgba(255,209,102,.24)!important;border-left:3px solid #ffd166!important;}
 body.xmas .chat-reply-bar .crb-ic{color:#ffd166!important;}
@@ -7767,21 +7738,19 @@ body.xmas .cdx-countdown b{color:#ff7f90!important;text-shadow:0 4px 0 #6b1420,0
 .cd-quick-bets button:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:480px){.pk-head{padding:15px 15px 10px}.pk-searchrow{padding:0 15px 10px}.pk-foot{padding:11px 15px 14px}.pk-actions{flex:1}.pk-cancel,.pk-apply{flex:1;padding:0 10px}}
 /* ===== Colour Dice game invites in chat ===== */
-.msg.cd-invite{background:linear-gradient(160deg,#211b42,#191531);border-color:#3e5070}
-.msg.cd-invite.you{background:linear-gradient(160deg,#241d4d,#1b173a);border-color:#48637a}
 .msg.cd-invite .msg-reply-btn{top:10px;right:11px;bottom:auto;opacity:.8}
 .msg.cd-invite:hover .msg-reply-btn,.msg.cd-invite:focus-within .msg-reply-btn{opacity:1}
 .msg.cd-invite .mh .tm{margin-right:31px}
-.msg.cd-invite .mt.cd-chat-card{margin-top:6px;background:#0b0a20;border:1px solid #2a2652;border-radius:13px;padding:10px 10px 9px;display:flex;flex-direction:column;gap:9px;color:#fff;font-weight:800}
+.msg.cd-invite .mt.cd-chat-card{margin-top:0;background:#0b1c14;border:1px solid hsl(var(--ct2) 22% 26%);border-radius:12px;padding:10px 10px 9px;display:flex;flex-direction:column;gap:9px;color:#fff;font-weight:800}
 .cd-chat-top{display:flex;align-items:center;gap:8px;min-width:0}
 .cd-chat-dots{display:flex;align-items:center;gap:5px;flex:0 0 auto}
-.cd-chat-dots .cd-dot{width:15px;height:15px;border:2px solid #0b0a20;box-shadow:none}
-.cd-chat-vs{font-family:var(--hf);font-size:12px;font-weight:900;letter-spacing:.4px;color:#d9d4f5;line-height:1;flex:0 0 auto}
-.cd-chat-wait{font-size:12px;font-weight:800;color:#938dc0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.1}
+.cd-chat-dots .cd-dot{width:15px;height:15px;border:2px solid #0b1c14;box-shadow:none}
+.cd-chat-vs{font-family:var(--hf);font-size:12px;font-weight:900;letter-spacing:.4px;color:#f4efe6;line-height:1;flex:0 0 auto}
+.cd-chat-wait{font-size:12px;font-weight:800;color:#9db6aa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.1}
 .cd-chat-bottom{display:flex;align-items:center;gap:8px;min-width:0}
 .cd-chat-stake{display:inline-flex;align-items:center;gap:4px;flex:0 0 auto;color:#fff;font-weight:1000;font-size:14px;line-height:1;white-space:nowrap}
 .cd-chat-stake .ic{width:15px;height:15px;margin:0;flex:none}
-.cd-chat-desc{flex:1 1 auto;min-width:0;font-size:11px;font-weight:800;color:#a39dcc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
+.cd-chat-desc{flex:1 1 auto;min-width:0;font-size:11px;font-weight:800;color:#9db6aa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
 .cd-chat-join{flex:0 0 auto;border:1px solid #ffe9a3;border-radius:9px;padding:7px 11px;background:linear-gradient(#ffd868,#dca021);color:#2a1c05;font-family:var(--hf);font-weight:900;font-size:12px;letter-spacing:.4px;line-height:1;cursor:pointer;box-shadow:0 3px #6b4a10}
 .cd-chat-join:hover{filter:brightness(1.08)}
 .cd-chat-join:active{transform:translateY(1px)}
@@ -8213,6 +8182,7 @@ const PF_TIERS=[
  ['Mythic','MYTHIC MASTER',308,332,74],
  ['Legend','BLOXY LEGEND',44,276,80]
 ];
+window.PF_TIER_HUES=PF_TIERS.map(t=>[t[2],t[3]]);
 function pfTier(lv){const i=Math.max(0,Math.min(PF_TIERS.length-1,Math.floor(Math.max(1,+lv||1)/10))),t=PF_TIERS[i];return{idx:i,name:t[0],title:t[1]}}
 function pfTierPal(idx){const t=PF_TIERS[Math.max(0,Math.min(PF_TIERS.length-1,+idx||0))];let h1=t[2],h2=t[3];if(h2-h1>180)h2-=360;else if(h1-h2>180)h2+=360;const sm=t[4],pal=[];for(let k=0;k<12;k++){const u=k/11,h=((h1+(h2-h1)*u)%360+360)%360,s=16+(sm-16)*u,l=13+38*u;pal.push('hsl('+Math.round(h)+' '+Math.round(s)+'% '+Math.round(l)+'%)')}return pal}
 function pfRng(seed){let a=seed>>>0;return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
