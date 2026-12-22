@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="2.35"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="2.36"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -1681,6 +1681,7 @@ body.alt-banned>*:not(#altBanScreen){display:none!important}
         <div class="cdx-banner hidden" id="cdBanner">Get ready — the dice roll automatically!</div>
         <div class="cd-sr" id="cdAnnounce" role="status" aria-live="polite" aria-atomic="true"></div>
         <div class="cdx-stake" id="cdWaitingStake">Game amount: 10M gems</div>
+        <button type="button" class="cdx-cancelmatch hidden" id="cdWaitCancelBtn" onclick="cdBackLobby()"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg> CANCEL MATCH</button>
         <div class="cdx-tally hidden" id="cdTally"></div>
       </div>
       <div class="cdx-side cdx-opp" aria-label="Opponent status">
@@ -1967,7 +1968,7 @@ body.alt-banned>*:not(#altBanScreen){display:none!important}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v2.35</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v2.36</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -3334,6 +3335,7 @@ function cdBackLobby(){
   }
   cdCountdownStop();cdCancelAuto();cdClearPending();cdWaitingPetItems=[];cdMatchPetItems=[];cdMatchPetStake=false;cdLastPetStake=false;cdRoomPhase='waiting';cdRealGuest=null;cdLastWasReal=false;cdAiPet=null;cdAiColors=[];cdLastOppName='';
   document.getElementById('cdWaitingPanel').classList.add('hidden');document.getElementById('cdCreatePanel').classList.add('hidden');document.getElementById('cdLobby').classList.remove('hidden');cdUpdateStakeLabels();cdRefreshIdentity();cdPublishLive();
+  const cb=document.querySelector('.cd-lobby .cd-tb-create');if(cb)cb.focus({preventScroll:true});
 }
 function cdSyncRoom(){
  const phase=cdRoomPhase||'waiting',waiting=phase==='waiting',starting=phase==='starting',done=phase==='done',joined=!!cdJoined,guestDone=joined&&!!cdJoined.finished;
@@ -3344,8 +3346,10 @@ function cdSyncRoom(){
  set('cdWaitOppOrb',waiting&&!joined);set('cdWaitOppLabel',waiting&&!joined);set('cdWaitOppCard',joined||!waiting);
  set('cdBanner',!waiting||joined);set('cdTally',!waiting);set('cdHistory',true);
  set('cdScoreBoard',!waiting||joined);
- const leave=document.getElementById('cdWaitLeaveBtn');if(leave)leave.textContent=(waiting||starting)?(joined?'LEAVE':'CANCEL'):(joined?(guestDone?'← LOBBY':'LEAVE'):'← LOBBY');
- const focusId=(done&&!joined&&!cdLastWasReal)?'cdNew':(wasInRoom&&prev&&(prev.classList.contains('hidden')||prev.disabled))?((waiting&&!joined)?'cdCallBotBtn':''):'';
+ const canCancel=(waiting||starting)&&!joined;
+ set('cdWaitCancelBtn',canCancel);
+ const leave=document.getElementById('cdWaitLeaveBtn');if(leave){leave.textContent=(waiting||starting)?'LEAVE':(joined?(guestDone?'← LOBBY':'LEAVE'):'← LOBBY');leave.classList.toggle('hidden',canCancel)}
+ const focusId=(done&&!joined&&!cdLastWasReal)?'cdNew':(wasInRoom&&prev&&(prev.classList.contains('hidden')||prev.disabled))?(canCancel?'cdWaitCancelBtn':(waiting&&!joined)?'cdCallBotBtn':'cdWaitLeaveBtn'):'';
  if(focusId){const target=document.getElementById(focusId);if(target&&!target.classList.contains('hidden')&&!target.disabled)target.focus({preventScroll:true})}
 }
 const CD_DICE_IDLE='<div class="cd-die cd-die-empty"></div><div class="cd-die cd-die-empty"></div><div class="cd-die cd-die-empty"></div><div class="cd-die cd-die-empty"></div>';
@@ -3934,6 +3938,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'2.36',date:'December 22, 2026',summary:'Cancel match button on the Color Dice table'},
   {version:'2.35',date:'December 22, 2026',summary:'Total value stat shows gems in live games, not wallet'},
   {version:'2.34',date:'December 22, 2026',summary:'Christmas header wordmark without the PS99 tagline'},
   {version:'2.33',date:'December 22, 2026',summary:'Merge duplicate rows for one player on the leaderboard'},
@@ -6719,6 +6724,11 @@ body.pf-lock{overflow:hidden}
 .cdx-status{font-size:12px;letter-spacing:1.7px;font-weight:1000;color:#a6a0c7;margin-bottom:12px;min-height:16px;text-transform:uppercase;text-align:center}
 .cdx-banner{font-size:clamp(15px,1.8vw,20px);font-weight:1000;color:#fff;margin:-2px 0 12px;min-height:24px;text-align:center;line-height:1.25}
 .cdx-stake{display:none!important}
+.cdx-cancelmatch{display:inline-flex;align-items:center;justify-content:center;gap:8px;margin-top:14px;min-height:40px;padding:0 22px;border-radius:11px;border:1px solid #ffb1ab;background:linear-gradient(180deg,#f8636b 0%,#e64655 48%,#d23442 100%);color:#fff;font-family:'Nunito',system-ui,Arial,sans-serif;font-weight:1000;font-size:13px;letter-spacing:.6px;text-transform:uppercase;line-height:1.1;cursor:pointer;box-shadow:0 4px #8f1d2b;text-shadow:0 1px 1px rgba(70,10,18,.5);transition:filter .15s,transform .1s;white-space:nowrap}
+.cdx-cancelmatch:hover{filter:brightness(1.07)}
+.cdx-cancelmatch:active{transform:translateY(2px)}
+.cdx-cancelmatch:focus-visible{outline:2px solid #ffd666;outline-offset:2px}
+.cdx-cancelmatch .ic{width:15px;height:15px;margin:0;flex:none}
 .cdx-actions{display:flex;justify-content:center;align-items:center;gap:9px;flex-wrap:wrap}
 .cdx-actions button{min-width:106px;padding:11px 17px;border-radius:10px;font-weight:1000;font-size:12px;letter-spacing:.35px;cursor:pointer;box-shadow:0 4px #12101f;transition:filter .15s,transform .1s;line-height:1.1;color:#eae6f7;font-family:inherit}
 .cdx-actions button:active{transform:translateY(2px)}
@@ -7324,6 +7334,7 @@ body.xmas .cdx-actions button{box-shadow:0 4px #071a13!important;}
 body.xmas .cdx-callbot{background:linear-gradient(180deg,#c82033,#9d1b2c)!important;border:1px solid #ffd166!important;color:#fff6e5!important;box-shadow:0 4px #5a0d18!important;}
 body.xmas .cdx-new{background:linear-gradient(180deg,#17804e,#0e5c3a)!important;border:1px solid #9fe6c0!important;color:#fff!important;box-shadow:0 4px #0d4a2d!important;}
 body.xmas .cdx-cancel{background:linear-gradient(180deg,#1c4a38,#102d22)!important;border:1px solid #3a735c!important;color:#fff6e5!important;}
+body.xmas .cdx-cancelmatch{box-shadow:0 4px #7c1521!important;border-color:#ffd8b0!important;}
 body.xmas .cdx-hist,body.xmas .cd-room .cd-wait-history,body.xmas .cdx-wager{background:linear-gradient(180deg,#113426,#0a2119)!important;border:1px solid #2d604b!important;color:#cfe3d8!important;}
 body.xmas .cdx-rh-head b{color:#fff6e5!important;}
 body.xmas .cdx-rh-head i{color:#ffd166!important;background:#071c15!important;}
