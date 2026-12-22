@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="2.17"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="2.18"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -1995,7 +1995,7 @@ body.alt-banned>*:not(#altBanScreen){display:none!important}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v2.17</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v2.18</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -3698,7 +3698,8 @@ function upgrade(demo){
 
 
 /* ===== Cases: 4 themed chests, pet reel, winnings paid in gems ===== */
-const CS_RTP=.90; /* average payout as a share of the case price */
+const CS_RTP=.90; /* base payout curve as a share of the case price, before the over-price cut */
+const CS_OVER_CUT=3; /* drops worth more than the case price get 3x lower odds than the base curve gives them */
 /* Names are display names only. Keep the ids stable for CS_THEME, pools, history and handlers. */
 const CS_CASES=[
  {id:'dragon',name:'Mythic Chest',price:5e8,badge:'TITANIC',color:'#ff9a3c',desc:'The biggest Huges and the biggest jackpots'},
@@ -3736,8 +3737,9 @@ function csPool(c){
  pool.sort((a,b)=>a.value-b.value);
  const target=c.price*CS_RTP,ev=k=>{let s=0,w=0;pool.forEach(p=>{const x=Math.pow(p.value/c.price,-k);s+=x*p.value;w+=x});return s/w};
  let k=0;if(ev(0)>target){if(ev(8)>=target)k=8;else{let lo=0,hi=8;for(let i=0;i<48;i++){const m=(lo+hi)/2;if(ev(m)>target)lo=m;else hi=m}k=(lo+hi)/2}}
- let tot=0;const ws=pool.map(p=>{const x=Math.pow(p.value/c.price,-k);tot+=x;return x});
+ let tot=0;const ws=pool.map(p=>{const x=Math.pow(p.value/c.price,-k)/(p.value>c.price?CS_OVER_CUT:1);tot+=x;return x});
  const out=pool.map((p,i)=>Object.assign({},p,{chance:ws[i]/tot}));csPools[c.id]=out;return out}
+const csRtp=(c,pool)=>(pool||csPool(c)).reduce((s,p)=>s+p.chance*p.value,0)/c.price;
 const csTier=(v,price)=>{const r=v/price;return r<.5?'#9fb4c9':r<1?'#5fa4ff':r<2?'#46d98a':r<5?'#a46bff':'#ffc94d'};
 function csPetImg(p,cls){const u=csImg(p);return u?`<img class="${cls||''}" src="${csEsc(u)}" alt="" draggable="false" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'cs-gl',innerHTML:IC('paw')}))">`:`<span class="cs-gl">${IC('paw')}</span>`}
 const CS_THEME={
@@ -3786,7 +3788,7 @@ function csArtHtml(c,pet,big){
 }
 function renderCases(){
  const g=document.getElementById('caseGrid');if(!g)return;
- g.innerHTML=CS_CASES.map(c=>{const pool=csPool(c),pet=csArtPet(c,pool),rtp=Math.round(CS_RTP*100);
+ g.innerHTML=CS_CASES.map(c=>{const pool=csPool(c),pet=csArtPet(c,pool),rtp=Math.round(csRtp(c,pool)*100);
   return `<div class="cs-card" style="--c:${c.color}" onclick="csOpenView('${c.id}')">${c.badge?`<span class="cs-badge ${c.badge==='POPULAR'?'pop':''}">${c.badge}</span>`:''}<button class="cs-eye" type="button" aria-label="Open ${csEsc(c.name)} case" title="View case" onclick="event.stopPropagation();csOpenView('${c.id}')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg></button>${csArtHtml(c,pet)}<div class="cs-body"><h3>${csEsc(c.name)}</h3><div class="cs-luck" role="img" style="--mark:${rtp}%" title="Average return: ${rtp}% of the case price" aria-label="Average return: ${rtp}% of the case price"><i></i><i></i><i></i><b></b></div><div class="cs-buy">${GEM}<span>${short(c.price)}</span></div></div></div>`}).join('');
  if(!csSpinning&&!csCur){document.getElementById('csList').classList.remove('hidden');document.getElementById('csView').classList.add('hidden')}}
 function csOpenView(id){if(csSpinning)return;csCur=CS_CASES.find(c=>c.id===id);csMulti=1;document.getElementById('csList').classList.add('hidden');document.getElementById('csView').classList.remove('hidden');document.getElementById('csResult').innerHTML='';csRenderView();csImgs();scrollTo(0,0)}
@@ -3940,6 +3942,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+ {version:'2.18',date:'December 22, 2026',summary:'Case drops: rarer wins, more common losses'},
  {version:'2.17',date:'December 22, 2026',summary:'Snow dashed border in the feed'},
  {version:'2.16',date:'December 22, 2026',summary:'Candy cane scrollbar'},
  {version:'2.15',date:'December 22, 2026',summary:'Renamed to BloxyTurn, new header'},
