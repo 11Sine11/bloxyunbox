@@ -1,6 +1,6 @@
-# BloxyUnbox
+# BloxyTurn
 
-BloxyUnbox is a Pet Simulator 99 (PS99) unboxing and betting site. The whole app is one HTML file. A small Cloudflare Worker in front of it adds shared chat, shared owner roles and version checks for automatic updates.
+BloxyTurn is a Pet Simulator 99 (PS99) unboxing and betting site. The whole app is one HTML file. A small Cloudflare Worker in front of it adds shared chat, shared owner roles and version checks for automatic updates.
 
 - **Live site:** <https://bloxyunbox.freebuff.site>
 - **Preview:** <https://bloxyunbox-test-link-dldub1-preview.freebuff.site>
