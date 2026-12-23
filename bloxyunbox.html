@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="2.39"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="2.40"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -384,13 +384,43 @@ body.chat-closed .chat-fab{display:inline-flex}
 .chat-mention-item .cm-at{flex:none;width:23px;height:23px;border-radius:7px;background:#2d2856;color:#b7a6ff;display:grid;place-items:center;font-size:13px;font-weight:900}
 .chat-mention-item .cm-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chat-mentions-empty{padding:7px 8px;font-size:11.5px;font-weight:700;color:#8f88b5}
-.chatinput{display:flex;gap:6px;margin-top:0;align-items:stretch}
-.chatinput input{flex:1;min-width:0;width:auto;border-radius:12px;background:#15122f;border:1px solid #2e2954;padding:10px 11px;color:#f4f1ff;font-size:12.5px;font-weight:700;outline:none}
-.chatinput input::placeholder{color:#7d76a5;font-weight:700}
-.chatinput input:focus{border-color:#7a6cff;box-shadow:0 0 0 3px #7a6cff24}
-.chatinput button{width:auto;flex:none;border-radius:12px;padding:0 13px;background:linear-gradient(#ffd35e,#f2a41f);color:#2e1c00;font-family:var(--hf);font-size:13.5px;box-shadow:0 3px #a8680b}
-.chatinput button.chat-at{width:36px;padding:0;background:#242040;border:1px solid #3a3566;color:#b9a9ff;font-family:inherit;font-size:16px;font-weight:900;box-shadow:none}
-.chatinput button.chat-at:hover,.chatinput button.chat-at:focus-visible{background:#342d66;border-color:#6658d8;color:#fff;outline:none}
+.chatinput{display:flex;gap:4px;margin-top:0;align-items:center;background:#11291d;border:1.5px solid #29523d;border-radius:15px;padding:4px 5px 4px 8px;transition:border-color .15s,box-shadow .15s}
+.chatinput:focus-within{border-color:#3f7a5f;box-shadow:0 0 0 3px rgba(63,122,95,.18)}
+.chatinput input{flex:1;min-width:0;width:auto;border:0;border-radius:0;background:transparent;padding:6px 3px;height:34px;color:#f4efe6;font-size:13.5px;font-weight:800;outline:none;box-shadow:none}
+.chatinput input::placeholder{color:#6c8d7a;font-weight:700}
+.chatinput input:focus{border:0;box-shadow:none;outline:none}
+body.xmas .chatinput #chatText{background:transparent!important;border:0!important;box-shadow:none!important;color:#f4efe6!important}
+body.xmas .chatinput #chatText:focus{border:0!important;box-shadow:none!important;outline:none!important}
+body.xmas .chatinput #chatText::placeholder{color:#6c8d7a!important}
+.chatinput button{width:auto;flex:none;border-radius:10px;padding:0;font-family:inherit;box-shadow:none}
+.chatinput button.chat-at{width:30px;height:30px;display:grid;place-items:center;background:transparent;border:0;color:#a8c3b3;box-shadow:none}
+.chatinput button.chat-at .ic{width:21px;height:21px;margin:0}
+.chatinput button.chat-at:hover,.chatinput button.chat-at:focus-visible{background:#1a3f30;color:#e9f5ee;outline:none}
+.chatinput .chat-send{width:34px;height:34px;display:grid;place-items:center;border-radius:11px;background:linear-gradient(180deg,#84493f,#703630);border:1px solid #9a6b62;color:#cfdcd3;box-shadow:0 2px 0 #3c1a16,inset 0 1px #ffffff1c}
+.chatinput .chat-send .ic{width:17px;height:17px;margin:0}
+.chatinput .chat-send:hover{filter:brightness(1.16);color:#f2f7f3}
+.chatinput .chat-send:active{transform:translateY(1px);box-shadow:0 1px 0 #3c1a16}
+.chatinput .chat-send:focus-visible{outline:2px solid #ffb4ad;outline-offset:2px}
+.chat-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:9px}
+.chat-act{display:flex;align-items:center;justify-content:center;gap:6px;height:38px;padding:0 4px;border-radius:12px;background:linear-gradient(180deg,#1e4332,#17382a);border:1px solid #2f5545;color:#f4efe6;font-family:'Nunito',system-ui,Arial,sans-serif;font-weight:1000;font-size:14.5px;letter-spacing:.1px;box-shadow:0 3px 0 #06160e,inset 0 1px #ffffff10;cursor:pointer;transition:transform .1s,filter .12s,border-color .12s}
+.chat-act .ic{width:18px;height:18px;margin:0;flex:none}
+.chat-act:hover{filter:brightness(1.14);border-color:#3f7059}
+.chat-act:active{transform:translateY(2px);box-shadow:0 1px 0 #06160e}
+.chat-act:focus-visible{outline:2px solid #7fd7ff;outline-offset:2px}
+.chat-act.ca-tip .ic{color:#e6b86e}
+.chat-act.ca-rain .ic{color:#6cc8ff}
+.chat-act.ca-rules .ic{color:#a8c3b3}
+.chat-tip-people{max-height:78px;overflow:auto}
+.chat-tip-people button.on{background:#1b4435;border-color:#e6b86e;color:#fff}
+.chat-rain-stats{display:flex;flex-wrap:wrap;gap:6px 12px;margin:0 0 12px;font-size:12px;font-weight:800;color:#b9cec1}
+.chat-rain-stats b{color:#fff7e8}
+.chat-rain-bal{margin:-2px 0 10px;font-size:12px;font-weight:800;color:#b9cec1}
+.chat-rain-bal b{color:#ffd166}
+.pf-tip-ico.rainico{background:linear-gradient(#9fe4ff,#3d9bd6);border-color:#d6f2ff;color:#06283d;box-shadow:0 3px #0d3f5e}
+.pf-btn.rainbtn{background:linear-gradient(#9fe4ff,#3d9bd6);border-color:#d6f2ff;color:#06283d;box-shadow:0 3px #0d3f5e}
+.pf-btn:disabled{opacity:.55;cursor:not-allowed;filter:saturate(.45)}
+.chat-rain-state{margin:0 0 10px;padding:7px 9px;border-radius:9px;font-size:11.5px;font-weight:800;line-height:1.35;color:#ffe2a6;background:#3b2f12;border:1px solid #7a6326}
+.chat-rain-state.ok{color:#c8f0d6;background:#123524;border-color:#2f6b4c}
 .chat-timeout{margin-top:7px;padding:8px 10px;border-radius:11px;background:#3b1723;border:1px solid #7c3448;color:#ffd7de;font-size:11px;font-weight:900;line-height:1.4;text-align:center}
 .chat-timeout.hidden{display:none}
 .chatinput input:disabled,.chatinput .chat-send:disabled,.chatinput .chat-at:disabled{opacity:.55;cursor:not-allowed;filter:saturate(.55)}
@@ -497,9 +527,14 @@ body.chat-closed .chat-fab{display:inline-flex}
  body.chat-open .chat-close{width:44px;height:44px;margin-left:auto;border-radius:13px}
  body.chat-open .chat-close .ic{width:20px;height:20px}
  body.chat-open .rain,body.chat-open .chatpin,body.chat-open .chat-compose{flex:none}
- body.chat-open .chatinput input{font-size:16px;padding:12px;min-height:46px}
- body.chat-open .chatinput button{min-height:46px;font-size:15px}
- body.chat-open .chatinput button.chat-at{width:46px;font-size:19px}
+ body.chat-open .chatinput{padding:5px 6px 5px 10px;border-radius:17px}
+ body.chat-open .chatinput input{font-size:16px;padding:8px 4px;height:42px}
+ body.chat-open .chatinput button.chat-at{width:40px;height:40px}
+ body.chat-open .chatinput button.chat-at .ic{width:26px;height:26px}
+ body.chat-open .chatinput .chat-send{width:44px;height:44px;border-radius:13px}
+ body.chat-open .chatinput .chat-send .ic{width:21px;height:21px}
+ body.chat-open .chat-act{height:46px;font-size:16px;border-radius:14px}
+ body.chat-open .chat-act .ic{width:21px;height:21px}
  body.chat-open .rules{flex:1 1 auto;min-height:0;max-height:none}
  .chat-fab{right:max(14px,env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));height:54px;padding:0 20px 0 16px;border-radius:27px;font-size:18px}
 }
@@ -515,9 +550,12 @@ body.chat-closed .chat-fab{display:inline-flex}
  body.chat-open .rain-h b{font-size:20px}
  body.chat-open .rain-m{margin:0 0 0 auto}
  body.chat-open .rain-btn{width:auto;flex:1 1 160px;padding:6px 10px;font-size:12.5px}
- body.chat-open .chatinput input{min-height:42px;padding:9px 12px}
- body.chat-open .chatinput button{min-height:42px}
- body.chat-open .chatinput button.chat-at{width:42px}
+ body.chat-open .chatinput input{height:34px;padding:6px 4px}
+ body.chat-open .chatinput button.chat-at{width:32px;height:32px}
+ body.chat-open .chatinput button.chat-at .ic{width:22px;height:22px}
+ body.chat-open .chatinput .chat-send{width:36px;height:36px}
+ body.chat-open .chat-act{height:36px;font-size:13.5px;box-shadow:0 2px 0 #06160e}
+ body.chat-open .chat-actions{margin-top:6px}
 }
 @media(max-width:900px){
  :root{--hh:64px}
@@ -1957,7 +1995,7 @@ body.alt-banned>*:not(#altBanScreen){display:none!important}
 <div class="card adm"><h3><svg class="ic " aria-hidden="true"><use href="#i-bomb"/></svg>Danger zone</h3><div class="adm-read"><small id="admStats"></small></div><div class="adm-row"><button class="btn sm danger" onclick="admResetAll()">Reset everything</button></div><small class="muted">Clears balance, items, history and XP.</small></div>
 </div></section></main><button type="button" class="chat-fab" id="chatOpenBtn" onclick="chatSetOpen(true)" aria-controls="chatPanel" aria-expanded="false" aria-label="Open chat" title="Open chat"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg><span>Chat</span></button><aside class="chat" id="chatPanel" aria-label="Chat"><div class="chattop"><button class="ctab on" id="tabChat" onclick="chatTab('chat')"><svg class="ic " aria-hidden="true"><use href="#i-chat"/></svg>Chat</button><button class="ctab" id="tabRules" onclick="chatTab('rules')"><svg class="ic " aria-hidden="true"><use href="#i-shield"/></svg>Rules</button><button type="button" class="chat-close" id="chatCloseBtn" onclick="chatSetOpen(false)" aria-label="Close chat" title="Close chat"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div>
 <div id="chatView"><div id="chatPin" class="chatpin hidden" role="status" aria-live="polite" aria-label="Pinned message"></div><div class="rain"><div class="rain-h"><span class="rain-ico" role="img" aria-label="Rain pool"><svg class="ic" aria-hidden="true"><use href="#i-cloud"/></svg></span><div><small>RAIN POOL</small><b><svg class="ic gem" aria-hidden="true"><use href="#i-gem"/></svg> <span id="rainPool">25m</span></b></div></div><div class="rain-m"><span><b id="rainN">0</b> joined</span></div><button class="btn rain-btn waiting" id="rainBtn" onclick="joinRain()" disabled>Join rain · 20:00 left</button><p id="rainNote"></p></div>
-<div id="msgs" class="msgs" role="log" aria-label="Chat messages"></div><div class="chat-compose"><div class="chat-mentions hidden" id="chatMentions" role="listbox" aria-label="Mention a player"></div><div class="chat-reply-bar hidden" id="chatReplyBar"><span class="crb-ic" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M9.5 7 4.5 12l5 5M4.5 12h9.2a5.3 5.3 0 0 1 5.3 5.3V19" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div class="crb-main"><b id="chatReplyName"></b><span id="chatReplyText"></span></div><button type="button" class="crb-x" id="chatReplyCancel" onclick="chatCancelReply()" aria-label="Cancel reply" title="Cancel reply"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div><div class="chatinput"><input id="chatText" type="text" placeholder="Send a message or @name" autocomplete="off" maxlength="300" aria-label="Chat message" aria-autocomplete="list" aria-controls="chatMentions" aria-expanded="false" oninput="chatInputChange()" onkeydown="chatInputKey(event)" onclick="chatInputChange()"><button type="button" class="chat-at" id="chatMentionBtn" onmousedown="event.preventDefault()" onclick="chatMentionBtnClick()" aria-label="Mention someone" title="Mention someone">@</button><button type="button" class="chat-send" onclick="sendChat()">SEND</button></div><div class="chat-timeout hidden" id="chatTimeoutNote" role="status" aria-live="polite"></div></div></div>
+<div id="msgs" class="msgs" role="log" aria-label="Chat messages"></div><div class="chat-compose"><div class="chat-mentions hidden" id="chatMentions" role="listbox" aria-label="Mention a player"></div><div class="chat-reply-bar hidden" id="chatReplyBar"><span class="crb-ic" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M9.5 7 4.5 12l5 5M4.5 12h9.2a5.3 5.3 0 0 1 5.3 5.3V19" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div class="crb-main"><b id="chatReplyName"></b><span id="chatReplyText"></span></div><button type="button" class="crb-x" id="chatReplyCancel" onclick="chatCancelReply()" aria-label="Cancel reply" title="Cancel reply"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div><div class="chatinput"><button type="button" class="chat-at" id="chatMentionBtn" onmousedown="event.preventDefault()" onclick="chatMentionBtnClick()" aria-label="Mention someone" title="Mention someone"><svg class="ic" aria-hidden="true"><use href="#i-smile"/></svg></button><input id="chatText" type="text" placeholder="Send a message ..." autocomplete="off" maxlength="300" aria-label="Chat message" aria-autocomplete="list" aria-controls="chatMentions" aria-expanded="false" oninput="chatInputChange()" onkeydown="chatInputKey(event)" onclick="chatInputChange()"><button type="button" class="chat-send" onclick="sendChat()" aria-label="Send message" title="Send message"><svg class="ic" aria-hidden="true"><use href="#i-send"/></svg></button></div><div class="chat-actions"><button type="button" class="chat-act ca-tip" id="chatTipBtn" onclick="chatOpenTip()"><svg class="ic" aria-hidden="true"><use href="#i-tipgift"/></svg><span>Tip</span></button><button type="button" class="chat-act ca-rain" id="chatRainBtn" onclick="chatOpenRain()"><svg class="ic" aria-hidden="true"><use href="#i-rain"/></svg><span>Rain</span></button><button type="button" class="chat-act ca-rules" id="chatRulesBtn" onclick="chatTab('rules')"><svg class="ic" aria-hidden="true"><use href="#i-note"/></svg><span>Rules</span></button></div><div class="chat-timeout hidden" id="chatTimeoutNote" role="status" aria-live="polite"></div></div></div>
 <div id="rulesView" class="rules hidden"><h3>Chat rules</h3><div class="rules-list">
 <div class="rule-item"><span class="rule-num">1</span><div class="rule-copy"><strong>No begging</strong><span>Don't ask for gems, donations, rain, items or loans.</span></div></div>
 <div class="rule-item"><span class="rule-num">2</span><div class="rule-copy"><strong>No cuss words</strong><span>Swear words and slurs time you out of chat for 5 minutes.</span></div></div>
@@ -1973,7 +2011,7 @@ body.alt-banned>*:not(#altBanScreen){display:none!important}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v2.39</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v2.40</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -2227,7 +2265,7 @@ function chatTimeoutApply(){
  }
  if(chatTimeoutTick){clearInterval(chatTimeoutTick);chatTimeoutTick=null}
  if(chatTimeoutUntil){chatTimeoutUntil=0;toast('Your chat timeout has ended. You can chat again.')}
- if(i){i.disabled=false;i.placeholder='Send a message or @name'}
+ if(i){i.disabled=false;i.placeholder='Send a message ...'}
  if(send)send.disabled=false;if(at)at.disabled=false;
  if(note){note.classList.add('hidden');note.textContent=''}
 }
@@ -2302,6 +2340,97 @@ function chatInputKey(e){if(chatMentionState.open){if(e.key==='ArrowDown'){e.pre
 function chatTab(t){document.getElementById('chatView').classList.toggle('hidden',t!=='chat');document.getElementById('rulesView').classList.toggle('hidden',t!=='rules');document.getElementById('tabChat').classList.toggle('on',t==='chat');document.getElementById('tabRules').classList.toggle('on',t==='rules');if(t!=='chat')chatMentionClose()}
 function chatInitComposer(){const box=document.getElementById('chatMentions');if(box)box.addEventListener('mousedown',e=>e.preventDefault());const i=document.getElementById('chatText');if(i)i.addEventListener('blur',()=>setTimeout(chatMentionClose,120));document.addEventListener('mousedown',e=>{if(chatMentionState.open&&e.target&&e.target.closest&&!e.target.closest('.chat-compose'))chatMentionClose()})}
 document.addEventListener('click',e=>{const t=e.target;if(!t||!t.closest)return;const rb=t.closest('.msg-reply-btn');if(rb){e.preventDefault();const m=rb.closest('.msg');if(m)chatStartReply(m.dataset.mid);return}const rq=t.closest('.mreply[data-reply-mid]');if(rq){e.preventDefault();chatJumpToReply(rq.dataset.replyMid);return}const mi=t.closest('.chat-mention-item');if(mi){e.preventDefault();chatMentionPickName(mi.dataset.mention);return}});
+/* ---- chat compose actions: Tip, Rain and Rules ---- */
+const CHAT_MODALS=['chatTipModal','chatRainModal'];
+let chatModalFocus=null;
+function chatSelfName(){const u=typeof rbxGet==='function'?rbxGet():null;return u&&u.name?String(u.name):'Guest'}
+function chatWalletAmt(){try{return Math.max(0,Math.floor(+(typeof wallet!=='undefined'?wallet:0)||0))}catch(e){return 0}}
+function chatAmtPick(id,v){const i=document.getElementById(id);if(!i)return;i.value=String(v==null?'':v);try{i.focus()}catch(e){}}
+function chatModalOpen(id){const m=document.getElementById(id);if(!m)return;CHAT_MODALS.forEach(x=>{const o=document.getElementById(x);if(o&&o!==m)o.style.display='none'});const ae=document.activeElement;if(ae&&ae!==document.body&&!(ae.closest&&ae.closest('.pf-tip-modal')))chatModalFocus=ae;m.style.display='flex';m.scrollTop=0;try{document.body.classList.add('pf-lock')}catch(e){}}
+function chatCloseModal(id){const m=document.getElementById(id);if(!m)return;const wasOpen=m.style.display==='flex';m.style.display='none';if(wasOpen&&!CHAT_MODALS.some(x=>{const o=document.getElementById(x);return o&&o.style.display==='flex'})){try{if(!['pfTipModal','pfFull','pfModal'].some(x=>{const o=document.getElementById(x);return o&&(o.style.display==='flex'||o.classList.contains('open'))}))document.body.classList.remove('pf-lock')}catch(e){}const ae=chatModalFocus;chatModalFocus=null;if(ae&&ae.focus&&document.body.contains(ae))try{ae.focus({preventScroll:true})}catch(e){}}}
+function chatTipPeople(){const self=chatSelfName().toLowerCase(),seen=new Set(),out=[];document.querySelectorAll('#msgs .msg').forEach(m=>{const n=String(m.dataset.name||'').trim(),k=n.toLowerCase();if(!n||k===self||seen.has(k))return;seen.add(k);out.push(n)});return out.slice(-8).reverse()}
+function chatTipSync(){const i=document.getElementById('chatTipTo'),v=i?String(i.value||'').trim().toLowerCase():'';document.querySelectorAll('#chatTipPeople [data-chat-tip-pick]').forEach(b=>b.classList.toggle('on',!!v&&String(b.getAttribute('data-chat-tip-pick')||'').toLowerCase()===v))}
+function chatTipPick(btn){const i=document.getElementById('chatTipTo');if(i&&btn)i.value=String(btn.getAttribute('data-chat-tip-pick')||'');chatTipSync();const a=document.getElementById('chatTipAmt');if(a)try{a.focus()}catch(e){}}
+function chatOpenTip(){
+ const card=document.getElementById('chatTipCard');if(!card)return;
+ const people=chatTipPeople();let pref=chatReplyTo&&chatReplyTo.name?String(chatReplyTo.name).trim():'';if(pref.toLowerCase()===chatSelfName().toLowerCase())pref='';
+ card.innerHTML='<button type="button" class="pf-x" onclick="chatCloseModal(\'chatTipModal\')" aria-label="Close tip">✕</button>'+
+  '<div class="pf-tip-h"><span class="pf-tip-ico"><svg class="ic" aria-hidden="true"><use href="#i-tipgift"/></svg></span><div><h3>Tip a player</h3><p>Send gems to someone in chat. This is a demo, so the tip stays in this browser. Your wallet: <b>'+chatEsc(short(chatWalletAmt()))+'</b> gems.</p></div></div>'+
+  '<label class="pf-tip-l" for="chatTipTo">Who do you want to tip?</label>'+
+  (people.length?'<div class="pf-tip-chips chat-tip-people" id="chatTipPeople">'+people.map(n=>'<button type="button" data-chat-tip-pick="'+chatEsc(n)+'" onclick="chatTipPick(this)">'+chatEsc(n)+'</button>').join('')+'</div>':'')+
+  '<div class="pf-tip-field"><svg class="ic" aria-hidden="true"><use href="#i-user-o"/></svg><input id="chatTipTo" type="text" placeholder="Roblox username" autocomplete="off" spellcheck="false" maxlength="40" value="'+chatEsc(pref)+'" oninput="chatTipSync()" onkeydown="if(event.key===\'Enter\'){event.preventDefault();chatSendTip()}" aria-describedby="chatTipMsg"></div>'+
+  '<label class="pf-tip-l" for="chatTipAmt">Tip amount</label><div class="pf-tip-field">'+GEM+'<input id="chatTipAmt" type="text" inputmode="decimal" placeholder="Amount, e.g. 10m" autocomplete="off" spellcheck="false" onkeydown="if(event.key===\'Enter\'){event.preventDefault();chatSendTip()}" aria-describedby="chatTipMsg"></div>'+
+  '<div class="pf-tip-chips"><button type="button" onclick="chatAmtPick(\'chatTipAmt\',\'1m\')">1m</button><button type="button" onclick="chatAmtPick(\'chatTipAmt\',\'10m\')">10m</button><button type="button" onclick="chatAmtPick(\'chatTipAmt\',\'100m\')">100m</button><button type="button" onclick="chatAmtPick(\'chatTipAmt\',\'1b\')">1b</button></div>'+
+  '<div class="pf-tip-actions"><button type="button" class="pf-btn dark" onclick="chatCloseModal(\'chatTipModal\')">CANCEL</button><button type="button" class="pf-btn tip" onclick="chatSendTip()"><svg class="ic" aria-hidden="true"><use href="#i-tipgift"/></svg> SEND TIP</button></div>'+
+  '<small class="pf-tip-msg" id="chatTipMsg" role="status" aria-live="polite"></small>';
+ chatModalOpen('chatTipModal');chatTipSync();setTimeout(function(){const i=document.getElementById(pref?'chatTipAmt':'chatTipTo');if(i)try{i.focus()}catch(e){}},30);
+}
+function chatSendTip(){
+ const toI=document.getElementById('chatTipTo'),amtI=document.getElementById('chatTipAmt'),msg=document.getElementById('chatTipMsg');
+ const to=String(toI&&toI.value||'').trim();
+ const fail=t=>{if(msg){msg.textContent=t;msg.className='pf-tip-msg err'}try{SFX.error()}catch(e){}};
+ if(!to){fail('Enter the name of the player you want to tip.');if(toI)try{toI.focus()}catch(e){}return}
+ if(to.toLowerCase()===chatSelfName().toLowerCase()){fail('You cannot tip yourself.');return}
+ const amt=admParseAmt(amtI?amtI.value:'');
+ if(!Number.isFinite(amt)||amt<1){fail('Enter a tip amount first.');if(amtI)try{amtI.focus()}catch(e){}return}
+ const bal=chatWalletAmt();
+ if(amt>bal){if(msg){msg.innerHTML='You do not have enough gems. Your wallet has '+GEM+' '+chatEsc(short(bal))+'.';msg.className='pf-tip-msg err'}return}
+ try{wallet-=amt}catch(e){fail('Could not send the tip in this browser.');return}
+ try{walletLog('Donation to '+to,amt,'Donated',true)}catch(e){}
+ try{persist()}catch(e){}
+ try{SFX.win()}catch(e){}
+ chatCloseModal('chatTipModal');
+ try{toast('Tipped '+short(amt)+' gems to '+to+' (demo)')}catch(e){}
+}
+function chatRainInfo(){rainSync();const left=rainLeftMs(),open=left<=RAIN_JOIN_MS,joined=rainJoined();return{pool:Math.max(0,Math.floor(+rainState.pool||0)),n:rainState.entrants.length,open:open,joined:joined}}
+function chatRainOpenIn(left){const ms=Math.max(0,(left??rainLeftMs())-RAIN_JOIN_MS),total=Math.ceil(ms/1000);return Math.floor(total/60)+':'+String(total%60).padStart(2,'0')}
+function chatOpenRain(){
+ const card=document.getElementById('chatRainCard');if(!card)return;
+ const info=chatRainInfo(),rainDis=(info.open||info.joined)?'':' disabled';
+ const rainStateHtml=info.joined?'<div class="chat-rain-state ok" id="chatRainState">You are already in this rain. Add more gems to grow the pool.</div>':(info.open?'':'<div class="chat-rain-state" id="chatRainState">Joining is closed until the last 5 minutes. Rain opens in '+chatRainOpenIn()+'.</div>');
+ card.innerHTML='<button type="button" class="pf-x" onclick="chatCloseModal(\'chatRainModal\')" aria-label="Close rain">✕</button>'+
+  '<div class="pf-tip-h"><span class="pf-tip-ico rainico"><svg class="ic" aria-hidden="true"><use href="#i-rain"/></svg></span><div><h3>Start your own rain</h3><p>Put your own gems in the rain pool. Everyone who joins splits the pool when the timer ends.</p></div></div>'+
+  '<div class="chat-rain-stats"><span>Pool <b>'+GEM+' '+chatEsc(short(info.pool))+'</b></span><span><b>'+info.n+'</b> joined</span><span>Next drop <b>'+rainTimeText()+'</b></span></div>'+rainStateHtml+
+  '<label class="pf-tip-l" for="chatRainAmt">Gems for your rain</label><div class="pf-tip-field">'+GEM+'<input id="chatRainAmt" type="text" inputmode="decimal" placeholder="Amount, e.g. 10m" autocomplete="off" spellcheck="false" onkeydown="if(event.key===\'Enter\'){event.preventDefault();chatStartRain()}" aria-describedby="chatRainMsg"></div>'+
+  '<div class="chat-rain-bal">Your wallet: '+GEM+' <b>'+chatEsc(short(chatWalletAmt()))+'</b> gems</div>'+
+  '<div class="pf-tip-chips"><button type="button" onclick="chatAmtPick(\'chatRainAmt\',\'1m\')">1m</button><button type="button" onclick="chatAmtPick(\'chatRainAmt\',\'10m\')">10m</button><button type="button" onclick="chatAmtPick(\'chatRainAmt\',\'100m\')">100m</button><button type="button" onclick="chatAmtPick(\'chatRainAmt\',\'1b\')">1b</button></div>'+
+  '<div class="pf-tip-actions"><button type="button" class="pf-btn dark" onclick="chatCloseModal(\'chatRainModal\')">CANCEL</button><button type="button" class="pf-btn rainbtn" onclick="chatStartRain()"'+rainDis+'><svg class="ic" aria-hidden="true"><use href="#i-rain"/></svg> START RAIN</button></div>'+
+  '<small class="pf-tip-msg" id="chatRainMsg" role="status" aria-live="polite">Rain winnings must be wagered once before you can withdraw them.</small>';
+ chatModalOpen('chatRainModal');setTimeout(function(){const i=document.getElementById('chatRainAmt');if(i)try{i.focus()}catch(e){}},30);
+}
+function chatStartRain(){
+ const amtI=document.getElementById('chatRainAmt'),msg=document.getElementById('chatRainMsg');
+ const fail=t=>{if(msg){msg.textContent=t;msg.className='pf-tip-msg err'}try{SFX.error()}catch(e){}};
+ const info=chatRainInfo();
+ if(!info.open&&!info.joined){fail('Rain joining is not open yet. It opens in '+chatRainOpenIn()+'.');if(amtI)try{amtI.focus()}catch(e){}return}
+ const amt=admParseAmt(amtI?amtI.value:'');
+ if(!Number.isFinite(amt)||amt<1){fail('Enter how many gems to put in your rain.');if(amtI)try{amtI.focus()}catch(e){}return}
+ const bal=chatWalletAmt();
+ if(amt>bal){if(msg){msg.innerHTML='You do not have enough gems. Your wallet has '+GEM+' '+chatEsc(short(bal))+'.';msg.className='pf-tip-msg err'}return}
+ rainSync();const cur=rainCycleIndex();let s=rainLoad();if(s.cycle!==cur)s={pool:RAIN_BASE_POOL,cycle:cur,entrants:[]};
+ const me=rainMe();if(!s.entrants.some(e=>e.id===me.id))s.entrants.push(me);
+ s.pool=Math.max(0,Math.floor(+s.pool||0))+amt;
+ try{wallet-=amt}catch(e){fail('Could not start the rain in this browser.');return}
+ try{walletLog('Rain started',amt,'Rain',true)}catch(e){}
+ try{persist()}catch(e){}
+ rainState=s;rainSave();renderRain();if(typeof admRender==='function')admRender();
+ try{SFX.win()}catch(e){}
+ chatCloseModal('chatRainModal');
+ try{toast(info.joined?'You added '+short(amt)+' gems to the rain!':'You started a rain with '+short(amt)+' gems!')}catch(e){}
+}
+document.addEventListener('keydown',e=>{
+ if(e.key==='Tab'){
+  const back=CHAT_MODALS.map(id=>document.getElementById(id)).find(m=>m&&m.style.display==='flex');if(!back)return;
+  const box=back.querySelector('.pf-tip-card')||back;
+  const f=Array.prototype.slice.call(box.querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')).filter(x=>x.getClientRects().length>0&&getComputedStyle(x).visibility!=='hidden');
+  if(!f.length){e.preventDefault();return}
+  const first=f[0],last=f[f.length-1],a=document.activeElement;
+  if(e.shiftKey){if(a===first||!box.contains(a)){e.preventDefault();last.focus()}}
+  else if(a===last||!box.contains(a)){e.preventDefault();first.focus()}
+  return;
+ }
+ if(e.key!=='Escape')return;CHAT_MODALS.forEach(id=>{const m=document.getElementById(id);if(m&&m.style.display==='flex'){e.preventDefault();chatCloseModal(id)}})
+});
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',chatInitComposer);else chatInitComposer();
 /* ---- Colour Dice invites posted in chat: colours, wager and a join button ---- */
 const CD_CHAT_KEY='colorDiceChatInvitesV1',CD_CHAT_TTL=15*60*1000;
@@ -3967,6 +4096,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'2.40',date:'December 22, 2026',summary:'New chat input with Tip, Rain and Rules buttons'},
   {version:'2.39',date:'December 22, 2026',summary:'Chat boxes colored by level tier'},
   {version:'2.38',date:'December 22, 2026',summary:'Add a purple Developer role badge'},
   {version:'2.37',date:'December 22, 2026',summary:'Remove rule text from the blackjack table logo'},
@@ -6483,9 +6613,12 @@ body.xmas .cl-title{color:#fff6e5}
 
 <!-- ===== Player profiles: compact card + full profile ===== -->
 <svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;overflow:hidden"><symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.07 0l2.12-2.12a5 5 0 0 0-7.07-7.07L11 4.93" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M14 11a5 5 0 0 0-7.07 0L4.81 13.12a5 5 0 0 0 7.07 7.07L13 19.07" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol></svg>
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;overflow:hidden"><symbol id="i-smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.3 14.1c.9 1.4 2.2 2.1 3.7 2.1s2.8-.7 3.7-2.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="9" cy="9.6" r="1.25" fill="currentColor"/><circle cx="15" cy="9.6" r="1.25" fill="currentColor"/></symbol><symbol id="i-send" viewBox="0 0 24 24"><path d="M21.4 2.6 2.9 9.9c-.9.3-.9 1.5 0 1.9l7.4 2.6 2.6 7.4c.3.9 1.5.9 1.9 0l6.6-19.2z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M10.3 14.4 21.4 2.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol><symbol id="i-tipgift" viewBox="0 0 24 24"><rect x="3.6" y="8.6" width="16.8" height="4" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5 12.6h14v7a1.3 1.3 0 0 1-1.3 1.3H6.3A1.3 1.3 0 0 1 5 19.6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 8.6v12.3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 8.6C9.2 8.6 7.3 7.3 7.7 5.6c.4-1.5 3-1.2 4.3 3zM12 8.6c2.8 0 4.7-1.3 4.3-3-.4-1.5-3-1.2-4.3 3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol><symbol id="i-rain" viewBox="0 0 24 24"><path d="M7.2 15.4a4.3 4.3 0 0 1-.6-8.6 5.7 5.7 0 0 1 10.9 1.2 3.7 3.7 0 0 1-.4 7.4z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M8.2 18.6l-.7 2.2M12.3 18.6l-.7 2.2M16.4 18.6l-.7 2.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol><symbol id="i-note" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M9 3v3M15 3v3M8.6 11h6.8M8.6 14.8h6.8M8.6 18.2h3.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol></svg>
 <div class="modalback pf-modal" id="pfModal" role="dialog" aria-modal="true" aria-label="Player profile"><div class="pf-card" id="pfCard"></div></div>
 <div class="pf-full" id="pfFull" role="dialog" aria-modal="true" aria-label="Full player profile"><div class="pf-full-card" id="pfFullCard"></div></div>
 <div class="modalback pf-tip-modal" id="pfTipModal" role="dialog" aria-modal="true" aria-label="Send a donation"><div class="pf-tip-card" id="pfTipCard"></div></div>
+<div class="modalback pf-tip-modal" id="chatTipModal" role="dialog" aria-modal="true" aria-label="Tip a player" onclick="if(event.target===this)chatCloseModal('chatTipModal')"><div class="pf-tip-card" id="chatTipCard"></div></div>
+<div class="modalback pf-tip-modal" id="chatRainModal" role="dialog" aria-modal="true" aria-label="Start a rain" onclick="if(event.target===this)chatCloseModal('chatRainModal')"><div class="pf-tip-card" id="chatRainCard"></div></div>
 
 <style>
 /* ===== Player profiles ===== */
@@ -7140,11 +7273,6 @@ body.xmas .chat-mention-item:hover,body.xmas .chat-mention-item.on{background:li
 body.xmas .chat-mention-item .cm-at{background:linear-gradient(180deg,#1c4a38,#0e2c21)!important;border:1px solid rgba(255,209,102,.35);color:#ffd166!important;}
 body.xmas .chat-mentions-empty{color:#a6c4b5!important;}
 body.xmas .chat-timeout{background:linear-gradient(180deg,#7f1422,#4a0b15)!important;border-color:#ffd166!important;color:#fff6e5!important;}
-body.xmas .chatinput input::placeholder{color:#7fa595!important;}
-body.xmas .chatinput input:not(:disabled):focus{border-color:#ffd166!important;box-shadow:0 0 0 3px rgba(255,209,102,.16)!important;outline:none!important;}
-body.xmas .chatinput .chat-send{background:linear-gradient(#ffd35e,#f2a41f)!important;border:1px solid #ffe9a3!important;color:#2e1c00!important;box-shadow:0 3px #a8680b!important;}
-body.xmas .chatinput button.chat-at{background:linear-gradient(180deg,#1c4a38,#0e2c21)!important;border:1px solid rgba(255,209,102,.4)!important;color:#ffd166!important;box-shadow:none!important;}
-body.xmas .chatinput button.chat-at:hover,body.xmas .chatinput button.chat-at:focus-visible{background:linear-gradient(180deg,#c82033,#891526)!important;border-color:#ffd166!important;color:#fff6e5!important;}
 body.xmas .rules h3{color:#ffd166!important;}
 body.xmas .rules .rule-item{background:rgba(255,246,229,.045)!important;border:1px solid rgba(255,209,102,.12)!important;}
 body.xmas .rules .rule-num{background:linear-gradient(180deg,#c82033,#9d1b2c)!important;border-color:#ffd166!important;color:#fff6e5!important;}
