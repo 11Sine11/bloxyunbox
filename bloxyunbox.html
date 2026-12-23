@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="2.46"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="2.47"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -904,6 +904,10 @@ svg.spark{color:#fff;animation:twinkle 2.2s ease-in-out infinite;filter:drop-sha
 .rbx-name{display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:100%}
 .chatpin{display:flex;gap:9px;align-items:flex-start;background:linear-gradient(160deg,#352a0c,#1f1808);border:1px solid #8a6d2a;border-radius:14px;padding:9px 11px;margin-bottom:10px;box-shadow:0 3px 0 #00000030}
 .chatpin.hidden{display:none}
+.chatnet{display:flex;align-items:center;gap:8px;background:linear-gradient(160deg,#3a1322,#230b15);border:1px solid #9c3552;border-radius:12px;padding:8px 10px;margin-bottom:8px;color:#ffd7e2;font-size:11px;font-weight:800;line-height:1.35}
+.chatnet::before{content:'';flex:none;width:8px;height:8px;border-radius:50%;background:#ff5f7f;box-shadow:0 0 0 3px #ff5f7f33;animation:chatnetPulse 1s ease-in-out infinite alternate}
+.chatnet.hidden{display:none}
+@keyframes chatnetPulse{from{opacity:.35}to{opacity:1}}
 .chatpin-ico{flex:none;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:#ffc94d1f;border:1px solid #8a6d2a;color:#ffc94d}
 .chatpin-ico .ic{width:15px;height:15px;margin:0}
 .chatpin-body{min-width:0;display:grid;gap:2px}
@@ -2457,6 +2461,7 @@ body.v3.chat-closed .vol-ctrl,body.v3.chat-closed .vol-open{right:auto;left:242p
 <div class="card adm"><h3><svg class="ic " aria-hidden="true"><use href="#i-bomb"/></svg>Danger zone</h3><div class="adm-read"><small id="admStats"></small></div><div class="adm-row"><button class="btn sm danger" onclick="admResetAll()">Reset everything</button></div><small class="muted">Clears balance, items, history and XP.</small></div>
 </div></section></main><button type="button" class="chat-fab" id="chatOpenBtn" onclick="chatSetOpen(true)" aria-controls="chatPanel" aria-expanded="false" aria-label="Open chat" title="Open chat"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg><span>Chat</span></button><aside class="chat" id="chatPanel" aria-label="Chat"><div class="chattop"><button class="ctab on" id="tabChat" onclick="chatTab('chat')"><svg class="ic " aria-hidden="true"><use href="#i-chat"/></svg>Chat</button><button class="ctab" id="tabRules" onclick="chatTab('rules')"><svg class="ic " aria-hidden="true"><use href="#i-shield"/></svg>Rules</button><button type="button" class="chat-close" id="chatCloseBtn" onclick="chatSetOpen(false)" aria-label="Close chat" title="Close chat"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div>
 <div id="chatView"><div id="chatPin" class="chatpin hidden" role="status" aria-live="polite" aria-label="Pinned message"></div><div class="rain hidden" id="rainCard"><div class="rain-h"><span class="rain-ico" role="img" aria-label="Rain pool"><svg class="ic" aria-hidden="true"><use href="#i-cloud"/></svg></span><div><small>RAIN POOL</small><b><svg class="ic gem" aria-hidden="true"><use href="#i-gem"/></svg> <span id="rainPool">0</span></b></div></div><div class="rain-m"><span><b id="rainN">0</b> joined</span></div><button class="btn rain-btn" id="rainBtn" onclick="joinRain()" disabled>Join rain</button><p id="rainNote"></p></div>
+<div id="chatNet" class="chatnet hidden" role="status" aria-live="polite"></div>
 <div id="msgs" class="msgs" role="log" aria-label="Chat messages"></div><div class="chat-compose"><div class="chat-mentions hidden" id="chatMentions" role="listbox" aria-label="Mention a player"></div><div class="chat-reply-bar hidden" id="chatReplyBar"><span class="crb-ic" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M9.5 7 4.5 12l5 5M4.5 12h9.2a5.3 5.3 0 0 1 5.3 5.3V19" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div class="crb-main"><b id="chatReplyName"></b><span id="chatReplyText"></span></div><button type="button" class="crb-x" id="chatReplyCancel" onclick="chatCancelReply()" aria-label="Cancel reply" title="Cancel reply"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div><div class="chatinput"><button type="button" class="chat-at" id="chatMentionBtn" onmousedown="event.preventDefault()" onclick="chatMentionBtnClick()" aria-label="Mention someone" title="Mention someone"><svg class="ic" aria-hidden="true"><use href="#i-smile"/></svg></button><input id="chatText" type="text" placeholder="Send a message ..." autocomplete="off" maxlength="300" aria-label="Chat message" aria-autocomplete="list" aria-controls="chatMentions" aria-expanded="false" oninput="chatInputChange()" onkeydown="chatInputKey(event)" onclick="chatInputChange()"><button type="button" class="chat-send" onclick="sendChat()" aria-label="Send message" title="Send message"><svg class="ic" aria-hidden="true"><use href="#i-send"/></svg></button></div><div class="chat-actions"><button type="button" class="chat-act ca-tip" id="chatTipBtn" onclick="chatOpenTip()"><svg class="ic" aria-hidden="true"><use href="#i-tipgift"/></svg><span>Tip</span></button><button type="button" class="chat-act ca-rain" id="chatRainBtn" onclick="chatOpenRain()"><svg class="ic" aria-hidden="true"><use href="#i-rain"/></svg><span>Rain</span></button><button type="button" class="chat-act ca-rules" id="chatRulesBtn" onclick="chatTab('rules')"><svg class="ic" aria-hidden="true"><use href="#i-note"/></svg><span>Rules</span></button></div><div class="chat-timeout hidden" id="chatTimeoutNote" role="status" aria-live="polite"></div></div></div>
 <div id="rulesView" class="rules hidden"><h3>Chat rules</h3><div class="rules-list">
 <div class="rule-item"><span class="rule-num">1</span><div class="rule-copy"><strong>No begging</strong><span>Don't ask for gems, donations, rain, items or loans.</span></div></div>
@@ -2473,7 +2478,7 @@ body.v3.chat-closed .vol-ctrl,body.v3.chat-closed .vol-open{right:auto;left:242p
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v2.46</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v2.47</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -2744,14 +2749,14 @@ function toggleDD(e,id){e.stopPropagation();const d=document.getElementById(id),
 document.addEventListener('click',closeDD);
 /* ---- chat ---- */
 let chatReplyTo=null,chatMentionState={open:false,items:[],idx:0,start:-1,end:-1},chatMidSeq=0;
-const CHAT_CLIENT_KEY='bloxyChatClientV1';let chatCursor=0,chatPollBusy=false,chatSendBusy=false,chatRemoteUp=false,chatTimeoutUntil=0,chatTimeoutTick=null;
+const CHAT_CLIENT_KEY='bloxyChatClientV1';let chatCursor=0,chatPollBusy=false,chatSendBusy=false,chatRemoteUp=false,chatTimeoutUntil=0,chatTimeoutTick=null,chatStarted=false,chatHistLoaded=false,chatPollFails=0,chatPollTimer=null,chatPollAt=0;
 function chatIsNarrow(){return window.matchMedia('(max-width:1100px)').matches}
 function chatSetOpen(open,quiet){
  open=!!open;const narrow=chatIsNarrow(),p=document.getElementById('chatPanel');
  document.body.classList.toggle('chat-open',open);document.body.classList.toggle('chat-closed',!open);
  const b=document.getElementById('chatOpenBtn');if(b)b.setAttribute('aria-expanded',open?'true':'false');
  if(p){if(open&&narrow){p.setAttribute('role','dialog');p.setAttribute('aria-modal','true')}else{p.removeAttribute('role');p.removeAttribute('aria-modal')}}
- if(open){const m=document.getElementById('msgs');if(m)setTimeout(function(){m.scrollTop=m.scrollHeight},0);if(!quiet){const x=document.getElementById('chatCloseBtn');if(x)setTimeout(function(){x.focus({preventScroll:true})},0)}}
+ if(open){const m=document.getElementById('msgs');if(m)setTimeout(function(){m.scrollTop=m.scrollHeight},0);if(!quiet){const x=document.getElementById('chatCloseBtn');if(x)setTimeout(function(){x.focus({preventScroll:true})},0);if(chatStarted)chatPoll(false)}}
  else{chatMentionClose();const t=document.getElementById('chatText');if(t&&document.activeElement===t)t.blur();if(!quiet&&b)setTimeout(function(){b.focus({preventScroll:true})},0)}
  if(!quiet){try{localStorage.setItem('bloxyChatOpenV1',open?'1':'0')}catch(e){}}
 }
@@ -2829,17 +2834,61 @@ function chatJumpToReply(mid){const box=document.getElementById('msgs');if(!box|
 function chatIsMine(m){if(!m)return false;if(m.author&&m.author===chatClientId())return true;const u=rbxGet(),un=u&&u.name?String(u.name).trim().toLowerCase():'';return !!un&&un!=='guest'&&String(m.name||'').trim().toLowerCase()===un}
 function chatAppendServerMessage(m){if(!m||m.id==null)return null;const box=document.getElementById('msgs');if(!box)return null;const mid=String(m.id);if([...box.querySelectorAll('.msg')].some(x=>x.dataset.mid===mid))return null;const node=chatMessageNode({name:m.name,lv:m.lv,time:chatClock(m.ts),you:chatIsMine(m),avatar:m.avatar,reply:m.reply||null,mid:mid},m.text||'');box.append(node);return node}
 function chatRenderBatch(list,forceScroll){const box=document.getElementById('msgs');if(!box||!Array.isArray(list)||!list.length)return 0;const near=!!forceScroll||!box.children.length||(box.scrollHeight-box.scrollTop-box.clientHeight<80);let added=0,mine=false;list.forEach(m=>{const id=Number(m&&m.id);if(Number.isFinite(id)&&id>chatCursor)chatCursor=id;const node=chatAppendServerMessage(m);if(node){added++;if(node.classList.contains('you'))mine=true}});if(added&&(near||mine))box.scrollTop=box.scrollHeight;return added}
-async function chatPoll(initial){
- if(chatPollBusy)return false;chatPollBusy=true;
- try{
-  const q=new URLSearchParams();if(!initial&&chatCursor>0)q.set('after',String(chatCursor));q.set('viewer',chatClientId());const u=rbxGet();q.set('name',u&&u.name?u.name:'Guest');
-  const r=await fetch('/api/chat?'+q.toString(),{cache:'no-store',headers:{'Accept':'application/json'}});
-  if(!r.ok){if(initial)chatRemoteUp=false;return false}
-  const d=await r.json();if(!d||d.ok!==true||!Array.isArray(d.messages)){if(initial)chatRemoteUp=false;return false}
-  chatRemoteUp=true;chatApplyServerTimeout(d.timeout);chatRenderBatch(d.messages,initial);return true;
- }catch(e){if(initial)chatRemoteUp=false;return false}finally{chatPollBusy=false}
+function chatFetch(url,opts,ms){
+ return new Promise(function(resolve,reject){
+  const ctl=typeof AbortController==='function'?new AbortController():null;
+  let done=false;
+  const timer=setTimeout(function(){try{if(ctl)ctl.abort()}catch(e){}finish(reject,new Error('chat_timeout'))},ms||10000);
+  const finish=function(fn,arg){if(done)return;done=true;clearTimeout(timer);fn(arg)};
+  const o=Object.assign({},opts||{});if(ctl)o.signal=ctl.signal;
+  fetch(url,o).then(function(r){finish(resolve,r)},function(e){finish(reject,e)});
+ });
 }
-async function sendChat(){const i=document.getElementById('chatText');if(!i||chatSendBusy)return;if(chatTimeoutUntil>Date.now()){toast('You are timed out from chat for '+chatFmtTimeout(chatTimeoutUntil-Date.now())+'.');chatTimeoutApply();return}const v=i.value.trim();if(!v)return;if(v.length>300){toast('Messages can be up to 300 characters');return}const u=rbxGet(),reply=chatReplyTo?{id:chatReplyTo.id,name:chatReplyTo.name,text:chatReplyTo.text}:null;const payload={author:chatClientId(),name:u?u.name:'Guest',lv:levelInfo().lv,avatar:u&&u.avatar?u.avatar:'',text:v,reply:reply};const d=new Date(),time=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');i.value='';chatReplyTo=null;chatRenderReplyBar();chatMentionClose();chatSetMentionExpanded(false);chatSendBusy=true;try{const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(payload)});const data=await r.json().catch(()=>null);if(data&&data.ok===false&&data.error==='chat_timeout'){chatRemoteUp=true;chatApplyServerTimeout(data.timeout);toast(data.message||'Cuss words are not allowed. You are timed out from chat for 5 minutes.');return}if(r.ok&&data&&data.ok&&data.message){chatRemoteUp=true;chatRenderBatch([data.message],true);i.focus();return}if((r.status===400||r.status===429)&&data&&data.message){toast(data.message);if(!i.value)i.value=v;i.focus();return}throw new Error('chat_send_failed')}catch(e){addMsg(payload.name,payload.lv,v,time,true,u,reply);chatRemoteUp=false;toast('Chat is offline. Message shown in this browser only.');i.focus()}finally{chatSendBusy=false}}
+function chatNetShow(on){
+ const el=document.getElementById('chatNet');if(!el)return;
+ if(!on){if(el.classList.contains('hidden'))return;el.classList.add('hidden');el.textContent='';el.removeAttribute('title');return}
+ el.classList.remove('hidden');
+ el.textContent=chatPollFails>=5?'Chat offline — reconnecting… Messages stay in this browser only.':'Chat offline — reconnecting…';
+ el.title='Shared chat is not connected. It retries automatically.';
+}
+async function chatPoll(initial){
+ if(chatPollBusy){if(Date.now()-chatPollAt<25000)return false;chatPollBusy=false}
+ chatPollBusy=true;chatPollAt=Date.now();
+ try{
+  let first=!!initial,rounds=0;
+  while(rounds<4){
+   rounds++;
+   const q=new URLSearchParams();
+   const useAfter=chatHistLoaded&&!first&&chatCursor>0;
+   if(useAfter)q.set('after',String(chatCursor));
+   q.set('viewer',chatClientId());const u=rbxGet();q.set('name',u&&u.name?u.name:'Guest');
+   const r=await chatFetch('/api/chat?'+q.toString(),{cache:'no-store',headers:{'Accept':'application/json'}},9000);
+   if(!r.ok)throw new Error('chat_http_'+r.status);
+   const d=await r.json();
+   if(!d||d.ok!==true||!Array.isArray(d.messages))throw new Error('chat_bad_payload');
+   chatRemoteUp=true;chatPollFails=0;chatNetShow(false);chatApplyServerTimeout(d.timeout);
+   if(!useAfter)chatHistLoaded=true;
+   chatRenderBatch(d.messages,first);
+   if(!(useAfter&&d.messages.length>=100&&chatCursor>0))break;
+   first=false;
+  }
+  return true;
+ }catch(e){chatRemoteUp=false;chatPollFails++;chatNetShow(chatPollFails>=2);return false}finally{chatPollBusy=false}
+}
+function chatKick(){if(chatStarted&&Date.now()-(chatPollAt||0)>1500)chatPoll(false)}
+function chatStart(){
+ if(chatStarted)return;chatStarted=true;
+ chatPoll(true);
+ if(!chatPollTimer)chatPollTimer=setInterval(function(){
+  if(document.hidden&&Date.now()-chatPollAt<12000)return;
+  chatPoll(false);
+ },2500);
+ document.addEventListener('visibilitychange',function(){if(!document.hidden)chatKick()});
+ window.addEventListener('online',function(){chatKick()});
+ window.addEventListener('focus',function(){chatKick()});
+ window.addEventListener('pageshow',function(e){if(e.persisted)chatKick()});
+}
+async function sendChat(){const i=document.getElementById('chatText');if(!i||chatSendBusy)return;if(chatTimeoutUntil>Date.now()){toast('You are timed out from chat for '+chatFmtTimeout(chatTimeoutUntil-Date.now())+'.');chatTimeoutApply();return}const v=i.value.trim();if(!v)return;if(v.length>300){toast('Messages can be up to 300 characters');return}const u=rbxGet(),reply=chatReplyTo?{id:chatReplyTo.id,name:chatReplyTo.name,text:chatReplyTo.text}:null;const payload={author:chatClientId(),name:u?u.name:'Guest',lv:levelInfo().lv,avatar:u&&u.avatar?u.avatar:'',text:v,reply:reply};const d=new Date(),time=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');i.value='';chatReplyTo=null;chatRenderReplyBar();chatMentionClose();chatSetMentionExpanded(false);chatSendBusy=true;try{const r=await chatFetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(payload)},12000);const data=await r.json().catch(()=>null);if(data&&data.ok===false&&data.error==='chat_timeout'){chatRemoteUp=true;chatPollFails=0;chatNetShow(false);chatApplyServerTimeout(data.timeout);toast(data.message||'Cuss words are not allowed. You are timed out from chat for 5 minutes.');return}if(r.ok&&data&&data.ok&&data.message){chatRemoteUp=true;chatPollFails=0;chatNetShow(false);chatRenderBatch([data.message],true);i.focus();return}if((r.status===400||r.status===429)&&data&&data.message){toast(data.message);if(!i.value)i.value=v;i.focus();return}if(r.status>=500)throw new Error('chat_send_failed');toast((data&&data.message)||'Message not sent. Try again.');if(!i.value)i.value=v;i.focus();return}catch(e){addMsg(payload.name,payload.lv,v,time,true,u,reply);chatRemoteUp=false;chatPollFails++;chatNetShow(chatPollFails>=2);toast('Chat is offline. Message shown in this browser only.');i.focus();try{chatPoll(false)}catch(_){}}finally{chatSendBusy=false}}
 function chatSetMentionExpanded(on){const i=document.getElementById('chatText');if(i)i.setAttribute('aria-expanded',on?'true':'false')}
 function chatMentionCandidates(){const out=[],seen=new Set(),add=n=>{const v=chatNormName(n);if(!/^[\p{L}\p{N}\p{M}_]{2,32}$/u.test(v))return;const k=v.toLowerCase();if(seen.has(k))return;seen.add(k);out.push(v)};try{const box=document.getElementById('msgs');if(box)box.querySelectorAll('.msg').forEach(m=>add(m.dataset.name))}catch(e){}try{if(typeof cdReadChatInvites==='function'){const inv=cdReadChatInvites();Object.keys(inv).forEach(k=>{const it=inv[k];if(it)add(it.name)})}}catch(e){}try{if(typeof lbRanking==='function')lbRanking(Date.now()).slice(0,12).forEach(r=>add(r.name))}catch(e){}try{if(typeof staffLoad==='function')staffLoad().forEach(s=>add(s.name))}catch(e){}try{if(typeof devLoad==='function')devLoad().forEach(s=>add(s.name))}catch(e){}try{if(typeof ownerLoad==='function')ownerLoad().forEach(o=>add(o.name))}catch(e){}try{const u=rbxGet();if(u)add(u.name)}catch(e){}return out}
 function chatMentionFind(){const i=document.getElementById('chatText');if(!i)return null;const pos=typeof i.selectionStart==='number'?i.selectionStart:i.value.length;const before=i.value.slice(0,pos);const m=before.match(/(?:^|\s)@([\p{L}\p{N}\p{M}_]*)$/u);if(!m)return null;return {start:pos-m[1].length-1,query:m[1],end:pos}}
@@ -4802,8 +4851,11 @@ function rbxApply(){const u=rbxGet();
 function rbxBtnClick(){if(rbxGet()){if(confirm('Unlink your Roblox account? You will need to verify again to play.')){localStorage.removeItem('rbxUser');rbxApply();toast('Roblox account unlinked')}}else{rbxPendingPage=null;rbxOpen()}}
 async function rbxRefreshAvatar(){const u=rbxGet();if(!u)return;const avs=await Promise.all([rbxAvatar(u.id),rbxAvatarFull(u.id)]);const cur=rbxGet();if(!cur||String(cur.id)!==String(u.id)||(cur.token||'')!==(u.token||'')||String(cur.name||'')!==String(u.name||''))return;let changed=false;if(avs[0]&&avs[0]!==cur.avatar){cur.avatar=avs[0];changed=true}if(avs[1]&&avs[1]!==cur.avatarFull){cur.avatarFull=avs[1];changed=true}if(changed){rbxStore(cur);rbxApply()}}
 document.getElementById('rbxModal').addEventListener('click',e=>{if(e.target.id==='rbxModal')rbxClose()});
-rbxApply();rbxRefreshAvatar();renderPin();try{walletInit()}catch(e){}
-ownerRemoteSync();chatPoll(true);setInterval(function(){if(!document.hidden)chatPoll(false)},2500);document.addEventListener('visibilitychange',function(){if(!document.hidden){ownerRemoteSync();chatPoll(false)}});
+try{rbxApply()}catch(e){}
+try{rbxRefreshAvatar()}catch(e){}try{renderPin()}catch(e){}try{walletInit()}catch(e){}try{ownerRemoteSync()}catch(e){}
+/* Chat start-up is wrapped and also runs from its own script below, so a boot error cannot stop shared chat (v2.47) */
+try{chatStart()}catch(e){}
+document.addEventListener('visibilitychange',function(){if(!document.hidden){try{ownerRemoteSync()}catch(e){}try{chatPoll(false)}catch(e){}}});
 /* ===== Verify by joining a Roblox group ===== */
 var RBX_GROUP_URL='https://www.roblox.com/communities/15251123'; /* Roblox group */
 function rbxOpenGroup(){if(/YOUR_GROUP_ID/.test(RBX_GROUP_URL)){toast('Site owner: set RBX_GROUP_URL in the page code');return}window.open(RBX_GROUP_URL,'_blank','noopener')}
@@ -4816,6 +4868,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'2.47',date:'December 23, 2026',summary:'Fix shared chat so messages from all players show'},
   {version:'2.46',date:'December 23, 2026',summary:'Remove auto rain; keep player-started rains'},
   {version:'2.45',date:'December 23, 2026',summary:'Remove the scrollbar slider completely'},
   {version:'2.44',date:'December 23, 2026',summary:'New wallet panel design'},
@@ -6577,6 +6630,9 @@ function altBanRefresh(){let u=null;try{u=typeof rbxGet==='function'?rbxGet():nu
 function altBanBoot(){if(altBanStoredBan()){altBanShow();return}altBanRefresh()}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',altBanBoot);else altBanBoot();
 window.addEventListener('storage',function(e){if(e.key===ALT_IP_LOG_KEY||e.key===ALT_BAN_LOCAL_KEY||e.key===ALT_IP_CACHE_KEY){if(altBanStoredBan())altBanShow()}});
+</script><script>
+/* Shared chat start-up runs in its own script, so an error in other boot code cannot stop chat (v2.47) */
+(function(){try{if(typeof chatStart==='function')chatStart()}catch(e){}})();
 </script><script>
 /* ===== Coinflip: lobby, create bet, coin flip against bots ===== */
 const CF_MIN=10000000,CF_KEY='coinflipHistV1',CF_OPEN_KEY='coinflipPendingV1';
