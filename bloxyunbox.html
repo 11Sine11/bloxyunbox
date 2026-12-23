@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="2.44"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="2.45"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -1291,10 +1291,7 @@ svg.spark{color:#fff;animation:twinkle 2.2s ease-in-out infinite;filter:drop-sha
 .notif-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:15px 16px 11px;border-bottom:1px solid #262140;position:relative}
 .notif-head b{font-size:15.5px;font-weight:1000;color:#fff;letter-spacing:.1px}
 .notif-head span{font-size:9.5px;font-weight:1000;letter-spacing:.9px;text-transform:uppercase;color:#a79be8;white-space:nowrap}
-.notif-list{max-height:min(430px,calc(100vh - 170px));max-height:min(430px,calc(100dvh - 170px));overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:2px;scrollbar-width:thin;scrollbar-color:#4a436f transparent}
-.notif-list::-webkit-scrollbar{width:6px}
-.notif-list::-webkit-scrollbar-thumb{background:#4a436f;border-radius:6px}
-.notif-list::-webkit-scrollbar-track{background:transparent}
+.notif-list{max-height:min(430px,calc(100vh - 170px));max-height:min(430px,calc(100dvh - 170px));overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:2px}
 .notif-item{display:flex;align-items:center;gap:12px;width:100%;padding:11px 10px;border-radius:12px;background:transparent;text-align:left;font-family:inherit;transition:background .12s}
 .notif-item:hover{background:#1e1a34}
 .notif-item.unread{background:#221d37}
@@ -2480,7 +2477,7 @@ body.v3.chat-closed .vol-ctrl,body.v3.chat-closed .vol-open{right:auto;left:242p
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v2.44</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v2.45</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -4813,6 +4810,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'2.45',date:'December 23, 2026',summary:'Remove the scrollbar slider completely'},
   {version:'2.44',date:'December 23, 2026',summary:'New wallet panel design'},
   {version:'2.43',date:'December 23, 2026',summary:'Remove arrow and Deposit title from deposit header'},
   {version:'2.42',date:'December 23, 2026',summary:'New sidebar layout, home and coinflip'},
@@ -7106,8 +7104,7 @@ body.xmas .cl-title{color:#fff6e5}
  .dc-art{width:60px;height:56px;border-radius:12px}
  .dc-art .lr-art{width:60px;height:52px}
  .dc-title{font-size:24px}
- .dc-rewards{display:flex;gap:9px;overflow-x:auto;padding:14px 2px 8px;scroll-snap-type:x mandatory;scrollbar-width:none}
- .dc-rewards::-webkit-scrollbar{display:none}
+ .dc-rewards{display:flex;gap:9px;overflow-x:auto;padding:14px 2px 8px;scroll-snap-type:x mandatory}
  .dc-tier{flex:0 0 92px;min-height:98px;scroll-snap-align:start}
  .dc-odds{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:10px 8px;margin-bottom:14px}
  .dc-action{width:100%;max-width:280px}
@@ -7568,11 +7565,8 @@ body.xmas .cl-title{color:#fff6e5}
 body.pf-lock{overflow:hidden}
 .pf-modal{z-index:80;align-items:flex-start;padding:28px 16px 24px;overflow-y:auto;background:radial-gradient(circle at 12% 8%,rgba(214,48,66,.26),transparent 42%),radial-gradient(circle at 88% 12%,rgba(34,150,98,.28),transparent 46%),#04120fe8;backdrop-filter:blur(6px)}
 .pf-tip-modal{z-index:86;align-items:flex-start;padding:22px 14px;overflow-y:auto;background:radial-gradient(circle at 14% 10%,rgba(214,48,66,.24),transparent 42%),radial-gradient(circle at 86% 14%,rgba(34,150,98,.26),transparent 46%),#04120ff2;backdrop-filter:blur(5px)}
-.pf-full{display:none;position:fixed;inset:0;z-index:82;background:radial-gradient(circle at 10% 6%,rgba(214,48,66,.2),transparent 40%),radial-gradient(circle at 90% 10%,rgba(34,150,98,.22),transparent 44%),#04120fed;overflow-y:auto;padding:22px 16px 40px;backdrop-filter:blur(6px);scrollbar-width:thin;scrollbar-color:#3e6a55 #0a1d16}
+.pf-full{display:none;position:fixed;inset:0;z-index:82;background:radial-gradient(circle at 10% 6%,rgba(214,48,66,.2),transparent 40%),radial-gradient(circle at 90% 10%,rgba(34,150,98,.22),transparent 44%),#04120fed;overflow-y:auto;padding:22px 16px 40px;backdrop-filter:blur(6px)}
 .pf-full.open{display:block}
-.pf-full::-webkit-scrollbar{width:11px}
-.pf-full::-webkit-scrollbar-track{background:#0a1d16}
-.pf-full::-webkit-scrollbar-thumb{background:#3e6a55;border-radius:99px;border:2px solid #0a1d16}
 /* decorations kept for the donation panel */
 .pf-lights{position:absolute;z-index:2;height:12px;pointer-events:none;background-image:radial-gradient(circle,#ff6b75 0 3px,transparent 3.5px),radial-gradient(circle,#ffd166 0 3px,transparent 3.5px),radial-gradient(circle,#62e3a0 0 3px,transparent 3.5px),radial-gradient(circle,#8ab8ff 0 3px,transparent 3.5px),linear-gradient(90deg,rgba(255,255,255,.12),rgba(38,118,84,.95) 10%,rgba(38,118,84,.95) 90%,rgba(255,255,255,.12));background-size:72px 12px,72px 12px,72px 12px,72px 12px,100% 2px;background-position:0 0,18px 0,36px 0,54px 0,0 7px;background-repeat:repeat-x,repeat-x,repeat-x,repeat-x,no-repeat;filter:drop-shadow(0 0 4px rgba(255,200,90,.4));opacity:.95;animation:pfTwinkle 3.8s ease-in-out infinite alternate}
 .pf-snow{position:absolute;inset:-24px;z-index:0;pointer-events:none;opacity:.55;background-image:radial-gradient(circle,rgba(255,255,255,.95) 0 1.6px,transparent 2.1px),radial-gradient(circle,rgba(255,255,255,.65) 0 1.2px,transparent 1.7px),radial-gradient(circle,rgba(255,255,255,.5) 0 2px,transparent 2.6px);background-size:110px 110px,150px 150px,190px 190px;background-position:0 0,40px 30px,20px 80px;animation:pfSnowDrift 18s linear infinite}
@@ -8201,7 +8195,6 @@ body.xmas .rain-btn{background:linear-gradient(180deg,#ffe08a,#e0a233)!important
 body.xmas .rain-btn.waiting{background:linear-gradient(180deg,#1c4a38,#102d22)!important;border-color:#3a735c!important;color:#cfe3d8!important;}
 body.xmas #rainNote{color:#a6c4b5!important;}
 body.xmas #rainNote b{color:#ffd166!important;}
-body.xmas .msgs{scrollbar-color:#3a8062 transparent;}
 /* Christmas chat compose: reply bar, mentions list and input */
 body.xmas .chat-reply-bar{background:#0a231a!important;border:1px solid rgba(255,209,102,.24)!important;border-left:3px solid #ffd166!important;}
 body.xmas .chat-reply-bar .crb-ic{color:#ffd166!important;}
@@ -8924,8 +8917,7 @@ body.xmas .cdx-countdown b{color:#ff7f90!important;text-shadow:0 4px 0 #6b1420,0
  #marketplace .shop-head{gap:7px}
  #marketplace .shop-title{font-size:19px;flex:1 1 auto}
  #marketplace .shop-search{flex:1 1 100%;max-width:none;order:2;min-width:0}
- #marketplace .shop-tabs{order:3;flex:1 1 100%;flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
- #marketplace .shop-tabs::-webkit-scrollbar{display:none}
+ #marketplace .shop-tabs{order:3;flex:1 1 100%;flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px}
  #marketplace .shop-select{order:4;flex:1 1 auto;min-width:0}
  #marketplace .shop-sorts{order:5;flex:1 1 auto;min-width:0;overflow-x:auto}
  #marketplace .shop-sort{padding:0 7px;font-size:10px}
@@ -9089,38 +9081,9 @@ body.xmas .vol-btn:focus-visible,body.xmas .vol-range:focus-visible,body.xmas .v
 .vol-open.is-muted .vol-ico .vol-slash{display:block}
 @media(max-width:420px){.vol-ctrl,.vol-open{left:10px;bottom:10px;height:40px}.vol-ctrl{gap:5px;padding:0 9px 0 4px}.vol-open{width:44px}.vol-range{width:72px}.vol-pct{min-width:34px;font-size:11px}}
 @media(max-width:360px){.vol-ctrl{gap:4px;padding:0 7px 0 3px}.vol-close{width:30px;height:30px}.vol-range{width:54px}.vol-pct{min-width:30px}.h2-txt h1{font-size:clamp(26px,9vw,60px);overflow-wrap:anywhere}.h2-txt p{font-size:14px}.h2-txt small{font-size:12px;letter-spacing:.5px}}
-/* ===== Custom site scrollbar ===== */
-html{
- --sb-size:12px;
- --sb-track:#061611;
- --sb-track-bg:radial-gradient(circle at 50% 9px,rgba(255,255,255,.13) 0 1.3px,transparent 2px) 0 0/100% 36px,linear-gradient(180deg,#0e3327 0%,#061611 46%,#04120d 100%);
- --sb-edge:rgba(255,209,102,.24);
- --sb-thumb:linear-gradient(90deg,transparent 0 42%,rgba(255,255,255,.28) 42% 58%,transparent 58% 100%),repeating-linear-gradient(135deg,#cf2336 0 6px,#fff6e5 6px 12px);
- --sb-thumb-hover:linear-gradient(90deg,transparent 0 42%,rgba(255,255,255,.42) 42% 58%,transparent 58% 100%),repeating-linear-gradient(135deg,#e42b41 0 6px,#fff 6px 12px);
- --sb-thumb-active:linear-gradient(90deg,transparent 0 42%,rgba(255,255,255,.55) 42% 58%,transparent 58% 100%),repeating-linear-gradient(135deg,#ffd166 0 6px,#c82033 6px 12px);
- --sb-glow:rgba(255,209,102,.5);
- --sb-color:#cf2336;
-}
-html:not(:has(body.xmas)){
- --sb-track:#08061d;
- --sb-track-bg:linear-gradient(180deg,#100c2e 0%,#08061d 48%,#050414 100%);
- --sb-edge:rgba(143,115,255,.24);
- --sb-thumb:linear-gradient(90deg,transparent 0 44%,rgba(255,255,255,.26) 44% 56%,transparent 56% 100%),linear-gradient(180deg,#d9d0ff 0%,#9b86ff 30%,#8f73ff 52%,#e23b5a 100%);
- --sb-thumb-hover:linear-gradient(90deg,transparent 0 44%,rgba(255,255,255,.42) 44% 56%,transparent 56% 100%),linear-gradient(180deg,#f0ebff 0%,#b6a6ff 30%,#a58bff 52%,#ff5b72 100%);
- --sb-thumb-active:linear-gradient(90deg,transparent 0 44%,rgba(255,255,255,.6) 44% 56%,transparent 56% 100%),linear-gradient(180deg,#fff 0%,#d9d0ff 30%,#b6a6ff 55%,#ff6b80 100%);
- --sb-glow:rgba(143,115,255,.4);
- --sb-color:#8f73ff;
-}
-html::-webkit-scrollbar,*::-webkit-scrollbar{width:var(--sb-size);height:var(--sb-size)}
-*::-webkit-scrollbar-track{background:var(--sb-track-bg);border-radius:99px}
-html::-webkit-scrollbar-track{border-radius:0;border-left:1px solid var(--sb-edge);box-shadow:inset 1px 0 rgba(255,255,255,.035)}
-*::-webkit-scrollbar-thumb{background:var(--sb-thumb);border:2px solid var(--sb-track);border-radius:99px;min-height:44px;box-shadow:inset 0 1px rgba(255,255,255,.32)}
-*::-webkit-scrollbar-thumb:hover{background:var(--sb-thumb-hover);box-shadow:inset 0 1px rgba(255,255,255,.5),0 0 9px var(--sb-glow)}
-*::-webkit-scrollbar-thumb:active{background:var(--sb-thumb-active);box-shadow:inset 0 1px rgba(255,255,255,.62),0 0 12px var(--sb-glow)}
-*::-webkit-scrollbar-button{display:none;width:0;height:0}
-*::-webkit-scrollbar-corner{background:var(--sb-track)}
-.notif-list::-webkit-scrollbar-thumb{border:0;box-shadow:none;min-height:0}
-@supports (-moz-appearance:none){html{scrollbar-width:thin;scrollbar-color:var(--sb-color) var(--sb-track)}}
+/* ===== Scrollbars: custom candy cane scrollbar removed, all scrollbars hidden (v2.45) ===== */
+html,body,*{scrollbar-width:none!important;-ms-overflow-style:none!important}
+html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
 </style>
 
 <script>
