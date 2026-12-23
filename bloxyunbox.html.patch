@@ -1,0 +1,2266 @@
+diff --git a/FIXES.md b/FIXES.md
+index 61234fc..ca11da7 100644
+--- a/FIXES.md
++++ b/FIXES.md
+@@ -1,90 +1,80 @@
+-# v2.40: deposits, withdrawals and the bugs found on the way
+-
+-Everything below was tested against the code as it stands at v2.39 (`612608e`).
+-Run `node bloxyunbox-site-src/build.mjs`, then `node test/harness.mjs` and
+-`node test/client-logic.mjs`.
+-
+-## Added
+-
+-**Wallet on the server.** Gems and pets now live in D1 instead of the browser, so a
+-deposit shows up on every device the player verifies on. The page keeps a local copy
+-and syncs it.
+-
+-**Six new tables**, created by the Worker on first use:
+-
+-| Table | Holds |
+-| --- | --- |
+-| `wallet_users` | one row per verified Roblox id: gems, wagered, deposited |
+-| `wallet_pets` | pets in wallets, with a status so a pet cannot be withdrawn twice |
+-| `wallet_deposits` | every bot deposit, keyed by the bot's uuid, so a replay credits once |
+-| `wallet_withdrawals` | the payout queue, the assigned bot, transport and status |
+-| `wallet_bots` | bot heartbeats, gem stock, role, transport, last seen |
+-| `wallet_bot_logs` | the bot's console lines, kept to the newest 300 per bot |
+-
+-**Bot API** (`X-Bot-Key` must equal the `BOT_API_KEY` secret):
+-`POST /api/bot/heartbeat`, `POST /api/bot/log`, `GET /api/bot/withdrawals`,
+-`POST /api/bot/processed`, `POST /api/bot/failed`, `POST /api/bot/deposit`,
+-`GET /api/bot/pets`.
+-
+-**Site API** (bearer token from `/api/wallet/session`):
+-`GET /api/wallet`, `POST /api/wallet/sync`, `POST /api/wallet/withdraw`,
+-`GET /api/wallet/withdrawals`, and public `GET /api/bots`.
+-
+-**Deposit panel.** Shows the bots that are online right now with their gem stock and a
+-Join button, and a Refresh my balance button. It no longer says bots are not connected.
+-
+-**Withdrawals.** Gems are queued for mailbox delivery, pets for trade delivery, and the
+-bot that picks the job pays it and reports back. The pet is held the moment the request
+-is made, so it cannot be withdrawn twice.
+-
+-**Cosmic pricing.** The Worker carries the same 119 pet catalogue the Shop uses, so a
+-deposit is credited at the value the site shows, not at a value the bot claims.
+-
+-## Bugs fixed
+-
+-1. **The wager requirement silently reset to zero.** `wagerSave()` calls `wagerSync()`
+-   first, which re-reads `localStorage` and overwrites the values just set. Any deposit
+-   showed a wager requirement of 0 and gem withdrawals were never gated. The live wallet
+-   now writes `wagerNeed`/`wagerDone` to `localStorage` directly before rendering.
+-2. **An invalid gem amount still withdrew pets.** Typing nonsense in the gem box left
+-   `gems` at 0 but carried on to the pet branch, so pets were taken while the gems were
+-   refused. The function now stops on the error.
+-3. **Deposit panel claimed no bots exist** even when one was online, and the deposit
+-   steps described a flow the site could not do. Both now follow the real state.
+-4. **`100vh` clipped fixed panels on iOS.** Six rules used `100vh`, which is taller than
+-   the visible area while Safari's toolbars are showing. Each now has a `100dvh` companion
+-   line, ignored by browsers that do not support it.
+-5. **The hero grid blew past the viewport under 420px.** The single `1fr` track kept an
+-   automatic minimum of 301.7px inside a 260px content box, pushing the heading 13px off
+-   screen at 320px. Fixed with `grid-template-columns:minmax(0,1fr)` and `min-width:0`.
+-6. **Hero text too large on small phones.** At 360px and below the heading and subtitle
+-   are now clamped smaller with `overflow-wrap:anywhere`.
+-7. **Touch targets under 30px.** The header Verify chip was 51x23, the volume close button
+-   26x26 and the modal back button 21px wide. Now 30px, 30px and 32px minimums.
+-
+-## Mobile audit
+-
+-Measured with Chrome at a real device viewport (CDP device metrics, DPR 2), not by
+-resizing a desktop window. Nine pages (home, wallet, cases, upgrader, mines, color dice,
+-blackjack, leaderboard, giveaways) plus the deposit modal, at 320, 360, 390, 430 and 768px.
+-
+-Before: hero overflowed at 320px, three touch targets under 30px.
+-After: no horizontal scroll on any page at any width, no console errors, no exceptions.
+-
+-## Test results
+-
+-- `test/harness.mjs`: 36 checks on the Worker over a real SQLite D1 shim, all passing.
+-- `test/client-logic.mjs`: 16 checks on the page wallet code, all passing.
+-- Browser end to end at 390x844: verify, connect, gem deposit, pet deposit at Cosmic
+-  value, live bot panel, wager gate, gem withdrawal, pet withdrawal, bot queue with the
+-  right transports, no console errors.
++# v2.48: what was missing, what is fixed
++
++Rebuilt against `4e9f2d9` (v2.47). The v2.40 delivery shipped two files; only the
++page half reached the repo. This closes the gap and re-verifies the whole flow on
++the current code, including the new sidebar, wallet panel and Coinflip game.
++
++## The actual bug: half a wallet was installed
++
++| Half | In the repo before | Now |
++| --- | --- | --- |
++| `bloxyunbox.html` (page calls the API) | yes | yes |
++| `bloxyunbox-site-src/worker.js` (API routes) | **no** | yes |
++
++The page was calling `/api/wallet` and `/api/bots` against a Worker that had no
++such routes. Every call fell through to the static asset handler and returned the
++HTML page, so the client could never authenticate, and the Deposit panel fell back
++to "Deposit bots aren't connected yet". Nothing about the bots was broken; the
++server end simply was not there.
++
++## Added in this patch
++
++- Worker wallet and bot API on the existing D1 binding, 748 lines, no changes to
++  chat, owners or assets.
++- Six tables, created on first use: `wallet_users`, `wallet_pets`,
++  `wallet_deposits`, `wallet_withdrawals`, `wallet_bots`, `wallet_bot_logs`.
++- Deposit pricing from the same 119 pet Cosmic catalogue the Shop renders, so a
++  credited value always matches the value a player sees.
++- Duplicate protection: a deposit is keyed by its uuid, a withdrawal holds gems or
++  the pet the moment it is requested.
++- `bots/bloxy_bot.lua` v1.1 (mailbox and trade) and the two test suites.
++
++## Fixes carried in the page half, re-checked on v2.47
++
++1. `wagerSave()` re-read from localStorage and wiped the server's wager
++   requirement, so gem withdrawals were never gated. Now `walletApply` writes
++   `localStorage.wagerNeed` and `wagerDone` directly.
++2. An invalid gem amount still withdrew selected pets. It stops on the error now.
++3. Deposit panel denied online bots; it now lists them with stock and Join.
++4. `100vh` clipped fixed panels under the iOS toolbar, now paired with `100dvh`
++   in six places.
++5. Hero grid overflowed 13px below 420px, fixed with `minmax(0,1fr)`.
++6. Hero text was oversized at 360px and below.
++7. Three touch targets under 30px: Verify chip, volume close, modal back button.
++
++## Verified on v2.48
++
++- 36 Worker checks: deposit credit, Cosmic pricing, dedupe, wager gate, gem and
++  pet holds, bot assignment, payout, failure restore, history.
++- 16 page-client checks against the real Worker in-process.
++- Real Chrome at 390x844 over CDP: verify, gem deposit, pet deposit, wager gate,
++  gem withdrawal, pet withdrawal, bot queue with correct transports, top balance
++  reading `40m`, Deposit panel listing two bots, zero console errors.
++- Layout at 320, 390 and 430: no horizontal scroll on any page, including the new
++  sidebar layout. The off-canvas sidebar elements report negative positions by
++  design and do not create a scrollbar.
+ 
+ ## Still open
+ 
+-- The games are still decided in the browser. A player who edits devtools can change their
+-  own balance, exactly as before. Deposits, holds and payouts are now authoritative, but
+-  closing that hole fully means moving stakes and payouts to the Worker.
+-- The mailbox send call is unverified in game. Run the bot once with `DEBUG_MAIL = true`
+-  and check the log line for the send result.
+-- If you have seen a specific broken screen on your phone, send a screenshot. Everything
+-  measurable at phone widths is clean, but a screenshot names the one you mean.
++- Games compute their own balance in the browser, so a player can still edit their
++  own number with devtools. Deposits, holds and payouts are authoritative. Closing
++  this means moving stakes and payouts into the Worker.
++- The mailbox send signature needs one in-game calibration run (`DEBUG_MAIL`).
++
++## The outage, December 23
++
++The site returned `404 Not found` on every path, including `/api/version`. The cause was
++in the repo, not the host:
++
++```
++Version check failed: page meta is "2.47" but worker SITE_VERSION is "2.48"
++```
++
++`worker.js` was uploaded at 2.48 but the page was left at 2.47, so `build.mjs` refused to
++run, `bloxyunbox-site-src/assets/` was never produced, and the deploy had no page to
++serve. Fixing the page version (meta, changelog badge, changelog entry) makes the build
++pass and the site deployable again.
++
++Rule worth keeping: the page version, `SITE_VERSION` in the Worker and the top changelog
++entry must always match, or the build stops and the site 404s. Change all three in the
++same commit.
+diff --git a/HANDOFF.md b/HANDOFF.md
+index 4c7b74e..161b7f2 100644
+--- a/HANDOFF.md
++++ b/HANDOFF.md
+@@ -1,82 +1,94 @@
+-# Handoff: v2.40, live wallet + deposit/withdraw bots
++# Handoff: v2.48, finishing the wallet
+ 
+-Built against `612608e` (v2.39). Everything is tested; nothing is deployed yet.
++Built against `4e9f2d9` (v2.47). Applies cleanly and is tested.
++
++## Why this patch exists
++
++The earlier patch added the wallet in two halves: `bloxyunbox.html` and
++`bloxyunbox-site-src/worker.js`. Only the page half reached the repo. The page
++now calls `/api/wallet` and `/api/bots`, but the Worker has no such routes, so
++every call falls through to the static asset and comes back as HTML. That is
++exactly why the Deposit panel still says the bots are not connected.
++
++This patch adds the missing Worker half, plus the bot script and the tests.
+ 
+ ## Apply
+ 
+ ```
+-git apply bloxyunbox-wallet-v2.40.patch      # or drop the two files in from the zip
++git apply bloxyunbox-wallet-v2.48.patch
+ node bloxyunbox-site-src/build.mjs
+ ```
+ 
+-Then set two Worker secrets and deploy:
++Or drop `bloxyunbox-site-src/worker.js` in from the zip and bump the page
++version by hand.
+ 
+-```
+-npx wrangler secret put BOT_API_KEY      # any long random string
+-npx wrangler secret put WALLET_SECRET    # any long random string, keep it stable
+-```
++## Two Worker secrets (required)
+ 
+-Without those two secrets every wallet route answers 503 with `wallet_not_configured` and
+-the site behaves exactly as it does today, so it is safe to deploy before setting them.
++Settings, Variables and Secrets, add both as type Secret:
+ 
+-D1 binding is the same `DB` already in use. The six new tables are created on first use;
+-no migration to run.
++| Name | Value |
++| --- | --- |
++| `BOT_API_KEY` | any long random string, the bots send it |
++| `WALLET_SECRET` | any long random string, signs player wallet tokens |
+ 
+-## What changed
++Until both exist, every wallet route answers 503 and the site behaves as it does
++today. Deploying before the secrets are set is safe.
+ 
+-- `bloxyunbox.html`: the page connects its wallet to the server after Roblox verify, the
+-  Deposit panel lists live bots, `walletWithdraw()` queues real payouts, plus mobile fixes.
+-- `bloxyunbox-site-src/worker.js`: the wallet and bot API, ~750 lines, additive. The only
+-  edit to existing code is one route call in `fetch()` and `SITE_VERSION`.
+-- `bots/bloxy_bot.lua`: the PS99 bot, one file, trade and mailbox, deposits and withdrawals.
+-- `FIXES.md`: the full list of what was added, what was fixed and what is still open.
+-- `test/`: two suites, run them with `node test/harness.mjs` and `node test/client-logic.mjs`.
++## Tables (created automatically, no migration)
+ 
+-## Routes
++`wallet_users`, `wallet_pets`, `wallet_deposits`, `wallet_withdrawals`,
++`wallet_bots`, `wallet_bot_logs`, on the existing `DB` binding.
+ 
+-Bots authenticate with `X-Bot-Key: <BOT_API_KEY>`; the site uses the bearer token returned
+-by `POST /api/wallet/session`.
++## Routes
+ 
+-| Route | Who | Use |
+-| --- | --- | --- |
+-| `POST /api/bot/heartbeat` | bot | presence, gem stock, role, transport |
+-| `POST /api/bot/log` | bot | console lines for the admin view |
+-| `GET /api/bot/withdrawals?bot=` | bot | that bot's payout queue |
+-| `POST /api/bot/processed` | bot | `{ withdrawals: { id: txid } }` |
+-| `POST /api/bot/failed` | bot | `{ withdrawals: { id: { reason, permanent, no_stock } } }` |
+-| `POST /api/bot/deposit` | bot | what the bot physically received, priced server side |
+-| `GET /api/bot/pets` | bot | the Cosmic catalogue the site prices with |
+-| `POST /api/wallet/session` | site | exchange a verified Roblox id for a token |
+-| `GET /api/wallet` | site | balance, pets, wager state |
+-| `POST /api/wallet/sync` | site | push local play (gems, wagered, pets) |
+-| `POST /api/wallet/withdraw` | site | queue gems (mailbox) or a pet (trade) |
+-| `GET /api/wallet/withdrawals` | site | the player's own history |
+-| `GET /api/bots` | public | online bots for the deposit panel |
++Bot routes need the header `X-Bot-Key` equal to `BOT_API_KEY`:
++
++| Route | Use |
++| --- | --- |
++| `POST /api/bot/heartbeat` | bot comes online, reports gem stock and role |
++| `GET /api/bot/withdrawals?bot=NAME` | jobs waiting for this bot |
++| `POST /api/bot/processed` | job paid, with the delivery id |
++| `POST /api/bot/failed` | job failed, `permanent` or `no_stock` |
++| `POST /api/bot/deposit` | what the bot physically received, priced by Cosmic |
++| `POST /api/bot/log` | bot log lines for the owner panel |
++| `GET /api/bot/pets` | Cosmic catalogue |
++
++Player routes use `Authorization: Bearer <token>` from `/api/wallet/session`:
++
++| Route | Use |
++| --- | --- |
++| `POST /api/wallet/session` | `{roblox_id, username}` after Roblox verify, returns token and wallet |
++| `GET /api/wallet` | balance, pets, wager progress, withdrawals in flight |
++| `POST /api/wallet/sync` | page pushes gems, wagered and pet list after each change |
++| `POST /api/wallet/withdraw` | `{type:'gems', amount}` or `{type:'pet', pet_uid}` |
++| `GET /api/wallet/withdrawals` | that player's history |
++| `GET /api/bots` | public, the Deposit panel list |
+ 
+-## Tuning constants (top of the wallet section in `worker.js`)
++## Verify after deploy
+ 
+-`WALLET_GEM_MIN_WITHDRAW` (1e6), `WALLET_WAGER_MULT` (1, meaning wager your deposits once
+-before withdrawing gems), `WALLET_BOT_OFFLINE_MS` (90s), `WALLET_JOIN_LINK` (the PS99 game
+-link the Join buttons open).
++1. `/api/version` returns `2.48`.
++2. `/api/bots` returns JSON like `{"ok":true,"bots":[]}`, not an HTML page. That
++   is the signal the Worker half is live.
++3. Verify a Roblox account on the site, open Deposit: either bots are listed, or
++   it says none are online yet. It must no longer say "not connected yet".
+ 
+-## The bot
++## Bots
+ 
+-One file, `bots/bloxy_bot.lua`, run on the bot account. Set at the top:
++`bots/bloxy_bot.lua` runs on the bot accounts (v1.1, mailbox and trade).
+ 
+ ```lua
+ local API_BASE = "https://bloxyunbox.freebuff.site"
+-local API_KEY  = "<the BOT_API_KEY you set>"
+-local ROLE     = "both"        -- "deposit" | "withdraw" | "both"
+-local WITHDRAW_VIA = "both"    -- "trade" | "mailbox" | "both"
++local API_KEY  = "<the same value as BOT_API_KEY>"
++local BOT_NAME = "BloxyTurn-Dep1"
++local ROLE     = "both"          -- deposit, withdraw or both
+ ```
+ 
+-Run it with `DEBUG_MAIL = true` the first time to confirm the mailbox send signature
+-matches this PS99 build, then set it back to false.
++Run it once with `DEBUG_MAIL = true` and one small withdrawal, to confirm the
++mailbox signature matches your PS99 build before real payouts.
+ 
+-## Verify after deploy
++## Limits
+ 
+-1. `bloxyunbox.freebuff.site/api/version` returns `2.40`.
+-2. `/api/bots` returns JSON, not the page.
+-3. Verify on the site, open Deposit: the bot appears with its gem stock.
+-4. Trade the bot 1m diamonds: the balance goes up by 1m within a few seconds.
+-5. Withdraw 1m gems: a job appears in `/api/bot/withdrawals` and the bot pays it.
++- Games still decide their own balance in the browser. Deposits, holds and
++  payouts are server-side; a devtools edit can still change a player's own
++  number. Closing that means moving stakes and payouts into the Worker.
++- One bot per name. Two accounts sharing a `BOT_NAME` will fight over jobs.
+diff --git a/bloxyunbox.html b/bloxyunbox.html
+index d7bfbae..897c78d 100644
+--- a/bloxyunbox.html
++++ b/bloxyunbox.html
+@@ -1,4 +1,4 @@
+-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="2.47"><title>BloxyTurn │ PS99 Wagering</title>
++<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="2.48"><title>BloxyTurn │ PS99 Wagering</title>
+ <style>
+ :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
+ *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
+@@ -2478,7 +2478,7 @@ body.v3.chat-closed .vol-ctrl,body.v3.chat-closed .vol-open{right:auto;left:242p
+     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
+     <div class="changelog-scroll">
+       <div class="cl-eyebrow">SITE UPDATES</div>
+-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v2.47</span></h2>
++      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v2.48</span></h2>
+       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
+       <div id="changelogList" class="cl-list"></div>
+     </div>
+@@ -4868,6 +4868,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
+ /* ===== Changelog + automatic updates ===== */
+ /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
+ const SITE_CHANGELOG=[
++  {version:'2.48',date:'December 23, 2026',summary:'Wallet server routes, deposit bots and mobile fixes'},
+   {version:'2.47',date:'December 23, 2026',summary:'Fix shared chat so messages from all players show'},
+   {version:'2.46',date:'December 23, 2026',summary:'Remove auto rain; keep player-started rains'},
+   {version:'2.45',date:'December 23, 2026',summary:'Remove the scrollbar slider completely'},
+diff --git a/bots/README.md b/bots/README.md
+new file mode 100644
+index 0000000..eda873b
+--- /dev/null
++++ b/bots/README.md
+@@ -0,0 +1,81 @@
++# BloxyUnbox bots
++
++One script per bot account. Deposits and withdrawals, trade and mailbox.
++
++```
++bots/bloxy_bot.lua     run on the bot account with an executor
++```
++
++## Set the two secrets on the Worker first
++
++The bots talk to your own site, so nothing else has to be hosted:
++
++```bash
++npx wrangler secret put BOT_API_KEY     # the key the bots send
++npx wrangler secret put WALLET_SECRET   # signs each player's wallet token
++```
++
++`BOT_API_KEY` can be any long random string (`openssl rand -hex 24`). Without both
++secrets the site keeps using the old browser wallet and every bot route answers
++`wallet_not_configured`, so a deploy can never break the page.
++
++## Configure the script
++
++```lua
++local API_BASE = "https://bloxyunbox.freebuff.site"
++local API_KEY  = "the BOT_API_KEY you set"
++local BOT_NAME = (game:GetService("Players").LocalPlayer.Name)  -- leave as is
++```
++
++Then pick what that account does:
++
++```lua
++local ROLE         = "both"   -- "deposit" | "withdraw" | "both"
++local WITHDRAW_VIA = "both"   -- "trade" | "mailbox" | "both"
++```
++
++- **Deposit bot** `ROLE = "deposit"`: sits in the Trading Plaza, opens the mailbox once.
++- **Withdraw bot** `ROLE = "withdraw"`: `WITHDRAW_VIA = "trade"` delivers when the player
++  opens a trade, `"mailbox"` mails payouts out on its own.
++- `"both"` does everything, like the old `auto.lua`.
++
++## What it does
++
++| | trade | mailbox |
++| --- | --- | --- |
++| deposit | accepts the request, reads the other side, refuses anything it cannot price, readies only after the player, confirms only when they confirm | claims gifts, identifies each one from the game's save data, leaves anything unknown unclaimed |
++| withdraw | adds exactly the queued items when that player opens a trade | calls `Mailbox: Send` and checks the returned refusal, not just the pcall |
++
++The bot never sends a price. It reports what it received (`pet`, `pt`, `sh`, or a
++diamond count) and the Worker credits Cosmic Values, so an off-catalogue pet is
++refused before the trade confirms instead of being credited wrong.
++
++## Worker routes it uses
++
++| route | use |
++| --- | --- |
++| `POST /api/bot/heartbeat` | makes the bot appear online on the site |
++| `POST /api/bot/log` | bot console lines, kept to the newest 300 |
++| `GET /api/bot/withdrawals?bot=NAME` | jobs queued for this bot |
++| `POST /api/bot/deposit` | credit what the bot received |
++| `POST /api/bot/processed` | payout delivered |
++| `POST /api/bot/failed` | payout failed (`permanent` refunds the player, `no_stock` re-queues) |
++| `GET /api/bot/pets` | Cosmic catalogue for stock checks |
++
++All of them need `X-Bot-Key`.
++
++## First run checklist
++
++Turn `DEBUG_MAIL = true` and `DEBUG_TRADE = true` once, then off:
++
++1. **Mailbox send signature.** The script calls
++   `Mailbox: Send(username, "BloxyUnbox - Withdrawal", category, itemKey, amount)`.
++   If your PS99 build wants a UserId instead, change `mailSend` to pass `senderId`.
++2. **Gift frame layout.** `claimMails()` expects
++   `MailboxMachine().Frame.GiftsFrame.ItemsFrame`. If it logs "no GiftsFrame", open the
++   Gifts tab once and read the debug dump.
++3. **Catalogue coverage.** The Worker ships the 119 pets the site already prices. Any
++   other pet is refused at trade time. Replace `COSMIC_CATALOG` in `worker.js` with a
++   fuller export to widen it.
++4. **TradingCmds.** Works through `require` on Delta and through `getgc` on Solara (open
++   a trade UI once). If both fail the bot mirrors trade events instead and says so.
+diff --git a/bots/bloxy_bot.lua b/bots/bloxy_bot.lua
+new file mode 100644
+index 0000000..4a33c6d
+--- /dev/null
++++ b/bots/bloxy_bot.lua
+@@ -0,0 +1,1387 @@
++--[[
++	BloxyTurn deposit + withdraw bot  (PS99)  v1.1
++	------------------------------------------------------------------
++	One script, both transports, both directions:
++
++	  DEPOSITS   trade  -> items the user puts in the trade are credited
++	             mailbox -> gifts the user mails the bot are claimed + credited
++	  WITHDRAWALS trade  -> when the user opens a trade, the bot adds their pending items
++	             mailbox -> the bot mails the payout to the user
++
++	The bot never prices anything itself: it reports what it received (pet id, pt, sh,
++	diamonds) and the site credits Cosmic Values. That keeps the economy in one place.
++
++	Run it on the bot account (executor -> paste -> execute).
++	Every account runs the SAME file; only the CONFIG block changes.
++--]]
++
++print("BLOXYUNBOX BOT STARTING")
++
++-- =====================================================================
++-- CONFIG  (edit these three, everything else has a sane default)
++-- =====================================================================
++local API_BASE = "https://bloxyunbox.freebuff.site"  -- your site (the Worker serves the bot API)
++local API_KEY  = "CHANGE_ME_TO_YOUR_BOT_KEY"        -- must equal the BOT_API_KEY Worker secret
++local BOT_NAME = (game:GetService("Players").LocalPlayer and game:GetService("Players").LocalPlayer.Name) or "BloxyBot1"
++
++local VERSION        = "bloxy-1.0"
++local ROLE           = "both"     -- "both" | "deposit" | "withdraw"
++local WITHDRAW_VIA   = "both"     -- "trade" | "mailbox" | "both"  (what this account may deliver)
++local MAIL_TITLE     = "BloxyTurn - Withdrawal"
++local MAX_ITEMS_OUT  = 10         -- items per trade
++local TRADE_TIMEOUT  = 240        -- seconds before walking away from an idle trade
++local HEARTBEAT_EVERY  = 20
++local WITHDRAW_EVERY   = 15
++local DEPOSIT_EVERY    = 30
++local CLAIM_DELAY      = 2
++local WITHDRAWAL_DELAY = 2.5
++local STATE_FILE       = "bloxy_bot_state.json"
++local DEBUG_TRADE      = false    -- log every item the trade state exposes
++local DEBUG_MAIL       = false    -- log every text label found in each mail
++
++-- =====================================================================
++-- Services / single-instance guard
++-- =====================================================================
++local Players   = game:GetService("Players")
++local RS        = game:GetService("ReplicatedStorage")
++local HttpService = game:GetService("HttpService")
++local LP        = Players.LocalPlayer
++
++local GENV = (typeof(getgenv) == "function" and getgenv()) or _G
++if GENV.__BLOXY_BOT_STAMP and os.clock() - GENV.__BLOXY_BOT_STAMP < 30 then
++	print("[BOT] another copy is already running - this one exits")
++	return
++end
++GENV.__BLOXY_BOT_STAMP = os.clock()
++
++-- =====================================================================
++-- On-screen panel + log  (every line also goes to the site's /admin console)
++-- =====================================================================
++local panelLines, panelLabel = {}, nil
++pcall(function()
++	local gui = Instance.new("ScreenGui")
++	gui.Name = "BloxyBot"
++	gui.ResetOnSpawn = false
++	gui.Parent = (typeof(gethui) == "function" and gethui()) or game:GetService("CoreGui")
++	local f = Instance.new("Frame")
++	f.Size = UDim2.new(0.92, 0, 0.30, 0)
++	f.Position = UDim2.new(0.04, 0, 0.02, 0)
++	f.BackgroundColor3 = Color3.fromRGB(10, 6, 37)
++	f.BackgroundTransparency = 0.15
++	f.Parent = gui
++	panelLabel = Instance.new("TextLabel")
++	panelLabel.Size = UDim2.new(1, -12, 1, -12)
++	panelLabel.Position = UDim2.new(0, 6, 0, 6)
++	panelLabel.BackgroundTransparency = 1
++	panelLabel.TextColor3 = Color3.fromRGB(234, 245, 248)
++	panelLabel.TextXAlignment = Enum.TextXAlignment.Left
++	panelLabel.TextYAlignment = Enum.TextYAlignment.Top
++	panelLabel.TextWrapped = true
++	panelLabel.TextSize = 13
++	panelLabel.Font = Enum.Font.Code
++	panelLabel.Text = ""
++	panelLabel.Parent = f
++end)
++
++local function screen(s)
++	table.insert(panelLines, tostring(s):sub(1, 150))
++	while #panelLines > 14 do table.remove(panelLines, 1) end
++	if panelLabel then pcall(function() panelLabel.Text = table.concat(panelLines, "\n") end) end
++end
++
++local STAGE = "boot"
++local function setStage(s) STAGE = s screen("-> " .. s) end
++
++local RemoteQ, lastSent = {}, {}
++local function queueRemote(level, tag, msg)
++	msg = tostring(msg):sub(1, 400)
++	local key = tag .. "|" .. msg
++	if lastSent[key] and os.clock() - lastSent[key] < 300 then return end
++	lastSent[key] = os.clock()
++	table.insert(RemoteQ, { level = level, tag = tag, msg = msg })
++	while #RemoteQ > 100 do table.remove(RemoteQ, 1) end
++end
++local function log(tag, msg) print(("[%s] %s"):format(tag, tostring(msg))) screen(tag .. " " .. tostring(msg)) queueRemote("info", tag, msg) end
++local function wlog(tag, msg) warn(("[%s] %s"):format(tag, tostring(msg))) screen("! " .. tag .. " " .. tostring(msg)) queueRemote("warn", tag, msg) end
++local function dlog(msg) if DEBUG_TRADE then log("TRADEDBG", msg) end end
++local function countKeys(t) local n = 0 for _ in pairs(t) do n += 1 end return n end
++
++-- =====================================================================
++-- HTTP (executor-agnostic, with retries)
++-- =====================================================================
++local httpFns = {}
++local function addHttp(f) if typeof(f) == "function" then table.insert(httpFns, f) end end
++addHttp(request); addHttp(http_request)
++if typeof(syn) == "table" then addHttp(syn.request) end
++if typeof(http) == "table" then addHttp(http.request) end
++if typeof(fluxus) == "table" then addHttp(fluxus.request) end
++
++local function do_request(req)
++	local lastErr
++	for _, fn in ipairs(httpFns) do
++		local ok, r = pcall(fn, req)
++		if ok and type(r) == "table" then return r end
++		lastErr = r
++	end
++	return { Success = false, StatusCode = 0, Body = "no working HTTP function: " .. tostring(lastErr) }
++end
++
++local function apiOnce(method, path, bodyTable)
++	local headers = { ["X-Bot-Key"] = API_KEY, ["X-Bot-Name"] = BOT_NAME }
++	local body
++	if bodyTable ~= nil then
++		local okE, enc = pcall(function() return HttpService:JSONEncode(bodyTable) end)
++		if not okE then return nil, "JSONEncode failed: " .. tostring(enc), 0 end
++		body = enc
++		headers["Content-Type"] = "application/json"
++	end
++	local ok, res = pcall(do_request, { Url = API_BASE .. path, Method = method, Headers = headers, Body = body })
++	if not ok or type(res) ~= "table" then return nil, "request error: " .. tostring(res), 0 end
++	local code = tonumber(res.StatusCode or res.status or 0) or 0
++	local success = res.Success
++	if success == nil then success = code >= 200 and code < 300 end
++	local raw = res.Body or res.body or ""
++	if not success then return nil, ("HTTP %s: %s"):format(tostring(code), tostring(raw):sub(0, 300)), code end
++	if raw == "" then return {}, nil, code end
++	local okd, dec = pcall(function() return HttpService:JSONDecode(raw) end)
++	if not okd then return nil, "JSON decode failed: " .. tostring(raw):sub(0, 200), code end
++	return dec, nil, code
++end
++
++local function api(method, path, body, tries)
++	local lastErr
++	for i = 1, tries or 3 do
++		local d, err, code = apiOnce(method, path, body)
++		if d then return d end
++		lastErr = err
++		if code == 401 or code == 403 then return nil, err end -- bad key, retrying will not help
++		task.wait(1.5 * i)
++	end
++	return nil, lastErr
++end
++
++-- =====================================================================
++-- Persistent state (survives rejoin / crash)
++--   paid     : withdrawals already delivered but not yet acknowledged
++--   deposits : items already taken in-game but not yet credited by the site
++-- =====================================================================
++local State = { paid = {}, deposits = {}, inflight = nil }
++local function saveState()
++	if typeof(writefile) == "function" then pcall(function() writefile(STATE_FILE, HttpService:JSONEncode(State)) end) end
++end
++local function loadState()
++	if typeof(isfile) ~= "function" or typeof(readfile) ~= "function" then return end
++	local ok, d = pcall(function() if isfile(STATE_FILE) then return HttpService:JSONDecode(readfile(STATE_FILE)) end end)
++	if ok and type(d) == "table" then
++		State.paid = d.paid or {}
++		State.deposits = d.deposits or {}
++		State.inflight = d.inflight
++	end
++end
++
++-- =====================================================================
++-- Save mirror: read the bot's own inventory even where require() is blocked
++-- =====================================================================
++local SaveMirror = { data = nil, started = false, names = {} }
++local saveMod
++local function looksLikeSave(t)
++	if type(t) ~= "table" then return false end
++	local inv = rawget(t, "Inventory")
++	return type(inv) == "table" and type(rawget(inv, "Currency")) == "table"
++end
++local function findSave(v, depth)
++	if type(v) ~= "table" then return nil end
++	if looksLikeSave(v) then return v end
++	depth = depth or 0
++	if depth >= 2 then return nil end
++	for _, x in pairs(v) do
++		local r = findSave(x, depth + 1)
++		if r then return r end
++	end
++	return nil
++end
++local function startSaveMirror()
++	if SaveMirror.started then return end
++	SaveMirror.started = true
++	task.spawn(function()
++		local net = RS:WaitForChild("Network", 10)
++		if not net then return end
++		local function consider(r)
++			local n = r.Name:lower()
++			if not (n:find("save", 1, true) or n:find("inventory", 1, true) or n:find("profile", 1, true)) then return end
++			table.insert(SaveMirror.names, r.ClassName:sub(1, 1) .. ":" .. r.Name)
++			if r:IsA("RemoteEvent") then
++				r.OnClientEvent:Connect(function(...)
++					for _, a in ipairs({ ... }) do
++						local s = findSave(a)
++						if s then SaveMirror.data = s end
++					end
++				end)
++			elseif r:IsA("RemoteFunction") and n:find("get", 1, true) then
++				local ok, res = pcall(function() return r:InvokeServer() end)
++				local s = ok and findSave(res) or nil
++				if s then SaveMirror.data = s end
++			end
++		end
++		for _, r in ipairs(net:GetChildren()) do consider(r) end
++		net.ChildAdded:Connect(consider)
++	end)
++end
++local function GetSave()
++	if not saveMod then
++		local mod
++		local function try(f)
++			local ok, m = pcall(f)
++			if ok and type(m) == "table" and typeof(m.Get) == "function" then mod = m return true end
++			return false
++		end
++		local lib = RS:FindFirstChild("Library")
++		local client = lib and lib:FindFirstChild("Client")
++		local save = client and client:FindFirstChild("Save")
++		if save then
++			try(function() return getrenv().require(save) end)
++			if not mod then try(function() return require(save) end) end
++		end
++		if not mod and typeof(getgc) == "function" then
++			pcall(function()
++				for _, v in ipairs(getgc(true)) do
++					if type(v) == "table" and typeof(rawget(v, "Get")) == "function" then
++						local okG, data = pcall(v.Get)
++						if okG and looksLikeSave(data) then mod = v break end
++					end
++				end
++			end)
++		end
++		saveMod = mod
++	end
++	if saveMod then
++		local ok, d = pcall(saveMod.Get)
++		if ok and looksLikeSave(d) then return d end
++	end
++	startSaveMirror()
++	if SaveMirror.data then return SaveMirror.data end
++	error("inventory not reachable (require/getgc blocked and no save event seen yet)")
++end
++
++local function diamondsKey()
++	local ok, k, v = pcall(function()
++		for key, c in pairs(GetSave().Inventory.Currency) do
++			if c.id == "Diamonds" then return key, c._am or 0 end
++		end
++	end)
++	if ok and k then return k, v end
++	return nil, 0
++end
++local function currentGems()
++	local _, amt = diamondsKey()
++	return amt
++end
++
++-- =====================================================================
++-- Pet catalogue from the site (name -> cosmic value, variant, icon)
++-- =====================================================================
++local knownPets, iconToPet, petsAt = {}, {}, 0
++local function loadPets()
++	if os.clock() - petsAt < 300 and next(knownPets) ~= nil then return end
++	local d = api("GET", "/api/bot/pets", nil, 2)
++	if d and type(d.pets) == "table" then
++		knownPets, iconToPet = {}, {}
++		for _, p in ipairs(d.pets) do
++			if p.name then
++				knownPets[tostring(p.name):lower()] = tostring(p.name)
++				if p.thumbnail_id and tostring(p.thumbnail_id) ~= "" then
++					iconToPet[tostring(p.thumbnail_id)] = tostring(p.name)
++				end
++			end
++		end
++		petsAt = os.clock()
++		log("PETS", ("catalogue loaded: %d pets"):format(countKeys(knownPets)))
++	end
++end
++
++-- pt/sh -> Cosmic Values variant label used by the site
++local function variantOf(pt, sh)
++	pt = tonumber(pt) or 0
++	local base = (pt == 1 and "Golden") or (pt == 2 and "Rainbow") or "Normal"
++	if sh then
++		if base == "Normal" then return "Shiny" end
++		return "Shiny " .. base
++	end
++	return base
++end
++
++-- =====================================================================
++-- Small helpers
++-- =====================================================================
++local function parseAmount(a)
++	if typeof(a) == "number" then return a end
++	if typeof(a) ~= "string" then return nil end
++	local s = a:lower():gsub(",", ""):gsub("%s+", "")
++	local n = tonumber(s)
++	if n then return n end
++	local num, suf = s:match("^([%d%.]+)(%a+)$")
++	local mult = suf and ({ k = 1e3, m = 1e6, b = 1e9, t = 1e12 })[suf]
++	if not (num and mult and tonumber(num)) then return nil end
++	return math.floor(tonumber(num) * mult + 0.5)
++end
++local function cleanName(s) return (tostring(s or ""):gsub("^%s*", ""):gsub("%s*$", ""):gsub("^@", "")) end
++local function usernameToUserId(u)
++	u = cleanName(u)
++	if u == "" then return nil, "empty username" end
++	local ok, res = pcall(function() return Players:GetUserIdFromNameAsync(u) end)
++	if not ok then return nil, tostring(res) end
++	return res
++end
++
++-- =====================================================================
++-- Trade engine
++-- =====================================================================
++local TC
++local IS_SOLARA = false
++pcall(function()
++	if typeof(identifyexecutor) == "function" then
++		IS_SOLARA = tostring(identifyexecutor()):lower():find("solara") ~= nil
++	end
++end)
++
++local function gameRequire(mod)
++	local req = require
++	pcall(function()
++		if typeof(getrenv) == "function" then
++			local env = getrenv()
++			if type(env) == "table" and typeof(env.require) == "function" then req = env.require end
++		end
++	end)
++	return req(mod)
++end
++
++local function findTradingCmdsInGC()
++	if typeof(getgc) ~= "function" then return nil, "getgc not available" end
++	local best, bestScore = nil, 0
++	local ok, err = pcall(function()
++		for _, v in ipairs(getgc(true)) do
++			if type(v) == "table" then
++				local score = 0
++				if typeof(rawget(v, "GetState")) == "function" then score += 4 end
++				if typeof(rawget(v, "Decline")) == "function" then score += 2 end
++				if typeof(rawget(v, "SetItem")) == "function" or typeof(rawget(v, "SetReady")) == "function" then score += 2 end
++				if typeof(rawget(v, "Request")) == "function" or typeof(rawget(v, "GetAllRequests")) == "function" then score += 1 end
++				if score >= 6 and score > bestScore then best, bestScore = v, score end
++			end
++		end
++	end)
++	if not ok then return nil, "getgc error: " .. tostring(err) end
++	if best then return best, ("getgc score=%d"):format(bestScore) end
++	return nil, "not in memory yet - open the trade UI once"
++end
++
++local function tryRequireTradingCmds()
++	local mod
++	pcall(function()
++		mod = RS:FindFirstChild("Library") and RS.Library:FindFirstChild("Client") and RS.Library.Client:FindFirstChild("TradingCmds")
++	end)
++	if not mod then return nil, "ModuleScript missing" end
++	for _, fn in ipairs({ function() return gameRequire(mod) end, function() return require(mod) end }) do
++		local ok, m = pcall(fn)
++		if ok and type(m) == "table" then return m, "require" end
++	end
++	return nil, "require failed (normal on Solara)"
++end
++
++local lastEnsure = -99
++local function ensureTradingCmds()
++	if TC then return true end
++	if os.clock() - lastEnsure < 5 then return false, "rate-limited" end
++	lastEnsure = os.clock()
++	local m, info
++	if IS_SOLARA then
++		m, info = findTradingCmdsInGC()
++		if not m then m, info = tryRequireTradingCmds() end
++	else
++		m, info = tryRequireTradingCmds()
++		if not m then m, info = findTradingCmdsInGC() end
++	end
++	if m and not (typeof(m.GetState) == "function" and (typeof(m.Decline) == "function" or typeof(m.SetReady) == "function")) then
++		m, info = nil, "found a table but it is not TradingCmds"
++	end
++	if m then
++		TC = m
++		local keys = {}
++		for k, v in pairs(TC) do if typeof(v) == "function" then table.insert(keys, tostring(k)) end end
++		table.sort(keys)
++		log("TRADE", "TradingCmds ready via " .. tostring(info) .. " funcs=" .. table.concat(keys, ","):sub(0, 140))
++		return true
++	end
++	return false, info
++end
++
++local function net(name)
++	local n = RS:FindFirstChild("Network")
++	return n and n:FindFirstChild(name) or nil
++end
++
++-- Fallback: mirror the trade state from the game's own trade events (Solara, no getgc)
++local Mirror = { state = nil, at = 0, on = false }
++local function copyTbl(t, seen, depth)
++	if type(t) ~= "table" then return t end
++	seen = seen or {}; depth = depth or 0
++	if seen[t] or depth > 8 then return t end
++	local c = {}; seen[t] = c
++	for k, v in pairs(t) do c[k] = copyTbl(v, seen, depth + 1) end
++	return c
++end
++local function findStateIn(v, depth, seen)
++	if type(v) ~= "table" then return nil end
++	depth = depth or 0; seen = seen or {}
++	if seen[v] or depth > 3 then return nil end
++	seen[v] = true
++	if rawget(v, "_id") ~= nil and type(rawget(v, "_players")) == "table" and type(rawget(v, "_items")) == "table" then return v end
++	for _, x in pairs(v) do
++		local r = findStateIn(x, depth + 1, seen)
++		if r then return r end
++	end
++end
++local TERMINAL = { "declin", "cancel", "finish", "complet", "destroy", "closed", "ended" }
++local function startMirror()
++	if Mirror.on then return end
++	local ok = pcall(function()
++		local network = RS:WaitForChild("Network", 10)
++		for _, r in ipairs(network:GetChildren()) do
++			if r:IsA("RemoteEvent") and r.Name:lower():find("trad") then
++				r.OnClientEvent:Connect(function(...)
++					local a = table.pack(...)
++					local found
++					for i = 1, a.n do found = found or findStateIn(a[i]) end
++					if found then Mirror.state = copyTbl(found); Mirror.at = os.clock() end
++					local lname = r.Name:lower()
++					for _, w in ipairs(TERMINAL) do
++						if lname:find(w, 1, true) then Mirror.state = nil break end
++					end
++				end)
++			end
++		end
++	end)
++	Mirror.on = ok
++end
++
++local function getState()
++	if TC and typeof(TC.GetState) == "function" then
++		local ok, s = pcall(TC.GetState)
++		if ok and type(s) == "table" and not s._destroyed and s._id ~= nil then return s end
++		return nil
++	end
++	if Mirror.on then
++		local s = Mirror.state
++		if type(s) == "table" and not s._destroyed and s._id ~= nil then
++			if os.clock() - Mirror.at > 300 then Mirror.state = nil return nil end
++			return s
++		end
++	end
++	return nil
++end
++local function myIndex(st) for i = 1, 2 do if st._players and st._players[i] == LP then return i end end end
++
++-- trade items may be wrapped; normalise to a flat {id=, _am=, pt=, sh=}
++local function norm(d)
++	if type(d) ~= "table" then return {} end
++	local inner = d
++	if d.id == nil then
++		inner = nil
++		for _, k in ipairs({ "_data", "data", "Data", "item", "Item", "_item" }) do
++			if type(d[k]) == "table" and d[k].id ~= nil then inner = d[k] break end
++		end
++		if not inner then
++			for _, v in pairs(d) do if type(v) == "table" and v.id ~= nil then inner = v break end end
++		end
++		inner = inner or d
++	end
++	local r = {}
++	for k, v in pairs(inner) do r[k] = v end
++	if r._am == nil then r._am = d._am or d.Amount or d.amount or d._amount end
++	return r
++end
++local function listItems(st, idx)
++	local res = {}
++	local bag = st._items and st._items[idx] or {}
++	for class, t in pairs(bag) do
++		if type(t) == "table" then
++			for uid, d in pairs(t) do table.insert(res, { class = class, uid = uid, data = norm(d), raw = d }) end
++		end
++	end
++	return res
++end
++local function dumpDeep(t, depth, seen)
++	depth = depth or 0; seen = seen or {}
++	if typeof(t) == "Instance" then return "<" .. t.ClassName .. ":" .. t.Name .. ">" end
++	if type(t) ~= "table" then return tostring(t) end
++	if depth > 5 or seen[t] then return "{..}" end
++	seen[t] = true
++	local parts, n = {}, 0
++	for k, v in pairs(t) do
++		n += 1
++		if n > 20 then table.insert(parts, "..") break end
++		table.insert(parts, tostring(k) .. "=" .. dumpDeep(v, depth + 1, seen))
++	end
++	return "{" .. table.concat(parts, ",") .. "}"
++end
++
++-- What the other side offers. Returns {gems=, pets={{name,pt,sh}}} or nil, reason.
++-- Unknown items are refused, so nothing is ever credited at a wrong value.
++local function evalTheirs(items)
++	local gems, pets = 0, {}
++	for _, it in ipairs(items) do
++		local d = it.data
++		if it.class == "Currency" and d.id == "Diamonds" then
++			gems += tonumber(d._am) or 0
++		elseif it.class == "Pet" and d.id then
++			local name = tostring(d.id)
++			if not knownPets[name:lower()] then
++				return nil, ("pet '%s' is not in the Cosmic catalogue - left uncredited"):format(name)
++			end
++			for _ = 1, math.max(1, tonumber(d._am) or 1) do
++				table.insert(pets, { name = knownPets[name:lower()], pt = tonumber(d.pt) or 0, sh = d.sh and true or false })
++			end
++		else
++			return nil, ("unrecognised item %s:%s raw=%s"):format(it.class, tostring(d.id), dumpDeep(it.raw):sub(0, 200))
++		end
++	end
++	return { gems = gems, pets = pets }
++end
++
++-- =====================================================================
++-- Withdrawals for a player
++-- =====================================================================
++local function fetchWithdrawals(onlyPlayer)
++	local d = api("GET", "/api/bot/withdrawals?bot=" .. HttpService:UrlEncode(BOT_NAME), nil, 2)
++	if not d or type(d.withdrawals) ~= "table" then return {} end
++	local out = {}
++	for _, w in ipairs(d.withdrawals) do
++		local wid = tostring(w.id or "")
++		if wid ~= "" and not State.paid[wid] then
++			local okW = true
++			if onlyPlayer then
++				local uname = cleanName(onlyPlayer.Name):lower()
++				okW = (cleanName(w.username):lower() == uname) or (w.roblox_id ~= nil and tostring(w.roblox_id) == tostring(onlyPlayer.UserId))
++			end
++			if okW and (w.transport == nil or WITHDRAW_VIA == "both" or w.transport == WITHDRAW_VIA) then
++				table.insert(out, w)
++			end
++		end
++	end
++	return out
++end
++
++local function buildPlan(wds)
++	local plan = { items = {}, wids = {}, pets = {}, gems = 0 }
++	local dKey, dHave = diamondsKey()
++	local used = {}
++	for _, w in ipairs(wds) do
++		if #plan.wids >= MAX_ITEMS_OUT then break end
++		local wid = tostring(w.id)
++		if (w.type or "gems") == "pet" then
++			local name = tostring(w.pet_name or w.base_name or w.pet or "")
++			local wantPt = tonumber(w.pt) or 0
++			local wantSh = w.sh and true or false
++			local low = name:lower()
++			if low:match("^shiny ") then wantSh = true; name = name:gsub("^[Ss]hiny%s+", "") end
++			if name:lower():match("^golden ") then wantPt = 1; name = name:gsub("^[Gg]olden%s+", "") end
++			if name:lower():match("^rainbow ") then wantPt = 2; name = name:gsub("^[Rr]ainbow%s+", "") end
++			local bestUid, bestScore = nil, -1
++			local save = GetSave()
++			for u, p in pairs(save.Inventory.Pet or {}) do
++				if not used[u] and tostring(p.id) == name then
++					local pt = tonumber(p.pt) or 0
++					local sh = p.sh and true or false
++					local score = 0
++					if pt == wantPt then score += 2 end
++					if sh == wantSh then score += 1 end
++					if score > bestScore then bestUid, bestScore = u, score end
++				end
++			end
++			if bestUid then
++				used[bestUid] = true
++				table.insert(plan.items, { class = "Pet", uid = bestUid, amount = 1 })
++				table.insert(plan.wids, wid)
++				table.insert(plan.pets, name)
++			else
++				wlog("WITHDRAW", ("no stock: '%s' (pt=%s sh=%s) for withdrawal %s - reported to site"):format(name, tostring(wantPt), tostring(wantSh), wid))
++				api("POST", "/api/bot/failed", { withdrawals = { [wid] = { reason = "bot out of stock: " .. name, no_stock = true } } })
++			end
++		else
++			local amt = parseAmount(w.amount)
++			if amt and amt > 0 and dKey and (dHave or 0) >= plan.gems + amt then
++				plan.gems += math.floor(amt)
++				table.insert(plan.wids, wid)
++			else
++				wlog("WITHDRAW", ("not enough gems for withdrawal %s (needs %s, has %s) - reported to site"):format(wid, tostring(amt), tostring(dHave)))
++				api("POST", "/api/bot/failed", { withdrawals = { [wid] = { reason = "bot out of gems", no_stock = true } } })
++			end
++		end
++	end
++	if plan.gems > 0 and dKey then table.insert(plan.items, { class = "Currency", uid = dKey, amount = plan.gems }) end
++	return plan
++end
++
++-- my offer must still match the plan (nothing added or swapped behind our back)
++local function mineMatches(st, me, plan)
++	local expectPets, gems = {}, 0
++	for _, it in ipairs(plan.items) do if it.class == "Pet" then expectPets[it.uid] = true end end
++	local seen = 0
++	for _, it in ipairs(listItems(st, me)) do
++		if it.class == "Pet" and expectPets[it.uid] then seen += 1
++		elseif it.class == "Currency" and it.data.id == "Diamonds" then gems += tonumber(it.data._am) or 0
++		else return false end
++	end
++	return seen == countKeys(expectPets) and gems == plan.gems
++end
++
++-- =====================================================================
++-- Trade actions (each tries the module call, then the remote variants)
++-- =====================================================================
++local pref = {}
++local function tryCalls(labelName, verify, fns)
++	for i = pref[labelName] and pref[labelName] or 1, #fns do
++		local ok, r1, r2 = pcall(fns[i])
++		dlog(("%s variant %d -> %s %s %s"):format(labelName, i, tostring(ok), tostring(r1):sub(0, 60), tostring(r2):sub(0, 60)))
++		local t0 = os.clock()
++		repeat
++			task.wait(0.15)
++			if verify() then pref[labelName] = i return true end
++		until os.clock() - t0 > 1.5
++	end
++	return false
++end
++
++local cur, lastTrade = nil, nil
++local declined, reqCooldown, pendingReq = {}, {}, {}
++
++local function declineTrade(reason)
++	wlog("TRADE", "DECLINING: " .. tostring(reason))
++	local id = cur and cur.id
++	if id then declined[id] = os.clock() end
++	tryCalls("decline", function() return getState() == nil end, {
++		function() return TC.Decline() end,
++		function() return net("Server: Trading: Decline"):InvokeServer(id) end,
++		function() return net("Server: Trading: Decline"):InvokeServer() end,
++	})
++	if cur then lastTrade = cur; cur = nil end
++end
++
++local function setFlag(kind, v)
++	local fn = TC and TC["Set" .. kind]
++	local remote = "Server: Trading: Set " .. kind
++	local field = kind == "Ready" and "_ready" or "_confirmed"
++	return tryCalls("set" .. kind, function()
++		local s = getState()
++		local me = s and myIndex(s)
++		return s ~= nil and me ~= nil and s[field][me] == v
++	end, {
++		function() return fn(v) end,
++		function() return net(remote):InvokeServer(v) end,
++		function() return net(remote):InvokeServer(cur and cur.id, v) end,
++	})
++end
++
++local function addItem(it)
++	return tryCalls("setItem", function()
++		local s = getState()
++		local me = s and myIndex(s)
++		if not me then return false end
++		local bag = s._items[me] and s._items[me][it.class]
++		return bag ~= nil and bag[it.uid] ~= nil
++	end, {
++		function() return TC.SetItem(it.class, it.uid, it.amount) end,
++		function() return net("Server: Trading: Set Item"):InvokeServer(cur.id, it.class, it.uid, it.amount) end,
++		function() return net("Server: Trading: Set Item"):InvokeServer(it.class, it.uid, it.amount) end,
++		function() return TC.SetItem(it.class, it.uid, it.amount, true) end,
++	})
++end
++
++local function nameOf(x) if typeof(x) == "Instance" then return x.Name end return tostring(x) end
++local function acceptRequests()
++	local cands = {}
++	local ok, reqs = false, nil
++	if TC and typeof(TC.GetAllRequests) == "function" then ok, reqs = pcall(TC.GetAllRequests) end
++	if ok and type(reqs) == "table" then
++		for from, tos in pairs(reqs) do
++			if type(tos) == "table" then
++				for to in pairs(tos) do
++					if to == LP or nameOf(to) == BOT_NAME then cands[nameOf(from)] = from end
++				end
++			end
++		end
++	end
++	for name, pl in pairs(pendingReq) do cands[name] = pl; pendingReq[name] = nil end
++	for fromName, from in pairs(cands) do
++		local p = typeof(from) == "Instance" and from or Players:FindFirstChild(fromName)
++		if p and os.clock() - (reqCooldown[fromName] or -99) > 10 then
++			reqCooldown[fromName] = os.clock()
++			log("TRADE", "request from @" .. fromName .. " -> accepting")
++			local okA = tryCalls("accept", function() return getState() ~= nil end, {
++				function() return TC.Request(p) end,
++				function() return net("Server: Trading: Request"):InvokeServer(p) end,
++				function() return TC.Request(p, true) end,
++			})
++			if not okA then wlog("TRADE", "could not accept request from @" .. fromName) end
++			return
++		end
++	end
++end
++pcall(function()
++	local ev = net("Trading: Request")
++	if ev then
++		ev.OnClientEvent:Connect(function(from, to)
++			if to == LP and typeof(from) == "Instance" then pendingReq[from.Name] = from end
++		end)
++	end
++end)
++
++-- =====================================================================
++-- Trade bookkeeping: what we gave (payouts) and what we got (deposits)
++-- =====================================================================
++local function flushPaid()
++	if countKeys(State.paid) == 0 then return end
++	local r, err = api("POST", "/api/bot/processed", { withdrawals = State.paid })
++	if r then
++		log("WITHDRAW", ("confirmed %d payout(s) with the site"):format(countKeys(State.paid)))
++		State.paid = {}; saveState()
++	else
++		wlog("WITHDRAW", "could not confirm payouts yet (will retry, NOT re-paying): " .. tostring(err))
++	end
++end
++
++local function flushDeposits()
++	if countKeys(State.deposits) == 0 then return end
++	local arr = {}
++	for _, row in pairs(State.deposits) do table.insert(arr, row) end
++	local r, err = api("POST", "/api/bot/deposit", { deposits = arr, bot = BOT_NAME })
++	if not r then
++		wlog("DEPOSIT", ("site unreachable, keeping %d claimed deposit(s) to retry: %s"):format(#arr, tostring(err)))
++		return
++	end
++	local results = r.results or {}
++	for uuid in pairs(State.deposits) do
++		local res = results[uuid]
++		if res == "credited" or res == "duplicate" or res == "pending" or res == "invalid" or res == "unknown_pet" then
++			log("DEPOSIT", ("uuid=%s -> %s"):format(uuid, tostring(res)))
++			State.deposits[uuid] = nil
++		elseif res == "error" then
++			wlog("DEPOSIT", ("uuid=%s server error, will retry"):format(uuid))
++		else
++			wlog("DEPOSIT", ("uuid=%s missing from response, will retry"):format(uuid))
++		end
++	end
++	saveState()
++end
++
++local handled = {}
++local function bagOf(b)
++	local pets, gems = {}, 0
++	for class, items in pairs(type(b) == "table" and b or {}) do
++		for _, d in pairs(items) do
++			local n = norm(d)
++			if class == "Pet" then
++				for _ = 1, math.max(1, tonumber(n._am) or 1) do
++					table.insert(pets, { name = tostring(n.id), pt = tonumber(n.pt) or 0, sh = n.sh and true or false })
++				end
++			elseif class == "Currency" and n.id == "Diamonds" then
++				gems += tonumber(n._am) or 0
++			else
++				wlog("TRADE", "unexpected item in history: " .. class .. ":" .. tostring(n.id))
++			end
++		end
++	end
++	return pets, gems
++end
++
++local function onHistory(h)
++	if type(h) ~= "table" then return end
++	local key = tostring(h.Timestamp) .. "-" .. tostring(h.OtherUserId)
++	if handled[key] then return end
++	handled[key] = true
++	local t = cur or lastTrade
++
++	-- 1) did we deliver the withdrawal we planned?
++	local gPets, gGems = bagOf(h.Given)
++	if t and t.plan and #t.plan.wids > 0 then
++		local want = {}
++		for _, n in ipairs(t.plan.pets) do table.insert(want, n) end
++		table.sort(want)
++		local got = {}
++		for _, p in ipairs(gPets) do table.insert(got, p.name) end
++		table.sort(got)
++		if table.concat(want, "|") == table.concat(got, "|") and gGems == t.plan.gems then
++			for _, wid in ipairs(t.plan.wids) do State.paid[wid] = HttpService:GenerateGUID(false) end
++			State.inflight = nil; saveState()
++			log("WITHDRAW", ("PAID %d withdrawal(s) to @%s"):format(#t.plan.wids, tostring(t.other and t.other.Name)))
++			flushPaid()
++		else
++			wlog("WITHDRAW", ("REVIEW: given items do not match plan (gave %d pets / %s gems, planned %d pets / %s gems) wids=%s")
++				:format(#gPets, tostring(gGems), #want, tostring(t.plan.gems), table.concat(t.plan.wids, ",")))
++		end
++	end
++
++	-- 2) deposits we received in the trade
++	local rPets, rGems = bagOf(h.Received)
++	if #rPets > 0 or rGems > 0 then
++		local uname = (t and t.other and t.other.Name) or nil
++		if not uname then pcall(function() uname = Players:GetNameFromUserIdAsync(h.OtherUserId) end) end
++		local base = "trade-" .. tostring(h.Timestamp) .. "-" .. tostring(h.OtherUserId)
++		if rGems > 0 then
++			State.deposits[base .. "-g"] = { uuid = base .. "-g", roblox_id = h.OtherUserId, username = uname or "", qty = math.floor(rGems), claimed = true, source = "trade" }
++		end
++		for i, p in ipairs(rPets) do
++			local u = base .. "-p" .. i
++			State.deposits[u] = { uuid = u, roblox_id = h.OtherUserId, username = uname or "", qty = 0,
++				pet = p.name, pt = p.pt, sh = p.sh, variant = variantOf(p.pt, p.sh), claimed = true, source = "trade" }
++		end
++		saveState()
++		log("DEPOSIT", ("received from @%s: %s gems, %d pet(s) -> reporting to site"):format(tostring(uname), tostring(rGems), #rPets))
++		flushDeposits()
++	end
++	State.inflight = nil; saveState()
++end
++pcall(function()
++	local ev = net("Trading: Add History")
++	if ev then
++		ev.OnClientEvent:Connect(function(h)
++			local ok, e = pcall(onHistory, h)
++			if not ok then wlog("TRADE", "history handler crashed: " .. tostring(e)) end
++		end)
++	end
++end)
++
++local function tradeTick()
++	local st = getState()
++	if not st then
++		if cur then lastTrade = cur; cur = nil end
++		acceptRequests()
++		return
++	end
++	local me = myIndex(st)
++	if not me then return end
++	local oth = 3 - me
++
++	if declined[st._id] then
++		if os.clock() - declined[st._id] > 3 then cur = { id = st._id }; declineTrade("retry decline") end
++		return
++	end
++
++	if not cur or cur.id ~= st._id then
++		loadPets()
++		local other = st._players[oth]
++		cur = { id = st._id, other = other, startedAt = os.clock() }
++		log("TRADE", ("trade #%s with @%s started"):format(tostring(st._id), tostring(other and other.Name)))
++		local wds = (other and ROLE ~= "deposit") and fetchWithdrawals(other) or {}
++		cur.plan = buildPlan(wds)
++		log("TRADE", ("pending withdrawals: %d, adding %d item(s) (%d pets, %s gems)"):format(#wds, #cur.plan.items, #cur.plan.pets, tostring(cur.plan.gems)))
++		for _, it in ipairs(cur.plan.items) do
++			if not addItem(it) then declineTrade("could not add " .. it.class .. " to the trade") return end
++			task.wait(0.4)
++		end
++		st = getState()
++		if not st then return end
++	end
++
++	if st._executing then return end
++	if os.clock() - cur.startedAt > TRADE_TIMEOUT then declineTrade("timeout") return end
++
++	local theirs = listItems(st, oth)
++	local ev, why = evalTheirs(theirs)
++	if not ev then declineTrade(why) return end
++	if not mineMatches(st, me, cur.plan) then declineTrade("my offer differs from the plan") return end
++
++	local nothing = (#cur.plan.items == 0 and #theirs == 0)
++	local theirReady, theirConf = st._ready[oth], st._confirmed[oth]
++	local myReady, myConf = st._ready[me], st._confirmed[me]
++
++	if myReady and cur.readySig and st._counter ~= cur.readySig then declineTrade("trade changed after I readied") return end
++
++	if theirReady and not myReady and not nothing then
++		if setFlag("Ready", true) then
++			local s2 = getState()
++			cur.readySig = s2 and s2._counter or st._counter
++			log("TRADE", "ready (they readied)")
++		else
++			declineTrade("could not set ready")
++			return
++		end
++	elseif myReady and theirReady and theirConf and not myConf then
++		if cur.readySig ~= st._counter then declineTrade("trade changed before confirm") return end
++		State.inflight = { id = cur.id, wids = cur.plan.wids, gems = cur.plan.gems, other = cur.other and cur.other.Name }
++		saveState()
++		if setFlag("Confirmed", true) then log("TRADE", "confirmed (they confirmed)")
++		else declineTrade("could not confirm") return end
++	end
++end
++
++-- =====================================================================
++-- Mailbox engine
++-- =====================================================================
++local function getMailboxUI()
++	local ok, guiMod = pcall(function() return require(RS.Library.Client.GUI) end)
++	if not ok or not guiMod or not guiMod.MailboxMachine then
++		wlog("MAIL", "GUI/MailboxMachine not found")
++		return nil
++	end
++	local ok2, mailbox = pcall(function() return guiMod.MailboxMachine() end)
++	if not ok2 or not mailbox or not mailbox.Frame then
++		wlog("MAIL", "mailbox UI not open (stand at a mailbox and open it)")
++		return nil
++	end
++	return mailbox
++end
++
++local function allTextLabels(root)
++	local out = {}
++	for _, d in ipairs(root:GetDescendants()) do
++		if d:IsA("TextLabel") then table.insert(out, d) end
++	end
++	return out
++end
++
++local function pickSender(texts)
++	for _, t in ipairs(texts) do
++		local s = tostring(t.Text or "")
++		if s:match("^@[%w_]+") then return s end
++	end
++	for _, t in ipairs(texts) do
++		local at = tostring(t.Text or ""):match("@[%w_]+")
++		if at then return at end
++	end
++	return nil
++end
++
++local function pickQuantity(texts)
++	for _, t in ipairs(texts) do
++		local token = tostring(t.Text or ""):match("[xX]%s*([%d][%d,%.]*%s*[kKmMbBtT]?)")
++		if token and token ~= "" then return (token:gsub("%s+", "")) end
++	end
++	for _, t in ipairs(texts) do
++		local token = tostring(t.Text or ""):match("(%d[%d,%.]*%s*[kKmMbBtT])")
++		if token and token ~= "" then return (token:gsub("%s+", "")) end
++	end
++	for _, t in ipairs(texts) do
++		local s = tostring(t.Text or "")
++		if not s:lower():find("ago") and not s:lower():find("reset") then
++			local token = s:match("^%s*(%d[%d,%.]*)%s*$")
++			if token and token ~= "" then return token end
++		end
++	end
++	return nil
++end
++
++local function dumpTbl(t, depth, seen)
++	depth = depth or 0; seen = seen or {}
++	if type(t) ~= "table" then return tostring(t) end
++	if depth > 3 or seen[t] then return "{..}" end
++	seen[t] = true
++	local parts, n = {}, 0
++	for k, v in pairs(t) do
++		n += 1
++		if n > 14 then table.insert(parts, "..") break end
++		table.insert(parts, tostring(k) .. "=" .. dumpTbl(v, depth + 1, seen))
++	end
++	return "{" .. table.concat(parts, ",") .. "}"
++end
++
++-- The game's own save data knows exactly what a mail contains.
++local mailDataCache = {}
++local function findMailData(uuid)
++	if mailDataCache[uuid] ~= nil then return mailDataCache[uuid] or nil end
++	local ok, res = pcall(function()
++		local save = GetSave()
++		local function matches(v)
++			return type(v) == "table" and (v.uuid == uuid or v.Uuid == uuid or v.UUID == uuid or v._uuid == uuid or v.id == uuid or v.ID == uuid)
++		end
++		local function search(root, maxTables)
++			local visited, count = {}, 0
++			local function walk(t, depth)
++				if type(t) ~= "table" or visited[t] or depth > 5 then return nil end
++				visited[t] = true
++				count += 1
++				if count > maxTables then return nil end
++				if type(t[uuid]) == "table" then return t[uuid] end
++				for _, v in pairs(t) do if matches(v) then return v end end
++				for _, v in pairs(t) do
++					if type(v) == "table" then
++						local r = walk(v, depth + 1)
++						if r then return r end
++					end
++				end
++				return nil
++			end
++			return walk(root, 0)
++		end
++		for _, key in ipairs({ "Mailbox", "Mail", "Gifts", "MailboxInbox", "Inbox" }) do
++			if type(save[key]) == "table" then
++				local r = search(save[key], 3000)
++				if r then return r end
++			end
++		end
++		if type(save.Inventory) == "table" then
++			for _, key in ipairs({ "Mailbox", "Mail", "Gifts" }) do
++				if type(save.Inventory[key]) == "table" then
++					local r = search(save.Inventory[key], 3000)
++					if r then return r end
++				end
++			end
++		end
++		return search(save, 40000)
++	end)
++	local data = ok and res or nil
++	mailDataCache[uuid] = data or false
++	return data
++end
++
++local function stringsIn(t, out, depth, seen)
++	out = out or {}; depth = depth or 0; seen = seen or {}
++	if type(t) == "string" then table.insert(out, t)
++	elseif type(t) == "table" and depth < 5 and not seen[t] then
++		seen[t] = true
++		for _, v in pairs(t) do stringsIn(v, out, depth + 1, seen) end
++	end
++	return out
++end
++
++-- Decide what a mail is. nil means "do not claim it", so nothing is ever lost.
++local function classifyMail(texts, uuid, hasSuffixQty, imgs)
++	local data = uuid and findMailData(uuid)
++	if data then
++		if DEBUG_MAIL then log("MAILDBG", "SAVEDATA -> " .. dumpTbl(data):sub(0, 380)) end
++		local strs = stringsIn(data)
++		local pt, sh = 0, false
++		for _, str in ipairs(strs) do
++			if str == "Diamonds" then return "gems", nil, "save" end
++		end
++		for _, str in ipairs(strs) do
++			local hit = knownPets[str:lower()]
++			if hit then
++				local low = str:lower()
++				if low:find("shiny") then sh = true end
++				if low:find("golden") then pt = 1 end
++				if low:find("rainbow") then pt = 2 end
++				return "pet", hit, "save", pt, sh
++			end
++		end
++		return nil, nil, "save-other"
++	end
++	local pet, pt, sh
++	for _, t in ipairs(texts) do
++		local s = tostring(t.Text or ""):gsub("^%s*", ""):gsub("%s*$", "")
++		local hit = knownPets[s:lower()]
++		if hit then
++			local low = s:lower()
++			if low:find("shiny") then sh = true end
++			if low:find("golden") then pt = 1 end
++			if low:find("rainbow") then pt = 2 end
++			pet = hit break
++		end
++	end
++	if pet then return "pet", pet, "ui", pt, sh end
++	for _, id in ipairs(imgs or {}) do
++		if iconToPet[id] then return "pet", iconToPet[id], "icon", 0, false end
++	end
++	for _, t in ipairs(texts) do
++		local s = tostring(t.Text or ""):lower()
++		if s:find("diamond") or s:find("gem") then return "gems", nil, "ui" end
++	end
++	for _, t in ipairs(texts) do
++		if tostring(t.Text or ""):match("^%s*%d[%d,%.]*%s*[kKmMbBtT]%s*$") then return "gems", nil, "ui" end
++	end
++	if hasSuffixQty then return "gems", nil, "qty-heuristic" end
++	return nil
++end
++
++local function collectMailboxMails()
++	local mailbox = getMailboxUI()
++	if not mailbox then return {} end
++	local giftsFrame = mailbox.Frame:FindFirstChild("GiftsFrame")
++	if not giftsFrame then wlog("MAIL", "no GiftsFrame (open the Gifts tab)") return {} end
++	local itemsFrame = giftsFrame:FindFirstChild("ItemsFrame")
++	if not itemsFrame then wlog("MAIL", "no ItemsFrame") return {} end
++	local mails = {}
++	for _, child in ipairs(itemsFrame:GetChildren()) do
++		if child:IsA("UIGridLayout") or child:IsA("UIListLayout") or child:IsA("UIPadding") then continue end
++		if not child:IsA("Frame") and not child:IsA("ImageButton") and not child:IsA("ImageLabel") then continue end
++		if child:GetAttribute("Template") then continue end
++		local texts = allTextLabels(child)
++		if DEBUG_MAIL then
++			local parts = {}
++			for _, t in ipairs(texts) do table.insert(parts, ("[%s]=%q"):format(t.Name, tostring(t.Text))) end
++			log("MAILDBG", child.ClassName .. " " .. child.Name .. " TEXTS -> " .. table.concat(parts, " "))
++		end
++		local imgs = {}
++		for _, d in ipairs(child:GetDescendants()) do
++			if d:IsA("ImageLabel") or d:IsA("ImageButton") then
++				local id = tostring(d.Image):match("(%d+)$")
++				if id then table.insert(imgs, id) end
++			end
++		end
++		local qtyTok = pickQuantity(texts)
++		local hasSuffixQty = qtyTok ~= nil and tostring(qtyTok):match("[kKmMbBtT]$") ~= nil
++		local kind, petName, how, pt, sh = classifyMail(texts, child.Name, hasSuffixQty, imgs)
++		if DEBUG_MAIL then
++			log("MAILDBG", ("uuid=%s kind=%s pet=%s via=%s qty=%s"):format(child.Name, tostring(kind), tostring(petName), tostring(how), tostring(qtyTok)))
++		end
++		table.insert(mails, { uuid = child.Name, sender = pickSender(texts), qty = pickQuantity(texts), kind = kind, pet = petName, pt = pt or 0, sh = sh or false })
++	end
++	return mails
++end
++
++local function claimMails()
++	loadPets()
++	flushDeposits()
++
++	local mails = collectMailboxMails()
++	if #mails == 0 then return end
++	local claimRemote = net("Mailbox: Claim")
++	if not claimRemote then wlog("MAIL", "Mailbox: Claim remote missing") return end
++	local claimedNow = 0
++
++	for _, mail in ipairs(mails) do
++		if State.deposits[mail.uuid] then continue end
++		local senderId, senderErr = nil, "no sender"
++		if mail.sender then senderId, senderErr = usernameToUserId(mail.sender) end
++		local qtyNum = mail.qty and parseAmount(mail.qty) or nil
++		local problem
++		if not mail.kind then problem = "unrecognised item - left in mailbox"
++		elseif not senderId then problem = "cannot resolve sender: " .. tostring(senderErr)
++		elseif mail.kind == "gems" and (not qtyNum or qtyNum <= 0) then problem = "cannot read gem amount"
++		end
++		if problem then
++			wlog("MAIL", ("SKIP uuid=%s: %s"):format(mail.uuid, problem))
++			continue
++		end
++
++		local success, result = pcall(function() return claimRemote:InvokeServer({ mail.uuid }) end)
++		if success and result then
++			State.deposits[mail.uuid] = {
++				uuid = mail.uuid,
++				roblox_id = senderId,
++				username = cleanName(mail.sender),
++				qty = mail.kind == "gems" and math.floor(qtyNum) or 0,
++				pet = mail.kind == "pet" and mail.pet or nil,
++				pt = mail.pt,
++				sh = mail.sh,
++				variant = mail.kind == "pet" and variantOf(mail.pt, mail.sh) or nil,
++				claimed = true,
++				source = "mailbox",
++			}
++			saveState() -- persist BEFORE telling the site
++			claimedNow += 1
++			log("MAIL", ("CLAIMED uuid=%s from %s: %s"):format(mail.uuid, tostring(mail.sender),
++				mail.kind == "pet" and mail.pet or (tostring(qtyNum) .. " gems")))
++		else
++			wlog("MAIL", ("claim failed uuid=%s: %s"):format(mail.uuid, tostring(success and "returned false" or result)))
++		end
++		task.wait(CLAIM_DELAY)
++	end
++
++	if claimedNow > 0 then flushDeposits() end
++end
++
++-- Mailbox payout. NOTE: Mailbox: Send returns (false, reason) on refusal without throwing,
++-- so a successful pcall is not enough - the return value must be checked too.
++local function mailSend(username, category, itemKey, amount)
++	local remote = net("Mailbox: Send")
++	if not remote then return false, "Mailbox: Send remote missing" end
++	local ok, r1, r2 = pcall(function()
++		return remote:InvokeServer(tostring(username), MAIL_TITLE, category, itemKey, amount)
++	end)
++	if not ok then return false, tostring(r1) end
++	if r1 == false then return false, tostring(r2 or "mailbox refused") end
++	return true
++end
++
++local function mailPayout(w)
++	local uname = cleanName(w.username)
++	if uname == "" then return false, "withdrawal has no username", true end
++	if (w.type or "gems") == "pet" then
++		local name = tostring(w.pet_name or w.pet or "")
++		local wantPt, wantSh = tonumber(w.pt) or 0, w.sh and true or false
++		local save = GetSave()
++		local bestUid, bestScore = nil, -1
++		for uid, p in pairs(save.Inventory.Pet or {}) do
++			if tostring(p.id) == name then
++				local pt, sh = tonumber(p.pt) or 0, p.sh and true or false
++				local score = 0
++				if pt == wantPt then score += 2 end
++				if sh == wantSh then score += 1 end
++				if score > bestScore then bestUid, bestScore = uid, score end
++			end
++		end
++		if not bestUid then return false, "bot out of stock: " .. name, false, true end
++		local ok, err = mailSend(uname, "Pet", bestUid, 1)
++		return ok, err
++	end
++	local amt = parseAmount(w.amount)
++	if not amt or amt <= 0 then return false, "bad amount", true end
++	local dKey, dHave = diamondsKey()
++	if not dKey then return false, "Diamonds entry not found", false end
++	if (dHave or 0) < math.floor(amt) then return false, ("bot has %s gems, needs %s"):format(tostring(dHave), tostring(amt)), false, true end
++	local ok, err = mailSend(uname, "Currency", dKey, math.floor(amt))
++	return ok, err
++end
++
++local function processMailWithdrawals()
++	if ROLE == "deposit" or WITHDRAW_VIA == "trade" then return end
++	flushPaid()
++	local wds = fetchWithdrawals(nil)
++	for _, w in ipairs(wds) do
++		if (w.transport or "trade") == "trade" and WITHDRAW_VIA ~= "mailbox" then continue end
++		local wid = tostring(w.id)
++		local ok, err, permanent, noStock = mailPayout(w)
++		if ok then
++			State.paid[wid] = HttpService:GenerateGUID(false)
++			saveState()
++			log("WITHDRAW", ("mailed payout %s to @%s (%s)"):format(wid, tostring(w.username), (w.type == "pet") and tostring(w.pet_name or w.pet) or (tostring(w.amount) .. " gems")))
++			flushPaid()
++		else
++			wlog("WITHDRAW", ("FAILED id=%s -> @%s err=%s"):format(wid, tostring(w.username), tostring(err)))
++			api("POST", "/api/bot/failed", { withdrawals = { [wid] = { reason = tostring(err), permanent = permanent and true or false, no_stock = noStock and true or false } } })
++		end
++		task.wait(WITHDRAWAL_DELAY)
++	end
++end
++
++-- =====================================================================
++-- Background threads: log shipping + heartbeat (never blocked by mail/trade work)
++-- =====================================================================
++local gemsCache = nil
++task.spawn(function()
++	while true do
++		local ok, g = pcall(currentGems)
++		if ok and type(g) == "number" and g == g then gemsCache = g end
++		task.wait(15)
++	end
++end)
++
++local lastHeartbeatOk = nil
++task.spawn(function()
++	while true do
++		local okT, errT = pcall(function()
++			local resp, err = api("POST", "/api/bot/heartbeat", {
++				bot = BOT_NAME,
++				gems = gemsCache,
++				version = VERSION,
++				stage = STAGE,
++				role = ROLE,
++				transport = WITHDRAW_VIA,
++				pending_paid = countKeys(State.paid),
++				pending_deposits = countKeys(State.deposits),
++			}, 2)
++			local ok = resp ~= nil
++			if ok ~= lastHeartbeatOk then
++				if ok then log("HEARTBEAT", "OK - bot is ONLINE on the site as @" .. BOT_NAME)
++				else wlog("HEARTBEAT", "FAILED: " .. tostring(err)) end
++				lastHeartbeatOk = ok
++			end
++		end)
++		if not okT then screen("heartbeat crash: " .. tostring(errT)) end
++		task.wait(HEARTBEAT_EVERY)
++	end
++end)
++
++task.spawn(function()
++	task.wait(3)
++	while true do
++		if #RemoteQ > 0 then
++			local batch = RemoteQ
++			RemoteQ = {}
++			if not api("POST", "/api/bot/log", { bot = BOT_NAME, lines = batch }, 1) then
++				for i = #batch, 1, -1 do table.insert(RemoteQ, 1, batch[i]) end
++				while #RemoteQ > 100 do table.remove(RemoteQ, 1) end
++			end
++		end
++		task.wait(8)
++	end
++end)
++
++-- =====================================================================
++-- Self test + main loop
++-- =====================================================================
++local function selfTest()
++	log("SELFTEST", ("executor: request=%s writefile=%s readfile=%s"):format(
++		tostring(typeof(request) == "function"), tostring(typeof(writefile) == "function"), tostring(typeof(readfile) == "function")))
++	log("SELFTEST", ("bot=%s placeId=%s role=%s via=%s"):format(BOT_NAME, tostring(game.PlaceId), ROLE, WITHDRAW_VIA))
++	local gems = currentGems()
++	if gems == nil then wlog("SELFTEST", "cannot read gems: Save module did not load (wrong game / not loaded yet)")
++	else log("SELFTEST", "bot gems = " .. tostring(gems)) end
++	local netOk = pcall(function()
++		local n = RS:WaitForChild("Network", 5)
++		n:WaitForChild("Mailbox: Send", 5):GetFullName()
++		n:WaitForChild("Mailbox: Claim", 5):GetFullName()
++	end)
++	if netOk then log("SELFTEST", "mailbox remotes found") else wlog("SELFTEST", "mailbox remotes NOT found") end
++	local info, err = api("GET", "/api/bot/withdrawals?bot=" .. HttpService:UrlEncode(BOT_NAME), nil, 1)
++	if info then log("SELFTEST", ("site reachable, key accepted, %s pending withdrawal(s)"):format(tostring(info.count)))
++	else wlog("SELFTEST", "site call FAILED: " .. tostring(err)) end
++	loadPets()
++end
++
++local function runSafely(tag, fn)
++	local ok, err = pcall(fn)
++	if not ok then wlog(tag, "crashed: " .. tostring(err)) end
++end
++
++local function main()
++	setStage("loading state")
++	loadState()
++	if countKeys(State.paid) > 0 or countKeys(State.deposits) > 0 then
++		log("STATE", ("restored %d unconfirmed payout(s), %d unconfirmed deposit(s)"):format(countKeys(State.paid), countKeys(State.deposits)))
++	end
++	setStage("waiting for game")
++	if not game:IsLoaded() then game.Loaded:Wait() end
++	task.wait(5)
++
++	if ROLE ~= "deposit" then
++		setStage("finding TradingCmds")
++		local maxAttempts = IS_SOLARA and 20 or 8
++		local lastErr
++		for attempt = 1, maxAttempts do
++			local ok, err = ensureTradingCmds()
++			if ok then break end
++			lastErr = err
++			if attempt == 1 or attempt % 5 == 0 then
++				log("TRADE", ("TradingCmds not ready (%s) attempt %d/%d"):format(tostring(err), attempt, maxAttempts))
++				if IS_SOLARA then wlog("TRADE", "SOLARA: open a trade UI once (click a player -> Trade) so the module loads") end
++			end
++			task.wait(2)
++		end
++		if not TC then startMirror() end
++		if not TC and not Mirror.on then wlog("TRADE", "trade engine unavailable: " .. tostring(lastErr)) end
++	end
++
++	setStage("selftest")
++	runSafely("SELFTEST", selfTest)
++	setStage("running")
++
++	local nextWithdraw, nextDeposit = os.clock(), os.clock() + 5
++	while true do
++		GENV.__BLOXY_BOT_STAMP = os.clock()
++		local now = os.clock()
++		if ROLE ~= "deposit" then
++			if not TC then pcall(ensureTradingCmds) end
++			runSafely("TRADE", tradeTick)
++		end
++		if now >= nextWithdraw then
++			runSafely("WITHDRAW", processMailWithdrawals)
++			runSafely("WITHDRAW", flushPaid)
++			nextWithdraw = os.clock() + WITHDRAW_EVERY
++		end
++		if now >= nextDeposit then
++			if ROLE ~= "withdraw" then runSafely("DEPOSIT", claimMails) end
++			runSafely("DEPOSIT", flushDeposits)
++			nextDeposit = os.clock() + DEPOSIT_EVERY
++		end
++		task.wait(0.5)
++	end
++end
++
++local okM, errM = xpcall(main, function(e) return tostring(e) .. "\n" .. tostring(debug.traceback()) end)
++if not okM then
++	STAGE = "CRASHED"
++	wlog("FATAL", tostring(errM):sub(0, 300))
++	while true do task.wait(5) end -- keep heartbeat alive so the crash reaches the site
++end
+diff --git a/test/client-logic.mjs b/test/client-logic.mjs
+new file mode 100644
+index 0000000..7a6498b
+--- /dev/null
++++ b/test/client-logic.mjs
+@@ -0,0 +1,220 @@
++// Runs the shared-wallet block exactly as it sits inside bloxyunbox.html,
++// with the page globals stubbed, against the real worker.js in-process.
++// Run: node test/client-logic.mjs
++import { readFileSync } from 'node:fs';
++import vm from 'node:vm';
++import { DatabaseSync } from 'node:sqlite';
++import worker from '../bloxyunbox-site-src/worker.js';
++
++// ── pull the block out of the page so we test the shipped code ─────────────
++const html = readFileSync(new URL('../bloxyunbox.html', import.meta.url), 'utf8');
++const start = html.indexOf('/* ===== live wallet:');
++const end = html.indexOf('function walletWithdraw(){', start);
++if (start < 0 || end < 0) throw new Error('live wallet block not found in bloxyunbox.html');
++const block = html.slice(start, end);
++console.log('block length:', block.length, 'bytes');
++
++// ── D1 shim + worker ──────────────────────────────────────────────────────
++const db = new DatabaseSync(':memory:');
++class Stmt {
++  constructor(sql) { this.sql = sql; this.params = []; }
++  bind(...params) { const s = new Stmt(this.sql); s.params = params; return s; }
++  async first() { const row = db.prepare(this.sql).get(...this.params); return row === undefined ? null : row; }
++  async all() { return { results: db.prepare(this.sql).all(...this.params) }; }
++  async run() { const info = db.prepare(this.sql).run(...this.params); return { meta: { last_row_id: Number(info.lastInsertRowid) } }; }
++}
++const env = {
++  DB: { prepare: (s) => new Stmt(s), batch: async (list) => Promise.all(list.map((s) => s.run())) },
++  BOT_API_KEY: 'test-bot-key',
++  WALLET_SECRET: 'test-wallet-secret',
++};
++const ORIGIN = 'https://bloxyunbox.test';
++async function workerFetch(path, opts = {}) {
++  const res = await worker.fetch(new Request(ORIGIN + path, {
++    method: opts.method || 'GET',
++    headers: { Origin: ORIGIN, ...(opts.headers || {}) },
++    body: opts.body === undefined ? undefined : (typeof opts.body === 'string' ? opts.body : JSON.stringify(opts.body)),
++  }), env);
++  const text = await res.text();
++  return { status: res.status, ok: res.ok, json: () => Promise.resolve(JSON.parse(text)) };
++}
++
++// ── page stubs ────────────────────────────────────────────────────────────
++const els = new Map();
++function el(id, props = {}) {
++  if (!els.has(id)) els.set(id, { id, textContent: '', innerHTML: '', value: '', disabled: false, style: {}, dataset: {}, classList: { contains: () => false, toggle() {} }, ...props });
++  return els.get(id);
++}
++const store = new Map();
++const localStorage = {
++  getItem: (k) => (store.has(k) ? store.get(k) : null),
++  setItem: (k, v) => store.set(k, String(v)),
++  removeItem: (k) => store.delete(k),
++};
++let lastToast = '';
++const sandbox = {
++  console,
++  setTimeout, clearTimeout, setInterval, clearInterval,
++  Promise, JSON, Math, Number, String, Array, Object, Date, Error, RegExp, Intl,
++  fetch: (path, opts) => workerFetch(path, opts),
++  localStorage,
++  document: {
++    getElementById: (id) => el(id),
++    querySelector: (sel) => (sel === '.wlt-demo' ? { textContent: 'Demo wallet text', dataset: {} } : sel === '.deposit-disclaimer' ? { textContent: 'disclaimer', dataset: {} } : sel === '.dep-gems-note' ? { innerHTML: 'note', dataset: {} } : null),
++    querySelectorAll: () => [],
++    body: { classList: { toggle() {} }, insertAdjacentHTML() {} },
++  },
++  window: {},
++};
++sandbox.globalThis = sandbox;
++sandbox.window = sandbox;
++
++// page globals the block touches
++Object.assign(sandbox, {
++  wallet: 0, items: [], wagerNeed: 0, wagerDone: 0, wagered: 0,
++  walletSel: new Set(),
++  hist: [],
++  GEM: '<svg/>',
++  rbxGet: () => ({ id: 123456789, name: 'Tester', token: 'tok' }),
++  renderWallet() {}, bjBal() {}, wagerSave() {},
++  walletLog(name, value, status, gem) { sandbox.hist.push({ name, value, status, gem }); },
++  walletDrop(sel) { sandbox.items = sandbox.items.filter((x) => !sel.includes(x)); },
++  walletSelPets() { return sandbox.items.filter((x) => x && x.type !== 'gem' && sandbox.walletSel.has(x.id)); },
++  toast: (m) => { lastToast = m; },
++  short: (n) => new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 2 }).format(n).toLowerCase(),
++  fmt: (n) => Number(n).toLocaleString('en-US'),
++  escapeMarket: (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])),
++  IC: () => '<svg/>',
++  SFX: { cashout() {}, join() {}, click() {}, tick() {} },
++  closeModal() {}, renderWithdraw() {}, persist() {}, renderInventory() {},
++  walletWagerMsg: () => 'Wager more gems before withdrawing gems.',
++  walletGemAmount: () => ({ inp: el('wltGemIn'), raw: sandbox.__gemRaw || '', g: sandbox.__gemG || 0 }),
++  wagerLeft: () => Math.max(0, sandbox.wagerNeed - sandbox.wagerDone),
++  bjParse: (s) => {
++    const t = String(s || '').toLowerCase().replace(/,/g, '');
++    const m = t.match(/^([\d.]+)([kmbt]?)$/);
++    if (!m) return NaN;
++    return Math.floor(Number(m[1]) * ({ '': 1, k: 1e3, m: 1e6, b: 1e9, t: 1e12 }[m[2]]));
++  },
++});
++sandbox.window = sandbox;
++
++// pull the two patched page functions out of the page as well
++function extractFunction(source, name) {
++  const at = source.indexOf('function ' + name + '(');
++  if (at < 0) throw new Error('function ' + name + ' not found');
++  let depth = 0, started = false;
++  for (let i = at; i < source.length; i++) {
++    const c = source[i];
++    if (c === '{') { depth++; started = true; }
++    else if (c === '}') { depth--; if (started && depth === 0) return source.slice(at, i + 1); }
++  }
++  throw new Error('unbalanced ' + name);
++}
++const pageFns = extractFunction(html, 'walletWithdraw');
++
++vm.createContext(sandbox);
++vm.runInContext(block, sandbox, { filename: 'wallet-block.js' });
++vm.runInContext(pageFns, sandbox, { filename: 'page-fns.js' });
++
++let failures = 0;
++const check = (name, ok, extra) => {
++  if (!ok) failures += 1;
++  console.log((ok ? 'PASS  ' : 'FAIL  ') + name + (extra !== undefined ? '  ' + JSON.stringify(extra).slice(0, 220) : ''));
++};
++const wait = (ms) => new Promise((r) => setTimeout(r, ms));
++
++// ── checks ────────────────────────────────────────────────────────────────
++check('block defines the client', typeof sandbox.walletConnect === 'function' && typeof sandbox.walletApply === 'function');
++check('token starts empty', sandbox.walletToken === '');
++
++const connected = await sandbox.walletConnect();
++if (!connected) {
++  vm.runInContext("walletApi('/api/wallet/session',{method:'POST',body:{roblox_id:'123456789',username:'Tester'}}).then(function(r){console.log('  direct walletApi OK, token:',String(r.token).slice(0,12))}).catch(function(e){console.log('  direct walletApi ERR:',e.message)})", sandbox);
++  await wait(300);
++}
++check('connect gets a token', connected === true && sandbox.WALLET_LIVE === true, { live: sandbox.WALLET_LIVE, token: !!sandbox.walletToken });
++
++// a bot deposit lands in D1
++await workerFetch('/api/bot/deposit', {
++  method: 'POST', headers: { 'X-Bot-Key': 'test-bot-key', 'Content-Type': 'application/json' },
++  body: { deposits: [{ uuid: 'c-1', roblox_id: '123456789', username: 'Tester', qty: 25000000, source: 'trade' }] },
++});
++const refreshed = await sandbox.walletRefresh();
++check('refresh pulls the deposit into the page', refreshed === true && sandbox.wallet === 25000000, { wallet: sandbox.wallet });
++check('wager need follows the deposit', sandbox.wagerNeed === 25000000 && sandbox.wagerDone === 0, { need: sandbox.wagerNeed, done: sandbox.wagerDone });
++
++// pet deposit becomes a wallet item
++await workerFetch('/api/bot/deposit', {
++  method: 'POST', headers: { 'X-Bot-Key': 'test-bot-key', 'Content-Type': 'application/json' },
++  body: { deposits: [{ uuid: 'c-2', roblox_id: '123456789', username: 'Tester', pet: 'Huge Bandana Shiba', pt: 0, sh: false }] },
++});
++await sandbox.walletRefresh();
++check('pet deposit shows as an item', sandbox.items.length === 1 && sandbox.items[0].name === 'Huge Bandana Shiba' && sandbox.items[0].value === 20660000, sandbox.items);
++
++// deposit panel lists the bot
++await workerFetch('/api/bot/heartbeat', {
++  method: 'POST', headers: { 'X-Bot-Key': 'test-bot-key', 'Content-Type': 'application/json' },
++  body: { bot: 'BloxyDep1', gems: 90000000, role: 'both', transport: 'both' },
++});
++els.set('deposit', el('deposit'));
++const botsBox = { innerHTML: '', textContent: '' };
++sandbox.document.querySelector = (sel) => (sel === '#deposit .bots-placeholder' ? botsBox : null);
++sandbox.depositBotsRender();
++await wait(400);
++check('deposit panel renders the online bot', /BloxyDep1/.test(botsBox.innerHTML), botsBox.innerHTML.slice(0, 160));
++
++// wager, then withdraw gems through the page function
++sandbox.wagered = 25000000;
++sandbox.wagerNeed = 25000000;
++sandbox.wagerDone = 25000000;
++sandbox.wallet = 25000000;
++sandbox.walletPushNow();          // the page always syncs before a withdrawal
++await wait(400);
++sandbox.document.querySelector = () => null;
++sandbox.__gemRaw = '5m'; sandbox.__gemG = 5000000;
++sandbox.walletWithdraw();
++await wait(600);
++const hist = await (await workerFetch('/api/wallet/withdrawals', { headers: { Authorization: 'Bearer ' + sandbox.walletToken } })).json();
++check('UI queues a gem withdrawal', hist.withdrawals.length === 1 && hist.withdrawals[0].status === 'queued', hist.withdrawals);
++check('balance dropped after the withdrawal', sandbox.wallet === 20000000, sandbox.wallet);
++
++// wager gate in the UI
++sandbox.wagerDone = 0;
++sandbox.walletWithdraw();
++await wait(200);
++check('UI blocks a withdrawal while wagering is short', /Wager/.test(lastToast), lastToast);
++
++// pet withdrawal through the page function
++sandbox.__gemRaw = ''; sandbox.__gemG = 0;
++sandbox.walletSel.add(sandbox.items[0].id);
++sandbox.walletWithdraw();
++await wait(600);
++const hist2 = await (await workerFetch('/api/wallet/withdrawals', { headers: { Authorization: 'Bearer ' + sandbox.walletToken } })).json();
++check('UI queues a pet withdrawal', hist2.withdrawals.some((w) => w.type === 'pet'), hist2.withdrawals.map((w) => w.type));
++check('pet left the wallet', sandbox.items.length === 0, sandbox.items.length);
++
++// the bot sees both jobs
++const queue = await (await workerFetch('/api/bot/withdrawals?bot=BloxyDep1', { headers: { 'X-Bot-Key': 'test-bot-key' } })).json();
++check('bot queue holds both jobs', queue.count === 2, queue.withdrawals.map((w) => w.type));
++
++// sync pushes local play back up
++sandbox.wallet = 12345678;
++sandbox.wagered = 999999;
++sandbox.items = [{ id: 'witem-x', name: 'Huge Cat', value: 30000000, type: 'pet' }];
++sandbox.walletPush();
++await wait(2000);
++const after = await (await workerFetch('/api/wallet', { headers: { Authorization: 'Bearer ' + sandbox.walletToken } })).json();
++check('debounced sync reaches D1', after.wallet.gems === 12345678 && after.wallet.wagered === 999999, { gems: after.wallet.gems, wagered: after.wallet.wagered });
++check('sync keeps the page pet list', after.wallet.pets.length === 1 && after.wallet.pets[0].name === 'Huge Cat', after.wallet.pets);
++
++// live wording swap
++const demoEl = { textContent: 'Demo wallet', dataset: {} };
++sandbox.document.querySelector = (sel) => (sel === '.wlt-demo' ? demoEl : null);
++sandbox.walletLiveUi();
++check('demo wording replaced when live', /held by the site/.test(demoEl.textContent), demoEl.textContent.slice(0, 70));
++
++// fallback when the API is not configured
++const bare = new vm.createContext(Object.assign({}, sandbox, { WALLET_LIVE: false }));
++console.log(failures ? `\n${failures} FAILED` : '\nall client checks passed');
++process.exit(failures ? 1 : 0);
+diff --git a/test/harness.mjs b/test/harness.mjs
+new file mode 100644
+index 0000000..33630ee
+--- /dev/null
++++ b/test/harness.mjs
+@@ -0,0 +1,201 @@
++// Local test harness: runs the real worker.js against an in-memory SQLite D1 shim.
++// Run: node test/harness.mjs
++import { DatabaseSync } from 'node:sqlite';
++import worker from '../bloxyunbox-site-src/worker.js';
++
++const db = new DatabaseSync(':memory:');
++
++class Stmt {
++  constructor(sql) { this.sql = sql; this.params = []; }
++  bind(...params) { const s = new Stmt(this.sql); s.params = params; return s; }
++  async first() { const row = db.prepare(this.sql).get(...this.params); return row === undefined ? null : row; }
++  async all() { return { results: db.prepare(this.sql).all(...this.params) }; }
++  async run() { const info = db.prepare(this.sql).run(...this.params); return { meta: { last_row_id: Number(info.lastInsertRowid), changes: Number(info.changes) } }; }
++}
++const DB = {
++  prepare: (sql) => new Stmt(sql),
++  batch: async (stmts) => Promise.all(stmts.map((s) => s.run())),
++};
++
++const env = {
++  DB,
++  BOT_API_KEY: 'test-bot-key',
++  WALLET_SECRET: 'test-wallet-secret',
++  ASSETS: { fetch: async () => new Response('<html>asset</html>', { headers: { 'Content-Type': 'text/html' } }) },
++};
++
++const origin = 'https://bloxyunbox.test';
++let failures = 0;
++function check(name, ok, extra) {
++  if (!ok) failures += 1;
++  console.log((ok ? 'PASS  ' : 'FAIL  ') + name + (extra ? '  ' + JSON.stringify(extra).slice(0, 220) : ''));
++}
++
++async function call(path, { method = 'GET', body, headers = {} } = {}) {
++  const req = new Request(origin + path, {
++    method,
++    headers: { 'Content-Type': 'application/json', Origin: origin, ...headers },
++    body: body === undefined ? undefined : JSON.stringify(body),
++  });
++  const res = await worker.fetch(req, env);
++  const text = await res.text();
++  let json = null;
++  try { json = JSON.parse(text); } catch (e) {}
++  return { status: res.status, json, text };
++}
++
++const BOT = { 'X-Bot-Key': 'test-bot-key' };
++
++// ── existing routes still work ────────────────────────────────────────────
++let r = await call('/api/version');
++check('version route still works', r.json.ok === true && /^\d+\.\d+$/.test(r.json.version), r.json);
++
++r = await call('/api/chat');
++check('chat route still answers (or 503 without schema)', r.status === 200 || r.status === 503, r.json);
++
++// ── wallet not configured fallback ────────────────────────────────────────
++const bare = { DB, ASSETS: env.ASSETS };
++const bareRes = await worker.fetch(new Request(origin + '/api/wallet', { headers: { Authorization: 'Bearer 123.abc' } }), bare);
++check('unconfigured env answers 503 instead of crashing', bareRes.status === 503 && (await bareRes.json()).error === 'wallet_not_configured');
++
++// ── bot auth ──────────────────────────────────────────────────────────────
++r = await call('/api/bot/heartbeat', { method: 'POST', body: { bot: 'BloxyDep1' } });
++check('bot route rejects missing key', r.status === 401, r.json);
++
++r = await call('/api/bot/heartbeat', { method: 'POST', headers: BOT, body: { bot: 'BloxyDep1', gems: 5000000, version: 'bloxy-1.0', role: 'both', transport: 'both' } });
++check('bot heartbeat accepted', r.status === 200 && r.json.ok === true, r.json);
++
++r = await call('/api/bots');
++check('bot shows online on the site', r.status === 200 && r.json.online === 1 && r.json.bots[0].name === 'BloxyDep1', r.json.bots);
++
++// ── session ───────────────────────────────────────────────────────────────
++r = await call('/api/wallet/session', { method: 'POST', body: { roblox_id: '123456789', username: 'Tester' } });
++check('session issues a token', r.status === 200 && typeof r.json.token === 'string', r.json);
++const token = r.json.token;
++const AUTH = { Authorization: 'Bearer ' + token };
++
++r = await call('/api/wallet/session', { method: 'POST', body: { roblox_id: 'abc', username: 'Tester' } });
++check('session rejects a non numeric id', r.status === 400, r.json);
++
++r = await call('/api/wallet', { headers: { Authorization: 'Bearer 123456789.deadbeef' } });
++check('forged token rejected', r.status === 401, r.json);
++
++r = await call('/api/wallet', { headers: AUTH });
++check('wallet starts empty', r.status === 200 && r.json.wallet.gems === 0 && r.json.wallet.pets.length === 0, r.json.wallet);
++
++// ── deposits ──────────────────────────────────────────────────────────────
++r = await call('/api/bot/deposit', {
++  method: 'POST', headers: BOT,
++  body: { deposits: [{ uuid: 'trade-1-99-g', roblox_id: '123456789', username: 'Tester', qty: 25000000, source: 'trade' }] },
++});
++check('gem deposit credited', r.json.results['trade-1-99-g'] === 'credited', r.json);
++
++r = await call('/api/bot/deposit', {
++  method: 'POST', headers: BOT,
++  body: { deposits: [{ uuid: 'trade-1-99-p1', roblox_id: '123456789', username: 'Tester', pet: 'Huge Bandana Shiba', pt: 0, sh: false, source: 'trade' }] },
++});
++check('pet deposit credited at cosmic value', r.json.results['trade-1-99-p1'] === 'credited', r.json);
++
++r = await call('/api/bot/deposit', {
++  method: 'POST', headers: BOT,
++  body: { deposits: [{ uuid: 'trade-1-99-g', roblox_id: '123456789', username: 'Tester', qty: 25000000 }] },
++});
++check('replayed deposit is a duplicate', r.json.results['trade-1-99-g'] === 'duplicate', r.json);
++
++r = await call('/api/bot/deposit', {
++  method: 'POST', headers: BOT,
++  body: { deposits: [{ uuid: 'x1', roblox_id: '123456789', username: 'Tester', pet: 'Huge Not A Pet', pt: 0, sh: false }] },
++});
++check('unknown pet is held, not credited', r.json.results.x1 === 'unknown_pet', r.json);
++
++r = await call('/api/wallet', { headers: AUTH });
++const w = r.json.wallet;
++check('wallet has the deposit', w.gems === 25000000 && w.pets.length === 1, { gems: w.gems, pets: w.pets });
++check('pet priced from cosmic catalogue', w.pets[0].value === 20660000, w.pets[0]);
++check('wager requirement set from deposit', w.wager_required === 25000000 && w.wager_left === 25000000, { need: w.wager_required, left: w.wager_left });
++
++// ── sync from the page ────────────────────────────────────────────────────
++const petUid = w.pets[0].uid;
++r = await call('/api/wallet/sync', {
++  method: 'POST', headers: AUTH,
++  body: { gems: 40000000, wagered: 10000000, username: 'Tester', pets: [{ uid: petUid, name: 'Huge Bandana Shiba', variant: 'Normal', value: 20660000 }] },
++});
++check('sync applies gems and wagered', r.json.wallet.gems === 40000000 && r.json.wallet.wagered === 10000000, { gems: r.json.wallet.gems, wagered: r.json.wallet.wagered });
++check('sync keeps the deposited pet', r.json.wallet.pets.length === 1, r.json.wallet.pets);
++
++// a game win adds a pet on the page
++r = await call('/api/wallet/sync', {
++  method: 'POST', headers: AUTH,
++  body: { gems: 40000000, wagered: 10000000, username: 'Tester', pets: [{ uid: petUid, name: 'Huge Bandana Shiba', variant: 'Normal', value: 20660000 }, { uid: 'witem-win-1', name: 'Huge Cat', variant: 'Normal', value: 30000000 }] },
++});
++check('sync adds a page-side pet', r.json.wallet.pets.length === 2, r.json.wallet.pets.map((p) => p.name));
++
++// ── withdrawals ───────────────────────────────────────────────────────────
++r = await call('/api/wallet/withdraw', { method: 'POST', headers: AUTH, body: { type: 'gems', amount: 500000, transport: 'mailbox' } });
++check('gem withdrawal under minimum refused', r.json.error === 'amount_too_small', r.json);
++
++r = await call('/api/wallet/withdraw', { method: 'POST', headers: AUTH, body: { type: 'gems', amount: 5000000, transport: 'mailbox' } });
++check('gem withdrawal with wager left refused', r.json.error === 'wager_required', r.json);
++
++r = await call('/api/wallet/sync', {
++  method: 'POST', headers: AUTH,
++  body: { gems: 40000000, wagered: 25000000, username: 'Tester', pets: [{ uid: petUid, name: 'Huge Bandana Shiba', variant: 'Normal', value: 20660000 }, { uid: 'witem-win-1', name: 'Huge Cat', variant: 'Normal', value: 30000000 }] },
++});
++r = await call('/api/wallet/withdraw', { method: 'POST', headers: AUTH, body: { type: 'gems', amount: 5000000, transport: 'mailbox' } });
++check('gem withdrawal accepted once wagered', r.json.ok === true && r.json.wallet.gems === 35000000, { ok: r.json.ok, gems: r.json.wallet && r.json.wallet.gems, err: r.json.error });
++const wdGems = r.json.withdrawal.id;
++check('withdrawal assigned to the online bot', r.json.withdrawal.bot === 'BloxyDep1', r.json.withdrawal);
++
++r = await call('/api/wallet/withdraw', { method: 'POST', headers: AUTH, body: { type: 'pet', pet_uid: petUid, transport: 'trade' } });
++check('pet withdrawal holds the pet', r.json.ok === true && r.json.wallet.pets.length === 1, { ok: r.json.ok, pets: r.json.wallet && r.json.wallet.pets.length });
++const wdPet = r.json.withdrawal.id;
++
++r = await call('/api/wallet/withdraw', { method: 'POST', headers: AUTH, body: { type: 'pet', pet_uid: petUid, transport: 'trade' } });
++check('same pet cannot be withdrawn twice', r.json.error === 'pet_not_in_wallet', r.json);
++
++// a stale tab syncs the old pet list: the held pet must not come back
++r = await call('/api/wallet/sync', {
++  method: 'POST', headers: AUTH,
++  body: { gems: 35000000, wagered: 25000000, username: 'Tester', pets: [{ uid: petUid, name: 'Huge Bandana Shiba', variant: 'Normal', value: 20660000 }, { uid: 'witem-win-1', name: 'Huge Cat', variant: 'Normal', value: 30000000 }] },
++});
++check('stale sync cannot restore a held pet', r.json.wallet.pets.length === 1 && r.json.wallet.withdrawing.length === 1, { owned: r.json.wallet.pets.length, held: r.json.wallet.withdrawing.length });
++
++r = await call('/api/bot/withdrawals?bot=BloxyDep1', { headers: BOT });
++check('bot sees both jobs', r.json.count === 2, r.json.withdrawals.map((x) => x.type));
++
++r = await call('/api/bot/processed', { method: 'POST', headers: BOT, body: { withdrawals: { [wdGems]: 'tx-1', [wdPet]: 'tx-2' } } });
++check('payouts confirmed', r.json.processed_count === 2, r.json);
++
++r = await call('/api/wallet', { headers: AUTH });
++check('paid pet removed from the wallet', r.json.wallet.pets.length === 1 && r.json.wallet.withdrawing.length === 0, { pets: r.json.wallet.pets.length, held: r.json.wallet.withdrawing.length });
++
++r = await call('/api/bot/withdrawals?bot=BloxyDep1', { headers: BOT });
++check('queue is empty after payout', r.json.count === 0, r.json);
++
++// failed path returns the gems
++r = await call('/api/wallet/withdraw', { method: 'POST', headers: AUTH, body: { type: 'gems', amount: 2000000, transport: 'trade' } });
++const wdFail = r.json.withdrawal.id;
++const gemsAfterHold = r.json.wallet.gems;
++r = await call('/api/bot/failed', { method: 'POST', headers: BOT, body: { withdrawals: { [wdFail]: { reason: 'no username', permanent: true } } } });
++r = await call('/api/wallet', { headers: AUTH });
++check('permanent failure returns the gems', r.json.wallet.gems === gemsAfterHold + 2000000, { before: gemsAfterHold, after: r.json.wallet.gems });
++
++// no_stock puts it back in the queue
++r = await call('/api/wallet/withdraw', { method: 'POST', headers: AUTH, body: { type: 'gems', amount: 1000000, transport: 'trade' } });
++const wdStock = r.json.withdrawal.id;
++r = await call('/api/bot/failed', { method: 'POST', headers: BOT, body: { withdrawals: { [wdStock]: { reason: 'bot out of gems', no_stock: true } } } });
++r = await call('/api/bot/withdrawals?bot=BloxyDep1', { headers: BOT });
++check('no_stock job is still available', r.json.count === 1 && r.json.withdrawals[0].id === wdStock, r.json.withdrawals);
++
++// ── bot log + catalog ─────────────────────────────────────────────────────
++r = await call('/api/bot/log', { method: 'POST', headers: BOT, body: { bot: 'BloxyDep1', lines: [{ level: 'info', tag: 'DEPOSIT', msg: 'claimed uuid=abc' }] } });
++check('bot log accepted', r.json.ok === true, r.json);
++
++r = await call('/api/bot/pets', { headers: BOT });
++check('catalogue served to the bot', r.json.pets.length === 119, { n: r.json.pets.length, first: r.json.pets[0] });
++
++r = await call('/api/wallet/withdrawals', { headers: AUTH });
++check('user sees withdrawal history', Array.isArray(r.json.withdrawals) && r.json.withdrawals.length >= 3, { n: r.json.withdrawals && r.json.withdrawals.length });
++
++console.log(failures ? `\n${failures} FAILED` : '\nall checks passed');
++process.exit(failures ? 1 : 0);
