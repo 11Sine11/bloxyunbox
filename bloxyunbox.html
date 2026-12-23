@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="2.45"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="2.46"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -942,7 +942,7 @@ svg.spark{color:#fff;animation:twinkle 2.2s ease-in-out infinite;filter:drop-sha
 .rbx-mini{background:#2a2373;color:#fff;border-radius:10px;padding:4px 10px;font-weight:800;font-size:11px;margin-left:2px;min-height:30px;display:inline-flex;align-items:center}
 .rbx-mini.go{background:linear-gradient(#ffd75f,#f3a620);color:#2e1c00}
 
-/* ===== visual polish: navigation header + live rain panel ===== */
+/* ===== visual polish: navigation header + rain panel ===== */
 .top{
   background:linear-gradient(180deg,rgba(20,16,55,.98),rgba(10,8,34,.98));
   border-bottom:1px solid rgba(126,105,255,.32);
@@ -993,9 +993,6 @@ svg.spark{color:#fff;animation:twinkle 2.2s ease-in-out infinite;filter:drop-sha
 .rain-btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
 .rain-btn:active{transform:translateY(2px);box-shadow:0 1px 0 #9b6512}
 .rain-btn.joined{background:linear-gradient(180deg,#5148b2,#332b85);color:#e2deff;border:1px solid #7e72e4;box-shadow:0 3px 0 #17134a}
-.rain-btn.waiting{opacity:1;filter:none;cursor:not-allowed;background:linear-gradient(180deg,#3d3859 0%,#353050 55%,#312d4a 100%);color:#9692b4;box-shadow:0 4px 0 #252138,inset 0 1px rgba(255,255,255,.06);letter-spacing:1.1px;font-size:15px}
-.rain-btn.waiting:hover{filter:none;transform:none}
-.rain-btn.waiting .ic{width:19px;height:19px;filter:grayscale(.6) brightness(.9);opacity:.9}
 .rain p{margin:10px 0 0;font-size:11px;color:#aaa5e5;letter-spacing:.05px;line-height:1.45}
 .rain p b{color:#ece9ff;font-weight:1000}
 @media(max-width:900px){.top .brand .logo{font-size:21px}.topmain{gap:8px}.topleft{gap:7px}.navbtn{height:41px}}
@@ -1959,7 +1956,7 @@ body.v3.chat-closed .vol-ctrl,body.v3.chat-closed .vol-open{right:auto;left:242p
 </div><div class="garland"></div></header>
 <div class="layout">
 <main class="main">
-<div class="v3top" id="v3top"><button type="button" class="sb-toggle" onclick="sbOpen()" aria-label="Open menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg></button><div class="walletbox"><div id="winPop" aria-live="polite"></div><svg class="ic gem big" aria-hidden="true"><use href="#i-gem"/></svg><b id="topBal">0</b><button data-p="wallet" onclick="page('wallet')"><svg class="ic " aria-hidden="true"><use href="#i-wallet"/></svg><span>WALLET</span></button></div><div class="notif-wrap"><button class="navbtn sq" id="bellBtn" onclick="toggleNotifs(event)" aria-label="Notifications" aria-haspopup="true" aria-expanded="false" aria-controls="notifPanel"><span class="ib"><svg class="ic " aria-hidden="true"><use href="#i-bell"/></svg></span><span class="nbdg hidden" id="bellBadge" aria-hidden="true"></span></button><div class="notif-panel hidden" id="notifPanel" role="dialog" aria-label="Notifications"><div class="notif-head"><b>Notifications</b><span>Rain pool &amp; gifts</span></div><div class="notif-list" id="notifList"></div><div class="notif-empty hidden" id="notifEmpty"><svg class="ic " aria-hidden="true"><use href="#i-cloud"/></svg><b>No notifications yet</b><span>Rain pool winnings will show up here.</span></div></div></div><div class="lvlcard" onclick="page('wallet')"><span class="lvbadge" id="topLv">1</span><div class="lvtxt"><b class="rbx-name">Guest</b><div class="xp"><i id="topXp"></i></div></div><span class="me-av"><svg class="ic " aria-hidden="true"><use href="#i-user"/></svg></span></div></div>
+<div class="v3top" id="v3top"><button type="button" class="sb-toggle" onclick="sbOpen()" aria-label="Open menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg></button><div class="walletbox"><div id="winPop" aria-live="polite"></div><svg class="ic gem big" aria-hidden="true"><use href="#i-gem"/></svg><b id="topBal">0</b><button data-p="wallet" onclick="page('wallet')"><svg class="ic " aria-hidden="true"><use href="#i-wallet"/></svg><span>WALLET</span></button></div><div class="notif-wrap"><button class="navbtn sq" id="bellBtn" onclick="toggleNotifs(event)" aria-label="Notifications" aria-haspopup="true" aria-expanded="false" aria-controls="notifPanel"><span class="ib"><svg class="ic " aria-hidden="true"><use href="#i-bell"/></svg></span><span class="nbdg hidden" id="bellBadge" aria-hidden="true"></span></button><div class="notif-panel hidden" id="notifPanel" role="dialog" aria-label="Notifications"><div class="notif-head"><b>Notifications</b><span>Rain winnings</span></div><div class="notif-list" id="notifList"></div><div class="notif-empty hidden" id="notifEmpty"><svg class="ic " aria-hidden="true"><use href="#i-cloud"/></svg><b>No notifications yet</b><span>Rain winnings will show up here.</span></div></div></div><div class="lvlcard" onclick="page('wallet')"><span class="lvbadge" id="topLv">1</span><div class="lvtxt"><b class="rbx-name">Guest</b><div class="xp"><i id="topXp"></i></div></div><span class="me-av"><svg class="ic " aria-hidden="true"><use href="#i-user"/></svg></span></div></div>
 <div id="mobPin" class="mobpin hidden" role="status" aria-live="polite" aria-label="Pinned message"></div>
 <section id="home">
 <div class="v3home">
@@ -2451,16 +2448,15 @@ body.v3.chat-closed .vol-ctrl,body.v3.chat-closed .vol-open{right:auto;left:242p
 <div class="card adm"><h3><svg class="ic " aria-hidden="true"><use href="#i-wallet"/></svg>Balance</h3><div class="adm-read"><svg class="ic gem" aria-hidden="true"><use href="#i-gem"/></svg><b id="admBal">0</b><small id="admBalRaw"></small></div><input id="admAmt" type="text" placeholder="Amount, e.g. 20m" autocomplete="off" spellcheck="false"><div class="adm-row"><button class="btn sm blue" onclick="admBal('add')">Add</button><button class="btn sm" onclick="admBal('set')">Set to</button><button class="btn sm dark" onclick="admBal('sub')">Remove</button></div><div class="adm-row"><button class="btn sm dark" onclick="admBal('add',1000000.0)">+1m</button><button class="btn sm dark" onclick="admBal('add',10000000.0)">+10m</button><button class="btn sm dark" onclick="admBal('add',100000000.0)">+100m</button><button class="btn sm dark" onclick="admBal('add',1000000000.0)">+1b</button></div></div>
 <div class="card adm"><h3><svg class="ic " aria-hidden="true"><use href="#i-user"/></svg>Roblox verification</h3><p class="muted">Manually verify a Roblox username on this browser.</p><input id="admVerifyUser" placeholder="Roblox username" maxlength="20" autocomplete="off" onkeydown="if(event.key==='Enter')admVerifyUserNow()"><div class="adm-row"><button class="btn sm blue" onclick="admVerifyUserNow()">Verify user</button><button class="btn sm dark" onclick="admClearManualVerify()">Clear manual verify</button></div><small class="muted" id="admVerifyStatus">Manual verification is saved with your wallet and items in this browser.</small></div>
 <div class="card adm"><h3><svg class="ic " aria-hidden="true"><use href="#i-trophy"/></svg>Level and XP</h3><div class="adm-read"><span class="lvbadge" id="admLv">1</span><b id="admXp"></b></div><input id="admLvIn" type="text" placeholder="Level, e.g. 50" autocomplete="off" spellcheck="false"><div class="adm-row"><button class="btn sm" onclick="admSetLevel()">Set level</button><button class="btn sm dark" onclick="admAddXp()">Add XP</button><button class="btn sm dark" onclick="admResetXp()">Reset XP</button></div></div>
-<div class="card adm"><h3><svg class="ic " aria-hidden="true"><use href="#i-info"/></svg>Pinned message</h3><p class="muted">Pin one message at the top of the chat. Everyone sees it until you change or remove it.</p><input id="admPinIn" placeholder="Message to pin, e.g. Join the next rain drop!" maxlength="160" autocomplete="off" onkeydown="if(event.key==='Enter')admPinSave()"><div class="adm-row"><button class="btn sm" onclick="admPinSave()">Pin message</button><button class="btn sm dark" onclick="admPinClear()">Remove pin</button></div><small class="adm-msg" id="admPinMsg" role="status" aria-live="polite"></small><small class="muted" id="admPinState"></small></div>
+<div class="card adm"><h3><svg class="ic " aria-hidden="true"><use href="#i-info"/></svg>Pinned message</h3><p class="muted">Pin one message at the top of the chat. Everyone sees it until you change or remove it.</p><input id="admPinIn" placeholder="Message to pin, e.g. Welcome to BloxyTurn!" maxlength="160" autocomplete="off" onkeydown="if(event.key==='Enter')admPinSave()"><div class="adm-row"><button class="btn sm" onclick="admPinSave()">Pin message</button><button class="btn sm dark" onclick="admPinClear()">Remove pin</button></div><small class="adm-msg" id="admPinMsg" role="status" aria-live="polite"></small><small class="muted" id="admPinState"></small></div>
 
 <div class="card adm" id="admOwnerCard"><h3><svg class="ic " aria-hidden="true"><use href="#i-crown"/></svg>Owner</h3><p class="muted">Assign owner to a member. Owners see Admin after they verify on their browser.</p><input id="admOwnerName" placeholder="Player name, e.g. Pizzaguy" maxlength="32" autocomplete="off" onkeydown="if(event.key==='Enter')admOwnerAdd()"><div class="adm-row"><button class="btn sm blue" onclick="admOwnerAdd()">Assign owner</button></div><small class="adm-msg" id="admOwnerMsg" role="status" aria-live="polite"></small><div class="adm-staff-list" id="admOwnerList"></div></div>
 <div class="card adm"><h3><svg class="ic " aria-hidden="true"><use href="#i-shield"/></svg>Staff</h3><p class="muted">Assign staff to a member</p><input id="admStaffName" placeholder="Player name, e.g. Pizzaguy" maxlength="32" autocomplete="off" onkeydown="if(event.key==='Enter')admStaffAdd()"><div class="adm-row"><button class="btn sm blue" onclick="admStaffAdd()">Assign staff</button></div><small class="adm-msg" id="admStaffMsg" role="status" aria-live="polite"></small><div class="adm-staff-list" id="admStaffList"></div></div>
 <div class="card adm"><h3><svg class="ic " aria-hidden="true"><use href="#i-gear"/></svg>Developer</h3><p class="muted">Assign developer to a member</p><input id="admDevName" placeholder="Player name, e.g. Pizzaguy" maxlength="32" autocomplete="off" onkeydown="if(event.key==='Enter')admDevAdd()"><div class="adm-row"><button class="btn sm blue" onclick="admDevAdd()">Assign developer</button></div><small class="adm-msg" id="admDevMsg" role="status" aria-live="polite"></small><div class="adm-staff-list" id="admDevList"></div></div>
-<div class="card adm"><h3><svg class="ic " aria-hidden="true"><use href="#i-cloud"/></svg>Rain</h3><div class="adm-read"><span>Drops in <b id="admRainT">2:09</b></span><span id="admRainJ" class="muted"></span></div><input id="admRain" type="text" placeholder="Pool amount, e.g. 100m" autocomplete="off" spellcheck="false"><div class="adm-row"><button class="btn sm blue" onclick="admRainDrop()">Drop rain now</button><button class="btn sm dark" onclick="admRainPool()">Set pool</button></div></div>
 <div class="card adm"><h3><svg class="ic " aria-hidden="true"><use href="#i-ticket"/></svg>Promo codes</h3><div class="adm-promo-form"><input id="admPromoCode" placeholder="Code, e.g. BLOXY10" maxlength="24" autocomplete="off" spellcheck="false" aria-label="New promo code" onkeydown="if(event.key==='Enter')admPromoAdd()"><input id="admPromoReward" placeholder="Reward, e.g. 10m" maxlength="16" autocomplete="off" spellcheck="false" aria-label="Promo reward in gems" onkeydown="if(event.key==='Enter')admPromoAdd()"><label class="adm-promo-qty"><span>Quantity (max people)</span><input id="admPromoQty" type="text" placeholder="Blank = unlimited" autocomplete="off" aria-label="Quantity: maximum number of people who can use this code" onkeydown="if(event.key==='Enter')admPromoAdd()"></label><button class="btn sm blue" onclick="admPromoAdd()">Create promo code</button></div><small class="adm-msg" id="admPromoMsg" role="status" aria-live="polite"></small><div class="adm-promo-list" id="admPromoList"></div></div>
 <div class="card adm"><h3><svg class="ic " aria-hidden="true"><use href="#i-bomb"/></svg>Danger zone</h3><div class="adm-read"><small id="admStats"></small></div><div class="adm-row"><button class="btn sm danger" onclick="admResetAll()">Reset everything</button></div><small class="muted">Clears balance, items, history and XP.</small></div>
 </div></section></main><button type="button" class="chat-fab" id="chatOpenBtn" onclick="chatSetOpen(true)" aria-controls="chatPanel" aria-expanded="false" aria-label="Open chat" title="Open chat"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg><span>Chat</span></button><aside class="chat" id="chatPanel" aria-label="Chat"><div class="chattop"><button class="ctab on" id="tabChat" onclick="chatTab('chat')"><svg class="ic " aria-hidden="true"><use href="#i-chat"/></svg>Chat</button><button class="ctab" id="tabRules" onclick="chatTab('rules')"><svg class="ic " aria-hidden="true"><use href="#i-shield"/></svg>Rules</button><button type="button" class="chat-close" id="chatCloseBtn" onclick="chatSetOpen(false)" aria-label="Close chat" title="Close chat"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div>
-<div id="chatView"><div id="chatPin" class="chatpin hidden" role="status" aria-live="polite" aria-label="Pinned message"></div><div class="rain"><div class="rain-h"><span class="rain-ico" role="img" aria-label="Rain pool"><svg class="ic" aria-hidden="true"><use href="#i-cloud"/></svg></span><div><small>RAIN POOL</small><b><svg class="ic gem" aria-hidden="true"><use href="#i-gem"/></svg> <span id="rainPool">25m</span></b></div></div><div class="rain-m"><span><b id="rainN">0</b> joined</span></div><button class="btn rain-btn waiting" id="rainBtn" onclick="joinRain()" disabled>Join rain · 20:00 left</button><p id="rainNote"></p></div>
+<div id="chatView"><div id="chatPin" class="chatpin hidden" role="status" aria-live="polite" aria-label="Pinned message"></div><div class="rain hidden" id="rainCard"><div class="rain-h"><span class="rain-ico" role="img" aria-label="Rain pool"><svg class="ic" aria-hidden="true"><use href="#i-cloud"/></svg></span><div><small>RAIN POOL</small><b><svg class="ic gem" aria-hidden="true"><use href="#i-gem"/></svg> <span id="rainPool">0</span></b></div></div><div class="rain-m"><span><b id="rainN">0</b> joined</span></div><button class="btn rain-btn" id="rainBtn" onclick="joinRain()" disabled>Join rain</button><p id="rainNote"></p></div>
 <div id="msgs" class="msgs" role="log" aria-label="Chat messages"></div><div class="chat-compose"><div class="chat-mentions hidden" id="chatMentions" role="listbox" aria-label="Mention a player"></div><div class="chat-reply-bar hidden" id="chatReplyBar"><span class="crb-ic" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M9.5 7 4.5 12l5 5M4.5 12h9.2a5.3 5.3 0 0 1 5.3 5.3V19" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div class="crb-main"><b id="chatReplyName"></b><span id="chatReplyText"></span></div><button type="button" class="crb-x" id="chatReplyCancel" onclick="chatCancelReply()" aria-label="Cancel reply" title="Cancel reply"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div><div class="chatinput"><button type="button" class="chat-at" id="chatMentionBtn" onmousedown="event.preventDefault()" onclick="chatMentionBtnClick()" aria-label="Mention someone" title="Mention someone"><svg class="ic" aria-hidden="true"><use href="#i-smile"/></svg></button><input id="chatText" type="text" placeholder="Send a message ..." autocomplete="off" maxlength="300" aria-label="Chat message" aria-autocomplete="list" aria-controls="chatMentions" aria-expanded="false" oninput="chatInputChange()" onkeydown="chatInputKey(event)" onclick="chatInputChange()"><button type="button" class="chat-send" onclick="sendChat()" aria-label="Send message" title="Send message"><svg class="ic" aria-hidden="true"><use href="#i-send"/></svg></button></div><div class="chat-actions"><button type="button" class="chat-act ca-tip" id="chatTipBtn" onclick="chatOpenTip()"><svg class="ic" aria-hidden="true"><use href="#i-tipgift"/></svg><span>Tip</span></button><button type="button" class="chat-act ca-rain" id="chatRainBtn" onclick="chatOpenRain()"><svg class="ic" aria-hidden="true"><use href="#i-rain"/></svg><span>Rain</span></button><button type="button" class="chat-act ca-rules" id="chatRulesBtn" onclick="chatTab('rules')"><svg class="ic" aria-hidden="true"><use href="#i-note"/></svg><span>Rules</span></button></div><div class="chat-timeout hidden" id="chatTimeoutNote" role="status" aria-live="polite"></div></div></div>
 <div id="rulesView" class="rules hidden"><h3>Chat rules</h3><div class="rules-list">
 <div class="rule-item"><span class="rule-num">1</span><div class="rule-copy"><strong>No begging</strong><span>Don't ask for gems, donations, rain, items or loans.</span></div></div>
@@ -2477,7 +2473,7 @@ body.v3.chat-closed .vol-ctrl,body.v3.chat-closed .vol-open{right:auto;left:242p
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v2.45</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v2.46</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -2608,7 +2604,7 @@ function bjDealerPlay(){bjCur=Math.min(bjCur,bjHands.length-1);bjPhase='dealer';
  const step=()=>{if(live&&bjVal(bjDealer)<17){bjDealer.push(bjDraw());SFX.card();bjRender();setTimeout(step,650)}else bjSettle(false)};setTimeout(step,650)}
 function bjSettle(nat){const d=bjVal(bjDealer);let pay=0,tot=0;
  bjHands.forEach(h=>{const v=bjVal(h.c);tot+=h.bet;const r=v>21?0:nat&&v===21&&d!==21?2.5:(d>21||v>d)?2:v===d?1:0;pay+=Math.floor(h.bet*r)});
- wallet+=pay;const net=pay-tot;if(net<0)addRainLoss(-net);
+ wallet+=pay;const net=pay-tot;
  if(net>0){bjMsg('WIN!','win');SFX.win()}else if(net===0){bjMsg('PUSH!','push');SFX.click()}else{bjMsg('LOSS!','lose');SFX.lose()}
  if(pay>0)showWin(pay);logBet('blackjack',tot,pay);bjPhase='idle';bjHide=false;persist();bjRender()}
 
@@ -2901,41 +2897,51 @@ function chatSendTip(){
  chatCloseModal('chatTipModal');
  try{toast('Tipped '+short(amt)+' gems to '+to+' (demo)')}catch(e){}
 }
-function chatRainInfo(){rainSync();const left=rainLeftMs(),open=left<=RAIN_JOIN_MS,joined=rainJoined();return{pool:Math.max(0,Math.floor(+rainState.pool||0)),n:rainState.entrants.length,open:open,joined:joined}}
-function chatRainOpenIn(left){const ms=Math.max(0,(left??rainLeftMs())-RAIN_JOIN_MS),total=Math.ceil(ms/1000);return Math.floor(total/60)+':'+String(total%60).padStart(2,'0')}
 function chatOpenRain(){
  const card=document.getElementById('chatRainCard');if(!card)return;
- const info=chatRainInfo(),rainDis=(info.open||info.joined)?'':' disabled';
- const rainStateHtml=info.joined?'<div class="chat-rain-state ok" id="chatRainState">You are already in this rain. Add more gems to grow the pool.</div>':(info.open?'':'<div class="chat-rain-state" id="chatRainState">Joining is closed until the last 5 minutes. Rain opens in '+chatRainOpenIn()+'.</div>');
+ rainSync();
+ const s=rainState,joined=!!s&&rainJoined(),canAdd=!s||joined;
+ card.dataset.rainId=s?s.id:'';
+ const rainStateHtml=!s?'<div class="chat-rain-state ok" id="chatRainState">No rain is open now. Your rain stays open for 5 minutes.</div>':(joined?'<div class="chat-rain-state ok" id="chatRainState">You are in this rain. Add more gems to grow the pool.</div>':'<div class="chat-rain-state" id="chatRainState">A rain is already open. Join it from the rain card in chat, or wait for it to end.</div>');
+ const stats=s?'<div class="chat-rain-stats"><span>Pool <b>'+GEM+' '+chatEsc(short(s.pool))+'</b></span><span><b>'+s.entrants.length+'</b> joined</span><span>Ends in <b>'+rainTimeText()+'</b></span></div>':'';
  card.innerHTML='<button type="button" class="pf-x" onclick="chatCloseModal(\'chatRainModal\')" aria-label="Close rain">✕</button>'+
   '<div class="pf-tip-h"><span class="pf-tip-ico rainico"><svg class="ic" aria-hidden="true"><use href="#i-rain"/></svg></span><div><h3>Start your own rain</h3><p>Put your own gems in the rain pool. Everyone who joins splits the pool when the timer ends.</p></div></div>'+
-  '<div class="chat-rain-stats"><span>Pool <b>'+GEM+' '+chatEsc(short(info.pool))+'</b></span><span><b>'+info.n+'</b> joined</span><span>Next drop <b>'+rainTimeText()+'</b></span></div>'+rainStateHtml+
+  stats+rainStateHtml+
   '<label class="pf-tip-l" for="chatRainAmt">Gems for your rain</label><div class="pf-tip-field">'+GEM+'<input id="chatRainAmt" type="text" inputmode="decimal" placeholder="Amount, e.g. 10m" autocomplete="off" spellcheck="false" onkeydown="if(event.key===\'Enter\'){event.preventDefault();chatStartRain()}" aria-describedby="chatRainMsg"></div>'+
   '<div class="chat-rain-bal">Your wallet: '+GEM+' <b>'+chatEsc(short(chatWalletAmt()))+'</b> gems</div>'+
   '<div class="pf-tip-chips"><button type="button" onclick="chatAmtPick(\'chatRainAmt\',\'1m\')">1m</button><button type="button" onclick="chatAmtPick(\'chatRainAmt\',\'10m\')">10m</button><button type="button" onclick="chatAmtPick(\'chatRainAmt\',\'100m\')">100m</button><button type="button" onclick="chatAmtPick(\'chatRainAmt\',\'1b\')">1b</button></div>'+
-  '<div class="pf-tip-actions"><button type="button" class="pf-btn dark" onclick="chatCloseModal(\'chatRainModal\')">CANCEL</button><button type="button" class="pf-btn rainbtn" onclick="chatStartRain()"'+rainDis+'><svg class="ic" aria-hidden="true"><use href="#i-rain"/></svg> START RAIN</button></div>'+
+  '<div class="pf-tip-actions"><button type="button" class="pf-btn dark" onclick="chatCloseModal(\'chatRainModal\')">CANCEL</button><button type="button" class="pf-btn rainbtn" onclick="chatStartRain()"'+(canAdd?'':' disabled')+'><svg class="ic" aria-hidden="true"><use href="#i-rain"/></svg> '+(joined?'ADD TO RAIN':'START RAIN')+'</button></div>'+
   '<small class="pf-tip-msg" id="chatRainMsg" role="status" aria-live="polite">Rain winnings must be wagered once before you can withdraw them.</small>';
  chatModalOpen('chatRainModal');setTimeout(function(){const i=document.getElementById('chatRainAmt');if(i)try{i.focus()}catch(e){}},30);
 }
 function chatStartRain(){
- const amtI=document.getElementById('chatRainAmt'),msg=document.getElementById('chatRainMsg');
+ const amtI=document.getElementById('chatRainAmt'),msg=document.getElementById('chatRainMsg'),card=document.getElementById('chatRainCard'),wasId=card?String(card.dataset.rainId||''):'';
  const fail=t=>{if(msg){msg.textContent=t;msg.className='pf-tip-msg err'}try{SFX.error()}catch(e){}};
- const info=chatRainInfo();
- if(!info.open&&!info.joined){fail('Rain joining is not open yet. It opens in '+chatRainOpenIn()+'.');if(amtI)try{amtI.focus()}catch(e){}return}
+ rainSync();
+ const active=!!rainState,joined=active&&rainJoined();
+ if(wasId&&(!rainState||rainState.id!==wasId)){fail('That rain has ended. Close this window and open Rain again.');return}
+ if(active&&!joined){fail('A rain is already open. Join it from the rain card in chat, or wait for it to end.');if(amtI)try{amtI.focus()}catch(e){}return}
  const amt=admParseAmt(amtI?amtI.value:'');
  if(!Number.isFinite(amt)||amt<1){fail('Enter how many gems to put in your rain.');if(amtI)try{amtI.focus()}catch(e){}return}
  const bal=chatWalletAmt();
  if(amt>bal){if(msg){msg.innerHTML='You do not have enough gems. Your wallet has '+GEM+' '+chatEsc(short(bal))+'.';msg.className='pf-tip-msg err'}return}
- rainSync();const cur=rainCycleIndex();let s=rainLoad();if(s.cycle!==cur)s={pool:RAIN_BASE_POOL,cycle:cur,entrants:[]};
- const me=rainMe();if(!s.entrants.some(e=>e.id===me.id))s.entrants.push(me);
- s.pool=Math.max(0,Math.floor(+s.pool||0))+amt;
+ const me=rainMe();
  try{wallet-=amt}catch(e){fail('Could not start the rain in this browser.');return}
  try{walletLog('Rain started',amt,'Rain',true)}catch(e){}
  try{persist()}catch(e){}
- rainState=s;rainSave();renderRain();if(typeof admRender==='function')admRender();
+ if(active){
+  rainState.pool=Math.max(0,Math.floor(+rainState.pool||0))+amt;
+  const mine=rainState.entrants.find(e=>e.id===me.id);
+  if(mine)mine.add=Math.max(0,Math.floor(+mine.add||0))+amt;else rainState.entrants.push({id:me.id,name:me.name,avatar:me.avatar,add:Math.floor(amt)});
+  rainSave();
+ }else{
+  rainState={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),pool:Math.floor(amt),endsAt:Date.now()+RAIN_DURATION_MS,entrants:[{id:me.id,name:me.name,avatar:me.avatar,add:Math.floor(amt)}]};
+  rainSave();
+ }
+ renderRain();
  try{SFX.win()}catch(e){}
  chatCloseModal('chatRainModal');
- try{toast(info.joined?'You added '+short(amt)+' gems to the rain!':'You started a rain with '+short(amt)+' gems!')}catch(e){}
+ try{toast(joined?'You added '+short(amt)+' gems to the rain!':'You started a rain with '+short(amt)+' gems!')}catch(e){}
 }
 document.addEventListener('keydown',e=>{
  if(e.key==='Tab'){
@@ -3002,7 +3008,7 @@ function notifBadge(){const b=document.getElementById('bellBadge');if(!b)return;
 function notifRender(){const list=document.getElementById('notifList'),empty=document.getElementById('notifEmpty');if(!list)return;if(!notifs.length){list.innerHTML='';if(empty)empty.classList.remove('hidden');return}if(empty)empty.classList.add('hidden');list.innerHTML=notifs.map(n=>'<button type="button" class="notif-item'+(n.read?'':' unread')+'" data-nid="'+escapeMarket(n.id)+'" onclick="notifRead(this.dataset.nid)"><span class="notif-ico">'+IC('cloud')+'</span><span class="notif-main"><span class="notif-top"><b>'+escapeMarket(n.title)+'</b><small>'+notifAgo(n.ts)+'</small></span><span class="notif-txt">you won <b class="notif-amt">'+GEM+' '+short(n.amount)+'</b> from rain shared by '+n.players+' player'+(n.players===1?'':'s')+'</span></span>'+(n.read?'':'<span class="notif-dot" title="Unread"></span>')+'</button>').join('')}
 function notifOpen(){const p=document.getElementById('notifPanel');return !!p&&!p.classList.contains('hidden')}
 function notifCommit(){notifSave();notifBadge();if(notifOpen())notifRender()}
-function notifRain(amount,players,cycle){amount=Math.floor(+amount||0);if(amount<=0)return;players=Math.max(1,Math.floor(+players||1));notifs.unshift({id:'rain-'+Math.floor(+cycle||0)+'-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:'Rain',amount:amount,players:players,ts:Date.now(),read:false});if(notifs.length>NOTIF_MAX)notifs.length=NOTIF_MAX;notifCommit()}
+function notifRain(amount,players){amount=Math.floor(+amount||0);if(amount<=0)return;players=Math.max(1,Math.floor(+players||1));notifs.unshift({id:'rain-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:'Rain',amount:amount,players:players,ts:Date.now(),read:false});if(notifs.length>NOTIF_MAX)notifs.length=NOTIF_MAX;notifCommit()}
 function notifRefreshTimes(){if(!notifOpen())return;const els=document.querySelectorAll('#notifList .notif-top small');for(let i=0;i<els.length&&i<notifs.length;i++){const t=notifAgo(notifs[i].ts);if(els[i].textContent!==t)els[i].textContent=t}}
 function notifClear(){notifs.length=0;notifSave();notifBadge();if(notifOpen())notifRender()}
 function notifRead(id){const n=notifs.find(x=>x.id===id);if(!n||n.read)return;const ae=document.activeElement,hadFocus=!!(ae&&ae.classList&&ae.classList.contains('notif-item'));n.read=true;notifCommit();if(hadFocus){const b=[...document.querySelectorAll('#notifList .notif-item')].find(x=>x.dataset.nid===id);if(b)b.focus()}}
@@ -3016,78 +3022,81 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeNotifs()});
 window.addEventListener('resize',()=>{if(notifOpen())notifPlace()});
 notifBadge();
 
-/* ---- rain pool: 20-minute cycles, join in the last 5 minutes, resets to 25M ---- */
-const RAIN_CYCLE_MS=20*60*1000,RAIN_JOIN_MS=5*60*1000,RAIN_BASE_POOL=25000000,RAIN_LOSS_CUT=0.0025,RAIN_KEY='bloxyRainPoolV1';
-function rainCycleIndex(t){return Math.floor((t??Date.now())/RAIN_CYCLE_MS)}
-function rainLeftMs(t){const n=t??Date.now();return RAIN_CYCLE_MS-(n%RAIN_CYCLE_MS)}
+/* ---- player rain: a player puts gems in the pool, others join, the pool splits when the timer ends ---- */
+const RAIN_DURATION_MS=5*60*1000,RAIN_KEY='bloxyRainV1';
 function rainTabId(){return typeof CD_TAB_ID==='string'?CD_TAB_ID:'tab'}
-function rainMe(){const u=typeof rbxGet==='function'?rbxGet():null;return{id:rainTabId(),name:u?u.name:'Guest',avatar:u&&u.avatar?u.avatar:''}}
-function rainLoad(){try{const r=JSON.parse(localStorage.getItem(RAIN_KEY)||'null');if(r&&typeof r==='object'&&Number.isFinite(+r.pool)&&Array.isArray(r.entrants))return{pool:Math.max(0,Math.floor(+r.pool)),cycle:Number.isFinite(+r.cycle)?Math.floor(+r.cycle):rainCycleIndex(),entrants:r.entrants.filter(e=>e&&e.id),settledAt:r.settledAt}}catch(e){}return{pool:RAIN_BASE_POOL,cycle:rainCycleIndex(),entrants:[]}}
-function rainSave(){try{localStorage.setItem(RAIN_KEY,JSON.stringify(rainState))}catch(e){}}
+function rainMe(){const u=typeof rbxGet==='function'?rbxGet():null;return{id:rainTabId(),name:u?u.name:'Guest',avatar:u&&u.avatar?u.avatar:'',add:0}}
+function rainLoad(){
+  try{
+    const r=JSON.parse(localStorage.getItem(RAIN_KEY)||'null');
+    if(r&&typeof r==='object'&&r.id&&Number.isFinite(+r.pool)&&+r.pool>0&&Number.isFinite(+r.endsAt)&&Array.isArray(r.entrants))return{id:String(r.id),pool:Math.floor(+r.pool),endsAt:Math.floor(+r.endsAt),entrants:r.entrants.filter(e=>e&&e.id).map(e=>({id:e.id,name:e.name||'Guest',avatar:e.avatar||'',add:Math.max(0,Math.floor(+e.add||0))}))};
+  }catch(e){}
+  return null;
+}
 let rainState=rainLoad();
-function rainJoined(){return rainState.entrants.some(e=>e.id===rainTabId())}
-/* Each entrant gets a private share key. Tabs only remove their own key, so two tabs cannot undo each other's claim. */
-function rainClaimKey(id){return 'bloxyRainShareV1:'+id}
-function rainPaidKey(id){return 'bloxyRainPaidV1:'+id}
+function rainSave(){try{localStorage.setItem(RAIN_KEY,JSON.stringify(rainState))}catch(e){}}
+function rainJoined(){return !!(rainState&&rainState.entrants.some(e=>e.id===rainTabId()))}
+function rainLeftMs(){return rainState?Math.max(0,rainState.endsAt-Date.now()):0}
+function rainTimeText(){const total=Math.max(0,Math.ceil(rainLeftMs()/1000));return Math.floor(total/60)+':'+String(total%60).padStart(2,'0')}
+/* Each entrant gets a private share key, plus a paid marker, so a rain pays only once even if two tabs settle it. */
+function rainClaimKey(id){return 'bloxyRainShareV2:'+id}
+function rainPaidKey(id){return 'bloxyRainPaidV2:'+id}
 function rainReadJSON(key){try{return JSON.parse(localStorage.getItem(key)||'null')}catch(e){return null}}
-function rainFinalize(s,cur){
-  const list=Array.isArray(s.entrants)?s.entrants:[],old=Number.isFinite(+s.cycle)?Math.floor(+s.cycle):cur;
+function rainFinalize(s){
+  const list=Array.isArray(s.entrants)?s.entrants:[],rid=String(s.id||'');
   if(list.length){
     const share=Math.floor(Math.max(0,+s.pool||0)/list.length),players=list.length;
     if(share>0){
       const done=new Set();
       list.forEach(e=>{
         if(!e||!e.id||done.has(e.id))return;done.add(e.id);
-        const key=rainClaimKey(e.id),prev=rainReadJSON(key);
-        if(prev&&prev.cycle===old&&+prev.amount>0)return;
-        const prevAmt=prev&&prev.cycle<old?Math.max(0,Math.floor(+prev.amount||0)):0;
-        try{localStorage.setItem(key,JSON.stringify({amount:prevAmt+share,cycle:old,players:players}))}catch(err){}
+        const key=rainClaimKey(e.id);let paid=null;try{paid=localStorage.getItem(rainPaidKey(e.id))}catch(err){}
+        if(paid===rid)return;
+        const prev=rainReadJSON(key),same=!!prev&&String(prev.rain||'')===rid;
+        const prevAmt=same?0:(prev?Math.max(0,Math.floor(+prev.amount||0)):0),prevProfit=same?0:(prev?Math.max(0,Math.floor(+prev.profit||0)):0);
+        const profit=Math.max(0,share-Math.max(0,Math.floor(+e.add||0)));
+        try{localStorage.setItem(key,JSON.stringify({amount:prevAmt+share,profit:prevProfit+profit,players:players,rain:rid}))}catch(err){}
       });
     }
   }
-  s.pool=RAIN_BASE_POOL;s.cycle=cur;s.entrants=[];s.settledAt=cur;return s;
 }
-function rainClaim(quiet){
+function rainClaim(){
   const id=rainTabId(),key=rainClaimKey(id),claim=rainReadJSON(key);if(!claim)return 0;
-  const cycle=Number.isFinite(+claim.cycle)?Math.floor(+claim.cycle):0,amount=Math.max(0,Math.floor(+claim.amount||0)),pkey=rainPaidKey(id);
-  let paidTo=-1;try{const raw=localStorage.getItem(pkey);if(raw!==null)paidTo=Math.floor(+raw)}catch(e){}
-  if(!Number.isFinite(paidTo))paidTo=-1;
-  try{localStorage.removeItem(key);if(cycle>paidTo)localStorage.setItem(pkey,String(cycle))}catch(e){}
-  if(!(cycle>paidTo)||amount<=0)return 0;
-  const players=Math.floor(+claim.players||0)>0?Math.floor(+claim.players):Math.max(1,rainState&&rainState.entrants?rainState.entrants.length:1);
-  wallet+=amount;wagerRequire(amount);showWin(amount);persist();notifRain(amount,players,cycle);if(!quiet)setTimeout(()=>{toast('Rain dropped! You won '+short(amount)+' gems. Wager them before you can withdraw.');SFX.win()},40);
+  try{localStorage.removeItem(key)}catch(e){}
+  const rid=String(claim.rain||'');if(rid){try{if(localStorage.getItem(rainPaidKey(id))===rid)return 0;localStorage.setItem(rainPaidKey(id),rid)}catch(e){}}
+  const amount=Math.max(0,Math.floor(+claim.amount||0));if(amount<=0)return 0;
+  const profit=Math.max(0,Math.floor(+claim.profit||0)),players=Math.floor(+claim.players||0)>0?Math.floor(+claim.players):1;
+  wallet+=amount;
+  if(profit>0){wagerRequire(profit);showWin(profit)}
+  persist();
+  if(profit>0){notifRain(profit,players);setTimeout(()=>{toast('Rain dropped! You won '+short(profit)+' gems. Wager them before you can withdraw.');try{SFX.win()}catch(e){}},40)}
+  else setTimeout(()=>{toast('Your rain ended. You got your '+short(amount)+' gems back.')},40);
   return amount;
 }
 function rainSync(){
-  const cur=rainCycleIndex();let s=rainLoad(),changed=false;
-  if(s.cycle<cur){s=rainFinalize(s,cur);changed=true}
-  rainState=s;if(changed)rainSave();
+  const s=rainLoad();
+  if(s&&Date.now()>=s.endsAt){rainFinalize(s);try{localStorage.removeItem(RAIN_KEY)}catch(e){}rainState=null}else rainState=s;
   rainClaim();
-  return changed;
 }
-function rainTimeText(){const total=Math.max(0,Math.ceil(rainLeftMs()/1000));return Math.floor(total/60)+':'+String(total%60).padStart(2,'0')}
 function renderRain(){
-  const el=id=>document.getElementById(id),left=rainLeftMs(),open=left<=RAIN_JOIN_MS,joined=rainJoined(),b=el('rainBtn');
-  if(el('rainPool'))el('rainPool').textContent=short(rainState.pool);
-  if(el('rainN'))el('rainN').textContent=rainState.entrants.length;
-  if(b){b.disabled=joined||!open;b.classList.toggle('joined',joined);b.classList.toggle('waiting',!joined&&!open);b.innerHTML=joined?IC('check')+' Joined':'Join rain · '+rainTimeText()+' left'}
+  const el=id=>document.getElementById(id),box=el('rainCard'),s=rainState;
+  if(!box)return;
+  box.classList.toggle('hidden',!s);
+  if(!s)return;
+  const joined=rainJoined(),b=el('rainBtn');
+  if(el('rainPool'))el('rainPool').textContent=short(s.pool);
+  if(el('rainN'))el('rainN').textContent=s.entrants.length;
+  if(b){b.disabled=joined;b.classList.toggle('joined',joined);b.innerHTML=joined?IC('check')+' Joined':'Join rain · '+rainTimeText()+' left'}
   const note=el('rainNote');if(note){const rule='Rain winnings must be wagered once before you can withdraw them.';note.textContent=(joined?'You are in. The pool splits equally between everyone who joined when the timer ends. ':'')+rule}
 }
 function rainTick(){rainSync();renderRain();if(typeof notifRefreshTimes==='function')notifRefreshTimes();if(typeof admRender==='function')admRender()}
 function joinRain(){
   rainSync();
-  if(rainJoined())return;
-  if(rainLeftMs()>RAIN_JOIN_MS){toast('Rain opens in the last 5 minutes');renderRain();return}
-  const cur=rainCycleIndex();let s=rainLoad();if(s.cycle!==cur)s={pool:RAIN_BASE_POOL,cycle:cur,entrants:[]};
-  const me=rainMe();if(!s.entrants.some(e=>e.id===me.id))s.entrants.push(me);
-  rainState=s;rainSave();SFX.join();renderRain();if(typeof admRender==='function')admRender();toast('You joined the rain pool!');
-}
-function addRainLoss(loss){loss=Math.max(0,Math.floor(+loss||0));if(loss<=0)return;rainSync();const cur=rainCycleIndex();let s=rainLoad();if(s.cycle!==cur)s={pool:RAIN_BASE_POOL,cycle:cur,entrants:[]};s.pool+=Math.max(1,Math.floor(loss*RAIN_LOSS_CUT));rainState=s;rainSave();renderRain();if(typeof admRender==='function')admRender()}
-function rainForceDrop(){
-  rainSync();const cur=rainCycleIndex();let s=rainLoad();
-  if(s.entrants.length)s=rainFinalize(s,cur);else{s.pool=RAIN_BASE_POOL;s.cycle=cur;s.settledAt=cur}
-  rainState=s;rainSave();const paid=rainClaim(true);renderRain();if(typeof admRender==='function')admRender();
-  toast(paid?'Rain dropped! You won '+short(paid)+' gems. Wager them before you can withdraw. Pool reset to 25M.':'Rain dropped. Pool reset to 25M.');
+  if(!rainState||rainJoined())return renderRain();
+  const me=rainMe();
+  if(!rainState.entrants.some(e=>e.id===me.id))rainState.entrants.push(me);
+  rainSave();SFX.join();renderRain();
+  toast('You joined the rain!');
 }
 setInterval(rainTick,1000);
 
@@ -3213,12 +3222,9 @@ function renderAdminOwner(){
 }
 async function admVerifyUserNow(){const input=document.getElementById('admVerifyUser'),status=document.getElementById('admVerifyStatus'),name=input.value.trim();if(!/^[A-Za-z0-9_]{3,20}$/.test(name)){status.textContent='Enter a valid Roblox username.';return}status.textContent='Looking up Roblox account...';try{const u=await rbxLookup(name);if(!u){status.textContent='No Roblox user found with that username.';return}const avs=await Promise.all([rbxAvatar(u.id),rbxAvatarFull(u.id)]);const verified={id:u.id,name:u.name,avatar:avs[0],avatarFull:avs[1],adminVerified:true};rbxStore(verified);rbxApply();status.textContent='Manually verified '+u.name+' on this browser.';toast('Manually verified '+u.name)}catch(e){status.textContent='Could not look up that account. '+(e.message||'Try again.')}}
 function admClearManualVerify(){const u=rbxGet();if(!u||u.adminVerified!==true){toast('No manual verification is active');return}localStorage.removeItem('rbxUser');rbxApply();document.getElementById('admVerifyStatus').textContent='Manual verification cleared on this browser.';toast('Manual verification cleared')}
-function admRainDrop(){rainForceDrop()}
-function admRainPool(){const n=admReadAmt('admRain');if(n==null)return;rainSync();let s=rainLoad();s.pool=n;rainState=s;rainSave();renderRain();admRender();toast('Rain pool set to '+short(n))}
 function admResetAll(){if(!confirm('Reset your balance, items, history, XP and leaderboard?'))return;wallet=0;items.length=0;hist.length=0;wagered=0;localStorage.wagered=0;wagerNeed=0;wagerDone=0;try{localStorage.wagerNeed='0';localStorage.wagerDone='0'}catch(e){}walletSel.clear();notifClear();if(typeof lrWrite==='function')lrWrite({opened:{}});if(typeof lbClearAll==='function')lbClearAll();FEED.length=0;gamesPlayed=0;try{localStorage.removeItem('feed');localStorage.removeItem('gamesPlayed');localStorage.removeItem('bloxyProfileStatsV1')}catch(e){}try{renderFeed()}catch(e){}persist();try{if(typeof pfRefreshOpen==='function')pfRefreshOpen()}catch(e){}toast('Everything reset')}
 function admRender(){const el=id=>document.getElementById(id);if(!el('admBal'))return;const L=levelInfo();
  el('admBal').textContent=short(wallet);el('admBalRaw').textContent=fmt(wallet)+' RAP';el('admLv').textContent=L.lv;el('admXp').textContent=L.maxed?'MAX':(short(L.rest)+' / '+short(L.need)+' XP');
- el('admRainT').textContent=rainTimeText();el('admRainJ').textContent=rainJoined()?'You joined':'Not joined';
  el('admStats').textContent='Wagered '+short(wagered)+' · '+items.length+' items · '+hist.length+' history entries';
  if(typeof renderAdminPromos==='function')renderAdminPromos();try{renderAdminPin();renderAdminStaff();renderAdminDev();renderAdminOwner()}catch(e){extLogErr(e)}}
 function admInit(){if(!ADMIN_ENABLED){document.querySelectorAll('[data-p=admin]').forEach(e=>e.remove());document.getElementById('admin')?.remove();return}admAccessSync()}
@@ -4203,7 +4209,7 @@ function cdBackLobby(){
         const fr=[...document.querySelectorAll('#cdDice .cd-die')].map(d=>CD_COLORS.find(c=>d.classList.contains(c))).filter(Boolean),n=Math.max(1,cdRound+1);
         cdPublishWatchDone(Object.assign(cdWatchDoneEntry(),{hostWon:false,round:n,ai:cdRounds,roundLog:cdRoundLog.concat([{round:n,rolls:fr.length===4?fr:['red','blue','green','yellow'],hostMatches:0,guestMatches:0,hostScore:cdYou,guestScore:cdRounds,hostColors:cdPlayerColors.slice(),guestColors:cdAiColors.slice(),winner:'guest',final:true,forfeit:true}]),history:cdHistory.concat(['Round '+n+': you left the match — '+cdBotName()+' wins by forfeit'])}));
       }
-      addWager(stake);addRainLoss(stake);logBet('dice',stake,0);cdMatchStake=0;cdMatchSettled=true;cdMatchPetStake=false;cdMatchPetItems=[];cdRealGuest=null;persist()}
+      addWager(stake);logBet('dice',stake,0);cdMatchStake=0;cdMatchSettled=true;cdMatchPetStake=false;cdMatchPetItems=[];cdRealGuest=null;persist()}
   }
   cdCountdownStop();cdCancelAuto();cdClearPending();cdWaitingPetItems=[];cdMatchPetItems=[];cdMatchPetStake=false;cdLastPetStake=false;cdRoomPhase='waiting';cdRealGuest=null;cdLastWasReal=false;cdAiPet=null;cdAiColors=[];cdLastOppName='';
   document.getElementById('cdWaitingPanel').classList.add('hidden');document.getElementById('cdCreatePanel').classList.add('hidden');document.getElementById('cdLobby').classList.remove('hidden');cdUpdateStakeLabels();cdRefreshIdentity();cdPublishLive();
@@ -4347,7 +4353,7 @@ function cdRollRound(){
    const stake=cdMatchStake,win=cdYou>cdAi,hostPayout=win?stake*2:0,pot=real?stake*2:hostPayout;
    const winnerName=win?cdArenaNames().you:(real?realName:cdBotName());
    const final=winnerName+' wins';
-   wallet+=pot;if(win)showWin(real?pot:hostPayout);addWager(stake);if(!win)addRainLoss(stake);logBet('dice',stake,hostPayout);
+   wallet+=pot;if(win)showWin(real?pot:hostPayout);addWager(stake);logBet('dice',stake,hostPayout);
     cdMatchStake=0;cdMatchSettled=true;cdMatchPetStake=false;cdMatchPetItems=[];cdClearPending();
    if(real){cdLastWasReal=true;cdPublishResult(win?'host':'guest',stake,pot)}
    persist();
@@ -4399,7 +4405,7 @@ function startMines(){if(active)return;
  document.getElementById('mineStart').style.display='none';document.getElementById('mineCashout').style.display='block';mzLock(true);buildBoard();renderMineTabs();toast('Round started (demo)')}
 function mzEnd(){active=false;mzLock(false);document.getElementById('mineCashout').style.display='none';document.getElementById('mineStart').style.display='block';updateMinePanel();renderMineTabs()}
 function reveal(i,b){if(!active){if(!b.disabled)toast('Place a bet to start');return}if(b.classList.contains('good')||b.classList.contains('bad'))return;
- if(mines.includes(i)){b.classList.add('bad');b.innerHTML=BOMB;SFX.bomb();addRainLoss(mineStake);logBet('mines',mineStake,0);document.querySelectorAll('#board .tile').forEach((x,j)=>{x.disabled=true;if(mines.includes(j)&&j!==i){x.classList.add('bad','dim');x.innerHTML=BOMB}});mzEnd();return toast('You hit a mine!')}
+ if(mines.includes(i)){b.classList.add('bad');b.innerHTML=BOMB;SFX.bomb();logBet('mines',mineStake,0);document.querySelectorAll('#board .tile').forEach((x,j)=>{x.disabled=true;if(mines.includes(j)&&j!==i){x.classList.add('bad','dim');x.innerHTML=BOMB}});mzEnd();return toast('You hit a mine!')}
  b.classList.add('good');b.innerHTML=GEM;found++;SFX.gem(found);updateMinePanel();renderMineTabs();if(found===mzT()-mineN)setTimeout(cashout,400)}
 function revealMines(){document.querySelectorAll('#board .tile').forEach((tile,i)=>{tile.disabled=true;if(mines.includes(i)){tile.classList.remove('good');tile.classList.add('bad','dim');tile.innerHTML=BOMB}else if(!tile.classList.contains('good')){tile.classList.add('safe-reveal');tile.innerHTML=MARK}})}
 function cashout(){if(!active||!found)return toast('Find a gem first');const payout=Math.floor(mineStake*minesMultiplier(found));wallet+=payout;showWin(payout);SFX.cashout();logBet('mines',mineStake,payout);revealMines();persist();mzEnd();toast('Cashed out at '+minesMultiplier(found)+'x for '+payout.toLocaleString()+' RAP (demo)')}
@@ -4551,7 +4557,7 @@ function upgrade(demo){
  const m=uxEl('uxMarker');m.style.transition='none';m.style.transform='rotate('+uxMarkDeg+'deg)';void m.offsetWidth;m.style.transition='transform 3.2s cubic-bezier(.12,.72,.12,1)';
  uxMarkTurns+=5;const target=uxMarkTurns*360+finalAngle;uxMarkDeg=target;requestAnimationFrame(()=>{m.style.transform='rotate('+target+'deg)'});
  setTimeout(()=>{
-  let wpet=null;if(!demo){if(win){if(uxT==='gems'){wallet+=c.t;showWin(c.t)}else if(uxTargetPet){const k=uxStash.findIndex(x=>cdSlug(x.name)===uxTargetPet.id);const got=k>=0?uxStash.splice(k,1)[0]:{name:uxTargetPet.name,value:uxTargetPet.value,asset:uxTargetPet.asset};uxStashSave();items.push({id:'up-'+Date.now()+'-'+Math.random().toString(36).slice(2,6),name:got.name,value:got.value,asset:got.asset||'',type:'pet'});showWin(got.value);wpet={n:got.name,a:got.asset||uxAssetFor(got.name)||''}}}else{addRainLoss(c.s);if(stakedPets.length){stakedPets.forEach(x=>uxStash.push({name:x.name,value:+x.value||0,asset:x.asset||uxAssetFor(x.name)}));uxStashSave()}}
+  let wpet=null;if(!demo){if(win){if(uxT==='gems'){wallet+=c.t;showWin(c.t)}else if(uxTargetPet){const k=uxStash.findIndex(x=>cdSlug(x.name)===uxTargetPet.id);const got=k>=0?uxStash.splice(k,1)[0]:{name:uxTargetPet.name,value:uxTargetPet.value,asset:uxTargetPet.asset};uxStashSave();items.push({id:'up-'+Date.now()+'-'+Math.random().toString(36).slice(2,6),name:got.name,value:got.value,asset:got.asset||'',type:'pet'});showWin(got.value);wpet={n:got.name,a:got.asset||uxAssetFor(got.name)||''}}}else{if(stakedPets.length){stakedPets.forEach(x=>uxStash.push({name:x.name,value:+x.value||0,asset:x.asset||uxAssetFor(x.name)}));uxStashSave()}}
    persist();logBet('upgrader',c.s,win?c.t:0,wpet);(win?SFX.win:SFX.lose)&&(win?SFX.win():SFX.lose())}
   else{(win?SFX.win:SFX.lose)&&(win?SFX.win():SFX.lose())}
   upgradeSpinning=false;
@@ -4696,7 +4702,7 @@ function csOpen(demo){
  setTimeout(()=>{
   const total=picks.reduce((s,p)=>s+p.value,0);
   reels.forEach((r,i)=>r.querySelectorAll('.cs-pc')[winAt]?.classList.add('win'));
-  if(!demo){wallet+=total;showWin(total);if(total<cost)addRainLoss(cost-total);const bp=picks.reduce((a,b)=>b.value>a.value?b:a,picks[0]);logBet('cases',cost,total,total>0?{n:bp.name,a:bp.asset||''}:null);persist()}
+  if(!demo){wallet+=total;showWin(total);const bp=picks.reduce((a,b)=>b.value>a.value?b:a,picks[0]);logBet('cases',cost,total,total>0?{n:bp.name,a:bp.asset||''}:null);persist()}
   SFX.caseOpen(total>=cost);
   const diff=total-cost;
   document.getElementById('csResult').innerHTML=`<div class="cs-res${total>=cost?' up':''}"><div class="cs-res-h">${demo?'Demo result':'You won'}</div><div class="cs-res-cards">${picks.map(p=>csCardHtml(p,c)).join('')}</div><div class="cs-res-t">${GEM} <b>+${fmt(total)}</b></div><small>${demo?'Demo open, nothing was added to your wallet':'Added to your wallet'}${demo?'':' · '+(diff>=0?'+':'-')+short(Math.abs(diff))+' vs the case price'}</small></div>`;
@@ -4810,6 +4816,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'2.46',date:'December 23, 2026',summary:'Remove auto rain; keep player-started rains'},
   {version:'2.45',date:'December 23, 2026',summary:'Remove the scrollbar slider completely'},
   {version:'2.44',date:'December 23, 2026',summary:'New wallet panel design'},
   {version:'2.43',date:'December 23, 2026',summary:'Remove arrow and Deposit title from deposit header'},
@@ -6451,7 +6458,7 @@ setInterval(()=>{try{cdHeartbeat()}catch(e){extLogErr(e)}},4000);
 let cdPollTick=0;
 setInterval(()=>{cdPollTick++;try{cdRenderWatch();cdHostPoll();cdGuestPoll();if(cdPollTick%4===0)cdSyncChatInvites();if(cdPollTick%3===0){const sec=document.getElementById('dice'),lobby=document.getElementById('cdLobby');if(sec&&!sec.classList.contains('hidden')&&lobby&&!lobby.classList.contains('hidden'))cdRenderLive()}}catch(e){extLogErr(e)}},500);
 window.addEventListener('pagehide',()=>{try{cdRemoveChatInvite(CD_TAB_ID)}catch(e){}});
-window.addEventListener('storage',e=>{if(e.key===CD_CHAT_KEY){try{cdSyncChatInvites()}catch(x){extLogErr(x)}}if(e.key===CD_LIVE_KEY||e.key===CD_WATCH_DONE_KEY||e.key===CD_ACTION_KEY||e.key===CD_RESULT_KEY){try{cdRenderLive();cdRenderWatch();cdHostPoll();cdGuestPoll();cdSyncChatInvites()}catch(x){extLogErr(x)}}if(e.key==='wallet'){try{const w=+(e.newValue||0);if(Number.isFinite(w)&&w!==wallet){wallet=w;renderWallet();bjBal()}}catch(x){extLogErr(x)}}if(e.key==='wagerNeed'||e.key==='wagerDone'){try{wagerSync();renderWallet();bjBal()}catch(x){extLogErr(x)}}if(e.key==='marketListings'||e.key==='shopStatsV1'||e.key==='shopSellerWalletsV1'){try{if(e.key==='marketListings'){marketLoaded=false;shopEnsureLoaded()}if(typeof shopCreditSelf==='function')shopCreditSelf();if(typeof renderMarketplace==='function'&&document.getElementById('marketplace')&&!document.getElementById('marketplace').classList.contains('hidden'))renderMarketplace()}catch(x){extLogErr(x)}}if(e.key===RAIN_KEY||(e.key&&e.key.indexOf('bloxyRainShareV1:')===0)){try{rainTick()}catch(x){extLogErr(x)}}if(e.key===PROMO_KEY||e.key===null){try{if(typeof renderPromo==='function')renderPromo();if(typeof renderAdminPromos==='function')renderAdminPromos()}catch(x){extLogErr(x)}}if(e.key===LB_KEY||e.key===null||(e.key&&e.key.indexOf(LB_PREFIX)===0)){try{renderLeaderboard()}catch(x){extLogErr(x)}}if(e.key===PIN_KEY||e.key===null){try{renderPin();renderAdminPin()}catch(x){extLogErr(x)}}if(e.key===OWNER_KEY||e.key===DEV_KEY||e.key===STAFF_KEY||e.key===null){try{if(e.key===OWNER_KEY||e.key===null)ownerChanged();else if(e.key===DEV_KEY)devChanged();else staffChanged()}catch(x){extLogErr(x)}}try{if(typeof pfRefreshOpen==='function')pfRefreshOpen()}catch(x){extLogErr(x)}});
+window.addEventListener('storage',e=>{if(e.key===CD_CHAT_KEY){try{cdSyncChatInvites()}catch(x){extLogErr(x)}}if(e.key===CD_LIVE_KEY||e.key===CD_WATCH_DONE_KEY||e.key===CD_ACTION_KEY||e.key===CD_RESULT_KEY){try{cdRenderLive();cdRenderWatch();cdHostPoll();cdGuestPoll();cdSyncChatInvites()}catch(x){extLogErr(x)}}if(e.key==='wallet'){try{const w=+(e.newValue||0);if(Number.isFinite(w)&&w!==wallet){wallet=w;renderWallet();bjBal()}}catch(x){extLogErr(x)}}if(e.key==='wagerNeed'||e.key==='wagerDone'){try{wagerSync();renderWallet();bjBal()}catch(x){extLogErr(x)}}if(e.key==='marketListings'||e.key==='shopStatsV1'||e.key==='shopSellerWalletsV1'){try{if(e.key==='marketListings'){marketLoaded=false;shopEnsureLoaded()}if(typeof shopCreditSelf==='function')shopCreditSelf();if(typeof renderMarketplace==='function'&&document.getElementById('marketplace')&&!document.getElementById('marketplace').classList.contains('hidden'))renderMarketplace()}catch(x){extLogErr(x)}}if(e.key===RAIN_KEY||(e.key&&e.key.indexOf('bloxyRainShareV2:')===0)){try{rainTick()}catch(x){extLogErr(x)}}if(e.key===PROMO_KEY||e.key===null){try{if(typeof renderPromo==='function')renderPromo();if(typeof renderAdminPromos==='function')renderAdminPromos()}catch(x){extLogErr(x)}}if(e.key===LB_KEY||e.key===null||(e.key&&e.key.indexOf(LB_PREFIX)===0)){try{renderLeaderboard()}catch(x){extLogErr(x)}}if(e.key===PIN_KEY||e.key===null){try{renderPin();renderAdminPin()}catch(x){extLogErr(x)}}if(e.key===OWNER_KEY||e.key===DEV_KEY||e.key===STAFF_KEY||e.key===null){try{if(e.key===OWNER_KEY||e.key===null)ownerChanged();else if(e.key===DEV_KEY)devChanged();else staffChanged()}catch(x){extLogErr(x)}}try{if(typeof pfRefreshOpen==='function')pfRefreshOpen()}catch(x){extLogErr(x)}});
 document.getElementById('promoModal')?.addEventListener('click',e=>{if(e.target.id==='promoModal')closeModal('promoModal')});
 document.getElementById('inventory')?.addEventListener('click',e=>{const b=e.target.closest?e.target.closest('.wlt-pick'):null;if(b&&b.dataset.id)togglePetSel(b.dataset.id)});
 document.getElementById('cdMatchPanel')?.addEventListener('click',e=>{if(e.target.id==='cdMatchPanel')cdCloseMatch()});
@@ -6742,7 +6749,7 @@ function cfCallBot(){
   if(cfRoom!==r)return;
   r.result=result;r.win=result===r.side;r.pay=r.win?r.total*2:0;r.phase='done';cfBusy=false;
   try{
-   if(r.win){wallet+=r.pay;showWin(r.pay)}else if(typeof addRainLoss==='function'){addRainLoss(r.total)}
+   if(r.win){wallet+=r.pay;showWin(r.pay)}
    if(typeof addWager==='function')addWager(r.total);
    if(typeof logBet==='function')logBet('coinflip',r.total,r.pay);
    persist();
@@ -6839,7 +6846,7 @@ try{cfRestorePending();cfRenderLobby();cfRenderHistoryLists()}catch(e){}
 .cd-avatar>img,.cd-wait-avatar>img,.cd-face>img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
 .cd-face .cd-av-fallback .ic{width:22px;height:22px}
 .cd-face-you{padding:0;background:linear-gradient(145deg,#5b4b8d,#2e254f)}
-.rain-btn:disabled:not(.waiting){opacity:.78;cursor:not-allowed;filter:saturate(.8)}
+.rain-btn:disabled{opacity:.78;cursor:not-allowed;filter:saturate(.8)}
 .rain-btn.joined:disabled{opacity:1}
 
 /* Live games */
@@ -8192,7 +8199,6 @@ body.xmas .rain-ico .ic{color:#fff6e5!important;}
 body.xmas .rain-m span{color:#cfe3d8!important;}
 body.xmas .rain-m b{color:#ffd166!important;}
 body.xmas .rain-btn{background:linear-gradient(180deg,#ffe08a,#e0a233)!important;border:1px solid #fff1c4!important;color:#2a1c05!important;box-shadow:0 3px 8px rgba(0,0,0,.3)!important;}
-body.xmas .rain-btn.waiting{background:linear-gradient(180deg,#1c4a38,#102d22)!important;border-color:#3a735c!important;color:#cfe3d8!important;}
 body.xmas #rainNote{color:#a6c4b5!important;}
 body.xmas #rainNote b{color:#ffd166!important;}
 /* Christmas chat compose: reply bar, mentions list and input */
