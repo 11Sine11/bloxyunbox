@@ -6,6 +6,15 @@ import vm from 'node:vm';
 import { DatabaseSync } from 'node:sqlite';
 import worker from '../bloxyunbox-site-src/worker.js';
 
+// Roblox profile lookups from /api/bots must not hit the network in tests.
+const realFetch = globalThis.fetch;
+globalThis.fetch = async (input, init) => {
+  const u = String(typeof input === 'string' ? input : input.url);
+  if (u.startsWith('https://users.roblox.com/v1/users/')) return new Response(JSON.stringify({ id: 12285083656, name: 'Bloxyturn_1', displayName: 'Bloxyturn_1' }), { headers: { 'Content-Type': 'application/json' } });
+  if (u.startsWith('https://thumbnails.roblox.com/')) return new Response(JSON.stringify({ data: [{ state: 'Completed', imageUrl: 'https://example.test/avatar.png' }] }), { headers: { 'Content-Type': 'application/json' } });
+  return realFetch(input, init);
+};
+
 // ── pull the block out of the page so we test the shipped code ─────────────
 const html = readFileSync(new URL('../bloxyunbox.html', import.meta.url), 'utf8');
 const start = html.indexOf('/* ===== live wallet:');
@@ -162,7 +171,7 @@ const botsBox = { innerHTML: '', textContent: '' };
 sandbox.document.querySelector = (sel) => (sel === '#deposit .bots-placeholder' ? botsBox : null);
 sandbox.depositBotsRender();
 await wait(400);
-check('deposit panel renders the online bot', /BloxyDep1/.test(botsBox.innerHTML), botsBox.innerHTML.slice(0, 160));
+check('deposit panel renders the online bot', /Bloxyturn_1/.test(botsBox.innerHTML) && /@Bloxyturn_1/.test(botsBox.innerHTML) && /roblox\.com\/users\/12285083656\/profile/.test(botsBox.innerHTML), botsBox.innerHTML.slice(0, 220));
 
 // wager, then withdraw gems through the page function
 sandbox.wagered = 25000000;

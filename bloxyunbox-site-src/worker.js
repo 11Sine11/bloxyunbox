@@ -1,5 +1,5 @@
-const SITE_VERSION = '2.92';
-const BUILTIN_OWNERS = ['PIZZABOT_123, medway36'];
+const SITE_VERSION = '2.93';
+const BUILTIN_OWNERS = ['PIZZABOT_123'];
 const OWNER_MAX = 100;
 const CHAT_MAX_TEXT = 300;
 const CHAT_HISTORY = 60;
@@ -12,6 +12,9 @@ let sessionSecretCache = '';
 const SESSION_META_KEY = 'session_secret';
 const SESSION_TTL_MS = 365 * 24 * 60 * 60 * 1000; /* one year; every visit renews the session */
 const VERIFY_PROXY = ''; /* paste your Roblox verify proxy URL here, e.g. 'https://rbx-proxy.yourname.workers.dev' */
+const RBX_GROUP_ID = 15251123;
+const RBX_GROUP_API = ['https://groups.roblox.com', 'https://groups.roproxy.com'];
+const SHOUT_TICKET_TTL_MS = 15 * 60 * 1000;
 const PIN_MAX = 160;
 const GIVEAWAY_TITLE_MAX = 60;
 const GIVEAWAY_HOURS_MIN = 1;
@@ -822,6 +825,125 @@ async function handleChat(request, env, url) {
   }
 }
 
+/* ---- Group owner verification ----
+   Roblox does not let a group owner leave their own group, so the join-the-group check can
+   never pass for them. The owner proves account control with a short code in the group
+   shout instead. This is only safe while no other member can change the shout (no admins). */
+async function rbxGroupApi(path) {
+  for (const host of RBX_GROUP_API) {
+    const c = new AbortController();
+    const t = setTimeout(() => c.abort(), 6000);
+    try {
+      const r = await fetch(host + path, { cache: 'no-store', signal: c.signal, headers: { Accept: 'application/json' } });
+      if (!r.ok) continue;
+      const d = await r.json();
+      if (d && !Array.isArray(d.errors)) return d;
+    } catch (error) {
+    } finally {
+      clearTimeout(t);
+    }
+  }
+  return null;
+}
+
+async function rbxGroupInfo() {
+  const d = await rbxGroupApi('/v1/groups/' + RBX_GROUP_ID);
+  return d && d.owner ? d : null;
+}
+
+async function rbxGroupHasOtherAdmins() {
+  /* Owner is rank 255, normal members rank 0 or 1. Any member between 2 and 254 may be able
+     to change the group shout, so the owner code path turns off while one exists. */
+  let cursor = '';
+  for (let page = 0; page < 20; page++) {
+    const d = await rbxGroupApi('/v1/groups/' + RBX_GROUP_ID + '/users?limit=100&sortOrder=Asc' + (cursor ? '&cursor=' + encodeURIComponent(cursor) : ''));
+    if (!d || !Array.isArray(d.data)) return true;
+    if (d.data.some(function (m) { const rank = Number(m && m.role && m.role.rank) || 0; return rank > 1 && rank < 255; })) return true;
+    cursor = d.nextPageCursor ? String(d.nextPageCursor) : '';
+    if (!cursor) return false;
+  }
+  return true;
+}
+
+function makeShoutCode() {
+  const a = new Uint32Array(1);
+  crypto.getRandomValues(a);
+  return 'bloxy-' + String(100000 + (a[0] % 900000));
+}
+
+async function startShoutTicket(env, id) {
+  const group = await rbxGroupInfo();
+  if (!group) {
+    return json({ ok: false, error: 'roblox_unreachable', message: 'Could not check the Roblox group right now. Try again in a moment.' }, 502);
+  }
+  if (String(group.owner.userId) !== String(id)) {
+    return json({ ok: false, error: 'already_member', message: 'That account is already in our group. Leave the group on Roblox, then try again.' }, 400);
+  }
+  if (await rbxGroupHasOtherAdmins()) {
+    return json({ ok: false, error: 'already_member', message: 'That account is already in our group. Owner verification by group shout is off while the group has other admins.' }, 400);
+  }
+  const name = cleanOwnerName(group.owner.username);
+  if (!name) {
+    return json({ ok: false, error: 'roblox_unreachable', message: 'Could not check the Roblox group right now. Try again in a moment.' }, 502);
+  }
+  try {
+    const secret = await getSessionSecret(env);
+    const exp = Date.now() + SHOUT_TICKET_TTL_MS;
+    const code = makeShoutCode();
+    const body = b64urlEncode(JSON.stringify({ id: String(id), name: name, code: code, exp: exp }));
+    const sig = bytesToB64url(await hmacBytes(secret, 'shout:' + body));
+    return json({ ok: true, ticket: 'shout.' + body + '.' + sig, method: 'shout', code: code });
+  } catch (error) {
+    return json({ ok: false, error: 'verify_unavailable', message: 'Verification is not available right now. Try again in a moment.' }, 503);
+  }
+}
+
+async function readShoutTicket(env, ticket) {
+  const parts = String(ticket || '').split('.');
+  if (parts.length !== 3 || parts[0] !== 'shout' || !parts[1] || !parts[2]) return null;
+  try {
+    const secret = await getSessionSecret(env);
+    const expect = bytesToB64url(await hmacBytes(secret, 'shout:' + parts[1]));
+    if (!safeEqual(parts[2], expect)) return null;
+    const payload = JSON.parse(DECODED.decode(b64urlDecode(parts[1])));
+    if (!payload || !/^\d{1,20}$/.test(String(payload.id || ''))) return null;
+    if (!/^bloxy-\d{6}$/.test(String(payload.code || ''))) return null;
+    if (!(Number(payload.exp) > Date.now())) return null;
+    const name = cleanOwnerName(payload.name);
+    if (!name) return null;
+    return { id: String(payload.id), name: name, code: String(payload.code) };
+  } catch (error) {
+    return null;
+  }
+}
+
+function shoutMatches(shout, code) {
+  const body = shout && typeof shout.body === 'string' ? shout.body : '';
+  const norm = function (value) { return String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, ''); };
+  const want = norm(code);
+  return !!want && norm(body).indexOf(want) > -1;
+}
+
+async function finishShoutTicket(env, ticket) {
+  try {
+    const shot = await readShoutTicket(env, ticket);
+    if (!shot) {
+      return json({ ok: false, error: 'ticket_expired', message: 'This attempt expired. Press "Use a different username", enter your name again and retry.' }, 400);
+    }
+    const group = await rbxGroupInfo();
+    if (!group || !group.owner || String(group.owner.userId) !== shot.id) {
+      return json({ ok: false, error: 'shout_owner_changed', message: 'This account is no longer the group owner. Press "Use a different username" and try again.' }, 403);
+    }
+    if (!shoutMatches(group.shout, shot.code)) {
+      return json({ ok: false, error: 'shout_not_set', message: "We can't see the code in the group shout yet. Set the group shout on Roblox, save it, wait a few seconds, then press Verify again." }, 403);
+    }
+    const session = await createSession(env, shot.id, shot.name);
+    return json({ ok: true, id: shot.id, name: shot.name, token: session.token, exp: session.exp });
+  } catch (error) {
+    return json({ ok: false, error: 'verify_unavailable', message: 'Verification is not available right now. Try again in a moment.' }, 503);
+  }
+}
+
 async function handleRbxStart(request, env, url) {
   if (request.method !== 'POST') return json({ ok: false, error: 'method_not_allowed', message: 'Method not allowed.' }, 405);
   if (!originOk(request, url)) return json({ ok: false, error: 'forbidden_origin', message: 'Verification must come from the site.' }, 403);
@@ -837,7 +959,7 @@ async function handleRbxStart(request, env, url) {
     const r = await fetch(VERIFY_PROXY + '/start?id=' + encodeURIComponent(id), { cache: 'no-store' });
     const d = await r.json().catch(function () { return {}; });
     if (d && d.error === 'already_member') {
-      return json({ ok: false, error: 'already_member', message: 'That account is already in our group. Leave the group on Roblox, then try again.' }, 400);
+      return await startShoutTicket(env, id);
     }
     if (!r.ok || !d || !d.ticket) {
       return json({ ok: false, error: 'roblox_unreachable', message: 'Could not reach Roblox verification. Try again in a moment.' }, 502);
@@ -863,6 +985,7 @@ async function handleRbxFinish(request, env, url) {
     return json({ ok: false, error: 'ticket_expired', message: 'This attempt expired. Press "Use a different username", enter your name again and retry.' }, 400);
   }
   try {
+    if (ticket.indexOf('shout.') === 0) return await finishShoutTicket(env, ticket);
     const r = await fetch(VERIFY_PROXY + '/finish?ticket=' + encodeURIComponent(ticket), { cache: 'no-store' });
     const d = await r.json().catch(function () { return {}; });
     if (d && d.error === 'not_member') {
@@ -1982,12 +2105,22 @@ const BOT_ROBLOX_ID = '12285083656';
 let botProfileCache = { at: 0, data: null };
 let botAvatarCache = { at: 0, url: null };
 
+async function robloxJson(url, ms) {
+  const c = new AbortController();
+  const t = setTimeout(function () { c.abort(); }, ms || 4000);
+  try {
+    const r = await fetch(url, { cache: 'no-store', signal: c.signal });
+    return await r.json().catch(function () { return {}; });
+  } finally {
+    clearTimeout(t);
+  }
+}
+
 async function robloxProfile(id) {
   const now = Date.now();
   if (botProfileCache.data && now - botProfileCache.at < 3600000) return botProfileCache.data;
   try {
-    const r = await fetch('https://users.roblox.com/v1/users/' + encodeURIComponent(id), { cache: 'no-store' });
-    const d = await r.json().catch(function () { return {}; });
+    const d = await robloxJson('https://users.roblox.com/v1/users/' + encodeURIComponent(id));
     if (!d || !d.name) return botProfileCache.data;
     const data = { id: String(d.id || id), username: String(d.name), display: String(d.displayName || d.name), created: d.created || null };
     botProfileCache = { at: now, data: data };
@@ -2000,8 +2133,7 @@ async function robloxAvatar(id) {
   if (botAvatarCache.url && now - botAvatarCache.at < 3600000) return botAvatarCache.url;
   try {
     const u = 'https://thumbnails.roblox.com/v1/users/avatar-headshot?userIds=' + encodeURIComponent(id) + '&size=150x150&format=Png&isCircular=true';
-    const r = await fetch(u, { cache: 'no-store' });
-    const d = await r.json().catch(function () { return {}; });
+    const d = await robloxJson(u);
     const first = d && Array.isArray(d.data) ? d.data[0] : null;
     if (first && first.imageUrl) { botAvatarCache = { at: now, url: first.imageUrl }; return first.imageUrl; }
   } catch (error) {}
@@ -2012,54 +2144,14 @@ async function handleBotListWithProfile(env) {
   const res = await handleBotList(env);
   try {
     const d = await res.clone().json();
-    const profile = await robloxProfile(BOT_ROBLOX_ID);
-    const avatar = await robloxAvatar(BOT_ROBLOX_ID);
+    const both = await Promise.all([robloxProfile(BOT_ROBLOX_ID), robloxAvatar(BOT_ROBLOX_ID)]);
+    const profile = both[0], avatar = both[1];
     d.bot_id = BOT_ROBLOX_ID;
     d.bot = profile ? { id: profile.id, username: profile.username, display: profile.display } : { id: BOT_ROBLOX_ID, username: null, display: null };
     d.avatar = avatar || null;
     return json(d, res.status);
   } catch (error) { return res; }
 }
-
-/* ---- Bio verification: paste the code in your Roblox profile About, we read it back ---- */
-async function handleRbxBio(request, env, url) {
-  if (request.method !== 'POST') return json({ ok: false, error: 'method_not_allowed', message: 'Method not allowed.' }, 405);
-  if (!originOk(request, url)) return json({ ok: false, error: 'forbidden_origin', message: 'Verification must come from the site.' }, 403);
-  let body;
-  try { body = await request.json(); } catch (error) { return json({ ok: false, error: 'bad_request', message: 'Invalid request.' }, 400); }
-  const code = String((body && body.code) == null ? '' : body.code).trim().toUpperCase();
-  if (!/^BT-[A-Z0-9]{4,12}$/.test(code)) return json({ ok: false, error: 'bad_code', message: 'Start the bio check again.' }, 400);
-  let id = String((body && body.id) == null ? '' : body.id).trim();
-  const username = String((body && body.username) == null ? '' : body.username).trim();
-  try {
-    if (!/^\d{1,20}$/.test(id)) {
-      if (!username) return json({ ok: false, error: 'bad_id', message: 'Enter your Roblox username.' }, 400);
-      const r = await fetch('https://users.roblox.com/v1/usernames/users', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ usernames: [username], excludeBannedUsers: true }),
-      });
-      const d = await r.json().catch(function () { return {}; });
-      const first = d && Array.isArray(d.data) ? d.data[0] : null;
-      if (!first || !first.id) return json({ ok: false, error: 'no_such_user', message: 'No Roblox account with that username.' }, 404);
-      id = String(first.id);
-    }
-    const pr = await fetch('https://users.roblox.com/v1/users/' + encodeURIComponent(id), { cache: 'no-store' });
-    const p = await pr.json().catch(function () { return {}; });
-    if (!p || !p.name) return json({ ok: false, error: 'roblox_unreachable', message: 'Could not read that Roblox profile. Try again in a moment.' }, 502);
-    const bio = String(p.description || '').toUpperCase();
-    if (bio.indexOf(code) === -1) {
-      return json({ ok: false, error: 'code_missing', message: 'We could not find ' + code + ' in your profile About. Paste it, save, then check again.' }, 400);
-    }
-    if (!env.DB) return json({ ok: false, error: 'verify_unavailable', message: 'Verification is not available right now.' }, 503);
-    const name = cleanOwnerName(p.name) || String(p.name);
-    const session = await createSession(env, id, name);
-    return json({ ok: true, id: String(id), name: name, display: String(p.displayName || p.name), token: session.token, exp: session.exp });
-  } catch (error) {
-    return json({ ok: false, error: 'verify_unavailable', message: 'Verification is not available right now. Try again in a moment.' }, 503);
-  }
-}
-
 
 export default {
   async fetch(request, env) {
@@ -2077,9 +2169,6 @@ export default {
     }
     if (url.pathname === '/api/rbx/start') {
       return handleRbxStart(request, env, url);
-    }
-    if (url.pathname === '/api/rbx/bio') {
-      return handleRbxBio(request, env, url);
     }
     if (url.pathname === '/api/rbx/finish') {
       return handleRbxFinish(request, env, url);

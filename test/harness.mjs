@@ -65,8 +65,17 @@ check('bot route rejects missing key', r.status === 401, r.json);
 r = await call('/api/bot/heartbeat', { method: 'POST', headers: BOT, body: { bot: 'BloxyDep1', gems: 5000000, version: 'bloxy-1.0', role: 'both', transport: 'both' } });
 check('bot heartbeat accepted', r.status === 200 && r.json.ok === true, r.json);
 
+const realFetchForBots = globalThis.fetch;
+globalThis.fetch = async (input, init) => {
+  const u = String(typeof input === 'string' ? input : input.url);
+  if (u.startsWith('https://users.roblox.com/v1/users/')) return new Response(JSON.stringify({ id: 12285083656, name: 'Bloxyturn_1', displayName: 'Bloxyturn_1' }), { headers: { 'Content-Type': 'application/json' } });
+  if (u.startsWith('https://thumbnails.roblox.com/')) return new Response(JSON.stringify({ data: [{ state: 'Completed', imageUrl: 'https://example.test/avatar.png' }] }), { headers: { 'Content-Type': 'application/json' } });
+  return realFetchForBots(input, init);
+};
 r = await call('/api/bots');
+globalThis.fetch = realFetchForBots;
 check('bot shows online on the site', r.status === 200 && r.json.online === 1 && r.json.bots[0].name === 'BloxyDep1', r.json.bots);
+check('bot list carries the Roblox profile and avatar', r.json.bot_id === '12285083656' && r.json.bot && r.json.bot.username === 'Bloxyturn_1' && r.json.avatar === 'https://example.test/avatar.png', { bot: r.json.bot, avatar: r.json.avatar });
 
 // ── session ───────────────────────────────────────────────────────────────
 r = await call('/api/wallet/session', { method: 'POST', body: { roblox_id: '123456789', username: 'Tester' } });
@@ -196,6 +205,63 @@ check('catalogue served to the bot', r.json.pets.length === 119, { n: r.json.pet
 
 r = await call('/api/wallet/withdrawals', { headers: AUTH });
 check('user sees withdrawal history', Array.isArray(r.json.withdrawals) && r.json.withdrawals.length >= 3, { n: r.json.withdrawals && r.json.withdrawals.length });
+
+// ── Roblox verification: owner uses the group shout, others use the join flow ──
+const realFetch = globalThis.fetch;
+let mockShout = null;
+let mockMembers = [
+  { username: 'Pizzabot_123', role: { rank: 255, name: 'Owner' } },
+  { username: 'Member1', role: { rank: 1, name: 'Member' } },
+];
+const groupInfo = () => ({
+  id: 15251123, name: 'BLOXYUNBOX',
+  owner: { userId: 2899090777, username: 'Pizzabot_123' },
+  shout: mockShout ? { body: mockShout, poster: { userId: 2899090777, username: 'Pizzabot_123' } } : null,
+});
+const jsonRes = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
+globalThis.fetch = async (input) => {
+  const u = String(typeof input === 'string' ? input : input.url);
+  if (/\/start\?id=2899090777$/.test(u)) return jsonRes({ error: 'already_member' }, 409);
+  if (/\/start\?id=629615608$/.test(u)) return jsonRes({ error: 'already_member' }, 409);
+  if (/\/start\?id=555$/.test(u)) return jsonRes({ ticket: 'proxy-ticket-1' });
+  if (/\/finish\?ticket=proxy-ticket-1$/.test(u)) return jsonRes({ id: '555', name: 'NewPlayer' });
+  if (/\/v1\/groups\/15251123\/users\?/.test(u)) return jsonRes({ data: mockMembers, nextPageCursor: null });
+  if (/\/v1\/groups\/15251123$/.test(u)) return jsonRes(groupInfo());
+  throw new Error('unexpected fetch ' + u);
+};
+try {
+  r = await call('/api/rbx/start', { method: 'POST', body: { id: '2899090777' } });
+  check('group owner gets a shout ticket', r.status === 200 && r.json.ok === true && r.json.method === 'shout' && /^bloxy-\d{6}$/.test(r.json.code || ''), r.json);
+  const ownerTicket = r.json.ticket, ownerCode = r.json.code;
+
+  r = await call('/api/rbx/finish', { method: 'POST', body: { ticket: ownerTicket } });
+  check('owner finish waits for the group shout', r.status === 403 && r.json.error === 'shout_not_set', r.json);
+
+  r = await call('/api/rbx/finish', { method: 'POST', body: { ticket: ownerTicket.slice(0, -2) + 'xx' } });
+  check('tampered shout ticket is refused', r.status === 400 && r.json.error === 'ticket_expired', r.json);
+
+  mockShout = 'Welcome to the group! ' + ownerCode.toUpperCase() + ' - thanks';
+  r = await call('/api/rbx/finish', { method: 'POST', body: { ticket: ownerTicket } });
+  check('owner finish accepts the group shout code', r.status === 200 && r.json.ok === true && r.json.name === 'Pizzabot_123' && typeof r.json.token === 'string', { status: r.status, name: r.json.name, error: r.json.error });
+  const ownerToken = r.json.token;
+  r = await call('/api/session', { headers: { Authorization: 'Bearer ' + ownerToken } });
+  check('owner session is a real owner session', r.status === 200 && r.json.name === 'Pizzabot_123', r.json);
+
+  r = await call('/api/rbx/start', { method: 'POST', body: { id: '629615608' } });
+  check('existing non-owner member still leaves and rejoins', r.status === 400 && r.json.error === 'already_member' && /Leave the group/.test(r.json.message || ''), r.json);
+
+  mockMembers = mockMembers.concat([{ username: 'GroupAdmin', role: { rank: 254, name: 'Admin' } }]);
+  r = await call('/api/rbx/start', { method: 'POST', body: { id: '2899090777' } });
+  check('shout path turns off when the group has another admin', r.status === 400 && r.json.error === 'already_member' && /other admins/.test(r.json.message || ''), r.json);
+  mockMembers = mockMembers.slice(0, 2);
+
+  r = await call('/api/rbx/start', { method: 'POST', body: { id: '555' } });
+  check('new account still gets the join-the-group ticket', r.status === 200 && r.json.ok === true && r.json.ticket === 'proxy-ticket-1' && !r.json.method, r.json);
+  r = await call('/api/rbx/finish', { method: 'POST', body: { ticket: 'proxy-ticket-1' } });
+  check('join-the-group finish still works', r.status === 200 && r.json.ok === true && r.json.name === 'NewPlayer', r.json);
+} finally {
+  globalThis.fetch = realFetch;
+}
 
 console.log(failures ? `\n${failures} FAILED` : '\nall checks passed');
 process.exit(failures ? 1 : 0);

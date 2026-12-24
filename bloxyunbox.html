@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="2.92"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="2.93"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -2494,7 +2494,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v2.92</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v2.93</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -2528,27 +2528,17 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
 
 <div id="rbxS1" style="display:none">
 <h2>Verify your Roblox account</h2>
-<p>Verify once to play. Enter your Roblox username to start. You'll just need to join our Roblox group.</p>
+<p>Verify once to play. Enter your Roblox username to start. If you are not in our Roblox group yet, you will need to join it.</p>
 <input id="rbxUser" placeholder="Roblox username" autocomplete="off" maxlength="20" onkeydown="if(event.key==='Enter')rbxStart()">
 <div class="rbx-err" id="rbxErr1"></div>
-<button class="btn dark" type="button" onclick="rbxBioStart()">Verify with your Roblox bio instead</button>
 <button class="btn" id="rbxVerifyBtn" onclick="rbxStart()">Verify</button>
 </div>
 
-<div id="rbxS3" style="display:none">
-<h2>Verify with your bio</h2>
-<p>Paste this code anywhere in your Roblox profile <b>About</b> and save it, then press check.</p>
-<div class="rbx-bio"><code id="bioCode">BT-XXXXXX</code></div>
-<p class="muted" style="font-size:13px">Account: <b id="bioUser"></b></p>
-<div class="rbx-err" id="bioErr"></div>
-<button class="btn blue" id="bioBtn" onclick="rbxBioCheck()">I pasted it, check now</button>
-<button class="btn dark" onclick="rbxBack()">Use the group instead</button>
-</div>
 <div id="rbxS2" style="display:none">
-<h2>Join our group to verify</h2>
+<h2 id="rbxS2Title">Join our group to verify</h2>
 <div class="rbx-user"><img id="rbxFoundImg" alt=""><b id="rbxFoundName"></b></div>
-<div id="rbxWords" style="display:none"></div>
-<ol class="rbx-steps"><li>Press <b>Open the group</b> and click <b>Join</b> on <b>this</b> Roblox account.</li><li>Come back here and press <b>Verify</b>.</li><li>You can leave the group afterwards.</li></ol>
+<div id="rbxWords" class="rbx-words" style="display:none"></div>
+<ol class="rbx-steps" id="rbxSteps"><li>Press <b>Open the group</b> and click <b>Join</b> on <b>this</b> Roblox account.</li><li>Come back here and press <b>Verify</b>.</li><li>You can leave the group afterwards.</li></ol>
 <div class="rbx-err" id="rbxErr2"></div>
 <button class="btn blue" id="rbxCopyBtn" onclick="rbxOpenGroup()">Open the group</button>
 <button class="btn" id="rbxDoneBtn" onclick="rbxDone()">Verify</button>
@@ -3680,7 +3670,7 @@ function walletConnect(){
 function walletRefresh(){
   if (!WALLET_LIVE) return Promise.resolve(false);
   if (walletSyncTimer || walletSyncBusy) return Promise.resolve(false);
-  return walletApi('/api/wallet').then(function(r){ walletApply(r.wallet); return true; }).catch(function(){ return false; });
+  return walletApi('/api/wallet').then(function(r){ walletApply(r.wallet); try{walletBotsForWithdraw()}catch(e){} return true; }).catch(function(){ return false; });
 }
 
 function walletApply(w){
@@ -3716,16 +3706,20 @@ function botCardHtml(b,av,extra){
       +'<span class="wlt-botst '+cls+'">'+st+'</span></div>'
       +'<div class="wlt-botact">'+(extra||'')+'</div>';
   }
-  function walletBotsForWithdraw(){
+  var walletBotsAt=0;
+  function walletBotsForWithdraw(force){
     const el=document.getElementById('botCardW'); if(!el) return;
-    if(typeof WALLET_LIVE==='undefined'||!WALLET_LIVE||!rbxVerified()){el.classList.add('hidden');return}
+    if(typeof WALLET_LIVE==='undefined'||!WALLET_LIVE||typeof rbxVerified!=='function'||!rbxVerified()){el.classList.add('hidden');return}
+    const now=Date.now(); if(!force&&now-walletBotsAt<30000) return; walletBotsAt=now;
     fetch('/api/bots',{cache:'no-store'}).then(r=>r.json()).then(d=>{
       const list=(d&&d.bots)||[]; const b=list[0]; const av=(d&&d.avatar)||'';
       if(!b){el.classList.add('hidden');return}
-      const pid=(b.profile&&b.profile.id)?b.profile.id:'6152052047';
+      const prof=(b.profile)||((d&&d.bot)||null);
+      const bb=Object.assign({},b,{profile:prof});
+      const pid=(prof&&prof.id)?prof.id:((d&&d.bot_id)||'12285083656');
       const link='https://www.roblox.com/users/'+pid+'/profile';
       el.innerHTML='<div class="wlt-bothead">Deposits and withdrawals go through this bot</div>'
-        +'<div class="wlt-botrow">'+botCardHtml(b,av,'<a class="btn blue" target="_blank" rel="noopener" href="'+link+'">Profile</a>')+'</div>'
+        +'<div class="wlt-botrow">'+botCardHtml(bb,av,'<a class="btn blue" target="_blank" rel="noopener" href="'+link+'">Profile</a>')+'</div>'
         +'<div class="wlt-botnote">Withdrawing holds your balance right away. Join the bot server and open a trade, the bot pays you the moment it can.</div>';
       el.classList.remove('hidden');
     }).catch(()=>el.classList.add('hidden'));
@@ -3748,7 +3742,7 @@ function walletPushNow(){
   walletApi('/api/wallet/sync', {method:'POST', body:{gems:Math.floor(wallet), wagered:Math.floor(wagered), username:u ? u.name : '', pets:pets}})
     .then(function(){ walletSyncBusy = false; if (walletSyncQueued) { walletSyncQueued = false; walletPush(); } })
     .catch(function(e){
-      walletSyncBusy = false; try{walletBotsForWithdraw()}catch(e){}
+      walletSyncBusy = false;
       if (e && (e.code === 'bad_token' || e.code === 'verify_first')) { WALLET_LIVE = false; walletTokenSave(''); walletLiveUi(); }
       if (walletSyncQueued) { walletSyncQueued = false; walletPush(); }
     });
@@ -3781,6 +3775,7 @@ function walletLiveUi(){
       ? 'Only trade with the bots listed above. A deposit is credited the moment the bot confirms the trade or the gift.'
       : dis.dataset.demoText;
   }
+  try{walletBotsForWithdraw(true)}catch(e){}
 }
 
 function depositBotsRender(){
@@ -3806,7 +3801,7 @@ function depositBotsRender(){
       var prof = b.profile || (d && d.bot) || null;
       var handle = prof && prof.username ? '@' + prof.username : '@' + b.name;
       var shown = prof && prof.display ? prof.display : b.name;
-      var pid = (prof && prof.id) ? prof.id : '6152052047';
+      var pid = (prof && prof.id) ? prof.id : ((d && d.bot_id) || '12285083656');
       var head = '<div class="bot-row-head"><img class="wlt-botav" src="' + botAv + '" alt="">'
         + '<div class="wlt-botinfo"><b>' + shown + '</b><small>' + handle + stock + '</small>'
         + '<span class="wlt-botst on">Online</span></div></div>';
@@ -5129,10 +5124,8 @@ function rbxGate(p){if(rbxVerified())return false;rbxPendingPage=p;try{rbxOpen(0
 function rbxNeedVerify(){if(rbxVerified())return false;try{rbxPendingPage=null;rbxOpen(0)}catch(e){}return true}
 function rbxOpen(step){rbxShow(step===0?0:1);document.getElementById('rbxErr1').textContent='';document.getElementById('rbxModal').style.display='flex';if(step!==0)setTimeout(()=>document.getElementById('rbxUser').focus(),50)}
 function rbxClose(){rbxStopCheck();document.getElementById('rbxModal').style.display='none';rbxPendingPage=null}
-function rbxShow(n){const _s3=document.getElementById('rbxS3');if(_s3)_s3.style.display=n===3?'block':'none';document.getElementById('rbxS0').style.display=n===0?'block':'none';document.getElementById('rbxS1').style.display=n===1?'block':'none';document.getElementById('rbxS2').style.display=n===2?'block':'none'}
+function rbxShow(n){document.getElementById('rbxS0').style.display=n===0?'block':'none';document.getElementById('rbxS1').style.display=n===1?'block':'none';document.getElementById('rbxS2').style.display=n===2?'block':'none'}
 function rbxBack(){rbxStopCheck();rbxShow(1)}
-function rbxBioStart(){const u=(document.getElementById('rbxUser').value||'').trim();if(!u){document.getElementById('rbxErr1').textContent='Enter your Roblox username first.';return}const code='BT-'+Math.random().toString(36).slice(2,8).toUpperCase();window.__bioCode=code;document.getElementById('bioCode').textContent=code;document.getElementById('bioUser').textContent=u;document.getElementById('bioErr').textContent='';rbxShow(3)}
-async function rbxBioCheck(){const u=(document.getElementById('rbxUser').value||'').trim();const code=window.__bioCode;const err=document.getElementById('bioErr');const btn=document.getElementById('bioBtn');err.textContent='';if(!code){err.textContent='Start the bio check again.';return}btn.disabled=true;btn.textContent='Checking...';try{const r=await fetch('/api/rbx/bio',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({username:u,code:code})});const d=await r.json().catch(()=>null);if(!r.ok||!d||!d.ok){err.textContent=(d&&d.message)||'Could not verify. Check your bio and try again.';return}const user={id:String(d.id),name:d.name,token:d.token,verified:true};try{localStorage.rbxUser=JSON.stringify(user)}catch(e){}document.getElementById('rbxModal').style.display='none';rbxPendingPage=null;try{rbxApply();rbxRefreshAvatar()}catch(e){}try{walletConnect()}catch(e){}try{guestLockSync()}catch(e){}toast('Verified as '+d.name+'!');try{page(rbxPendingPage||'home')}catch(e){}}catch(e){err.textContent='Could not reach the site. Try again.'}finally{btn.disabled=false;btn.textContent='I pasted it, check now'}}
 function rbxBusy(id,on,txt){const b=document.getElementById(id);if(on){b.dataset.t=b.textContent;b.textContent=txt||b.textContent}else if(b.dataset.t){b.textContent=b.dataset.t}b.disabled=on}
 var RBX_API=''; /* paste your Cloudflare Worker URL here, e.g. 'https://rbx-proxy.yourname.workers.dev' */
 var RBX_ROUTES=[['roproxy',u=>u.replace('roblox.com','roproxy.com')],['allorigins',u=>'https://api.allorigins.win/raw?disableCache=true&url='+encodeURIComponent(u)],['corsproxy',u=>'https://corsproxy.io/?url='+encodeURIComponent(u)],['codetabs',u=>'https://api.codetabs.com/v1/proxy/?quest='+encodeURIComponent(u)]].map(a=>Object.assign(a[1],{n:a[0]}));
@@ -5147,6 +5140,12 @@ async function rbxThumb(kind,id,size){for(let i=0;i<2;i++){try{const d=await rbx
 function rbxAvatar(id){return rbxThumb('avatar-headshot',id,'150x150')}
 function rbxAvatarFull(id){return rbxThumb('avatar',id,'420x420')}
 function rbxMakeWords(){const a=new Uint32Array(40);crypto.getRandomValues(a);const out=[];for(const n of a){const w=RBX_WORDS[n%RBX_WORDS.length];if(!out.includes(w))out.push(w);if(out.length===4)break}return out}
+function rbxVerifyUi(){const u=rbxFound||{},shout=u.method==='shout';
+ document.getElementById('rbxS2Title').textContent=shout?'Verify as group owner':'Join our group to verify';
+ const w=document.getElementById('rbxWords');
+ if(shout&&u.code){w.style.display='block';w.innerHTML='<span>'+String(u.code).replace(/[^a-z0-9-]/gi,'')+'</span>'}else{w.style.display='none';w.innerHTML=''}
+ document.getElementById('rbxSteps').innerHTML=shout?'<li>Press <b>Open the group</b> and set the group <b>shout</b> to this code on <b>this</b> Roblox account.</li><li>Come back here and press <b>Verify</b>.</li><li>You can change the group shout back afterwards.</li>':'<li>Press <b>Open the group</b> and click <b>Join</b> on <b>this</b> Roblox account.</li><li>Come back here and press <b>Verify</b>.</li><li>You can leave the group afterwards.</li>';
+ document.getElementById('rbxCopyBtn').textContent='Open the group'}
 async function rbxStart(){const name=document.getElementById('rbxUser').value.trim(),err=document.getElementById('rbxErr1');err.textContent='';
  if(!/^[A-Za-z0-9_]{3,20}$/.test(name)){err.textContent='Enter a valid Roblox username.';return}
  rbxBusy('rbxVerifyBtn',true,'Looking you up...');
@@ -5155,7 +5154,7 @@ async function rbxStart(){const name=document.getElementById('rbxUser').value.tr
   document.getElementById('rbxFoundName').textContent=u.name;const im=document.getElementById('rbxFoundImg');im.removeAttribute('src');im.style.visibility='hidden';
   rbxAvatar(u.id).then(img=>{if(img&&rbxFound&&rbxFound.id===u.id){rbxFound.avatar=img;im.src=img;im.style.visibility='visible'}});
   rbxAvatarFull(u.id).then(img=>{if(img&&rbxFound&&rbxFound.id===u.id)rbxFound.avatarFull=img});
-  document.getElementById('rbxWords').innerHTML='<span>'+rbxPending.join(' ')+'</span>';document.getElementById('rbxErr2').textContent='';if(!(await rbxTicket(u.id)))return;rbxShow(2)}
+  document.getElementById('rbxErr2').textContent='';if(!(await rbxTicket(u.id)))return;rbxVerifyUi();rbxShow(2)}
  catch(e){err.textContent="Couldn't reach Roblox. Try again in a moment. ("+(e.detail||e.message)+")"}
  finally{rbxBusy('rbxVerifyBtn',false)}}
 function rbxCopy(){const t=rbxPending.join(' ');const b=document.getElementById('rbxCopyBtn');const ok=()=>{b.textContent='Copied!';setTimeout(()=>b.textContent='Copy sentence',1500)};
@@ -5189,12 +5188,15 @@ async function rbxDone(){const err=document.getElementById('rbxErr2'),btn=docume
   const d=await r.json().catch(()=>({}));
   if(d.error==='not_member'){err.textContent="We can't see you in the group yet. Make sure you pressed Join on this account (not just opened the page), wait a few seconds, then press Verify again.";return}
   if(d.error==='ticket_expired'){err.textContent='This attempt expired. Press "Use a different username", enter your name again and retry.';return}
+  if(d.error==='shout_not_set'){err.textContent=d.message||"We can't see the code in the group shout yet. Set the group shout on Roblox, save it, wait a few seconds, then press Verify again.";return}
+  if(d.error==='shout_owner_changed'){err.textContent=d.message||'This account is no longer the group owner. Press "Use a different username" and try again.';return}
   if(!r.ok||!d.token||!d.id||!d.name)throw new Error(d.message||d.detail||d.error||('HTTP '+r.status));
   if(!rbxFound.avatarFull&&typeof rbxAvatarFull==='function'){try{rbxFound.avatarFull=await rbxAvatarFull(rbxFound.id)}catch(e){}}
   const u={id:d.id,name:d.name||rbxFound.name,avatar:rbxFound.avatar||'',avatarFull:rbxFound.avatarFull||'',token:d.token,verified:true};
+  const doneMsg=rbxFound.method==='shout'?'Verified as '+u.name+'! You can change the group shout back now.':'Verified as '+u.name+'! You can leave the group now.';
   rbxStore(u);try{localStorage.removeItem(SESSION_KEY)}catch(e){}authUser={id:String(d.id),name:u.name};
   rbxFound=u;const go=rbxPendingPage;rbxPending=null;document.getElementById('rbxModal').style.display='none';rbxPendingPage=null;
-  rbxApply();rbxRefreshAvatar();try{walletConnect()}catch(e){}toast('Verified as '+u.name+'! You can leave the group now.');if(go)page(go);if(go==='giveaways'){try{if(typeof gvHostOpen==='function')gvHostOpen(true)}catch(e){}}}
+  rbxApply();rbxRefreshAvatar();try{walletConnect()}catch(e){}toast(doneMsg);if(go)page(go);if(go==='giveaways'){try{if(typeof gvHostOpen==='function')gvHostOpen(true)}catch(e){}}}
  catch(e){err.textContent="Couldn't check Roblox right now. Try again in a moment. ("+e.message+")"}
  finally{btn.disabled=false;btn.textContent='Verify'}}
 function rbxApply(){const u=rbxGet();
@@ -5217,14 +5219,15 @@ var RBX_GROUP_URL='https://www.roblox.com/communities/15251123'; /* Roblox group
 function rbxOpenGroup(){if(/YOUR_GROUP_ID/.test(RBX_GROUP_URL)){toast('Site owner: set RBX_GROUP_URL in the page code');return}window.open(RBX_GROUP_URL,'_blank','noopener')}
 async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
  try{const r=await fetch('/api/rbx/start',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},cache:'no-store',body:JSON.stringify({id:String(id)})});const d=await r.json().catch(()=>({}));
-  if(d.error==='already_member'){e1.textContent='That account is already in our group. Leave the group on Roblox, then try again.';return false}
+  if(d.error==='already_member'){e1.textContent=d.message||'That account is already in our group. Leave the group on Roblox, then try again.';return false}
   if(!r.ok||!d.ticket){e1.textContent="Couldn't reach Roblox. Try again in a moment. ("+(d.message||d.detail||d.error||('HTTP '+r.status))+")";return false}
-  rbxFound.ticket=d.ticket;return true}
+  rbxFound.ticket=d.ticket;rbxFound.method=d.method==='shout'?'shout':'group';rbxFound.code=d.method==='shout'?String(d.code||''):'';return true}
  catch(e){e1.textContent="Couldn't reach the server. Try again. ("+e.message+")";return false}}
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
-  {version:'2.92',date:'December 25, 2026',summary:'Login required, bio verification, bot profile and live money'},
+  {version:'2.93',date:'December 25, 2026',summary:'Group owners verify with a group shout code'},
+  {version:'2.92',date:'December 25, 2026',summary:'Login required, bot profile and live money'},
   {version:'2.91',date:'December 25, 2026',summary:'GitHub button in the sidebar links to the site repo'},
   {version:'2.90',date:'December 25, 2026',summary:'Live wallet, deposit bots and Roblox-only access'},
   {version:'2.89',date:'December 24, 2026',summary:'6x6 Mines icon with a fixed mine tile'},
@@ -7264,8 +7267,6 @@ html.guest-locked #rbxModal{z-index:100000}
 </script>
 <style>
 .rbx-login{min-height:34px;padding:6px 14px;font-size:13px}
-.rbx-bio{margin:12px 0;padding:14px;border-radius:12px;background:#0a231a;border:1px dashed #2f6b52;text-align:center}
-.rbx-bio code{font-size:22px;letter-spacing:2px;color:#ffd166;font-weight:900}
 .wlt-botcard{margin:10px 0;padding:12px;border-radius:14px;background:#0b2419;border:1px solid #23503c}
 .wlt-bothead{font-size:12px;color:#8fb6a2;margin-bottom:8px}
 .wlt-botrow{display:flex;align-items:center;gap:10px}
