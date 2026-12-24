@@ -3799,11 +3799,20 @@ function depositBotsRender(){
       box.innerHTML = '<small>ACTIVE BOTS</small><div class="bot-empty"><strong>No deposit bot is online right now</strong><p>Bots show up here the moment they connect. Nothing is lost, reopen this panel in a minute.</p></div>';
       return;
     }
+    var botAv = (d && d.avatar) || '';
     box.innerHTML = '<small>ACTIVE BOTS</small>' + bots.map(function(b){
       var stock = (b.gems == null) ? '' : (' · ' + short(b.gems) + ' gems');
       var how = b.transport === 'mailbox' ? 'trade or mailbox' : 'trade';
-      return '<div class="bot-row"><div class="bot-row-t"><b>' + escapeMarket(b.name) + '</b><small>' + how + stock + '</small></div>' +
-        '<button type="button" class="btn" onclick="window.open(\'' + escapeMarket(b.join_link || '') + '\',\'_blank\',\'noopener\')">Join</button></div>';
+      var prof = b.profile || (d && d.bot) || null;
+      var handle = prof && prof.username ? '@' + prof.username : '@' + b.name;
+      var shown = prof && prof.display ? prof.display : b.name;
+      var pid = (prof && prof.id) ? prof.id : '6152052047';
+      var head = '<div class="bot-row-head"><img class="wlt-botav" src="' + botAv + '" alt="">'
+        + '<div class="wlt-botinfo"><b>' + shown + '</b><small>' + handle + stock + '</small>'
+        + '<span class="wlt-botst on">Online</span></div></div>';
+      return '<div class="bot-row">' + head + '<div class="bot-row-a"><small>' + how + '</small>' +
+        '<a class="btn" target="_blank" rel="noopener" href="https://www.roblox.com/users/' + pid + '/profile">Profile</a>' +
+        '<button type="button" class="btn blue" onclick="window.open(\'' + escapeMarket(b.join_link || '') + '\',\'_blank\',\'noopener\')">Join</button></div></div>';
     }).join('') +
     '<button type="button" class="btn bot-refresh" onclick="walletRefresh().then(function(ok){toast(ok?\'Wallet refreshed\':\'Could not refresh the wallet\')})">Refresh my balance</button>';
   }).catch(function(){
@@ -7269,6 +7278,12 @@ html.guest-locked #rbxModal{z-index:100000}
 .wlt-botnote{margin-top:8px;font-size:11.5px;color:#7fa593;line-height:1.45}
 .wlt-botact .btn{min-height:32px;padding:5px 12px;font-size:12px}
 @media(max-width:360px){.wlt-botav{width:34px;height:34px;flex-basis:34px}}
+</style>
+<style>
+.bot-row-head{display:flex;align-items:center;gap:10px;min-width:0}
+.bot-row-a{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px}
+.bot-row-a small{color:#8fb6a2;font-size:11.5px;margin-right:auto}
+.bot-row-a .btn{min-height:30px;padding:4px 10px;font-size:12px}
 </style>
 </body></html>
 <style>
