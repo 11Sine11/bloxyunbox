@@ -1,4 +1,4 @@
-const SITE_VERSION = '2.91';
+const SITE_VERSION = '2.92';
 const BUILTIN_OWNERS = ['PIZZABOT_123'];
 const OWNER_MAX = 100;
 const CHAT_MAX_TEXT = 300;
@@ -1952,7 +1952,7 @@ async function handleWalletRoute(request, env, url) {
   try {
     await ensureWalletSchema(env);
     if (path === '/api/bot/pets') return handleBotCatalog(env);
-    if (path === '/api/bots') return handleBotList(env);
+    if (path === '/api/bots') return handleBotListWithProfile(env);
     if (request.method === 'POST') {
       if (path === '/api/bot/heartbeat') return await handleBotHeartbeat(request, env);
       if (path === '/api/bot/log') return await handleBotLog(request, env);
@@ -1977,6 +1977,90 @@ async function handleWalletRoute(request, env, url) {
 }
 
 
+/* ---- Roblox profile for the deposit bot (6152052047) ---- */
+const BOT_ROBLOX_ID = '6152052047';
+let botProfileCache = { at: 0, data: null };
+let botAvatarCache = { at: 0, url: null };
+
+async function robloxProfile(id) {
+  const now = Date.now();
+  if (botProfileCache.data && now - botProfileCache.at < 3600000) return botProfileCache.data;
+  try {
+    const r = await fetch('https://users.roblox.com/v1/users/' + encodeURIComponent(id), { cache: 'no-store' });
+    const d = await r.json().catch(function () { return {}; });
+    if (!d || !d.name) return botProfileCache.data;
+    const data = { id: String(d.id || id), username: String(d.name), display: String(d.displayName || d.name), created: d.created || null };
+    botProfileCache = { at: now, data: data };
+    return data;
+  } catch (error) { return botProfileCache.data; }
+}
+
+async function robloxAvatar(id) {
+  const now = Date.now();
+  if (botAvatarCache.url && now - botAvatarCache.at < 3600000) return botAvatarCache.url;
+  try {
+    const u = 'https://thumbnails.roblox.com/v1/users/avatar-headshot?userIds=' + encodeURIComponent(id) + '&size=150x150&format=Png&isCircular=true';
+    const r = await fetch(u, { cache: 'no-store' });
+    const d = await r.json().catch(function () { return {}; });
+    const first = d && Array.isArray(d.data) ? d.data[0] : null;
+    if (first && first.imageUrl) { botAvatarCache = { at: now, url: first.imageUrl }; return first.imageUrl; }
+  } catch (error) {}
+  return botAvatarCache.url;
+}
+
+async function handleBotListWithProfile(env) {
+  const res = await handleBotList(env);
+  try {
+    const d = await res.clone().json();
+    const profile = await robloxProfile(BOT_ROBLOX_ID);
+    const avatar = await robloxAvatar(BOT_ROBLOX_ID);
+    d.bot_id = BOT_ROBLOX_ID;
+    d.bot = profile ? { id: profile.id, username: profile.username, display: profile.display } : { id: BOT_ROBLOX_ID, username: null, display: null };
+    d.avatar = avatar || null;
+    return json(d, res.status);
+  } catch (error) { return res; }
+}
+
+/* ---- Bio verification: paste the code in your Roblox profile About, we read it back ---- */
+async function handleRbxBio(request, env, url) {
+  if (request.method !== 'POST') return json({ ok: false, error: 'method_not_allowed', message: 'Method not allowed.' }, 405);
+  if (!originOk(request, url)) return json({ ok: false, error: 'forbidden_origin', message: 'Verification must come from the site.' }, 403);
+  let body;
+  try { body = await request.json(); } catch (error) { return json({ ok: false, error: 'bad_request', message: 'Invalid request.' }, 400); }
+  const code = String((body && body.code) == null ? '' : body.code).trim().toUpperCase();
+  if (!/^BT-[A-Z0-9]{4,12}$/.test(code)) return json({ ok: false, error: 'bad_code', message: 'Start the bio check again.' }, 400);
+  let id = String((body && body.id) == null ? '' : body.id).trim();
+  const username = String((body && body.username) == null ? '' : body.username).trim();
+  try {
+    if (!/^\d{1,20}$/.test(id)) {
+      if (!username) return json({ ok: false, error: 'bad_id', message: 'Enter your Roblox username.' }, 400);
+      const r = await fetch('https://users.roblox.com/v1/usernames/users', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ usernames: [username], excludeBannedUsers: true }),
+      });
+      const d = await r.json().catch(function () { return {}; });
+      const first = d && Array.isArray(d.data) ? d.data[0] : null;
+      if (!first || !first.id) return json({ ok: false, error: 'no_such_user', message: 'No Roblox account with that username.' }, 404);
+      id = String(first.id);
+    }
+    const pr = await fetch('https://users.roblox.com/v1/users/' + encodeURIComponent(id), { cache: 'no-store' });
+    const p = await pr.json().catch(function () { return {}; });
+    if (!p || !p.name) return json({ ok: false, error: 'roblox_unreachable', message: 'Could not read that Roblox profile. Try again in a moment.' }, 502);
+    const bio = String(p.description || '').toUpperCase();
+    if (bio.indexOf(code) === -1) {
+      return json({ ok: false, error: 'code_missing', message: 'We could not find ' + code + ' in your profile About. Paste it, save, then check again.' }, 400);
+    }
+    if (!env.DB) return json({ ok: false, error: 'verify_unavailable', message: 'Verification is not available right now.' }, 503);
+    const name = cleanOwnerName(p.name) || String(p.name);
+    const session = await createSession(env, id, name);
+    return json({ ok: true, id: String(id), name: name, display: String(p.displayName || p.name), token: session.token, exp: session.exp });
+  } catch (error) {
+    return json({ ok: false, error: 'verify_unavailable', message: 'Verification is not available right now. Try again in a moment.' }, 503);
+  }
+}
+
+
 export default {
   async fetch(request, env) {
     env = withDb(env);
@@ -1993,6 +2077,9 @@ export default {
     }
     if (url.pathname === '/api/rbx/start') {
       return handleRbxStart(request, env, url);
+    }
+    if (url.pathname === '/api/rbx/bio') {
+      return handleRbxBio(request, env, url);
     }
     if (url.pathname === '/api/rbx/finish') {
       return handleRbxFinish(request, env, url);

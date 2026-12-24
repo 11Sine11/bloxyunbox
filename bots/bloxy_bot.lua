@@ -24,12 +24,12 @@ local API_BASE = "https://bloxyturn.freebuff.site"  -- your site (the Worker ser
 local API_KEY  = "CHANGE_ME_TO_YOUR_BOT_KEY"        -- must equal the BOT_API_KEY Worker secret
 local BOT_NAME = (game:GetService("Players").LocalPlayer and game:GetService("Players").LocalPlayer.Name) or "BloxyBot1"
 
-local VERSION        = "bloxy-1.0"
+local VERSION        = "bloxy-1.1"
 local ROLE           = "both"     -- "both" | "deposit" | "withdraw"
 local WITHDRAW_VIA   = "both"     -- "trade" | "mailbox" | "both"  (what this account may deliver)
 local MAIL_TITLE     = "BloxyTurn - Withdrawal"
 local MAX_ITEMS_OUT  = 10         -- items per trade
-local TRADE_TIMEOUT  = 240        -- seconds before walking away from an idle trade
+local TRADE_TIMEOUT  = 60         -- a trade the player never readies is cancelled after this
 local HEARTBEAT_EVERY  = 20
 local WITHDRAW_EVERY   = 15
 local DEPOSIT_EVERY    = 30
@@ -892,12 +892,16 @@ local function tradeTick()
 	if not mineMatches(st, me, cur.plan) then declineTrade("my offer differs from the plan") return end
 
 	local nothing = (#cur.plan.items == 0 and #theirs == 0)
+	local payingOut = cur.plan ~= nil and #cur.plan.wids > 0
+	local theyAdded = #theirs > 0
 	local theirReady, theirConf = st._ready[oth], st._confirmed[oth]
 	local myReady, myConf = st._ready[me], st._confirmed[me]
 
 	if myReady and cur.readySig and st._counter ~= cur.readySig then declineTrade("trade changed after I readied") return end
 
-	if theirReady and not myReady and not nothing then
+	if payingOut and theyAdded then
+		-- hold: no ready, no confirm, the 60s timeout declines
+	elseif (theirReady or payingOut) and not myReady and not nothing then
 		if setFlag("Ready", true) then
 			local s2 = getState()
 			cur.readySig = s2 and s2._counter or st._counter
