@@ -229,16 +229,17 @@ check('catalogue served to the bot', r.json.pets.length === 119, { n: r.json.pet
 r = await call('/api/wallet/withdrawals', { headers: AUTH });
 check('user sees withdrawal history', Array.isArray(r.json.withdrawals) && r.json.withdrawals.length >= 3, { n: r.json.withdrawals && r.json.withdrawals.length });
 
-// ── Roblox verification: owner uses the group shout, others use the join flow ──
+// ── Roblox verification: owner uses the group description or shout, others use the join flow ──
 const realFetch = globalThis.fetch;
 let mockShout = null;
+let mockDesc = '';
 let mockGroupDown = false;
 let mockMembers = [
   { username: 'Pizzabot_123', role: { rank: 255, name: 'Owner' } },
   { username: 'Member1', role: { rank: 1, name: 'Member' } },
 ];
 const groupInfo = () => ({
-  id: 15251123, name: 'BLOXYUNBOX',
+  id: 15251123, name: 'BLOXYUNBOX', description: mockDesc,
   owner: { userId: 2899090777, username: 'Pizzabot_123' },
   shout: mockShout ? { body: mockShout, poster: { userId: 2899090777, username: 'Pizzabot_123' } } : null,
 });
@@ -250,7 +251,7 @@ globalThis.fetch = async (input) => {
   if (/\/start\?id=555$/.test(u)) return jsonRes({ ticket: 'proxy-ticket-1' });
   if (/\/finish\?ticket=proxy-ticket-1$/.test(u)) return jsonRes({ id: '555', name: 'NewPlayer' });
   if (/\/v1\/groups\/15251123\/users\?/.test(u)) { if (mockGroupDown) throw new Error('groups api down'); return jsonRes({ data: mockMembers, nextPageCursor: null }); }
-  if (/\/v1\/groups\/15251123$/.test(u)) { if (mockGroupDown) throw new Error('groups api down'); return jsonRes(groupInfo()); }
+  if (/\/v1\/groups\/15251123(\?|$)/.test(u)) { if (mockGroupDown) throw new Error('groups api down'); return jsonRes(groupInfo()); }
   throw new Error('unexpected fetch ' + u);
 };
 try {
@@ -259,7 +260,7 @@ try {
   const ownerTicket = r.json.ticket, ownerCode = r.json.code;
 
   r = await call('/api/rbx/finish', { method: 'POST', body: { ticket: ownerTicket } });
-  check('owner finish waits for the group shout', r.status === 403 && r.json.error === 'shout_not_set', r.json);
+  check('owner finish waits for the code in the group description or shout', r.status === 403 && r.json.error === 'shout_not_set' && /description/.test(r.json.message || ''), r.json);
 
   mockGroupDown = true;
   r = await call('/api/rbx/finish', { method: 'POST', body: { ticket: ownerTicket } });
@@ -273,6 +274,14 @@ try {
   r = await call('/api/rbx/finish', { method: 'POST', body: { ticket: ownerTicket } });
   check('owner finish accepts the group shout code', r.status === 200 && r.json.ok === true && r.json.name === 'Pizzabot_123' && typeof r.json.token === 'string', { status: r.status, name: r.json.name, error: r.json.error });
   const ownerToken = r.json.token;
+
+  mockShout = null; mockDesc = 'Owner verify code: ' + ownerCode.toUpperCase() + '. Thanks!';
+  r = await call('/api/rbx/finish', { method: 'POST', body: { ticket: ownerTicket } });
+  check('owner finish accepts the code in the group description without a shout', r.status === 200 && r.json.ok === true && r.json.name === 'Pizzabot_123' && typeof r.json.token === 'string', { status: r.status, name: r.json.name, error: r.json.error });
+  mockDesc = '';
+  r = await call('/api/rbx/finish', { method: 'POST', body: { ticket: ownerTicket } });
+  check('owner finish rejects a group with no code in the description or shout', r.status === 403 && r.json.error === 'shout_not_set', r.json);
+
   r = await call('/api/session', { headers: { Authorization: 'Bearer ' + ownerToken } });
   check('owner session is a real owner session', r.status === 200 && r.json.name === 'Pizzabot_123', r.json);
 

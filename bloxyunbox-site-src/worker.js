@@ -1,4 +1,4 @@
-const SITE_VERSION = '2.96';
+const SITE_VERSION = '2.97';
 const BUILTIN_OWNERS = ['PIZZABOT_123'];
 const OWNER_MAX = 100;
 const CHAT_MAX_TEXT = 300;
@@ -828,7 +828,8 @@ async function handleChat(request, env, url) {
 /* ---- Group owner verification ----
    Roblox does not let a group owner leave their own group, so the join-the-group check can
    never pass for them. The owner proves account control with a short code in the group
-   shout instead. This is only safe while no other member can change the shout (no admins). */
+   description (About) or the group shout instead. This is only safe while no other member
+   can edit the description or shout (no admins). */
 async function rbxGroupApi(path) {
   for (const host of RBX_GROUP_API) {
     const c = new AbortController();
@@ -847,7 +848,8 @@ async function rbxGroupApi(path) {
 }
 
 async function rbxGroupInfo() {
-  const d = await rbxGroupApi('/v1/groups/' + RBX_GROUP_ID);
+  /* Cache buster: Roblox and edge caches can hold a group response for a short time after the owner saves the code. */
+  const d = await rbxGroupApi('/v1/groups/' + RBX_GROUP_ID + '?_=' + Date.now());
   return d && d.owner ? d : null;
 }
 
@@ -917,11 +919,18 @@ async function readShoutTicket(env, ticket) {
   }
 }
 
-function shoutMatches(shout, code) {
-  const body = shout && typeof shout.body === 'string' ? shout.body : '';
+function codeInText(text, code) {
   const norm = function (value) { return String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, ''); };
   const want = norm(code);
-  return !!want && norm(body).indexOf(want) > -1;
+  return !!want && norm(text).indexOf(want) > -1;
+}
+
+/* Roblox's public group API no longer returns group shouts (every group shows shout: null),
+   so the owner puts the code in the group description (About). A returned shout still counts. */
+function ownerProofMatches(group, code) {
+  if (!group) return false;
+  const shout = group.shout && typeof group.shout.body === 'string' ? group.shout.body : '';
+  return codeInText(shout, code) || codeInText(group.description, code);
 }
 
 async function finishShoutTicket(env, ticket) {
@@ -937,8 +946,8 @@ async function finishShoutTicket(env, ticket) {
     if (String(group.owner.userId) !== shot.id) {
       return json({ ok: false, error: 'shout_owner_changed', message: 'This account is no longer the group owner. Press "Use a different username" and try again.' }, 403);
     }
-    if (!shoutMatches(group.shout, shot.code)) {
-      return json({ ok: false, error: 'shout_not_set', message: "We can't see the code in the group shout yet. Set the group shout on Roblox, save it, wait a few seconds, then press Verify again." }, 403);
+    if (!ownerProofMatches(group, shot.code)) {
+      return json({ ok: false, error: 'shout_not_set', message: "We can't see the code in the group description or shout yet. Put the code in the group description (About) on Roblox, save it, wait a few seconds, then press Verify again." }, 403);
     }
     const session = await createSession(env, shot.id, shot.name);
     return json({ ok: true, id: shot.id, name: shot.name, token: session.token, exp: session.exp });
