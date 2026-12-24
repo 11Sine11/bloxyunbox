@@ -1,5 +1,5 @@
 const SITE_VERSION = '2.92';
-const BUILTIN_OWNERS = ['PIZZABOT_123'];
+const BUILTIN_OWNERS = ['PIZZABOT_123, medway36'];
 const OWNER_MAX = 100;
 const CHAT_MAX_TEXT = 300;
 const CHAT_HISTORY = 60;
