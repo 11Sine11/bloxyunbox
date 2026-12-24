@@ -1,0 +1,9 @@
+{
+  "name": "bloxyturn",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node bloxyunbox-site-src/build.mjs",
+    "test": "node test/harness.mjs && node test/client-logic.mjs"
+  }
+}

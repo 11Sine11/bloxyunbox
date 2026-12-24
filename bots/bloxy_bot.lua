@@ -15,12 +15,12 @@
 	Every account runs the SAME file; only the CONFIG block changes.
 --]]
 
-print("BLOXYUNBOX BOT STARTING")
+print("BLOXYTURN BOT STARTING")
 
 -- =====================================================================
 -- CONFIG  (edit these three, everything else has a sane default)
 -- =====================================================================
-local API_BASE = "https://bloxyunbox.freebuff.site"  -- your site (the Worker serves the bot API)
+local API_BASE = "https://bloxyturn.freebuff.site"  -- your site (the Worker serves the bot API)
 local API_KEY  = "CHANGE_ME_TO_YOUR_BOT_KEY"        -- must equal the BOT_API_KEY Worker secret
 local BOT_NAME = (game:GetService("Players").LocalPlayer and game:GetService("Players").LocalPlayer.Name) or "BloxyBot1"
 

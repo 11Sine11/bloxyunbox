@@ -1,4 +1,4 @@
-# BloxyUnbox bots
+# BloxyTurn bots
 
 One script per bot account. Deposits and withdrawals, trade and mailbox.
 
@@ -8,21 +8,20 @@ bots/bloxy_bot.lua     run on the bot account with an executor
 
 ## Set the two secrets on the Worker first
 
-The bots talk to your own site, so nothing else has to be hosted:
+The bots talk to your own site, so nothing else has to be hosted. Set both secrets on the Worker that runs the site (on Freebuff Sites: open the project, then Sites → Secrets):
 
-```bash
-npx wrangler secret put BOT_API_KEY     # the key the bots send
-npx wrangler secret put WALLET_SECRET   # signs each player's wallet token
-```
+- `BOT_API_KEY`: any long random string (for example from `openssl rand -hex 24`). The bots send it as `X-Bot-Key`.
+- `WALLET_SECRET`: any other long random string. It signs each player's wallet token.
 
-`BOT_API_KEY` can be any long random string (`openssl rand -hex 24`). Without both
-secrets the site keeps using the old browser wallet and every bot route answers
+On a self-hosted Cloudflare Worker the same two settings are `npx wrangler secret put BOT_API_KEY` and `npx wrangler secret put WALLET_SECRET`.
+
+Without both secrets the site keeps using the local browser wallet and every wallet and bot route answers
 `wallet_not_configured`, so a deploy can never break the page.
 
 ## Configure the script
 
 ```lua
-local API_BASE = "https://bloxyunbox.freebuff.site"
+local API_BASE = "https://bloxyturn.freebuff.site"
 local API_KEY  = "the BOT_API_KEY you set"
 local BOT_NAME = (game:GetService("Players").LocalPlayer.Name)  -- leave as is
 ```
@@ -69,7 +68,7 @@ All of them need `X-Bot-Key`.
 Turn `DEBUG_MAIL = true` and `DEBUG_TRADE = true` once, then off:
 
 1. **Mailbox send signature.** The script calls
-   `Mailbox: Send(username, "BloxyUnbox - Withdrawal", category, itemKey, amount)`.
+   `Mailbox: Send(username, "BloxyTurn - Withdrawal", category, itemKey, amount)`.
    If your PS99 build wants a UserId instead, change `mailSend` to pass `senderId`.
 2. **Gift frame layout.** `claimMails()` expects
    `MailboxMachine().Frame.GiftsFrame.ItemsFrame`. If it logs "no GiftsFrame", open the

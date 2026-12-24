@@ -1,17 +1,23 @@
 # BloxyTurn
 
-Pet Simulator 99 wagering site: Mines, Blackjack, Color Dice Duels, Coinflip, Cases and Upgrader, plus shared chat, giveaways and owner tools.
+Pet Simulator 99 wagering site: Mines, Blackjack, Color Dice Duels, Coinflip, Cases and Upgrader, plus shared chat, giveaways, live wallet, deposit bots and owner tools.
 
 **Live site:** https://bloxyturn.freebuff.site
+
+This repo mirrors the live site and does not auto-deploy. A push to GitHub does not update the site by itself: commit the change here, then deploy it on Freebuff Sites.
 
 ## Files
 
 | File | What it is |
 | --- | --- |
-| `bloxyunbox.html` | The whole site page: UI, styles, games, wallet, chat and changelog (v2.89) |
-| `bloxyunbox-site-src/worker.js` | Cloudflare Worker: shared chat, owner list, Roblox verification sessions, pins, giveaways and test gems (v2.89) |
+| `bloxyunbox.html` | The whole site page: UI, styles, games, wallet, chat, Roblox sign-in lock and changelog (v2.91) |
+| `bloxyunbox-site-src/worker.js` | Cloudflare Worker: shared chat, owner list, Roblox verification sessions, pins, giveaways, test gems, shared wallet and bot API (v2.91) |
 | `bloxyunbox-site-src/build.mjs` | Checks that the page, the worker and the changelog show the same version, then copies the page to `bloxyunbox-site-src/assets/index.html` |
 | `bloxyunbox-site-src/manifest.json` | Deploy manifest: Worker entrypoint plus static assets with single-page-app fallback |
+| `bots/bloxy_bot.lua` | Roblox bot script for deposits and withdrawals (trade and mailbox) |
+| `bots/README.md` | Bot setup: secrets, config and first-run checklist |
+| `test/harness.mjs` | Local test of the wallet and bot API routes against an in-memory database |
+| `test/client-logic.mjs` | Local test of the page wallet code against the real worker |
 
 ## Build
 
@@ -34,8 +40,23 @@ Use the URL of a Cloudflare Worker that proxies Roblox checks with `/start?id=`,
 
 Optional Worker settings: `SESSION_SECRET` (16+ random characters; when unset, the Worker generates one and stores it in D1). To keep shared data in Turso instead of D1, set `TURSO_DATABASE_URL` + `TURSO_AUTH_TOKEN` (or `TURSO_URL` + `TURSO_TOKEN`).
 
-Check after deploy: `GET /api/version` must answer `{"ok":true,"version":"2.89"}`.
+## Shared wallet and bots
 
-## Bot branch
+Every page needs a verified Roblox account. Gems and pets stay in the browser wallet until the Worker has these three settings: the `DB` binding and two secrets, `BOT_API_KEY` and `WALLET_SECRET`. With them set, `/api/wallet*` and `/api/bot/*` are live, deposits and withdrawals go through the bots, and the wallet follows the player to any device. Without them those routes answer `wallet_not_configured` and the site keeps the local wallet.
 
-`bots-v2.49` keeps the deposit and withdrawal bot work: server wallet, `/api/wallet*` and `/api/bot/*` routes, `bots/bloxy_bot.lua`, `wrangler.jsonc`, `DEPLOY.md`, `FIXES.md` and `HANDOFF.md`. It is based on v2.47 and is not part of the current site code on `main`.
+On Freebuff Sites, add the two secrets in Sites → Secrets. See `bots/README.md` for the bot script.
+
+## Tests
+
+```bash
+node test/harness.mjs
+node test/client-logic.mjs
+```
+
+Both need Node 22.5 or newer (they use `node:sqlite`).
+
+Check after deploy: `GET /api/version` must answer `{"ok":true,"version":"2.91"}`.
+
+## Branches
+
+`main` holds the live site code. `bots-v2.49` keeps the older v2.49 bot line (`wrangler.jsonc`, `DEPLOY.md`, `FIXES.md`, `HANDOFF.md`).
