@@ -223,6 +223,32 @@ sandbox.document.querySelector = (sel) => (sel === '.wlt-demo' ? demoEl : null);
 sandbox.walletLiveUi();
 check('demo wording replaced when live', /held by the site/.test(demoEl.textContent), demoEl.textContent.slice(0, 70));
 
+// ── level curve: runs the level block exactly as it sits inside bloxyunbox.html ──
+const lvlStart = html.indexOf('/* ---- level / xp:');
+const lvlEnd = html.indexOf('/* ---- dropdown menus ---- */', lvlStart);
+if (lvlStart < 0 || lvlEnd < 0) throw new Error('level block not found in bloxyunbox.html');
+const lvlCtx = {
+  console, Math, Number, Intl,
+  localStorage: {},
+  short: (n) => new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 2 }).format(n).toLowerCase(),
+  document: { getElementById: () => null },
+  toast() {}, SFX: {}, wagerApply() {}, renderLevelRewardsTick() {}, admRender() {}, persist() {}, lbRecordWager() {}, affiliateOnWager() {},
+};
+vm.createContext(lvlCtx);
+vm.runInContext(html.slice(lvlStart, lvlEnd), lvlCtx, { filename: 'level-block.js' });
+const lv = (expr) => vm.runInContext(expr, lvlCtx);
+check('level 1 to 2 needs 225M wagered', lv('levelNeed(1)') === 225000000 && lv('levelTotal(2)') === 225000000, { need1: lv('levelNeed(1)'), total2: lv('levelTotal(2)') });
+check('level 2 to 3 needs 450M more (675M total)', lv('levelNeed(2)') === 450000000 && lv('levelTotal(3)') === 675000000, { need2: lv('levelNeed(2)'), total3: lv('levelTotal(3)') });
+check('level 3 to 4 needs 675M more (1.35B total)', lv('levelNeed(3)') === 675000000 && lv('levelTotal(4)') === 1350000000, { need3: lv('levelNeed(3)'), total4: lv('levelTotal(4)') });
+check('each level needs 225M more than the level before', lv('levelNeed(50) - levelNeed(49)') === 225000000 && lv('levelNeed(100) - levelNeed(99)') === 225000000, { d50: lv('levelNeed(50) - levelNeed(49)') });
+check('level 199 to 200 needs 44.775B (about 45B)', lv('levelNeed(199)') === 44775000000 && lv('levelTotal(200) - levelTotal(199)') === 44775000000, { need199: lv('levelNeed(199)'), diff: lv('levelTotal(200) - levelTotal(199)') });
+check('level 200 needs 4.4775T wagered in total', lv('levelTotal(200)') === 4477500000000, lv('levelTotal(200)'));
+check('225M wagered is level 2 with 450M to go', (() => { const L = lv('levelFromTotal(225000000)'); return L.lv === 2 && L.rest === 0 && L.need === 450000000 && L.pct === 0 && !L.maxed; })(), lv('JSON.stringify(levelFromTotal(225000000))'));
+check('just under 675M is level 2 at 99%', (() => { const L = lv('levelFromTotal(674999999)'); return L.lv === 2 && L.rest === 449999999 && L.need === 450000000 && L.pct === 99; })(), lv('JSON.stringify(levelFromTotal(674999999))'));
+check('675M wagered is level 3', (() => { const L = lv('levelFromTotal(675000000)'); return L.lv === 3 && L.rest === 0 && L.need === 675000000; })(), lv('JSON.stringify(levelFromTotal(675000000))'));
+check('just under 4.4775T is level 199 at 99%', (() => { const L = lv('levelFromTotal(4477499999999)'); return L.lv === 199 && L.rest === 44774999999 && L.need === 44775000000 && L.pct === 99; })(), lv('JSON.stringify(levelFromTotal(4477499999999))'));
+check('4.4775T wagered reaches max level 200', (() => { const L = lv('levelFromTotal(4477500000000)'); return L.lv === 200 && L.maxed === true && L.pct === 100 && L.need === 0; })(), lv('JSON.stringify(levelFromTotal(4477500000000))'));
+
 // fallback when the API is not configured
 const bare = new vm.createContext(Object.assign({}, sandbox, { WALLET_LIVE: false }));
 console.log(failures ? `\n${failures} FAILED` : '\nall client checks passed');
