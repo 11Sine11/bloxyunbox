@@ -23,11 +23,16 @@ The build fails if the page meta version, the `SITE_CHANGELOG` top entry, the ch
 
 ## Run and deploy
 
-The live site runs on Freebuff Sites with a D1 database bound as `DB`. The Worker creates its tables on first use.
+The live site runs on Freebuff Sites. Deploy with `bloxyunbox-site-src/manifest.json` (Worker `worker.js`, static folder `assets`, single-page-app fallback) from a Freebuff Sites project that has a D1 database bound as `DB`. The Worker creates its tables on first use.
 
-- Set `VERIFY_PROXY` at the top of `bloxyunbox-site-src/worker.js` and `RBX_API` in `bloxyunbox.html` to your Roblox verify proxy URL (for example `https://rbx-proxy.yourname.workers.dev`). They are empty in this repo and set in the live deployment.
-- Optional Worker settings: `SESSION_SECRET` (16+ random characters; when unset, the Worker generates one and stores it in D1). To keep shared data in Turso instead of D1, set `TURSO_DATABASE_URL` + `TURSO_AUTH_TOKEN` (or `TURSO_URL` + `TURSO_TOKEN`).
-- Deploy uses `bloxyunbox-site-src/manifest.json`: Worker `worker.js`, static folder `assets`, SPA fallback. The site id is kept outside this repo.
+Before deploying your own copy, set the Roblox verify proxy URL in two places:
+
+- `VERIFY_PROXY` at the top of `bloxyunbox-site-src/worker.js`
+- `RBX_API` in `bloxyunbox.html`
+
+Use the URL of a Cloudflare Worker that proxies Roblox checks with `/start?id=`, `/finish?ticket=` and `/bio?id=` routes (for example `https://rbx-proxy.yourname.workers.dev`). Both values are empty in this repo and set in the live deployment; without them Roblox verification fails.
+
+Optional Worker settings: `SESSION_SECRET` (16+ random characters; when unset, the Worker generates one and stores it in D1). To keep shared data in Turso instead of D1, set `TURSO_DATABASE_URL` + `TURSO_AUTH_TOKEN` (or `TURSO_URL` + `TURSO_TOKEN`).
 
 Check after deploy: `GET /api/version` must answer `{"ok":true,"version":"2.89"}`.
 
