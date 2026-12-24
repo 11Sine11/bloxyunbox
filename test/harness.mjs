@@ -278,6 +278,10 @@ try {
   mockShout = null; mockDesc = 'Owner verify code: ' + ownerCode.toUpperCase() + '. Thanks!';
   r = await call('/api/rbx/finish', { method: 'POST', body: { ticket: ownerTicket } });
   check('owner finish accepts the code in the group description without a shout', r.status === 200 && r.json.ok === true && r.json.name === 'Pizzabot_123' && typeof r.json.token === 'string', { status: r.status, name: r.json.name, error: r.json.error });
+
+  mockDesc = 'Old code: bloxy-000000 and nothing else';
+  r = await call('/api/rbx/finish', { method: 'POST', body: { ticket: ownerTicket } });
+  check('owner finish ignores a different code in the description', r.status === 403 && r.json.error === 'shout_not_set', r.json);
   mockDesc = '';
   r = await call('/api/rbx/finish', { method: 'POST', body: { ticket: ownerTicket } });
   check('owner finish rejects a group with no code in the description or shout', r.status === 403 && r.json.error === 'shout_not_set', r.json);

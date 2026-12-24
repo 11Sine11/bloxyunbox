@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="2.97"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="2.98"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -2495,7 +2495,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v2.97</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v2.98</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -5146,8 +5146,8 @@ function rbxVerifyUi(){const u=rbxFound||{},shout=u.method==='shout';
  document.getElementById('rbxS2Title').textContent=shout?'Verify as group owner':'Join our group to verify';
  const w=document.getElementById('rbxWords');
  if(shout&&u.code){w.style.display='block';w.innerHTML='<span>'+String(u.code).replace(/[^a-z0-9-]/gi,'')+'</span>'}else{w.style.display='none';w.innerHTML=''}
- document.getElementById('rbxSteps').innerHTML=shout?'<li>Press <b>Open the group</b>, then edit the group <b>description</b> (About) or the <b>shout</b> on <b>this</b> Roblox account and put this code in it. Save it.</li><li>Come back here and press <b>Verify</b>.</li><li>You can remove the code from the description or shout afterwards.</li>':'<li>Press <b>Open the group</b> and click <b>Join</b> on <b>this</b> Roblox account.</li><li>Come back here and press <b>Verify</b>.</li><li>You can leave the group afterwards.</li>';
- document.getElementById('rbxCopyBtn').textContent='Open the group'}
+ document.getElementById('rbxSteps').innerHTML=shout?'<li>Press <b>Open group settings</b>, open <b>Description</b> (About) and put this code in it. Save the description. (The group <b>shout</b> works too.)</li><li>Come back here and press <b>Verify</b>. The page keeps checking for a minute while Roblox updates.</li><li>You can remove the code from the description or shout afterwards.</li>':'<li>Press <b>Open the group</b> and click <b>Join</b> on <b>this</b> Roblox account.</li><li>Come back here and press <b>Verify</b>.</li><li>You can leave the group afterwards.</li>';
+ document.getElementById('rbxCopyBtn').textContent=shout?'Open group settings':'Open the group'}
 async function rbxStart(){const name=document.getElementById('rbxUser').value.trim(),err=document.getElementById('rbxErr1');err.textContent='';
  if(!/^[A-Za-z0-9_]{3,20}$/.test(name)){err.textContent='Enter a valid Roblox username.';return}
  rbxBusy('rbxVerifyBtn',true,'Looking you up...');
@@ -5161,11 +5161,25 @@ async function rbxStart(){const name=document.getElementById('rbxUser').value.tr
  finally{rbxBusy('rbxVerifyBtn',false)}}
 var rbxRun=0;
 function rbxStopCheck(){rbxRun++;const b=document.getElementById('rbxDoneBtn');b.disabled=false;b.textContent='Verify'}
+async function rbxFinish(ticket){const r=await fetch('/api/rbx/finish',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},cache:'no-store',body:JSON.stringify({ticket:ticket})});const d=await r.json().catch(()=>({}));return {r:r,d:d}}
 async function rbxDone(){const err=document.getElementById('rbxErr2'),btn=document.getElementById('rbxDoneBtn');err.textContent='';err.style.color='';
  if(!rbxFound||!rbxFound.ticket){err.textContent='Please start again.';return}
+ const ticket=rbxFound.ticket,run=rbxRun;
  btn.disabled=true;btn.textContent='Checking...';
- try{const r=await fetch('/api/rbx/finish',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},cache:'no-store',body:JSON.stringify({ticket:rbxFound.ticket})});
-  const d=await r.json().catch(()=>({}));
+ try{let res=await rbxFinish(ticket),r=res.r,d=res.d;
+  /* Roblox can take up to a minute to show a new group description or shout. Keep checking while this attempt stays open. */
+  if(d.error==='shout_not_set'&&run===rbxRun){
+   const until=Date.now()+60000;
+   while(d.error==='shout_not_set'&&Date.now()<until&&run===rbxRun&&rbxFound&&rbxFound.ticket===ticket){
+    err.textContent='Looking for the code in the group description...';
+    btn.textContent='Checking...';
+    await new Promise(function(ok){setTimeout(ok,3000)});
+    if(run!==rbxRun||!rbxFound||rbxFound.ticket!==ticket)return;
+    res=await rbxFinish(ticket);r=res.r;d=res.d;
+   }
+   err.textContent='';
+   if(run!==rbxRun||!rbxFound||rbxFound.ticket!==ticket)return;
+  }
   if(d.error==='not_member'){err.textContent="We can't see you in the group yet. Make sure you pressed Join on this account (not just opened the page), wait a few seconds, then press Verify again.";return}
   if(d.error==='ticket_expired'){err.textContent='This attempt expired. Press "Use a different username", enter your name again and retry.';return}
   if(d.error==='shout_not_set'){err.textContent=d.message||"We can't see the code in the group description or shout yet. Put the code in the group description (About) on Roblox, save it, wait a few seconds, then press Verify again.";return}
@@ -5174,7 +5188,7 @@ async function rbxDone(){const err=document.getElementById('rbxErr2'),btn=docume
   if(!r.ok||!d.token||!d.id||!d.name)throw new Error(d.message||d.detail||d.error||('HTTP '+r.status));
   if(!rbxFound.avatarFull&&typeof rbxAvatarFull==='function'){try{rbxFound.avatarFull=await rbxAvatarFull(rbxFound.id)}catch(e){}}
   const u={id:d.id,name:d.name||rbxFound.name,avatar:rbxFound.avatar||'',avatarFull:rbxFound.avatarFull||'',token:d.token,verified:true};
-  const doneMsg=rbxFound.method==='shout'?'Verified as '+u.name+'! You can change the group shout back now.':'Verified as '+u.name+'! You can leave the group now.';
+  const doneMsg=rbxFound.method==='shout'?'Verified as '+u.name+'! You can change the group description or shout back now.':'Verified as '+u.name+'! You can leave the group now.';
   rbxStore(u);try{localStorage.removeItem(SESSION_KEY)}catch(e){}authUser={id:String(d.id),name:u.name};
   rbxFound=u;const go=rbxPendingPage;document.getElementById('rbxModal').style.display='none';rbxPendingPage=null;
   rbxApply();rbxRefreshAvatar();try{walletConnect()}catch(e){}toast(doneMsg);if(go)page(go);if(go==='giveaways'){try{if(typeof gvHostOpen==='function')gvHostOpen(true)}catch(e){}}}
@@ -5197,7 +5211,8 @@ try{chatStart()}catch(e){}
 document.addEventListener('visibilitychange',function(){if(!document.hidden){try{ownerRemoteSync()}catch(e){}try{pinSync()}catch(e){}try{chatPoll(false)}catch(e){}try{if(typeof gvSync==='function')gvSync()}catch(e){}try{tmSyncMe()}catch(e){}}});
 /* ===== Verify by joining a Roblox group ===== */
 var RBX_GROUP_URL='https://www.roblox.com/communities/15251123'; /* Roblox group */
-function rbxOpenGroup(){if(/YOUR_GROUP_ID/.test(RBX_GROUP_URL)){toast('Site owner: set RBX_GROUP_URL in the page code');return}window.open(RBX_GROUP_URL,'_blank','noopener')}
+var RBX_GROUP_CONFIG_URL='https://www.roblox.com/communities/configure?id=15251123'; /* group settings: description and shout */
+function rbxOpenGroup(){if(/YOUR_GROUP_ID/.test(RBX_GROUP_URL)){toast('Site owner: set RBX_GROUP_URL in the page code');return}var groupOwner=!!(rbxFound&&rbxFound.method==='shout');window.open(groupOwner?RBX_GROUP_CONFIG_URL:RBX_GROUP_URL,'_blank','noopener')}
 async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
  try{const r=await fetch('/api/rbx/start',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},cache:'no-store',body:JSON.stringify({id:String(id)})});const d=await r.json().catch(()=>({}));
   if(d.error==='already_member'){e1.textContent=d.message||'That account is already in our group. Leave the group on Roblox, then try again.';return false}
@@ -5207,6 +5222,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'2.98',date:'December 25, 2026',summary:'Owner verify checks the group description for a minute'},
   {version:'2.97',date:'December 25, 2026',summary:'Owner verify code works in the group description too'},
   {version:'2.96',date:'December 25, 2026',summary:'The shared wallet now needs your verified Roblox session'},
   {version:'2.95',date:'December 25, 2026',summary:'Level progress shows how much wagered the next level needs'},

@@ -10,8 +10,8 @@ This repo mirrors the live site and does not auto-deploy. A push to GitHub does 
 
 | File | What it is |
 | --- | --- |
-| `bloxyunbox.html` | The whole site page: UI, styles, games, wallet, chat, Roblox sign-in lock and changelog (v2.97) |
-| `bloxyunbox-site-src/worker.js` | Cloudflare Worker: shared chat, owner list, Roblox verification sessions, pins, giveaways, test gems, shared wallet and bot API (v2.97) |
+| `bloxyunbox.html` | The whole site page: UI, styles, games, wallet, chat, Roblox sign-in lock and changelog (v2.98) |
+| `bloxyunbox-site-src/worker.js` | Cloudflare Worker: shared chat, owner list, Roblox verification sessions, pins, giveaways, test gems, shared wallet and bot API (v2.98) |
 | `bloxyunbox-site-src/build.mjs` | Checks that the page, the worker and the changelog show the same version, then copies the page to `bloxyunbox-site-src/assets/index.html` |
 | `bloxyunbox-site-src/manifest.json` | Deploy manifest: Worker entrypoint plus static assets with single-page-app fallback |
 | `bots/bloxy_bot.lua` | Roblox bot script for deposits and withdrawals (trade and mailbox) |
@@ -40,7 +40,7 @@ Use the URL of a Cloudflare Worker that proxies Roblox checks with `/start?id=` 
 
 Optional Worker settings: `SESSION_SECRET` (16+ random characters; when unset, the Worker generates one and stores it in D1). To keep shared data in Turso instead of D1, set `TURSO_DATABASE_URL` + `TURSO_AUTH_TOKEN` (or `TURSO_URL` + `TURSO_TOKEN`).
 
-How verification works: a new Roblox account joins group `15251123`, then presses Verify. Roblox does not let a group owner leave their own group, so the owner verifies another way: the Worker gives them a short code (`bloxy-123456`), the owner puts that code in the group description (About) or the group shout, then presses Verify. Only the owner (or a member who can edit the group description) can do that, so the owner path turns off while the group has another member with a role above Member. Roblox's public group API no longer returns group shouts (all groups show `shout: null`), so the description is the path that works; a returned shout still counts. It reads the group from the public Roblox groups API, with `groups.roproxy.com` as a fallback.
+How verification works: a new Roblox account joins group `15251123`, then presses Verify. Roblox does not let a group owner leave their own group, so the owner verifies another way: the Worker gives them a short code (`bloxy-123456`), the owner puts that code in the group description (About) or the group shout, then presses Verify. Only the owner (or a member who can edit the group description) can do that, so the owner path turns off while the group has another member with a role above Member. Roblox's public group API often does not return group shouts, so the group description is the main path and a returned shout still counts. The page keeps checking for a minute after the owner presses Verify. It reads the group from the public Roblox groups API, with `groups.roproxy.com` as a fallback.
 
 ## Shared wallet and bots
 
@@ -57,7 +57,7 @@ node test/client-logic.mjs
 
 Both need Node 22.5 or newer (they use `node:sqlite`).
 
-Check after deploy: `GET /api/version` must answer `{"ok":true,"version":"2.97"}`.
+Check after deploy: `GET /api/version` must answer `{"ok":true,"version":"2.98"}`.
 
 ## Branches
 
