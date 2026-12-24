@@ -3712,7 +3712,7 @@ function botCardHtml(b,av,extra){
     if(typeof WALLET_LIVE==='undefined'||!WALLET_LIVE||typeof rbxVerified!=='function'||!rbxVerified()){el.classList.add('hidden');return}
     const now=Date.now(); if(!force&&now-walletBotsAt<30000) return; walletBotsAt=now;
     fetch('/api/bots',{cache:'no-store'}).then(r=>r.json()).then(d=>{
-      const list=(d&&d.bots)||[]; const b=list[0]; const av=(d&&d.avatar)||'';
+      const list=(d&&d.bots)||[]; const b=list.find(function(x){return x&&x.online})||list[0]; const av=(d&&d.avatar)||'';
       if(!b){el.classList.add('hidden');return}
       const prof=(b.profile)||((d&&d.bot)||null);
       const bb=Object.assign({},b,{profile:prof});
@@ -5083,8 +5083,7 @@ renderWallet();buildBoard();renderCases();updateUpgradePreview();bindUpgradeZone
 /* ===== Roblox verification ===== */
 var RBX_USERS='https://users.roproxy.com',RBX_THUMBS='https://thumbnails.roproxy.com'; /* CORS-friendly Roblox proxy; swap for your own backend */
 var RBX_GAMES=['blackjack','mines','upgrader','cases','dice','coinflip'];
-var RBX_WORDS=('apple banana cherry dragon eagle forest garden harbor island jungle kitten lemon mango ocean panda quartz rabbit silver tiger umbrella violet walnut yellow zebra anchor bridge candle desert engine falcon glacier hammer iceberg jacket kettle ladder meadow needle orange pencil rocket sunset tunnel valley window canyon cookie donut ember flower guitar honey igloo jelly koala lantern marble nugget olive pickle quiver ribbon shadow turtle unicorn velvet wizard xylophone yogurt zipper cactus pillow planet pirate puzzle comet cloud river stone thunder breeze coral maple pebble spark tulip willow amber basket castle dolphin feather giraffe hazel ivory jaguar lizard monkey nectar oyster parrot rainbow salmon tomato').split(' ');
-let rbxPending=null,rbxFound=null,rbxPendingPage=null;
+let rbxFound=null,rbxPendingPage=null;
 const SESSION_KEY='bloxySessionV1'; /* old separate session key: read only to move its token into the saved account, then removed */
 var authUser=null;
 /* One saved account record (localStorage.rbxUser, saved with the wallet and items) holds the verification and its session token. */
@@ -5139,7 +5138,6 @@ async function rbxLookup(name){const want=name.toLowerCase();let fail=null;
 async function rbxThumb(kind,id,size){for(let i=0;i<2;i++){try{const d=await rbxJson('https://thumbnails.roblox.com/v1/users/'+kind+'?userIds='+id+'&size='+size+'&format=Png&isCircular=false');const a=d.data&&d.data[0];if(a&&a.state==='Completed'&&a.imageUrl)return a.imageUrl}catch(e){}await new Promise(r=>setTimeout(r,700))}return''}
 function rbxAvatar(id){return rbxThumb('avatar-headshot',id,'150x150')}
 function rbxAvatarFull(id){return rbxThumb('avatar',id,'420x420')}
-function rbxMakeWords(){const a=new Uint32Array(40);crypto.getRandomValues(a);const out=[];for(const n of a){const w=RBX_WORDS[n%RBX_WORDS.length];if(!out.includes(w))out.push(w);if(out.length===4)break}return out}
 function rbxVerifyUi(){const u=rbxFound||{},shout=u.method==='shout';
  document.getElementById('rbxS2Title').textContent=shout?'Verify as group owner':'Join our group to verify';
  const w=document.getElementById('rbxWords');
@@ -5150,35 +5148,13 @@ async function rbxStart(){const name=document.getElementById('rbxUser').value.tr
  if(!/^[A-Za-z0-9_]{3,20}$/.test(name)){err.textContent='Enter a valid Roblox username.';return}
  rbxBusy('rbxVerifyBtn',true,'Looking you up...');
  try{const u=await rbxLookup(name);if(!u){err.textContent='No Roblox user found with that name.';return}
-  rbxFound={id:u.id,name:u.name,avatar:'',avatarFull:''};rbxPending=rbxMakeWords();
+  rbxFound={id:u.id,name:u.name,avatar:'',avatarFull:''};
   document.getElementById('rbxFoundName').textContent=u.name;const im=document.getElementById('rbxFoundImg');im.removeAttribute('src');im.style.visibility='hidden';
   rbxAvatar(u.id).then(img=>{if(img&&rbxFound&&rbxFound.id===u.id){rbxFound.avatar=img;im.src=img;im.style.visibility='visible'}});
   rbxAvatarFull(u.id).then(img=>{if(img&&rbxFound&&rbxFound.id===u.id)rbxFound.avatarFull=img});
   document.getElementById('rbxErr2').textContent='';if(!(await rbxTicket(u.id)))return;rbxVerifyUi();rbxShow(2)}
  catch(e){err.textContent="Couldn't reach Roblox. Try again in a moment. ("+(e.detail||e.message)+")"}
  finally{rbxBusy('rbxVerifyBtn',false)}}
-function rbxCopy(){const t=rbxPending.join(' ');const b=document.getElementById('rbxCopyBtn');const ok=()=>{b.textContent='Copied!';setTimeout(()=>b.textContent='Copy sentence',1500)};
- if(navigator.clipboard)navigator.clipboard.writeText(t).then(ok,()=>{});else{const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();try{document.execCommand('copy');ok()}catch(e){}x.remove()}}
-function rbxFindBio(o,d){d=d||0;if(!o||typeof o!=='object'||d>6)return null;
- for(const k of Object.keys(o)){if(/^(description|bio|about|aboutme|blurb)$/i.test(k)&&typeof o[k]==='string')return o[k]}
- for(const k of Object.keys(o)){const r=rbxFindBio(o[k],d+1);if(r!==null)return r}return null}
-async function rbxBioCheck(id,words,ms){ms=ms||7000;const seen=[],report=[];
- const norm=t=>String(t||'').toLowerCase().replace(/[\u200b-\u200d\ufeff]/g,'').replace(/[^a-z]+/g,' ');
- const has=bio=>{const t=' '+norm(bio)+' ';return words.every(w=>t.indexOf(' '+w+' ')>-1)};
- const tries=RBX_ROUTES.map(async route=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms),n=route.n||'route';
-  const get=async(u,opt)=>{const r=await fetch(route(u),Object.assign({signal:c.signal,cache:'no-store'},opt||{}));if(!r.ok)throw new Error('HTTP '+r.status);let d;try{d=await r.json()}catch(x){throw new Error('bad response')}if(d&&typeof d.contents==='string'){try{d=JSON.parse(d.contents)}catch(x){}}return d};
-  try{let bio=null,keys='',d=null;
-   if(n==='your-worker'){const r=await fetch(RBX_API.replace(/\/$/,'')+'/bio?id='+id+'&t='+Date.now(),{signal:c.signal,cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);const w=await r.json();bio=typeof w.description==='string'?w.description:null;if(bio===null)throw new Error('no bio ('+(w.tried||[]).join('; ').slice(0,300)+')')}
-   else{d=await get('https://users.roblox.com/v1/users/'+id+'?nocache='+Date.now()+Math.random().toString(36).slice(2,7));
-   bio=rbxFindBio(d);keys=d&&typeof d==='object'?Object.keys(d).slice(0,6).join(','):typeof d}
-   if(bio===null&&n!=='your-worker'){ /* fallback: profile API */
-    const sets=[['names.username','contextualInformation','description'],['names.username','contextualInformation'],['names.username']];
-    for(const f of sets){try{const d2=await get('https://apis.roblox.com/user-profile-api/v1/user/profiles/get-profiles',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({userIds:[Number(id)],fields:f})});const b2=rbxFindBio(d2);if(b2!==null){bio=b2;break}}catch(x){}}}
-   if(bio===null)throw new Error('no bio field {'+keys+'}');
-   seen.push(bio);report.push(n+': '+(bio?'has bio':'empty'));
-   if(!has(bio))throw new Error('nomatch');return true}
-  catch(e){const m=e.name==='AbortError'?'timeout':e.message;if(m!=='nomatch')report.push(n+': '+m);throw new Error(n+': '+m)}finally{clearTimeout(t)}});
- try{await Promise.any(tries);return{ok:true,report}}catch(e){await Promise.allSettled(tries);if(!seen.length){const x=new Error(report.join(' | '));x.detail=x.message;throw x}return{ok:false,seen,report}}}
 var rbxRun=0;
 function rbxStopCheck(){rbxRun++;const b=document.getElementById('rbxDoneBtn');b.disabled=false;b.textContent='Verify'}
 async function rbxDone(){const err=document.getElementById('rbxErr2'),btn=document.getElementById('rbxDoneBtn');err.textContent='';err.style.color='';
@@ -5190,12 +5166,13 @@ async function rbxDone(){const err=document.getElementById('rbxErr2'),btn=docume
   if(d.error==='ticket_expired'){err.textContent='This attempt expired. Press "Use a different username", enter your name again and retry.';return}
   if(d.error==='shout_not_set'){err.textContent=d.message||"We can't see the code in the group shout yet. Set the group shout on Roblox, save it, wait a few seconds, then press Verify again.";return}
   if(d.error==='shout_owner_changed'){err.textContent=d.message||'This account is no longer the group owner. Press "Use a different username" and try again.';return}
+  if(d.error==='roblox_unreachable'){err.textContent=d.message||"Couldn't check Roblox right now. Try again in a moment.";return}
   if(!r.ok||!d.token||!d.id||!d.name)throw new Error(d.message||d.detail||d.error||('HTTP '+r.status));
   if(!rbxFound.avatarFull&&typeof rbxAvatarFull==='function'){try{rbxFound.avatarFull=await rbxAvatarFull(rbxFound.id)}catch(e){}}
   const u={id:d.id,name:d.name||rbxFound.name,avatar:rbxFound.avatar||'',avatarFull:rbxFound.avatarFull||'',token:d.token,verified:true};
   const doneMsg=rbxFound.method==='shout'?'Verified as '+u.name+'! You can change the group shout back now.':'Verified as '+u.name+'! You can leave the group now.';
   rbxStore(u);try{localStorage.removeItem(SESSION_KEY)}catch(e){}authUser={id:String(d.id),name:u.name};
-  rbxFound=u;const go=rbxPendingPage;rbxPending=null;document.getElementById('rbxModal').style.display='none';rbxPendingPage=null;
+  rbxFound=u;const go=rbxPendingPage;document.getElementById('rbxModal').style.display='none';rbxPendingPage=null;
   rbxApply();rbxRefreshAvatar();try{walletConnect()}catch(e){}toast(doneMsg);if(go)page(go);if(go==='giveaways'){try{if(typeof gvHostOpen==='function')gvHostOpen(true)}catch(e){}}}
  catch(e){err.textContent="Couldn't check Roblox right now. Try again in a moment. ("+e.message+")"}
  finally{btn.disabled=false;btn.textContent='Verify'}}

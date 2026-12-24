@@ -209,6 +209,7 @@ check('user sees withdrawal history', Array.isArray(r.json.withdrawals) && r.jso
 // ── Roblox verification: owner uses the group shout, others use the join flow ──
 const realFetch = globalThis.fetch;
 let mockShout = null;
+let mockGroupDown = false;
 let mockMembers = [
   { username: 'Pizzabot_123', role: { rank: 255, name: 'Owner' } },
   { username: 'Member1', role: { rank: 1, name: 'Member' } },
@@ -225,8 +226,8 @@ globalThis.fetch = async (input) => {
   if (/\/start\?id=629615608$/.test(u)) return jsonRes({ error: 'already_member' }, 409);
   if (/\/start\?id=555$/.test(u)) return jsonRes({ ticket: 'proxy-ticket-1' });
   if (/\/finish\?ticket=proxy-ticket-1$/.test(u)) return jsonRes({ id: '555', name: 'NewPlayer' });
-  if (/\/v1\/groups\/15251123\/users\?/.test(u)) return jsonRes({ data: mockMembers, nextPageCursor: null });
-  if (/\/v1\/groups\/15251123$/.test(u)) return jsonRes(groupInfo());
+  if (/\/v1\/groups\/15251123\/users\?/.test(u)) { if (mockGroupDown) throw new Error('groups api down'); return jsonRes({ data: mockMembers, nextPageCursor: null }); }
+  if (/\/v1\/groups\/15251123$/.test(u)) { if (mockGroupDown) throw new Error('groups api down'); return jsonRes(groupInfo()); }
   throw new Error('unexpected fetch ' + u);
 };
 try {
@@ -236,6 +237,11 @@ try {
 
   r = await call('/api/rbx/finish', { method: 'POST', body: { ticket: ownerTicket } });
   check('owner finish waits for the group shout', r.status === 403 && r.json.error === 'shout_not_set', r.json);
+
+  mockGroupDown = true;
+  r = await call('/api/rbx/finish', { method: 'POST', body: { ticket: ownerTicket } });
+  check('group API outage on finish is a retryable 502', r.status === 502 && r.json.error === 'roblox_unreachable', r.json);
+  mockGroupDown = false;
 
   r = await call('/api/rbx/finish', { method: 'POST', body: { ticket: ownerTicket.slice(0, -2) + 'xx' } });
   check('tampered shout ticket is refused', r.status === 400 && r.json.error === 'ticket_expired', r.json);

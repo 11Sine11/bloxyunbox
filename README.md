@@ -16,7 +16,7 @@ This repo mirrors the live site and does not auto-deploy. A push to GitHub does 
 | `bloxyunbox-site-src/manifest.json` | Deploy manifest: Worker entrypoint plus static assets with single-page-app fallback |
 | `bots/bloxy_bot.lua` | Roblox bot script for deposits and withdrawals (trade and mailbox) |
 | `bots/README.md` | Bot setup: secrets, config and first-run checklist |
-| `test/harness.mjs` | Local test of the wallet and bot API routes against an in-memory database |
+| `test/harness.mjs` | Local test of the wallet, bot API and verification routes against an in-memory database |
 | `test/client-logic.mjs` | Local test of the page wallet code against the real worker |
 
 ## Build
@@ -36,7 +36,7 @@ Before deploying your own copy, set the Roblox verify proxy URL in two places:
 - `VERIFY_PROXY` at the top of `bloxyunbox-site-src/worker.js`
 - `RBX_API` in `bloxyunbox.html`
 
-Use the URL of a Cloudflare Worker that proxies Roblox checks with `/start?id=`, `/finish?ticket=` and `/bio?id=` routes (for example `https://rbx-proxy.yourname.workers.dev`). Both values are empty in this repo and set in the live deployment; without them Roblox verification fails.
+Use the URL of a Cloudflare Worker that proxies Roblox checks with `/start?id=` and `/finish?ticket=` routes (for example `https://rbx-proxy.yourname.workers.dev`). Both values are empty in this repo and set in the live deployment; without them Roblox verification fails.
 
 Optional Worker settings: `SESSION_SECRET` (16+ random characters; when unset, the Worker generates one and stores it in D1). To keep shared data in Turso instead of D1, set `TURSO_DATABASE_URL` + `TURSO_AUTH_TOKEN` (or `TURSO_URL` + `TURSO_TOKEN`).
 

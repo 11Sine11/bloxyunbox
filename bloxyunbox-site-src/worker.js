@@ -931,7 +931,10 @@ async function finishShoutTicket(env, ticket) {
       return json({ ok: false, error: 'ticket_expired', message: 'This attempt expired. Press "Use a different username", enter your name again and retry.' }, 400);
     }
     const group = await rbxGroupInfo();
-    if (!group || !group.owner || String(group.owner.userId) !== shot.id) {
+    if (!group || !group.owner) {
+      return json({ ok: false, error: 'roblox_unreachable', message: 'Could not check the Roblox group right now. Try again in a moment.' }, 502);
+    }
+    if (String(group.owner.userId) !== shot.id) {
       return json({ ok: false, error: 'shout_owner_changed', message: 'This account is no longer the group owner. Press "Use a different username" and try again.' }, 403);
     }
     if (!shoutMatches(group.shout, shot.code)) {
