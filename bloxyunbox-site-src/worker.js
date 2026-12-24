@@ -1,13 +1,29 @@
-const SITE_VERSION = '2.49';
+const SITE_VERSION = '2.89';
 const BUILTIN_OWNERS = ['PIZZABOT_123'];
 const OWNER_MAX = 100;
 const CHAT_MAX_TEXT = 300;
 const CHAT_HISTORY = 60;
 const CHAT_POLL_LIMIT = 100;
 const CHAT_KEEP = 300;
-const CHAT_TIMEOUT_MS = 5 * 60 * 1000;
-const CHAT_TIMEOUT_MINUTES = 5;
+const CHAT_TIMEOUT_MINUTES = 2;
+const CHAT_TIMEOUT_MS = CHAT_TIMEOUT_MINUTES * 60 * 1000;
 let chatSchemaReady = false;
+let sessionSecretCache = '';
+const SESSION_META_KEY = 'session_secret';
+const SESSION_TTL_MS = 365 * 24 * 60 * 60 * 1000; /* one year; every visit renews the session */
+const VERIFY_PROXY = ''; /* paste your Roblox verify proxy URL here, e.g. 'https://rbx-proxy.yourname.workers.dev' */
+const PIN_MAX = 160;
+const GIVEAWAY_TITLE_MAX = 60;
+const GIVEAWAY_HOURS_MIN = 1;
+const GIVEAWAY_HOURS_MAX = 720;
+const GIVEAWAY_LEVEL_MAX = 200;
+const GIVEAWAY_VALUE_MAX = 1e15;
+const GIVEAWAY_LIVE_MAX = 40;
+const GIVEAWAY_HOST_LIVE_MAX = 3;
+const GIVEAWAY_ENTRY_MAX = 100000;
+const GIVEAWAY_KEEP_MS = 7 * 24 * 60 * 60 * 1000;
+const ENCODED = new TextEncoder();
+const DECODED = new TextDecoder();
 const JSON_HEADERS = {
   'Content-Type': 'application/json; charset=utf-8',
   'Cache-Control': 'no-store',
@@ -16,6 +32,348 @@ const JSON_HEADERS = {
 function json(data, status = 200, extraHeaders = null) {
   const headers = extraHeaders ? { ...JSON_HEADERS, ...extraHeaders } : JSON_HEADERS;
   return new Response(JSON.stringify(data), { status, headers });
+}
+
+function originOk(request, url) {
+  const origin = request.headers.get('Origin');
+  return !origin || origin === url.origin;
+}
+
+/* ---- Database layer: Turso (SQL over HTTP) with a one-time copy from D1 ---- */
+const SCHEMA_SITE_META = 'CREATE TABLE IF NOT EXISTS site_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)';
+const SCHEMA_OWNERS = 'CREATE TABLE IF NOT EXISTS owners (name TEXT PRIMARY KEY COLLATE NOCASE, added_at INTEGER NOT NULL)';
+const SCHEMA_CHAT_MESSAGES = "CREATE TABLE IF NOT EXISTS chat_messages (id INTEGER PRIMARY KEY AUTOINCREMENT, author TEXT NOT NULL DEFAULT '', name TEXT NOT NULL, lv INTEGER NOT NULL DEFAULT 1, avatar TEXT NOT NULL DEFAULT '', text TEXT NOT NULL, reply_id TEXT NOT NULL DEFAULT '', reply_name TEXT NOT NULL DEFAULT '', reply_text TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL)";
+const SCHEMA_CHAT_TIMEOUTS = 'CREATE TABLE IF NOT EXISTS chat_timeouts (timeout_key TEXT PRIMARY KEY, ends_at INTEGER NOT NULL, created_at INTEGER NOT NULL)';
+const SCHEMA_SITE_PIN = "CREATE TABLE IF NOT EXISTS site_pin (id INTEGER PRIMARY KEY CHECK (id = 1), text TEXT NOT NULL, at INTEGER NOT NULL, by TEXT NOT NULL DEFAULT '')";
+const SCHEMA_GIVEAWAYS = "CREATE TABLE IF NOT EXISTS giveaways (id INTEGER PRIMARY KEY AUTOINCREMENT, host TEXT NOT NULL, title TEXT NOT NULL, value INTEGER NOT NULL DEFAULT 0, min_level INTEGER NOT NULL DEFAULT 1, ends_at INTEGER NOT NULL, created_at INTEGER NOT NULL, ended_at INTEGER)";
+const SCHEMA_GIVEAWAY_ENTRIES = "CREATE TABLE IF NOT EXISTS giveaway_entries (giveaway_id INTEGER NOT NULL, user_id TEXT NOT NULL, name TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, PRIMARY KEY (giveaway_id, user_id))";
+const SCHEMA_TESTMONEY = "CREATE TABLE IF NOT EXISTS test_money (name TEXT PRIMARY KEY COLLATE NOCASE, amount INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL, updated_by TEXT NOT NULL DEFAULT '', rev INTEGER NOT NULL DEFAULT 0)";
+const TURSO_SCHEMA = [SCHEMA_SITE_META, SCHEMA_OWNERS, SCHEMA_CHAT_MESSAGES, SCHEMA_CHAT_TIMEOUTS, SCHEMA_SITE_PIN, SCHEMA_GIVEAWAYS, SCHEMA_GIVEAWAY_ENTRIES, SCHEMA_TESTMONEY];
+let metaSchemaReady = false, ownersSchemaReady = false, pinSchemaReady = false, giveawaysSchemaReady = false, testmoneySchemaReady = false;
+function markSchemasReady() { metaSchemaReady = true; ownersSchemaReady = true; chatSchemaReady = true; pinSchemaReady = true; giveawaysSchemaReady = true; testmoneySchemaReady = true; }
+const MIGRATE_TABLES = ['site_meta', 'owners', 'chat_messages', 'chat_timeouts', 'site_pin', 'giveaways', 'giveaway_entries', 'test_money'];
+const D1_MIGRATED_KEY = 'd1_migrated_at';
+const migrationJobs = new Map();
+
+function tursoValue(value) {
+  if (value === null || value === undefined) return { type: 'null' };
+  if (typeof value === 'boolean') return { type: 'integer', value: value ? '1' : '0' };
+  if (typeof value === 'bigint') return { type: 'integer', value: value.toString() };
+  if (typeof value === 'number') {
+    if (!Number.isFinite(value)) return { type: 'null' };
+    if (Number.isInteger(value)) return { type: 'integer', value: String(value) };
+    return { type: 'float', value: value };
+  }
+  if (value instanceof Uint8Array || value instanceof ArrayBuffer) {
+    const bytes = value instanceof Uint8Array ? value : new Uint8Array(value);
+    let bin = '';
+    for (const b of bytes) bin += String.fromCharCode(b);
+    return { type: 'blob', base64: btoa(bin) };
+  }
+  return { type: 'text', value: String(value) };
+}
+
+function tursoDecodeValue(value) {
+  const type = value && value.type;
+  if (type === 'null' || !value) return null;
+  if (type === 'integer') {
+    const n = Number(value.value);
+    return Number.isSafeInteger(n) ? n : String(value.value);
+  }
+  if (type === 'float') return Number(value.value);
+  if (type === 'text') return value.value == null ? '' : String(value.value);
+  if (type === 'blob') {
+    try {
+      const bin = atob(String(value.base64 || ''));
+      const out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out;
+    } catch (error) {
+      return null;
+    }
+  }
+  return value.value === undefined ? null : value.value;
+}
+
+function tursoEndpoint(rawUrl) {
+  let url = String(rawUrl || '').trim();
+  if (!url) return '';
+  url = url.replace(/^libsql:\/\//i, 'https://').replace(/^wss:\/\//i, 'https://').replace(/^ws:\/\//i, 'http://');
+  if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+  url = url.replace(/\/+$/, '');
+  if (!/\/v2\/pipeline$/i.test(url)) url += '/v2/pipeline';
+  return url;
+}
+
+function tursoErrorDetail(data) {
+  if (!data) return '';
+  let err = data.error !== undefined ? data.error : data.message;
+  if (err && typeof err === 'object') err = err.message || err.error || '';
+  return typeof err === 'string' ? err.slice(0, 200) : '';
+}
+
+/* Send one HTTP request with several statements; returns decoded results in order. */
+async function tursoSend(endpoint, token, statements) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (token) headers.Authorization = 'Bearer ' + token;
+  const requests = statements.map(function (s) {
+    const stmt = { sql: String(s.sql), want_rows: s.wantRows !== false };
+    if (Array.isArray(s.args) && s.args.length) stmt.args = s.args.map(tursoValue);
+    return { type: 'execute', stmt: stmt };
+  });
+  requests.push({ type: 'close' });
+  let response;
+  try {
+    response = await fetch(endpoint, { method: 'POST', headers: headers, body: JSON.stringify({ requests: requests }) });
+  } catch (error) {
+    console.error('Turso network error');
+    throw new Error('turso_network_error');
+  }
+  const text = await response.text();
+  let data = null;
+  try {
+    data = JSON.parse(text);
+  } catch (error) {}
+  if (!response.ok) {
+    const detail = tursoErrorDetail(data);
+    console.error('Turso HTTP ' + response.status + (detail ? ': ' + detail : ''));
+    throw new Error('turso_http_' + response.status + (detail ? ': ' + detail : ''));
+  }
+  const list = data && Array.isArray(data.results) ? data.results : [];
+  const out = [];
+  for (let i = 0; i < statements.length; i++) {
+    const item = list[i];
+    if (!item) throw new Error('turso_empty_response');
+    if (item.type === 'error') {
+      const message = String((item.error && item.error.message) || 'query failed').slice(0, 200);
+      console.error('Turso query error: ' + message);
+      throw new Error('turso_error: ' + message);
+    }
+    const exec = item.response && item.response.type === 'execute' ? item.response.result : null;
+    if (!exec) throw new Error('turso_bad_response');
+    const cols = Array.isArray(exec.cols) ? exec.cols.map(function (c) { return (c && c.name) || ''; }) : [];
+    const rows = (Array.isArray(exec.rows) ? exec.rows : []).map(function (row) {
+      const obj = {};
+      cols.forEach(function (name, idx) { obj[name] = tursoDecodeValue(Array.isArray(row) ? row[idx] : null); });
+      return obj;
+    });
+    const rawId = exec.last_insert_rowid;
+    out.push({
+      rows: rows,
+      changes: Number(exec.affected_row_count) || 0,
+      lastRowId: rawId === null || rawId === undefined || rawId === '' ? 0 : Number(rawId) || 0,
+    });
+  }
+  return out;
+}
+
+/* Small D1-style wrapper around the Turso HTTP pipeline API. */
+function createTursoDb(endpoint, token, beforeQuery) {
+  async function execute(sql, args, wantRows) {
+    if (beforeQuery) await beforeQuery();
+    const results = await tursoSend(endpoint, token, [{ sql: sql, args: args, wantRows: wantRows }]);
+    return results[0];
+  }
+  function makeStatement(sql, args) {
+    return {
+      bind: function () { return makeStatement(sql, Array.prototype.slice.call(arguments)); },
+      first: async function (column) {
+        const result = await execute(sql, args, true);
+        const row = result.rows.length ? result.rows[0] : null;
+        if (row == null) return null;
+        return column ? row[column] : row;
+      },
+      all: async function () {
+        const result = await execute(sql, args, true);
+        return { success: true, results: result.rows, meta: { changes: result.changes, last_row_id: result.lastRowId } };
+      },
+      run: async function () {
+        const result = await execute(sql, args, false);
+        return { success: true, meta: { changes: result.changes, last_row_id: result.lastRowId } };
+      },
+    };
+  }
+  return {
+    __turso: true,
+    prepare: function (sql) { return makeStatement(sql, []); },
+    pipeline: async function (statements) {
+      if (beforeQuery) await beforeQuery();
+      return tursoSend(endpoint, token, statements);
+    },
+  };
+}
+
+/* Copy the old D1 tables into Turso once. Batched and safe to repeat (INSERT OR IGNORE). */
+async function copyD1ToTurso(endpoint, token, d1) {
+  const turso = createTursoDb(endpoint, token);
+  const setup = await turso.pipeline(
+    TURSO_SCHEMA.map(function (sql) { return { sql: sql, wantRows: false }; })
+      .concat([{ sql: 'SELECT value FROM site_meta WHERE key = ?', args: [D1_MIGRATED_KEY], wantRows: true }])
+  );
+  const marker = setup[setup.length - 1];
+  if (marker.rows.length && marker.rows[0].value) {
+    markSchemasReady();
+    return true;
+  }
+  for (const table of MIGRATE_TABLES) {
+    const info = await d1.prepare('PRAGMA table_info(' + table + ')').all();
+    const cols = (Array.isArray(info && info.results) ? info.results : [])
+      .map(function (row) { return String((row && row.name) || ''); })
+      .filter(function (name) { return /^[A-Za-z_][A-Za-z0-9_]*$/.test(name); });
+    if (!cols.length) continue;
+    const columnSql = cols.map(function (c) { return '"' + c + '"'; }).join(', ');
+    const data = await d1.prepare('SELECT ' + columnSql + ' FROM "' + table + '"').all();
+    const rows = Array.isArray(data && data.results) ? data.results : [];
+    const maxRows = Math.max(1, Math.floor(400 / Math.max(1, cols.length)));
+    for (let start = 0; start < rows.length; start += maxRows) {
+      const chunk = rows.slice(start, start + maxRows);
+      const valuesSql = chunk.map(function () { return '(' + cols.map(function () { return '?'; }).join(', ') + ')'; }).join(', ');
+      const insertSql = 'INSERT OR IGNORE INTO "' + table + '" (' + columnSql + ') VALUES ' + valuesSql;
+      const args = [];
+      chunk.forEach(function (row) {
+        cols.forEach(function (c) { args.push(row && row[c] !== undefined ? row[c] : null); });
+      });
+      await turso.prepare(insertSql).bind.apply(null, args).run();
+    }
+  }
+  await turso.prepare('INSERT INTO site_meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value')
+    .bind(D1_MIGRATED_KEY, String(Date.now()))
+    .run();
+  markSchemasReady();
+  return true;
+}
+
+function dbFor(env) {
+  const rawUrl = String((env && (env.TURSO_DATABASE_URL || env.TURSO_URL)) || '').trim();
+  const token = String((env && (env.TURSO_AUTH_TOKEN || env.TURSO_TOKEN)) || '').trim();
+  const d1 = env && env.DB && !env.DB.__turso ? env.DB : null;
+  if (!rawUrl) return d1;
+  const endpoint = tursoEndpoint(rawUrl);
+  if (!endpoint) return d1;
+  if (!d1) return createTursoDb(endpoint, token);
+  const jobKey = endpoint + '|d1';
+  let job = migrationJobs.get(jobKey);
+  if (!job) {
+    job = { promise: null };
+    migrationJobs.set(jobKey, job);
+  }
+  return createTursoDb(endpoint, token, async function () {
+    if (!job.promise) {
+      job.promise = copyD1ToTurso(endpoint, token, d1).then(function (ok) {
+        if (!ok) throw new Error('d1_migration_incomplete');
+      }).catch(function (error) {
+        job.promise = null;
+        throw error;
+      });
+    }
+    await job.promise;
+  });
+}
+
+function withDb(env) {
+  let db = null;
+  try {
+    db = dbFor(env);
+  } catch (error) {
+    db = env && env.DB ? env.DB : null;
+  }
+  if (!db || db === (env && env.DB)) return env;
+  return new Proxy(env, {
+    get: function (target, prop) {
+      if (prop === 'DB') return db;
+      return target[prop];
+    },
+  });
+}
+
+function bytesToB64url(bytes) {
+  let s = '';
+  for (const b of bytes) s += String.fromCharCode(b);
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function b64urlEncode(text) {
+  return bytesToB64url(ENCODED.encode(String(text)));
+}
+
+function b64urlDecode(text) {
+  const s = String(text || '').replace(/-/g, '+').replace(/_/g, '/');
+  const bin = atob(s + '='.repeat((4 - (s.length % 4)) % 4));
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+async function hmacBytes(secret, data) {
+  const key = await crypto.subtle.importKey('raw', ENCODED.encode(String(secret)), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return new Uint8Array(await crypto.subtle.sign('HMAC', key, ENCODED.encode(String(data))));
+}
+
+async function hmacHex(secret, data) {
+  const bytes = await hmacBytes(secret, data);
+  let out = '';
+  for (const b of bytes) out += b.toString(16).padStart(2, '0');
+  return out;
+}
+
+function safeEqual(a, b) {
+  a = String(a);
+  b = String(b);
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+async function getSessionSecret(env) {
+  if (typeof env.SESSION_SECRET === 'string' && env.SESSION_SECRET.length >= 16) return env.SESSION_SECRET;
+  if (sessionSecretCache) return sessionSecretCache;
+  if (!metaSchemaReady) {
+    await env.DB.prepare(SCHEMA_SITE_META).run();
+    metaSchemaReady = true;
+  }
+  let row = await env.DB.prepare('SELECT value FROM site_meta WHERE key = ?').bind(SESSION_META_KEY).first();
+  if (!row || !row.value) {
+    const bytes = new Uint8Array(32);
+    crypto.getRandomValues(bytes);
+    let secret = '';
+    for (const b of bytes) secret += b.toString(16).padStart(2, '0');
+    await env.DB.prepare('INSERT OR IGNORE INTO site_meta (key, value) VALUES (?, ?)').bind(SESSION_META_KEY, secret).run();
+    row = await env.DB.prepare('SELECT value FROM site_meta WHERE key = ?').bind(SESSION_META_KEY).first();
+  }
+  sessionSecretCache = row && row.value ? String(row.value) : '';
+  if (!sessionSecretCache) throw new Error('session_secret_unavailable');
+  return sessionSecretCache;
+}
+
+async function createSession(env, id, name) {
+  const secret = await getSessionSecret(env);
+  const exp = Date.now() + SESSION_TTL_MS;
+  const body = b64urlEncode(JSON.stringify({ id: String(id), name: String(name), exp }));
+  const sig = bytesToB64url(await hmacBytes(secret, body));
+  return { token: body + '.' + sig, exp };
+}
+
+async function readSession(env, request) {
+  const header = request.headers.get('Authorization') || '';
+  const match = /^Bearer\s+([^\s]+)$/i.exec(header.trim());
+  if (!match) return null;
+  const parts = match[1].split('.');
+  if (parts.length !== 2) return null;
+  /* A database or secret lookup failure must not look like a bad token (that would log players out). Let it bubble up so callers answer 503. */
+  const secret = await getSessionSecret(env);
+  try {
+    const expect = bytesToB64url(await hmacBytes(secret, parts[0]));
+    if (!safeEqual(parts[1], expect)) return null;
+    const payload = JSON.parse(DECODED.decode(b64urlDecode(parts[0])));
+    if (!payload || !payload.id || !payload.name) return null;
+    if (!(Number(payload.exp) > Date.now())) return null;
+    const name = cleanOwnerName(payload.name);
+    if (!name) return null;
+    return { id: String(payload.id), name };
+  } catch (error) {
+    return null;
+  }
 }
 
 function cleanOwnerName(value) {
@@ -36,11 +394,6 @@ function cleanChatId(value) {
   return /^[A-Za-z0-9_-]{1,64}$/.test(id) ? id : '';
 }
 
-function cleanChatAuthor(value) {
-  const id = String(value == null ? '' : value).trim();
-  return /^[A-Za-z0-9_-]{6,64}$/.test(id) ? id : '';
-}
-
 function cleanChatText(value, max) {
   return String(value == null ? '' : value)
     .replace(/[\u0000-\u001f\u007f]+/g, ' ')
@@ -51,7 +404,16 @@ function cleanChatText(value, max) {
 
 function cleanChatAvatar(value) {
   const url = String(value == null ? '' : value).trim();
-  return /^https?:\/\//i.test(url) && url.length <= 500 ? url : '';
+  if (!url || url.length > 500) return '';
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== 'https:') return '';
+    const host = parsed.hostname.toLowerCase();
+    const allowed = host === 'rbxcdn.com' || host.endsWith('.rbxcdn.com') || host === 'roblox.com' || host.endsWith('.roblox.com');
+    return allowed ? parsed.href : '';
+  } catch (error) {
+    return '';
+  }
 }
 
 // Cuss words and slurs. The matcher tolerates capitals, accents, repeated letters,
@@ -140,7 +502,14 @@ function cussRunMatch(norm) {
   for (let i = 0; i <= tokens.length; i++) {
     const tok = tokens[i];
     if (tok && tok.length === 1) { run += tok; continue; }
-    if (run.length >= 2 && CUSS_RE.test(run)) return true;
+    if (run.length >= 2) {
+      let r = run;
+      for (let k = 0; k < 3 && r.length >= 2; k++) {
+        if (CUSS_RE.test(r)) return true;
+        if (r[0] !== 'a' && r[0] !== 'i' && r[0] !== 'u') break;
+        r = r.slice(1);
+      }
+    }
     run = '';
   }
   return false;
@@ -202,9 +571,9 @@ function chatTimeoutResponse(timeout) {
 }
 
 async function ensureSchema(env) {
-  await env.DB.prepare(
-    'CREATE TABLE IF NOT EXISTS owners (name TEXT PRIMARY KEY COLLATE NOCASE, added_at INTEGER NOT NULL)'
-  ).run();
+  if (ownersSchemaReady) return;
+  await env.DB.prepare(SCHEMA_OWNERS).run();
+  ownersSchemaReady = true;
 }
 
 async function ownersPayload(env) {
@@ -237,9 +606,12 @@ async function handleOwners(request, env, url) {
     if (request.method !== 'POST') {
       return json({ ok: false, error: 'method_not_allowed', message: 'Method not allowed.' }, 405);
     }
-    const origin = request.headers.get('Origin');
-    if (origin && origin !== url.origin) {
+    if (!originOk(request, url)) {
       return json({ ok: false, error: 'forbidden_origin', message: 'Owner changes must come from the site.' }, 403);
+    }
+    const session = await readSession(env, request);
+    if (!session) {
+      return json({ ok: false, error: 'verify_required', message: 'Verify your Roblox account as an owner before changing owners.' }, 401);
     }
     let body;
     try {
@@ -247,13 +619,13 @@ async function handleOwners(request, env, url) {
     } catch (error) {
       return json({ ok: false, error: 'bad_request', message: 'Invalid request.' }, 400);
     }
-    const actor = cleanOwnerName(body && body.actor);
+    const actor = session.name;
     const action = String((body && body.action) || '');
     const name = cleanOwnerName(body && body.name);
     const current = await ownersPayload(env);
     const isOwnerActor = !!actor && current.owners.some((owner) => owner.name.toLowerCase() === actor.toLowerCase());
     if (!isOwnerActor) {
-      return json({ ok: false, error: 'owner_only', message: 'Only owners can change the owner list.' }, 403);
+      return json({ ok: false, error: 'owner_only', message: 'Only verified owners can change the owner list.' }, 403);
     }
     if (action === 'add') {
       if (!name) {
@@ -294,20 +666,32 @@ async function handleOwners(request, env, url) {
 
 async function ensureChatSchema(env) {
   if (chatSchemaReady) return;
-  await env.DB.prepare(
-    "CREATE TABLE IF NOT EXISTS chat_messages (id INTEGER PRIMARY KEY AUTOINCREMENT, author TEXT NOT NULL DEFAULT '', name TEXT NOT NULL, lv INTEGER NOT NULL DEFAULT 1, avatar TEXT NOT NULL DEFAULT '', text TEXT NOT NULL, reply_id TEXT NOT NULL DEFAULT '', reply_name TEXT NOT NULL DEFAULT '', reply_text TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL)"
-  ).run();
-  await env.DB.prepare(
-    'CREATE TABLE IF NOT EXISTS chat_timeouts (timeout_key TEXT PRIMARY KEY, ends_at INTEGER NOT NULL, created_at INTEGER NOT NULL)'
-  ).run();
+  await env.DB.prepare(SCHEMA_CHAT_MESSAGES).run();
+  await env.DB.prepare(SCHEMA_CHAT_TIMEOUTS).run();
   chatSchemaReady = true;
 }
 
-function chatOut(row) {
+async function chatTagFor(secret, author) {
+  return (await hmacHex(secret, 'tag:' + String(author || ''))).slice(0, 16);
+}
+
+async function guestAuthorKey(request, secret) {
+  const ip = cleanOwnerName(request.headers.get('CF-Connecting-IP') || '').slice(0, 64) || 'unknown';
+  return 'g:' + (await hmacHex(secret, 'guest:' + ip)).slice(0, 24);
+}
+
+async function chatIdentity(request, env, secret) {
+  const session = await readSession(env, request);
+  if (session) return { verified: true, id: session.id, name: session.name, author: 'r:' + session.id };
+  return { verified: false, id: '', name: 'Guest', author: await guestAuthorKey(request, secret) };
+}
+
+async function chatOut(row, secret) {
   const replyId = cleanChatId(row.reply_id);
+  const author = String(row.author == null ? '' : row.author).slice(0, 120);
   return {
     id: String(row.id),
-    author: cleanChatAuthor(row.author),
+    tag: author ? await chatTagFor(secret, author) : '',
     name: cleanOwnerName(row.name) || 'Guest',
     lv: Math.max(1, Math.min(200, Math.floor(Number(row.lv) || 1))),
     avatar: cleanChatAvatar(row.avatar),
@@ -340,18 +724,19 @@ async function handleChat(request, env, url) {
             .bind(CHAT_HISTORY)
             .all();
       const rows = Array.isArray(result.results) ? result.results : [];
-      const messages = rows.map(chatOut);
+      const secret = await getSessionSecret(env);
+      const identity = await chatIdentity(request, env, secret);
+      const messages = [];
+      for (const row of rows) messages.push(await chatOut(row, secret));
       const last = messages.length ? Number(messages[messages.length - 1].id) : after;
-      const viewer = cleanChatAuthor(url.searchParams.get('viewer'));
-      const viewerName = cleanOwnerName(url.searchParams.get('name'));
-      const timeout = await chatTimeoutFor(env, viewer, viewerName, Date.now());
-      return json({ ok: true, shared: true, messages, last, timeout });
+      const timeout = await chatTimeoutFor(env, identity.author, identity.name, Date.now());
+      const viewerTag = await chatTagFor(secret, identity.author);
+      return json({ ok: true, shared: true, messages, last, timeout, viewerTag });
     }
     if (request.method !== 'POST') {
       return json({ ok: false, error: 'method_not_allowed', message: 'Method not allowed.' }, 405);
     }
-    const origin = request.headers.get('Origin');
-    if (origin && origin !== url.origin) {
+    if (!originOk(request, url)) {
       return json({ ok: false, error: 'forbidden_origin', message: 'Messages must come from the site.' }, 403);
     }
     let body;
@@ -360,10 +745,12 @@ async function handleChat(request, env, url) {
     } catch (error) {
       return json({ ok: false, error: 'bad_request', message: 'Invalid request.' }, 400);
     }
-    const author = cleanChatAuthor(body && body.author);
-    const name = cleanOwnerName(body && body.name) || 'Guest';
-    const lv = Math.max(1, Math.min(200, Math.floor(Number(body && body.lv) || 1)));
-    const avatar = cleanChatAvatar(body && body.avatar);
+    const secret = await getSessionSecret(env);
+    const identity = await chatIdentity(request, env, secret);
+    const author = identity.author;
+    const name = identity.name;
+    const lv = identity.verified ? Math.max(1, Math.min(200, Math.floor(Number(body && body.lv) || 1))) : 1;
+    const avatar = identity.verified ? cleanChatAvatar(body && body.avatar) : '';
     const text = cleanChatText(body && body.text, CHAT_MAX_TEXT + 1);
     if (!text) {
       return json({ ok: false, error: 'empty_message', message: 'Type a message first.' }, 400);
@@ -385,20 +772,16 @@ async function handleChat(request, env, url) {
         {
           ok: false,
           error: 'chat_timeout',
-          message: 'Cuss words are not allowed. You are timed out from chat for 5 minutes.',
+          message: 'Cuss words are not allowed. You are timed out from chat for ' + CHAT_TIMEOUT_MINUTES + ' minutes.',
           timeout,
         },
         403,
         { 'Retry-After': String(CHAT_TIMEOUT_MINUTES * 60) }
       );
     }
-    const recent = author
-      ? await env.DB.prepare('SELECT created_at FROM chat_messages WHERE author = ? ORDER BY id DESC LIMIT 1')
-          .bind(author)
-          .first()
-      : await env.DB.prepare('SELECT created_at FROM chat_messages WHERE lower(name) = lower(?) ORDER BY id DESC LIMIT 1')
-          .bind(name)
-          .first();
+    const recent = await env.DB.prepare('SELECT created_at FROM chat_messages WHERE author = ? ORDER BY id DESC LIMIT 1')
+      .bind(author)
+      .first();
     if (recent && now - (Number(recent.created_at) || 0) < 1200) {
       return json({ ok: false, error: 'rate_limited', message: 'You are sending messages too fast. Wait a moment.' }, 429);
     }
@@ -431,21 +814,290 @@ async function handleChat(request, env, url) {
     )
       .bind(CHAT_KEEP)
       .run();
-    const message = chatOut({
-      id,
-      author,
-      name,
-      lv,
-      avatar,
-      text,
-      reply_id: replyId,
-      reply_name: replyName,
-      reply_text: replyText,
-      created_at: now,
-    });
-    return json({ ok: true, shared: true, message });
+    const message = await chatOut({ id, author, name, lv, avatar, text, reply_id: replyId, reply_name: replyName, reply_text: replyText, created_at: now }, secret);
+    const viewerTag = await chatTagFor(secret, author);
+    return json({ ok: true, shared: true, message, viewerTag });
   } catch (error) {
     return json({ ok: false, error: 'chat_unavailable', message: 'Chat is not available right now.' }, 503);
+  }
+}
+
+async function handleRbxStart(request, env, url) {
+  if (request.method !== 'POST') return json({ ok: false, error: 'method_not_allowed', message: 'Method not allowed.' }, 405);
+  if (!originOk(request, url)) return json({ ok: false, error: 'forbidden_origin', message: 'Verification must come from the site.' }, 403);
+  let body;
+  try {
+    body = await request.json();
+  } catch (error) {
+    return json({ ok: false, error: 'bad_request', message: 'Invalid request.' }, 400);
+  }
+  const id = String((body && body.id) == null ? '' : body.id).trim();
+  if (!/^\d{1,20}$/.test(id)) return json({ ok: false, error: 'bad_id', message: 'Invalid Roblox account.' }, 400);
+  try {
+    const r = await fetch(VERIFY_PROXY + '/start?id=' + encodeURIComponent(id), { cache: 'no-store' });
+    const d = await r.json().catch(function () { return {}; });
+    if (d && d.error === 'already_member') {
+      return json({ ok: false, error: 'already_member', message: 'That account is already in our group. Leave the group on Roblox, then try again.' }, 400);
+    }
+    if (!r.ok || !d || !d.ticket) {
+      return json({ ok: false, error: 'roblox_unreachable', message: 'Could not reach Roblox verification. Try again in a moment.' }, 502);
+    }
+    return json({ ok: true, ticket: String(d.ticket) });
+  } catch (error) {
+    return json({ ok: false, error: 'roblox_unreachable', message: 'Could not reach Roblox verification. Try again in a moment.' }, 502);
+  }
+}
+
+async function handleRbxFinish(request, env, url) {
+  if (request.method !== 'POST') return json({ ok: false, error: 'method_not_allowed', message: 'Method not allowed.' }, 405);
+  if (!originOk(request, url)) return json({ ok: false, error: 'forbidden_origin', message: 'Verification must come from the site.' }, 403);
+  if (!env.DB) return json({ ok: false, error: 'verify_unavailable', message: 'Verification is not available right now.' }, 503);
+  let body;
+  try {
+    body = await request.json();
+  } catch (error) {
+    return json({ ok: false, error: 'bad_request', message: 'Invalid request.' }, 400);
+  }
+  const ticket = String((body && body.ticket) == null ? '' : body.ticket).trim();
+  if (!ticket || ticket.length > 2048 || !/^[A-Za-z0-9._-]+$/.test(ticket)) {
+    return json({ ok: false, error: 'ticket_expired', message: 'This attempt expired. Press "Use a different username", enter your name again and retry.' }, 400);
+  }
+  try {
+    const r = await fetch(VERIFY_PROXY + '/finish?ticket=' + encodeURIComponent(ticket), { cache: 'no-store' });
+    const d = await r.json().catch(function () { return {}; });
+    if (d && d.error === 'not_member') {
+      return json({ ok: false, error: 'not_member', message: "We can't see you in the group yet. Make sure you pressed Join on this account (not just opened the page), wait a few seconds, then press Verify again." }, 403);
+    }
+    if (d && d.error === 'ticket_expired') {
+      return json({ ok: false, error: 'ticket_expired', message: 'This attempt expired. Press "Use a different username", enter your name again and retry.' }, 400);
+    }
+    if (!r.ok || !d || !d.id || !d.name) {
+      return json({ ok: false, error: 'roblox_unreachable', message: 'Could not check Roblox right now. Try again in a moment.' }, 502);
+    }
+    const name = cleanOwnerName(d.name);
+    if (!name) return json({ ok: false, error: 'roblox_unreachable', message: 'Could not check Roblox right now. Try again in a moment.' }, 502);
+    const session = await createSession(env, d.id, name);
+    return json({ ok: true, id: String(d.id), name: name, token: session.token, exp: session.exp });
+  } catch (error) {
+    return json({ ok: false, error: 'verify_unavailable', message: 'Verification is not available right now. Try again in a moment.' }, 503);
+  }
+}
+
+async function handleSession(request, env) {
+  if (request.method !== 'GET') return json({ ok: false, error: 'method_not_allowed', message: 'Method not allowed.' }, 405);
+  if (!env.DB) return json({ ok: false, error: 'session_unavailable', message: 'Sessions are not available right now.' }, 503);
+  try {
+    const session = await readSession(env, request);
+    if (!session) return json({ ok: false, error: 'bad_token', message: 'Verify your Roblox account again.' }, 401);
+    /* Sliding session: every valid check hands back a fresh token, so saved verifications stay signed in. */
+    let fresh = null;
+    try {
+      fresh = await createSession(env, session.id, session.name);
+    } catch (error) {}
+    if (!fresh) return json({ ok: true, id: session.id, name: session.name });
+    return json({ ok: true, id: session.id, name: session.name, token: fresh.token, exp: fresh.exp });
+  } catch (error) {
+    return json({ ok: false, error: 'session_unavailable', message: 'Sessions are not available right now.' }, 503);
+  }
+}
+
+async function pinPayload(env) {
+  const row = await env.DB.prepare('SELECT text, at, by FROM site_pin WHERE id = 1').first();
+  return row && row.text ? { text: String(row.text), at: Number(row.at) || 0, by: String(row.by || '') } : null;
+}
+
+async function handlePin(request, env, url) {
+  if (!env.DB) return json({ ok: false, error: 'pin_unavailable', message: 'The pinned message is not available.' }, 503);
+  try {
+    if (!pinSchemaReady) {
+      await env.DB.prepare(SCHEMA_SITE_PIN).run();
+      pinSchemaReady = true;
+    }
+    if (request.method === 'GET') return json({ ok: true, shared: true, pin: await pinPayload(env) });
+    if (request.method !== 'POST') return json({ ok: false, error: 'method_not_allowed', message: 'Method not allowed.' }, 405);
+    if (!originOk(request, url)) return json({ ok: false, error: 'forbidden_origin', message: 'Pin changes must come from the site.' }, 403);
+    const session = await readSession(env, request);
+    if (!session) return json({ ok: false, error: 'verify_required', message: 'Verify your Roblox account as an owner before changing the pinned message.' }, 401);
+    const current = await ownersPayload(env);
+    const isOwner = current.owners.some(function (owner) { return owner.name.toLowerCase() === session.name.toLowerCase(); });
+    if (!isOwner) return json({ ok: false, error: 'owner_only', message: 'Only verified owners can change the pinned message.' }, 403);
+    let body;
+    try {
+      body = await request.json();
+    } catch (error) {
+      return json({ ok: false, error: 'bad_request', message: 'Invalid request.' }, 400);
+    }
+    const text = cleanChatText(body && body.text, PIN_MAX);
+    if (!text) {
+      await env.DB.prepare('DELETE FROM site_pin WHERE id = 1').run();
+      return json({ ok: true, shared: true, pin: null });
+    }
+    const at = Date.now();
+    await env.DB.prepare('INSERT INTO site_pin (id, text, at, by) VALUES (1, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET text = excluded.text, at = excluded.at, by = excluded.by')
+      .bind(text, at, session.name)
+      .run();
+    return json({ ok: true, shared: true, pin: { text: text, at: at, by: session.name } });
+  } catch (error) {
+    return json({ ok: false, error: 'pin_unavailable', message: 'The pinned message is not available.' }, 503);
+  }
+}
+
+async function ensureGiveawaysSchema(env) {
+  if (giveawaysSchemaReady) return;
+  await env.DB.prepare(SCHEMA_GIVEAWAYS).run();
+  await env.DB.prepare(SCHEMA_GIVEAWAY_ENTRIES).run();
+  giveawaysSchemaReady = true;
+}
+
+async function giveawaysPayload(env, session) {
+  await ensureGiveawaysSchema(env);
+  const now = Date.now();
+  const result = await env.DB.prepare(
+    'SELECT id, host, title, value, min_level, ends_at, created_at FROM giveaways WHERE ended_at IS NULL AND ends_at > ? ORDER BY created_at DESC, id DESC LIMIT ?'
+  ).bind(now, GIVEAWAY_LIVE_MAX).all();
+  const rows = Array.isArray(result.results) ? result.results : [];
+  const owners = await ownersPayload(env);
+  const ownerSet = new Set(owners.owners.map(function (o) { return o.name.toLowerCase(); }));
+  const counts = new Map();
+  const joined = new Set();
+  if (rows.length) {
+    const ent = await env.DB.prepare(
+      'SELECT e.giveaway_id AS gid, e.user_id AS uid FROM giveaway_entries e JOIN giveaways g ON g.id = e.giveaway_id WHERE g.ended_at IS NULL AND g.ends_at > ?'
+    ).bind(now).all();
+    const entries = Array.isArray(ent.results) ? ent.results : [];
+    for (const e of entries) {
+      const gid = Number(e && e.gid) || 0;
+      counts.set(gid, (counts.get(gid) || 0) + 1);
+      if (session && String(e && e.uid) === String(session.id)) joined.add(gid);
+    }
+  }
+  const giveaways = rows.map(function (row) {
+    const id = Number(row.id) || 0;
+    return {
+      id: id,
+      title: String(row.title || ''),
+      host: cleanOwnerName(row.host),
+      role: ownerSet.has(String(row.host || '').toLowerCase()) ? 'owner' : 'host',
+      value: Math.max(0, Math.floor(Number(row.value) || 0)),
+      minLevel: Math.max(1, Math.min(GIVEAWAY_LEVEL_MAX, Math.floor(Number(row.min_level) || 1))),
+      endsAt: Number(row.ends_at) || 0,
+      createdAt: Number(row.created_at) || 0,
+      entries: counts.get(id) || 0,
+      joined: joined.has(id),
+    };
+  });
+  let viewer = { verified: false, name: '', owner: false };
+  if (session) {
+    viewer = { verified: true, name: session.name, owner: ownerSet.has(session.name.toLowerCase()) };
+  }
+  return { ok: true, shared: true, now: now, giveaways: giveaways, viewer: viewer };
+}
+
+async function handleGiveaways(request, env, url) {
+  if (!env.DB) return json({ ok: false, error: 'giveaways_unavailable', message: 'Giveaways are not available right now.' }, 503);
+  try {
+    await ensureGiveawaysSchema(env);
+    if (request.method === 'GET') {
+      const session = await readSession(env, request);
+      return json(await giveawaysPayload(env, session));
+    }
+    if (request.method !== 'POST') return json({ ok: false, error: 'method_not_allowed', message: 'Method not allowed.' }, 405);
+    if (!originOk(request, url)) return json({ ok: false, error: 'forbidden_origin', message: 'Giveaway changes must come from the site.' }, 403);
+    const session = await readSession(env, request);
+    if (!session) return json({ ok: false, error: 'verify_required', message: 'Verify your Roblox account before using giveaways.' }, 401);
+    let body;
+    try {
+      body = await request.json();
+    } catch (error) {
+      return json({ ok: false, error: 'bad_request', message: 'Invalid request.' }, 400);
+    }
+    const action = String((body && body.action) || '');
+    const owners = await ownersPayload(env);
+    const isOwner = owners.owners.some(function (o) { return o.name.toLowerCase() === session.name.toLowerCase(); });
+    const now = Date.now();
+    if (action === 'create') {
+      const title = cleanChatText(body && body.title, GIVEAWAY_TITLE_MAX + 1);
+      if (!title) return json({ ok: false, error: 'bad_title', message: 'Type a prize name first.' }, 400);
+      if (title.length > GIVEAWAY_TITLE_MAX) return json({ ok: false, error: 'title_too_long', message: 'Prize names can be up to 60 characters.' }, 400);
+      let value = Math.floor(Number(body && body.value) || 0);
+      if (!Number.isFinite(value) || value < 0) value = 0;
+      value = Math.min(value, GIVEAWAY_VALUE_MAX);
+      const hours = Math.floor(Number(body && body.hours) || 0);
+      if (!Number.isFinite(hours) || hours < GIVEAWAY_HOURS_MIN || hours > GIVEAWAY_HOURS_MAX) {
+        return json({ ok: false, error: 'bad_hours', message: 'Pick a time between 1 and 720 hours.' }, 400);
+      }
+      const minLevel = Math.max(1, Math.min(GIVEAWAY_LEVEL_MAX, Math.floor(Number(body && body.level) || 1)));
+      if (!isOwner) {
+        return json({ ok: false, error: 'role_required', message: 'Only owners can host giveaways. Ask an owner to add your Roblox name.' }, 403);
+      }
+      const live = await env.DB.prepare('SELECT COUNT(*) AS n FROM giveaways WHERE ended_at IS NULL AND ends_at > ?').bind(now).first();
+      if (Number(live && live.n) >= GIVEAWAY_LIVE_MAX) {
+        return json({ ok: false, error: 'giveaway_limit', message: 'There are too many live giveaways right now. Try again later.' }, 400);
+      }
+      const mine = await env.DB.prepare('SELECT COUNT(*) AS n FROM giveaways WHERE ended_at IS NULL AND ends_at > ? AND lower(host) = lower(?)').bind(now, session.name).first();
+      if (Number(mine && mine.n) >= GIVEAWAY_HOST_LIVE_MAX) {
+        return json({ ok: false, error: 'host_limit', message: 'You can host up to 3 live giveaways at once.' }, 400);
+      }
+      const endsAt = now + hours * 3600000;
+      await env.DB.prepare('INSERT INTO giveaways (host, title, value, min_level, ends_at, created_at, ended_at) VALUES (?, ?, ?, ?, ?, ?, NULL)')
+        .bind(session.name, title, value, minLevel, endsAt, now)
+        .run();
+      try {
+        await env.DB.prepare('DELETE FROM giveaway_entries WHERE giveaway_id IN (SELECT id FROM giveaways WHERE ends_at < ?)').bind(now - GIVEAWAY_KEEP_MS).run();
+        await env.DB.prepare('DELETE FROM giveaways WHERE ends_at < ?').bind(now - GIVEAWAY_KEEP_MS).run();
+      } catch (pruneError) {}
+      const created = await giveawaysPayload(env, session);
+      created.message = 'Giveaway is live on the Home banner!';
+      return json(created);
+    }
+    const id = Math.floor(Number(body && body.id) || 0);
+    const row = id > 0
+      ? await env.DB.prepare('SELECT id, host, title, min_level, ends_at, ended_at FROM giveaways WHERE id = ?').bind(id).first()
+      : null;
+    if (action === 'join' || action === 'leave') {
+      if (!row || Number(row.ended_at) || !(Number(row.ends_at) > now)) {
+        return json({ ok: false, error: 'not_live', message: 'That giveaway has ended.' }, 400);
+      }
+      if (action === 'join') {
+        const lv = Math.max(1, Math.min(GIVEAWAY_LEVEL_MAX, Math.floor(Number(body && body.lv) || 1)));
+        const need = Math.max(1, Math.min(GIVEAWAY_LEVEL_MAX, Math.floor(Number(row.min_level) || 1)));
+        if (lv < need) {
+          return json({ ok: false, error: 'level_required', message: 'Level ' + need + '+ is required to enter this giveaway.' }, 400);
+        }
+        const existing = await env.DB.prepare('SELECT 1 AS x FROM giveaway_entries WHERE giveaway_id = ? AND user_id = ?').bind(id, session.id).first();
+        if (!existing) {
+          const count = await env.DB.prepare('SELECT COUNT(*) AS n FROM giveaway_entries WHERE giveaway_id = ?').bind(id).first();
+          if (Number(count && count.n) >= GIVEAWAY_ENTRY_MAX) {
+            return json({ ok: false, error: 'entries_full', message: 'This giveaway has no more entry spots.' }, 400);
+          }
+          await env.DB.prepare('INSERT OR IGNORE INTO giveaway_entries (giveaway_id, user_id, name, created_at) VALUES (?, ?, ?, ?)')
+            .bind(id, session.id, session.name, now)
+            .run();
+        }
+        const joinedPayload = await giveawaysPayload(env, session);
+        joinedPayload.message = existing ? 'You are already in this giveaway.' : 'You joined the giveaway!';
+        return json(joinedPayload);
+      }
+      await env.DB.prepare('DELETE FROM giveaway_entries WHERE giveaway_id = ? AND user_id = ?').bind(id, session.id).run();
+      const leftPayload = await giveawaysPayload(env, session);
+      leftPayload.message = 'You left the giveaway.';
+      return json(leftPayload);
+    }
+    if (action === 'end') {
+      if (!row) return json({ ok: false, error: 'not_found', message: 'That giveaway was not found.' }, 400);
+      const isHost = String(row.host || '').toLowerCase() === session.name.toLowerCase();
+      if (!isHost && !isOwner) return json({ ok: false, error: 'host_only', message: 'Only the host or an owner can end this giveaway.' }, 403);
+      if (!Number(row.ended_at)) {
+        await env.DB.prepare('UPDATE giveaways SET ended_at = ? WHERE id = ? AND ended_at IS NULL').bind(now, id).run();
+        await env.DB.prepare('DELETE FROM giveaway_entries WHERE giveaway_id = ?').bind(id).run();
+      }
+      const endedPayload = await giveawaysPayload(env, session);
+      endedPayload.message = 'Giveaway ended.';
+      return json(endedPayload);
+    }
+    return json({ ok: false, error: 'bad_action', message: 'Unknown giveaway action.' }, 400);
+  } catch (error) {
+    return json({ ok: false, error: 'giveaways_unavailable', message: 'Giveaways are not available right now.' }, 503);
   }
 }
 
@@ -458,797 +1110,127 @@ async function serveAsset(request, env) {
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
 
-/* =====================================================================
-   Shared wallet + Roblox bot API
-   ---------------------------------------------------------------------
-   The page keeps playing locally, but gems and pets now live in D1, so a
-   deposit made by a bot shows up on every device and a withdrawal is a real
-   job a bot picks up.
+/* ---- Test money: owner-given gems that cannot be withdrawn until the owner removes them ---- */
+const TESTMONEY_MAX = 1e15;
+const TESTMONEY_NAME_RE = /^[A-Za-z0-9_]{3,20}$/;
 
-   Two secrets are read from the Worker environment:
-     BOT_API_KEY    the key the Lua bots send in X-Bot-Key
-     WALLET_SECRET  signs the per-user wallet token
-
-   If either is missing, or DB is not bound, every /api/wallet and /api/bot
-   route answers wallet_not_configured and the page stays in local mode. A
-   deploy without secrets therefore behaves exactly like today.
-   ===================================================================== */
-
-// Cosmic Values, same numbers the site already uses for the Shop.
-// Refresh by replacing this array with a newer export:
-//   [name, variant, value, category, thumbnailAssetId]
-const COSMIC_CATALOG = [
-  ["Huge Bandana Shiba","Normal",20660000,"h","122819794900124"],
-  ["Huge Marshmallow Kitsune","Normal",21410000,"h","95357265380757"],
-  ["Huge Cocoa Husky","Normal",22470000,"h","98067094223954"],
-  ["Huge Present Dragon","Normal",22700000,"h","78320766313104"],
-  ["Huge Arcade Dog","Normal",22890000,"h","102621669325796"],
-  ["Huge Jaguar","Normal",24110000,"h","121900456724248"],
-  ["Huge Triceratops","Normal",24910000,"h","18758757156"],
-  ["Huge Doodle Fairy","Normal",25400000,"h","14976404766"],
-  ["Huge Hi-Tech Tiger","Normal",25710000,"h","16472006999"],
-  ["Huge Origami Bunny","Normal",27370000,"h","83483274094182"],
-  ["Huge Snow Crab","Normal",27390000,"h","115554189574949"],
-  ["Huge Brain","Normal",27390000,"h","88763930700070"],
-  ["Huge Guard Elephant","Normal",421270000,"h","108878629884134"],
-  ["Huge Temporal Owl","Normal",420080000,"h","18882992626"],
-  ["Huge Starry Eye Bunny","Normal",623600000,"h","85579743157375"],
-  ["Huge Clover Deer","Normal",366660000,"h","79851172093222"],
-  ["Huge Hippo","Normal",611280000,"h","14976456459"],
-  ["Huge Honey Bear","Normal",285540000,"h","83794143197410"],
-  ["Huge Hot Cocoa Cow","Normal",206290000,"h","94419678057049"],
-  ["Huge Stingray","Normal",643510000,"h","74045348274896"],
-  ["Huge Evil Raven","Normal",491590000,"h","125919373287917"],
-  ["Golden Huge Pixel Bee","Golden",469670000,"h","127334098152762"],
-  ["Rainbow Huge Garlic Chick","Rainbow",748140000,"h","93810133594496"],
-  ["Rainbow Huge Potted Puppy","Rainbow",1470000000,"h","85564702465818"],
-  ["Golden Huge Alebrije Crocodile","Golden",672870000,"h","71682696234687"],
-  ["Huge Anime Agony","Normal",40650000000,"h","14976351312"],
-  ["Violet Huge Chroma Doodle Axolotl","Normal",39670000000,"h","104790531635237"],
-  ["Huge Grim Reaper","Normal",39540000000,"h","14976567210"],
-  ["Golden Huge Marshmallow Kitsune","Golden",22010000,"h","71254647124343"],
-  ["Golden Huge Cocoa Husky","Golden",22080000,"h","113125211473294"],
-  ["Golden Huge Rhino","Golden",22190000,"h","115141491208564"],
-  ["Rainbow Huge Marshmallow Kitsune","Rainbow",55910000,"h","95357265380757"],
-  ["Rainbow Huge Present Dragon","Rainbow",57980000,"h","78320766313104"],
-  ["Rainbow Huge Cocoa Husky","Rainbow",60850000,"h","98067094223954"],
-  ["Shiny Huge Arcade Dog","Shiny",32900000,"h","102621669325796"],
-  ["Shiny Huge Doodle Fairy","Shiny",36740000,"h","14976404766"],
-  ["Titanic Pineapple Dog","Normal",1510000000,"t","99869089555079"],
-  ["Titanic Jelly Dragon","Normal",1530000000,"t","16483343520"],
-  ["Titanic Neon Skeleton Cat","Normal",1540000000,"t","88165407507513"],
-  ["Titanic SpongeBob SquarePants","Normal",1600000000,"t","18313091924"],
-  ["Titanic North Pole Unicorn","Normal",1960000000,"t","127223502497366"],
-  ["Titanic Lucky Surprise Dragon","Normal",41250000000,"t","100235129236747"],
-  ["Titanic Soccerball Trophy Angelus","Normal",41240000000,"t","123776060404900"],
-  ["Golden Titanic Pineapple Dog","Golden",1120000000,"t","111720551893954"],
-  ["Rainbow Titanic Pineapple Dog","Rainbow",3700000000,"t","99869089555079"],
-  ["Shiny Titanic Pineapple Dog","Shiny",2010000000,"t","99869089555079"],
-  ["Gargantuan Chrome Unicorn","Normal",1710000000,"g","84321764737281"],
-  ["Gargantuan Glass Squid","Normal",1990000000,"g","114884121622306"],
-  ["Gargantuan Pumpkin Dragon","Normal",2120000000,"g","90985678887565"],
-  ["Gargantuan Elf Golem","Normal",2820000000,"g","83433844494349"],
-  ["Gargantuan Meebo In A Spaceship","Normal",3790000000,"g","101337487382851"],
-  ["Gargantuan Ornate Dragon","Normal",40950000000,"g","75710686784680"],
-  ["Gargantuan Butler Penguin","Normal",40400000000,"g","78583116090698"],
-  ["Golden Gargantuan Elf Golem","Golden",2490000000,"g","91310761162733"],
-  ["Sock Corgi","Normal",31300000,"x","14968334854"],
-  ["Yee-haw Cat","Normal",33540000,"x","14968199662"],
-  ["Punkey","Normal",160780000,"x","14968314943"],
-  ["Rainbow Swirl","Normal",37170000000,"x",""],
-  ["Noobortuus","Normal",36250000000,"x","14968292316"],
-  ["Domortuus Astra","Normal",36130000000,"x","14968211535"],
-  ["Huge Holiday Hedgehog","Normal",27490000,"h","104271630769332"],
-  ["Huge Purple Dragon","Normal",27530000,"h","16251004392"],
-  ["Huge Rhino","Normal",28400000,"h","70742339660994"],
-  ["Huge Shadow Griffin","Normal",28940000,"h","14976546605"],
-  ["Huge Pixel Chick","Normal",29310000,"h","109348174675332"],
-  ["Huge Hacked Cat","Normal",29630000,"h","14976449581"],
-  ["Huge Watering Can Elephant","Normal",30080000,"h","99461177184044"],
-  ["Huge Guard Bat","Normal",31170000,"h","89590546365813"],
-  ["Green Huge Chroma Swan","Normal",31650000,"h","109938539345401"],
-  ["Huge Stunt Corgi","Normal",32720000,"h","132747851336356"],
-  ["Huge Nebula Lion","Normal",32920000,"h","93555710520870"],
-  ["Huge Toasty Otter","Normal",33180000,"h","79299486830482"],
-  ["Huge Lemur","Normal",34140000,"h","106102265443812"],
-  ["Huge Dawn Phoenix","Normal",34210000,"h","104154597023155"],
-  ["Huge Party Crown Hippomelon","Normal",34500000,"h","105303258618878"],
-  ["Purple Huge Chroma Snail","Normal",35090000,"h","99780016268743"],
-  ["Huge Dove","Normal",35520000,"h","14976414513"],
-  ["Orange Huge Chroma Unicorn","Normal",35970000,"h","137010472014317"],
-  ["Huge Agony","Normal",36070000,"h","70980377575361"],
-  ["Huge Werewolf","Normal",36430000,"h","99136154252309"],
-  ["Huge Cyborg Dominus","Normal",38460000,"h","104018054058625"],
-  ["Huge Blurred Bear Ball","Normal",39710000,"h","133058816387774"],
-  ["Huge Wave Spirit","Normal",39820000,"h","101464830006395"],
-  ["Huge Fox","Normal",40060000,"h","14976436421"],
-  ["Huge Lucky Stacked Elephant","Normal",41580000,"h","89087946115208"],
-  ["Huge Goldfish","Normal",42560000,"h","95752779695636"],
-  ["Huge Lit Loris","Normal",43090000,"h","132382180739478"],
-  ["Huge Stitched Bunny","Normal",44040000,"h","136374691160182"],
-  ["Huge Gym Anteater","Normal",44610000,"h","113847537674540"],
-  ["Huge Jetpack Cat","Normal",44660000,"h","112353118554284"],
-  ["Huge Lucky Stacked Capybara","Normal",44700000,"h","100090420721243"],
-  ["Huge Phantom Wolf","Normal",44740000,"h","73617612474545"],
-  ["Huge Dumpling Axolotl","Normal",45190000,"h","105941035256102"],
-  ["Huge Frostbyte Snowman","Normal",45310000,"h","97928657452308"],
-  ["Huge Festive Walrus","Normal",45530000,"h","130656165679355"],
-  ["Huge Robber Cat","Normal",45550000,"h","17604035571"],
-  ["Huge Marshmallow Agony","Normal",45840000,"h","14976486981"],
-  ["Huge Tropical Toucan","Normal",45960000,"h","18644414181"],
-  ["Huge Hell Rock","Normal",489780000,"h","14976455394"],
-  ["Huge Cat","Normal",17900000000,"h","14976374906"],
-  ["Huge Dog","Normal",86270000,"h","14976397743"],
-  ["Huge Corgi","Normal",545920000,"h","14976386115"],
-  ["Huge Panda","Normal",3950000000,"h","86383655760798"],
-  ["Huge Bear","Normal",642300000,"h","14976361884"],
-  ["Huge Tiger","Normal",628230000,"h","112696532423668"],
-  ["Huge Penguin","Normal",292170000,"h","118584949011008"],
-  ["Huge Kraken","Normal",431290000,"h","14976473284"],
-  ["Huge Evil Deer","Normal",20620000000,"h","105420679784540"],
-  ["Huge Unicorn","Normal",509760000,"h","14976573179"],
-  ["Huge Angel Cow","Normal",273820000,"h","136952666611096"],
-  ["Huge Starry Owl","Normal",505040000,"h","75830065128767"],
-  ["Huge Dragon","Normal",387800000,"h","14976414803"],
-  ["Huge Axolotl","Normal",35930000000,"h","14976357246"],
-  ["Huge Cosmic Axolotl","Normal",498130000,"h","15201636161"],
-  ["Huge Celestial Dragon","Normal",331460000,"h","15163489240"],
-  ["Huge Black Hole Kitsune","Normal",488030000,"h","17285736637"],
-  ["Huge Angel Cat","Normal",21850000000,"h","15281990207"],
-  ["Titanic Starlight Pony","Normal",10330000000,"t","130735528136584"],
-  ["Titanic Crackling Dragon","Normal",31860000000,"t","83961459866368"],
-];
-
-
-const WALLET_GEM_MIN_WITHDRAW = 1e6;
-const WALLET_WAGER_MULT = 1;
-const WALLET_BOT_OFFLINE_MS = 90 * 1000;
-const WALLET_JOIN_LINK = 'https://www.roblox.com/games/8737899170';
-const WALLET_BOT_LOG_KEEP = 300;
-let walletSchemaReady = false;
-
-const WALLET_VARIANTS = ['Normal', 'Golden', 'Rainbow', 'Shiny', 'Shiny Golden', 'Shiny Rainbow'];
-const COSMIC_INDEX = new Map();
-const COSMIC_BY_NAME = new Map();
-for (const row of COSMIC_CATALOG) {
-  const entry = { name: row[0], variant: row[1], value: Number(row[2]) || 0, cat: row[3], thumb: String(row[4] || '') };
-  COSMIC_INDEX.set((entry.name + '|' + entry.variant).toLowerCase(), entry);
-  // The catalogue stores "Golden Huge Pixel Bee", the game reports the pet as "Huge Pixel Bee" + pt=1.
-  // Register the bare name too, so a deposit from the bot finds the same row.
-  const bareName = entry.name.replace(/^(shiny|golden|rainbow)\s+/i, '').trim();
-  if (bareName && bareName.toLowerCase() !== entry.name.toLowerCase()) {
-    const bareKey = (bareName + '|' + entry.variant).toLowerCase();
-    if (!COSMIC_INDEX.has(bareKey)) COSMIC_INDEX.set(bareKey, entry);
-  }
-  const key = entry.name.toLowerCase();
-  if (!COSMIC_BY_NAME.has(key)) COSMIC_BY_NAME.set(key, []);
-  COSMIC_BY_NAME.get(key).push(entry);
+async function ensureTestMoneySchema(env) {
+  if (testmoneySchemaReady) return;
+  await env.DB.prepare(SCHEMA_TESTMONEY).run();
+  testmoneySchemaReady = true;
 }
 
-function cosmicVariantOf(pt, sh) {
-  const base = Number(pt) === 1 ? 'Golden' : Number(pt) === 2 ? 'Rainbow' : 'Normal';
-  if (!sh) return base;
-  return base === 'Normal' ? 'Shiny' : 'Shiny ' + base;
-}
-
-/** Same lookup order the page uses: exact, then base name, then Normal. */
-function cosmicPrice(name, variant) {
-  const wanted = String(name || '').trim();
-  if (!wanted) return null;
-  const v = String(variant || 'Normal').trim() || 'Normal';
-  const exact = COSMIC_INDEX.get((wanted + '|' + v).toLowerCase());
-  if (exact) return exact;
-  const base = wanted.replace(/^(shiny|golden|rainbow)\s+/i, '').trim();
-  for (const key of new Set([wanted.toLowerCase(), base.toLowerCase()])) {
-    const list = COSMIC_BY_NAME.get(key);
-    if (!list) continue;
-    const hit = list.find((x) => x.variant.toLowerCase() === v.toLowerCase());
-    if (hit) return hit;
-    const normal = list.find((x) => x.variant === 'Normal');
-    if (normal) return normal;
-  }
-  return null;
-}
-
-function walletConfigured(env) {
-  return Boolean(env && env.DB && env.BOT_API_KEY && env.WALLET_SECRET);
-}
-
-function walletNotConfigured() {
-  return json({ ok: false, error: 'wallet_not_configured', message: 'The shared wallet is not set up yet.' }, 503);
-}
-
-async function ensureWalletSchema(env) {
-  if (walletSchemaReady) return;
-  await env.DB.batch([
-    env.DB.prepare(
-      'CREATE TABLE IF NOT EXISTS wallet_users (roblox_id TEXT PRIMARY KEY, username TEXT, gems INTEGER NOT NULL DEFAULT 0, wagered INTEGER NOT NULL DEFAULT 0, deposited INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL)'
-    ),
-    env.DB.prepare(
-      "CREATE TABLE IF NOT EXISTS wallet_pets (uid TEXT PRIMARY KEY, roblox_id TEXT NOT NULL, name TEXT NOT NULL, variant TEXT NOT NULL DEFAULT 'Normal', value INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'owned', created_at INTEGER NOT NULL)"
-    ),
-    env.DB.prepare(
-      'CREATE TABLE IF NOT EXISTS wallet_deposits (uuid TEXT PRIMARY KEY, roblox_id TEXT NOT NULL, kind TEXT NOT NULL, pet TEXT, variant TEXT, qty INTEGER NOT NULL DEFAULT 0, value INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL, source TEXT, created_at INTEGER NOT NULL)'
-    ),
-    env.DB.prepare(
-      'CREATE TABLE IF NOT EXISTS wallet_withdrawals (id TEXT PRIMARY KEY, roblox_id TEXT NOT NULL, username TEXT, type TEXT NOT NULL, amount INTEGER NOT NULL DEFAULT 0, pet_uid TEXT, pet_name TEXT, pt INTEGER NOT NULL DEFAULT 0, sh INTEGER NOT NULL DEFAULT 0, transport TEXT NOT NULL, status TEXT NOT NULL, bot TEXT, reason TEXT, created_at INTEGER NOT NULL, paid_at INTEGER)'
-    ),
-    env.DB.prepare(
-      'CREATE TABLE IF NOT EXISTS wallet_bots (name TEXT PRIMARY KEY, last_seen INTEGER NOT NULL, gems INTEGER, version TEXT, stage TEXT, role TEXT, transport TEXT)'
-    ),
-    env.DB.prepare(
-      'CREATE TABLE IF NOT EXISTS wallet_bot_logs (id INTEGER PRIMARY KEY AUTOINCREMENT, bot TEXT NOT NULL, at INTEGER NOT NULL, level TEXT, tag TEXT, msg TEXT)'
-    ),
-    env.DB.prepare('CREATE INDEX IF NOT EXISTS wallet_pets_owner ON wallet_pets (roblox_id, status)'),
-    env.DB.prepare('CREATE INDEX IF NOT EXISTS wallet_wd_owner ON wallet_withdrawals (roblox_id, created_at)'),
-    env.DB.prepare('CREATE INDEX IF NOT EXISTS wallet_wd_queue ON wallet_withdrawals (status, bot)'),
-  ]);
-  walletSchemaReady = true;
-}
-
-/* ---------- tokens ---------- */
-async function walletSign(secret, value) {
-  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(value));
-  return Array.from(new Uint8Array(sig)).map((b) => b.toString(16).padStart(2, '0')).join('');
-}
-
-async function walletIssueToken(env, robloxId) {
-  const sig = await walletSign(env.WALLET_SECRET, String(robloxId));
-  return String(robloxId) + '.' + sig.slice(0, 32);
-}
-
-async function walletReadToken(env, request) {
-  const header = String(request.headers.get('Authorization') || '');
-  const token = header.startsWith('Bearer ') ? header.slice(7).trim() : String(request.headers.get('X-Wallet-Token') || '').trim();
-  const dot = token.indexOf('.');
-  if (dot < 1) return null;
-  const robloxId = token.slice(0, dot);
-  if (!/^\d{3,20}$/.test(robloxId)) return null;
-  const want = (await walletSign(env.WALLET_SECRET, robloxId)).slice(0, 32);
-  if (token.slice(dot + 1) !== want) return null;
-  return robloxId;
-}
-
-function cleanRobloxId(value) {
-  const id = String(value == null ? '' : value).trim();
-  return /^\d{3,20}$/.test(id) ? id : '';
-}
-
-function cleanWalletName(value) {
-  return String(value == null ? '' : value).replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 32);
-}
-
-function cleanWalletKey(value) {
-  const key = String(value == null ? '' : value).trim();
-  return /^[A-Za-z0-9_.:-]{1,96}$/.test(key) ? key : '';
-}
-
-function walletInt(value) {
-  const num = Math.floor(Number(value) || 0);
-  return Number.isFinite(num) ? num : 0;
-}
-
-/* ---------- wallet reads ---------- */
-async function walletLoad(env, robloxId) {
-  const user = await env.DB.prepare('SELECT * FROM wallet_users WHERE roblox_id = ?').bind(robloxId).first();
-  const pets = await env.DB.prepare("SELECT uid, name, variant, value FROM wallet_pets WHERE roblox_id = ? AND status = 'owned' ORDER BY value DESC")
-    .bind(robloxId)
-    .all();
-  const held = await env.DB.prepare("SELECT uid, name, variant, value FROM wallet_pets WHERE roblox_id = ? AND status = 'withdrawing'")
-    .bind(robloxId)
-    .all();
-  const gems = user ? walletInt(user.gems) : 0;
-  const deposited = user ? walletInt(user.deposited) : 0;
-  const wagered = user ? walletInt(user.wagered) : 0;
-  const need = Math.round(deposited * WALLET_WAGER_MULT);
+function testMoneyRowOut(row) {
   return {
-    roblox_id: robloxId,
-    username: user ? String(user.username || '') : '',
-    gems,
-    wagered,
-    deposited,
-    wager_required: need,
-    wager_left: Math.max(0, need - wagered),
-    pets: (pets.results || []).map((p) => ({ uid: String(p.uid), name: String(p.name), variant: String(p.variant), value: walletInt(p.value) })),
-    withdrawing: (held.results || []).map((p) => ({ uid: String(p.uid), name: String(p.name), value: walletInt(p.value) })),
+    name: String(row.name),
+    amount: Math.max(0, Math.floor(Number(row.amount) || 0)),
+    rev: Math.max(0, Math.floor(Number(row.rev) || 0)),
+    updatedAt: Number(row.updated_at) || 0,
+    by: String(row.updated_by || '')
   };
 }
 
-async function walletEnsureUser(env, robloxId, username) {
-  const now = Date.now();
-  await env.DB.prepare(
-    'INSERT INTO wallet_users (roblox_id, username, gems, wagered, deposited, created_at) VALUES (?, ?, 0, 0, 0, ?) ON CONFLICT(roblox_id) DO NOTHING'
-  )
-    .bind(robloxId, cleanWalletName(username), now)
-    .run();
-  if (username) {
-    await env.DB.prepare('UPDATE wallet_users SET username = ? WHERE roblox_id = ?').bind(cleanWalletName(username), robloxId).run();
-  }
+async function testMoneyRow(env, name) {
+  const row = await env.DB.prepare(
+    'SELECT name, amount, rev, updated_at, updated_by FROM test_money WHERE name = ?'
+  ).bind(name).first();
+  if (row) return testMoneyRowOut(row);
+  return { name: name, amount: 0, rev: 0, updatedAt: 0, by: '' };
 }
 
-/* ---------- withdrawals ---------- */
-async function walletPickBot(env, transport) {
-  const now = Date.now();
-  const rows = await env.DB.prepare('SELECT * FROM wallet_bots WHERE last_seen > ?').bind(now - WALLET_BOT_OFFLINE_MS).all();
-  let best = null;
-  for (const bot of rows.results || []) {
-    if (String(bot.role || '') === 'deposit') continue;
-    const via = String(bot.transport || 'both');
-    if (via !== 'both' && via !== transport) continue;
-    const load = await env.DB.prepare('SELECT COUNT(*) AS n FROM wallet_withdrawals WHERE bot = ? AND status IN (?, ?)')
-      .bind(String(bot.name), 'queued', 'sent')
-      .first();
-    const n = walletInt(load && load.n);
-    if (!best || n < best.n) best = { name: String(bot.name), n };
-  }
-  return best ? best.name : '';
+async function testMoneyUsers(env) {
+  const result = await env.DB.prepare(
+    'SELECT name, amount, rev, updated_at, updated_by FROM test_money WHERE amount > 0 ORDER BY amount DESC, name COLLATE NOCASE ASC LIMIT 500'
+  ).all();
+  const rows = Array.isArray(result.results) ? result.results : [];
+  return rows.map(testMoneyRowOut).filter((user) => user.name && user.amount > 0);
 }
 
-async function walletReleaseHold(env, row) {
-  if (!row) return;
-  if (String(row.type) === 'pet' && row.pet_uid) {
-    await env.DB.prepare("UPDATE wallet_pets SET status = 'owned' WHERE uid = ?").bind(String(row.pet_uid)).run();
-  } else if (String(row.type) === 'gems') {
-    await env.DB.prepare('UPDATE wallet_users SET gems = gems + ? WHERE roblox_id = ?').bind(walletInt(row.amount), String(row.roblox_id)).run();
-  }
-}
-
-/* ---------- bot routes ---------- */
-async function handleBotHeartbeat(request, env) {
-  let body;
-  try {
-    body = await request.json();
-  } catch (error) {
-    return json({ ok: false, error: 'bad_request' }, 400);
-  }
-  const name = cleanWalletKey(body && body.bot) || cleanWalletKey(request.headers.get('X-Bot-Name'));
-  if (!name) return json({ ok: false, error: 'bot name required' }, 400);
-  const now = Date.now();
-  await env.DB.prepare(
-    'INSERT INTO wallet_bots (name, last_seen, gems, version, stage, role, transport) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(name) DO UPDATE SET last_seen = excluded.last_seen, gems = excluded.gems, version = excluded.version, stage = excluded.stage, role = excluded.role, transport = excluded.transport'
-  )
-    .bind(name, now, walletInt(body.gems), String(body.version || '').slice(0, 40), String(body.stage || '').slice(0, 60), String(body.role || 'both').slice(0, 20), String(body.transport || 'both').slice(0, 20))
-    .run();
-  await env.DB.prepare(
-    "UPDATE wallet_withdrawals SET bot = '' WHERE status = 'queued' AND bot IS NOT NULL AND bot != '' AND bot NOT IN (SELECT name FROM wallet_bots WHERE last_seen > ?)"
-  )
-    .bind(now - WALLET_BOT_OFFLINE_MS)
-    .run();
-  const queued = await env.DB.prepare("SELECT COUNT(*) AS n FROM wallet_withdrawals WHERE status = 'queued' AND (bot IS NULL OR bot = '' OR bot = ?)")
-    .bind(name)
-    .first();
-  return json({ ok: true, queued: walletInt(queued && queued.n), join_link: WALLET_JOIN_LINK });
-}
-
-async function handleBotLog(request, env) {
-  let body;
-  try {
-    body = await request.json();
-  } catch (error) {
-    return json({ ok: false, error: 'bad_request' }, 400);
-  }
-  const name = cleanWalletKey(body && body.bot) || cleanWalletKey(request.headers.get('X-Bot-Name')) || 'unknown';
-  const lines = Array.isArray(body && body.lines) ? body.lines.slice(0, 100) : [];
-  const now = Date.now();
-  for (const line of lines) {
-    await env.DB.prepare('INSERT INTO wallet_bot_logs (bot, at, level, tag, msg) VALUES (?, ?, ?, ?, ?)')
-      .bind(name, now, String((line && line.level) || 'info').slice(0, 8), String((line && line.tag) || '').slice(0, 24), String((line && line.msg) || '').slice(0, 400))
-      .run();
-  }
-  await env.DB.prepare('DELETE FROM wallet_bot_logs WHERE id NOT IN (SELECT id FROM wallet_bot_logs ORDER BY id DESC LIMIT ?)').bind(WALLET_BOT_LOG_KEEP).run();
-  return json({ ok: true });
-}
-
-async function handleBotWithdrawals(request, env, url) {
-  const bot = cleanWalletKey(url.searchParams.get('bot'));
-  if (!bot) return json({ ok: false, error: 'bot_required' }, 400);
-  const via = String(url.searchParams.get('via') || '').trim();
-  const viaSql = (via === 'trade' || via === 'mailbox') ? ' AND transport = ?' : '';
-  const viaArgs = viaSql ? [via] : [];
-  const rows = await env.DB.prepare(
-    "SELECT * FROM wallet_withdrawals WHERE status IN ('queued', 'sent') AND (bot IS NULL OR bot = '' OR bot = ?)" + viaSql + " ORDER BY created_at ASC LIMIT 40"
-  ).bind(bot, ...viaArgs).all();
-  const list = [];
-  for (const row of rows.results || []) {
-    if (!String(row.bot || '')) {
-      // Claim it for this bot so two bots cannot pay the same job.
-      const claim = await env.DB.prepare(
-        "UPDATE wallet_withdrawals SET bot = ? WHERE id = ? AND status IN ('queued', 'sent') AND (bot IS NULL OR bot = '')" + viaSql
-      ).bind(bot, String(row.id), ...viaArgs).run();
-      if (claim && claim.meta && Number(claim.meta.changes) === 0) continue;
-    }
-    const variant = walletVariantLabel(row.pt, row.sh);
-    list.push({
-      id: String(row.id),
-      username: String(row.username || ''),
-      roblox_id: String(row.roblox_id),
-      type: String(row.type),
-      amount: walletInt(row.amount),
-      pet_name: row.pet_name ? String(row.pet_name) : '',
-      pet_uid: row.pet_uid ? String(row.pet_uid) : '',
-      variant,
-      pt: walletInt(row.pt),
-      sh: walletInt(row.sh) === 1,
-      transport: String(row.transport || 'trade'),
-      created: walletInt(row.created_at),
-    });
-  }
-  return json({ ok: true, count: list.length, withdrawals: list });
-}
-
-function walletVariantLabel(pt, sh) {
-  const base = walletInt(pt) === 1 ? 'Golden' : walletInt(pt) === 2 ? 'Rainbow' : 'Normal';
-  if (!walletInt(sh)) return base;
-  return base === 'Normal' ? 'Shiny' : 'Shiny ' + base;
-}
-
-async function handleBotProcessed(request, env) {
-  let body;
-  try {
-    body = await request.json();
-  } catch (error) {
-    return json({ ok: false, error: 'bad_request' }, 400);
-  }
-  const map = body && body.withdrawals && typeof body.withdrawals === 'object' ? body.withdrawals : {};
-  let done = 0;
-  for (const id of Object.keys(map).slice(0, 100)) {
-    const row = await env.DB.prepare('SELECT * FROM wallet_withdrawals WHERE id = ?').bind(cleanWalletKey(id)).first();
-    if (!row) continue;
-    const status = String(row.status);
-    if (status !== 'queued' && status !== 'sent') continue;
-    await env.DB.prepare("UPDATE wallet_withdrawals SET status = 'paid', paid_at = ? WHERE id = ?").bind(Date.now(), String(row.id)).run();
-    if (String(row.type) === 'pet' && row.pet_uid) {
-      await env.DB.prepare('DELETE FROM wallet_pets WHERE uid = ?').bind(String(row.pet_uid)).run();
-    }
-    done += 1;
-  }
-  return json({ ok: true, processed_count: done });
-}
-
-async function handleBotFailed(request, env) {
-  let body;
-  try {
-    body = await request.json();
-  } catch (error) {
-    return json({ ok: false, error: 'bad_request' }, 400);
-  }
-  const map = body && body.withdrawals && typeof body.withdrawals === 'object' ? body.withdrawals : {};
-  let done = 0;
-  for (const id of Object.keys(map).slice(0, 100)) {
-    const info = map[id] || {};
-    const row = await env.DB.prepare('SELECT * FROM wallet_withdrawals WHERE id = ?').bind(cleanWalletKey(id)).first();
-    if (!row) continue;
-    const status = String(row.status);
-    if (status === 'paid' || status === 'failed' || status === 'cancelled') continue;
-    const reason = String(info.reason || 'unknown').slice(0, 200);
-    if (info.permanent) {
-      await env.DB.prepare("UPDATE wallet_withdrawals SET status = 'failed', reason = ? WHERE id = ?").bind(reason, String(row.id)).run();
-      await walletReleaseHold(env, row);
-    } else if (info.no_stock) {
-      await env.DB.prepare("UPDATE wallet_withdrawals SET status = 'queued', reason = ?, bot = NULL WHERE id = ?").bind(reason, String(row.id)).run();
-    } else {
-      await env.DB.prepare('UPDATE wallet_withdrawals SET reason = ? WHERE id = ?').bind(reason, String(row.id)).run();
-    }
-    done += 1;
-  }
-  return json({ ok: true, failed_count: done });
-}
-
-async function handleBotDeposit(request, env) {
-  let body;
-  try {
-    body = await request.json();
-  } catch (error) {
-    return json({ ok: false, error: 'bad_request' }, 400);
-  }
-  const rows = Array.isArray(body && body.deposits) ? body.deposits.slice(0, 200) : [];
-  const results = {};
-  const now = Date.now();
-  for (const row of rows) {
-    const uuid = cleanWalletKey(row && row.uuid);
-    if (!uuid) continue;
-    if (results[uuid]) continue;
-    const seen = await env.DB.prepare('SELECT uuid FROM wallet_deposits WHERE uuid = ?').bind(uuid).first();
-    if (seen) {
-      results[uuid] = 'duplicate';
-      continue;
-    }
-    const robloxId = cleanRobloxId(row.roblox_id);
-    if (!robloxId) {
-      results[uuid] = 'invalid';
-      continue;
-    }
-    await walletEnsureUser(env, robloxId, row.username);
-    const source = String(row.source || 'bot').slice(0, 16);
-    if (row.pet) {
-      const variant = cleanWalletName(row.variant) || cosmicVariantOf(row.pt, row.sh);
-      const exact = COSMIC_INDEX.get((String(row.pet).trim() + '|' + variant).toLowerCase());
-      // A variant that is not in the catalogue must never be credited at the Normal price.
-      const price = (!exact && String(variant).toLowerCase() !== 'normal') ? null : (exact || cosmicPrice(row.pet, variant));
-      if (!price) {
-        await env.DB.prepare(
-          "INSERT INTO wallet_deposits (uuid, roblox_id, kind, pet, variant, qty, value, status, source, created_at) VALUES (?, ?, 'pet', ?, ?, 0, 0, 'unknown_pet', ?, ?)"
-        )
-          .bind(uuid, robloxId, String(row.pet).slice(0, 64), variant, source, now)
-          .run();
-        results[uuid] = 'unknown_pet';
-        continue;
-      }
-      const value = Math.max(0, Math.round(price.value));
-      await env.DB.prepare(
-        "INSERT INTO wallet_pets (uid, roblox_id, name, variant, value, status, created_at) VALUES (?, ?, ?, ?, ?, 'owned', ?)"
-      )
-        .bind('dep-' + uuid, robloxId, price.name, price.variant, value, now)
-        .run();
-      await env.DB.prepare(
-        "INSERT INTO wallet_deposits (uuid, roblox_id, kind, pet, variant, qty, value, status, source, created_at) VALUES (?, ?, 'pet', ?, ?, 1, ?, 'credited', ?, ?)"
-      )
-        .bind(uuid, robloxId, price.name, price.variant, value, source, now)
-        .run();
-      results[uuid] = 'credited';
-      continue;
-    }
-    const qty = walletInt(row.qty);
-    if (qty < 1) {
-      results[uuid] = 'invalid';
-      continue;
-    }
-    await env.DB.prepare('UPDATE wallet_users SET gems = gems + ?, deposited = deposited + ? WHERE roblox_id = ?')
-      .bind(qty, qty, robloxId)
-      .run();
-    await env.DB.prepare(
-      "INSERT INTO wallet_deposits (uuid, roblox_id, kind, pet, variant, qty, value, status, source, created_at) VALUES (?, ?, 'gems', NULL, NULL, ?, ?, 'credited', ?, ?)"
-    )
-      .bind(uuid, robloxId, qty, qty, source, now)
-      .run();
-    results[uuid] = 'credited';
-  }
-  const inserted = Object.keys(results).filter((k) => results[k] === 'credited').length;
-  return json({ ok: true, results, inserted_count: inserted });
-}
-
-/* ---------- site wallet routes ---------- */
-async function handleWalletSession(request, env) {
-  let body;
-  try {
-    body = await request.json();
-  } catch (error) {
-    return json({ ok: false, error: 'bad_request' }, 400);
-  }
-  const robloxId = cleanRobloxId(body && body.roblox_id);
-  const username = cleanWalletName(body && body.username);
-  if (!robloxId) return json({ ok: false, error: 'roblox_id must be numeric' }, 400);
-  if (!username) return json({ ok: false, error: 'username required' }, 400);
-  const origin = request.headers.get('Origin');
-  const url = new URL(request.url);
-  if (origin && origin !== url.origin) return json({ ok: false, error: 'forbidden_origin' }, 403);
-  await walletEnsureUser(env, robloxId, username);
-  return json({ ok: true, token: await walletIssueToken(env, robloxId), wallet: await walletLoad(env, robloxId) });
-}
-
-async function handleWalletGet(request, env) {
-  const robloxId = await walletReadToken(env, request);
-  if (!robloxId) return json({ ok: false, error: 'bad_token' }, 401);
-  return json({ ok: true, wallet: await walletLoad(env, robloxId) });
-}
-
-/**
- * The page plays locally and pushes the result here after each change.
- * Gems and wagered come from the page (it is the game engine), pets are
- * reconciled against D1 so a deposit or a withdrawal cannot be undone by a
- * stale tab. Pets held for a withdrawal are never touched here.
- */
-async function handleWalletSync(request, env) {
-  const robloxId = await walletReadToken(env, request);
-  if (!robloxId) return json({ ok: false, error: 'bad_token' }, 401);
-  let body;
-  try {
-    body = await request.json();
-  } catch (error) {
-    return json({ ok: false, error: 'bad_request' }, 400);
-  }
-  const gems = Math.max(0, walletInt(body && body.gems));
-  const wagered = Math.max(0, walletInt(body && body.wagered));
-  const pets = Array.isArray(body && body.pets) ? body.pets.slice(0, 200) : [];
-
-  await walletEnsureUser(env, robloxId, body && body.username);
-  await env.DB.prepare('UPDATE wallet_users SET gems = ?, wagered = ? WHERE roblox_id = ?').bind(gems, wagered, robloxId).run();
-
-  const keep = new Set();
-  const now = Date.now();
-  for (const pet of pets) {
-    const uid = cleanWalletKey(pet && pet.uid);
-    if (!uid) continue;
-    const name = cleanWalletName(pet && pet.name);
-    if (!name) continue;
-    const variant = cleanWalletName(pet && pet.variant) || 'Normal';
-    const value = Math.max(0, walletInt(pet && pet.value));
-    keep.add(uid);
-    const existing = await env.DB.prepare('SELECT uid, status FROM wallet_pets WHERE uid = ?').bind(uid).first();
-    if (existing) {
-      if (String(existing.status) === 'withdrawing') continue;
-      await env.DB.prepare('UPDATE wallet_pets SET name = ?, variant = ?, value = ? WHERE uid = ?').bind(name, variant, value, uid).run();
-    } else {
-      await env.DB.prepare("INSERT INTO wallet_pets (uid, roblox_id, name, variant, value, status, created_at) VALUES (?, ?, ?, ?, ?, 'owned', ?)")
-        .bind(uid, robloxId, name, variant, value, now)
-        .run();
-    }
-  }
-  const owned = await env.DB.prepare("SELECT uid FROM wallet_pets WHERE roblox_id = ? AND status = 'owned'").bind(robloxId).all();
-  for (const row of owned.results || []) {
-    const uid = String(row.uid);
-    if (keep.has(uid)) continue;
-    if (uid.startsWith('dep-')) continue; // credited by a bot, never deleted by a stale page
-    await env.DB.prepare('DELETE FROM wallet_pets WHERE uid = ?').bind(uid).run();
-  }
-  return json({ ok: true, wallet: await walletLoad(env, robloxId) });
-}
-
-async function handleWalletWithdraw(request, env) {
-  const robloxId = await walletReadToken(env, request);
-  if (!robloxId) return json({ ok: false, error: 'bad_token' }, 401);
-  let body;
-  try {
-    body = await request.json();
-  } catch (error) {
-    return json({ ok: false, error: 'bad_request' }, 400);
-  }
-  const transport = body && body.transport === 'mailbox' ? 'mailbox' : 'trade';
-  const type = body && body.type === 'pet' ? 'pet' : 'gems';
-  const wallet = await walletLoad(env, robloxId);
-  if (!wallet.username) return json({ ok: false, error: 'verify_first', message: 'Verify your Roblox account first.' }, 400);
-
-  const id = 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-  const now = Date.now();
-
-  if (type === 'pet') {
-    const petUid = cleanWalletKey(body && body.pet_uid);
-    const pet = await env.DB.prepare("SELECT * FROM wallet_pets WHERE uid = ? AND roblox_id = ? AND status = 'owned'").bind(petUid, robloxId).first();
-    if (!pet) return json({ ok: false, error: 'pet_not_in_wallet', message: 'That pet is not in your wallet.' }, 400);
-    await env.DB.prepare("UPDATE wallet_pets SET status = 'withdrawing' WHERE uid = ?").bind(petUid).run();
-    const parts = String(pet.variant || 'Normal').split(' ');
-    const bot = await walletPickBot(env, transport);
-    await env.DB.prepare(
-      'INSERT INTO wallet_withdrawals (id, roblox_id, username, type, amount, pet_uid, pet_name, pt, sh, transport, status, bot, created_at) VALUES (?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?)'
-    )
-      .bind(
-        id,
-        robloxId,
-        wallet.username,
-        'pet',
-        petUid,
-        String(pet.name),
-        parts.includes('Golden') ? 1 : parts.includes('Rainbow') ? 2 : 0,
-        parts.includes('Shiny') ? 1 : 0,
-        transport,
-        'queued',
-        bot,
-        now
-      )
-      .run();
-    return json({ ok: true, withdrawal: { id, type: 'pet', transport, bot }, wallet: await walletLoad(env, robloxId) });
-  }
-
-  const amount = walletInt(body && body.amount);
-  if (amount < WALLET_GEM_MIN_WITHDRAW) {
-    return json({ ok: false, error: 'amount_too_small', message: 'Minimum gem withdrawal is ' + WALLET_GEM_MIN_WITHDRAW + '.' }, 400);
-  }
-  if (amount > wallet.gems) return json({ ok: false, error: 'insufficient_gems', message: 'Not enough gems.' }, 400);
-  if (wallet.wager_left > 0) {
-    return json({ ok: false, error: 'wager_required', message: 'Wager ' + wallet.wager_left + ' more gems first.' }, 400);
-  }
-  await env.DB.prepare('UPDATE wallet_users SET gems = gems - ? WHERE roblox_id = ?').bind(amount, robloxId).run();
-  const bot = await walletPickBot(env, transport);
-  await env.DB.prepare(
-    'INSERT INTO wallet_withdrawals (id, roblox_id, username, type, amount, pet_uid, pet_name, pt, sh, transport, status, bot, created_at) VALUES (?, ?, ?, ?, ?, NULL, NULL, 0, 0, ?, ?, ?, ?)'
-  )
-    .bind(id, robloxId, wallet.username, 'gems', amount, transport, 'queued', bot, now)
-    .run();
-  return json({ ok: true, withdrawal: { id, type: 'gems', transport, bot }, wallet: await walletLoad(env, robloxId) });
-}
-
-async function handleWalletWithdrawalList(request, env) {
-  const robloxId = await walletReadToken(env, request);
-  if (!robloxId) return json({ ok: false, error: 'bad_token' }, 401);
-  const rows = await env.DB.prepare('SELECT * FROM wallet_withdrawals WHERE roblox_id = ? ORDER BY created_at DESC LIMIT 50').bind(robloxId).all();
-  const withdrawals = (rows.results || []).map((row) => ({
-    id: String(row.id),
-    type: String(row.type),
-    amount: walletInt(row.amount),
-    pet_name: row.pet_name ? String(row.pet_name) : '',
-    transport: String(row.transport || 'trade'),
-    status: String(row.status),
-    reason: row.reason ? String(row.reason) : '',
-    created: walletInt(row.created_at),
-  }));
-  return json({ ok: true, withdrawals });
-}
-
-async function handleBotList(env) {
-  const now = Date.now();
-  const rows = await env.DB.prepare('SELECT * FROM wallet_bots ORDER BY name ASC LIMIT 50').all();
-  const bots = (rows.results || []).map((bot) => ({
-    name: String(bot.name),
-    online: now - walletInt(bot.last_seen) < WALLET_BOT_OFFLINE_MS,
-    gems: bot.gems == null ? null : walletInt(bot.gems),
-    stage: String(bot.stage || ''),
-    role: String(bot.role || 'both'),
-    transport: String(bot.transport || 'both'),
-    join_link: WALLET_JOIN_LINK,
-  }));
-  return json({ ok: true, bots, online: bots.filter((b) => b.online).length, join_link: WALLET_JOIN_LINK, catalog: COSMIC_CATALOG.length });
-}
-
-async function handleBotCatalog(env) {
-  return json({
+async function testMoneyPayload(env, session, isOwner) {
+  const me = await testMoneyRow(env, session.name);
+  const payload = {
     ok: true,
-    pets: COSMIC_CATALOG.map((row) => ({ name: row[0], variant: row[1], value: Number(row[2]) || 0, cat: row[3], thumbnail_id: String(row[4] || '') })),
-  });
+    shared: true,
+    me: { name: session.name, amount: me.amount, rev: me.rev }
+  };
+  if (isOwner) payload.users = await testMoneyUsers(env);
+  return payload;
 }
 
-function botKeyOk(request, env) {
-  const key = String(request.headers.get('X-Bot-Key') || '');
-  return Boolean(key) && key === String(env.BOT_API_KEY || '');
-}
-
-/** Router for every route the shared wallet adds. Returns null when the path is not ours. */
-async function handleWalletRoute(request, env, url) {
-  const path = url.pathname;
-  const isBotRoute =
-    path === '/api/bot/heartbeat' ||
-    path === '/api/bot/log' ||
-    path === '/api/bot/withdrawals' ||
-    path === '/api/bot/processed' ||
-    path === '/api/bot/failed' ||
-    path === '/api/bot/deposit' ||
-    path === '/api/bot/pets' ||
-    path === '/api/bot/queue';
-  const isWalletRoute = path === '/api/wallet' || path.startsWith('/api/wallet/') || path === '/api/bots';
-  if (!isBotRoute && !isWalletRoute) return null;
-  if (!walletConfigured(env)) return walletNotConfigured();
-
-  if (isBotRoute) {
-    if (!botKeyOk(request, env)) return json({ ok: false, error: 'bad_bot_key' }, 401);
+async function handleTestMoney(request, env, url) {
+  if (!env.DB) {
+    return json({ ok: false, error: 'testmoney_unavailable', message: 'Test money is not available right now.' }, 503);
   }
   try {
-    await ensureWalletSchema(env);
-    if (path === '/api/bot/pets') return handleBotCatalog(env);
-    if (path === '/api/bot/queue') {
-      const botName = cleanWalletKey(url.searchParams.get('bot'));
-      const rows = await env.DB.prepare(
-        "SELECT type, COUNT(*) AS n FROM wallet_withdrawals WHERE status IN ('queued', 'sent') AND (bot IS NULL OR bot = '' OR bot = ?) GROUP BY type"
-      ).bind(botName).all();
-      const out = { gems: 0, pet: 0 };
-      for (const row of rows.results || []) out[String(row.type)] = walletInt(row.n);
-      return json({ ok: true, queue: out, join_link: WALLET_JOIN_LINK });
+    await ensureTestMoneySchema(env);
+    if (request.method !== 'GET' && request.method !== 'POST') {
+      return json({ ok: false, error: 'method_not_allowed', message: 'Method not allowed.' }, 405);
     }
-    if (path === '/api/bots') return handleBotList(env);
-    if (request.method === 'POST') {
-      if (path === '/api/bot/heartbeat') return await handleBotHeartbeat(request, env);
-      if (path === '/api/bot/log') return await handleBotLog(request, env);
-      if (path === '/api/bot/processed') return await handleBotProcessed(request, env);
-      if (path === '/api/bot/failed') return await handleBotFailed(request, env);
-      if (path === '/api/bot/deposit') return await handleBotDeposit(request, env);
-      if (path === '/api/wallet/session') return await handleWalletSession(request, env);
-      if (path === '/api/wallet/sync') return await handleWalletSync(request, env);
-      if (path === '/api/wallet/withdraw') return await handleWalletWithdraw(request, env);
-      return json({ ok: false, error: 'method_not_allowed' }, 405);
+    const session = await readSession(env, request);
+    if (!session) {
+      return json({ ok: false, error: 'verify_required', message: 'Verify your Roblox account to use test money.' }, 401);
     }
+    const owners = await ownersPayload(env);
+    const isOwner = owners.owners.some((owner) => owner.name.toLowerCase() === session.name.toLowerCase());
     if (request.method === 'GET') {
-      if (path === '/api/bot/withdrawals') return await handleBotWithdrawals(request, env, url);
-      if (path === '/api/wallet') return await handleWalletGet(request, env);
-      if (path === '/api/wallet/withdrawals') return await handleWalletWithdrawalList(request, env);
-      return json({ ok: false, error: 'method_not_allowed' }, 405);
+      return json(await testMoneyPayload(env, session, isOwner));
     }
-    return json({ ok: false, error: 'method_not_allowed' }, 405);
+    if (!originOk(request, url)) {
+      return json({ ok: false, error: 'forbidden_origin', message: 'Test money changes must come from the site.' }, 403);
+    }
+    if (!isOwner) {
+      return json({ ok: false, error: 'owner_only', message: 'Only verified owners can change test money.' }, 403);
+    }
+    let body = null;
+    try { body = await request.json(); } catch (error) { body = null; }
+    if (!body || typeof body !== 'object') {
+      return json({ ok: false, error: 'bad_request', message: 'Invalid request.' }, 400);
+    }
+    const action = String(body.action || '');
+    const name = String(body.name == null ? '' : body.name).trim();
+    if (!TESTMONEY_NAME_RE.test(name)) {
+      return json({ ok: false, error: 'bad_name', message: 'Enter a Roblox username (3 to 20 letters, numbers or _).' }, 400);
+    }
+    const current = await testMoneyRow(env, name);
+    const at = Date.now();
+    const rev = current.rev + 1;
+    if (action === 'give') {
+      const amount = Math.floor(Number(body.amount));
+      if (!Number.isFinite(amount) || amount < 1 || amount > TESTMONEY_MAX) {
+        return json({ ok: false, error: 'bad_amount', message: 'Enter an amount of gems, like 10m or 500k.' }, 400);
+      }
+      const next = Math.min(TESTMONEY_MAX, current.amount + amount);
+      await env.DB.prepare(
+        'INSERT INTO test_money (name, amount, rev, updated_at, updated_by) VALUES (?, ?, ?, ?, ?) ON CONFLICT(name) DO UPDATE SET amount = excluded.amount, rev = excluded.rev, updated_at = excluded.updated_at, updated_by = excluded.updated_by'
+      ).bind(current.name || name, next, rev, at, session.name).run();
+      return json(await testMoneyPayload(env, session, true));
+    }
+    if (action === 'remove') {
+      await env.DB.prepare(
+        'INSERT INTO test_money (name, amount, rev, updated_at, updated_by) VALUES (?, 0, ?, ?, ?) ON CONFLICT(name) DO UPDATE SET amount = 0, rev = excluded.rev, updated_at = excluded.updated_at, updated_by = excluded.updated_by'
+      ).bind(current.name || name, rev, at, session.name).run();
+      return json(await testMoneyPayload(env, session, true));
+    }
+    return json({ ok: false, error: 'bad_action', message: 'Unknown test money action.' }, 400);
   } catch (error) {
-    return json({ ok: false, error: 'wallet_unavailable', message: 'The shared wallet is not available right now.' }, 503);
+    return json({ ok: false, error: 'testmoney_unavailable', message: 'Test money is not available right now.' }, 503);
   }
+}
+
+/* The old alt-account ban table is no longer used. Drop it once so every banned IP is cleared. */
+let altbanTableDropped = false;
+async function dropAltbanTable(env) {
+  if (altbanTableDropped || !env.DB) return;
+  try {
+    await env.DB.prepare('DROP TABLE IF EXISTS altban_ips').run();
+    altbanTableDropped = true;
+  } catch (error) {}
 }
 
 export default {
   async fetch(request, env) {
+    env = withDb(env);
+    await dropAltbanTable(env);
     const url = new URL(request.url);
     if (url.pathname === '/api/version') {
       return json({ ok: true, version: SITE_VERSION });
@@ -1259,11 +1241,27 @@ export default {
     if (url.pathname === '/api/owners') {
       return handleOwners(request, env, url);
     }
-    if (url.pathname === '/api/altban/visit') {
-      return json({ ok: false, error: 'altban_server_not_connected' }, 404);
+    if (url.pathname === '/api/rbx/start') {
+      return handleRbxStart(request, env, url);
     }
-    const walletResponse = await handleWalletRoute(request, env, url);
-    if (walletResponse) return walletResponse;
+    if (url.pathname === '/api/rbx/finish') {
+      return handleRbxFinish(request, env, url);
+    }
+    if (url.pathname === '/api/session') {
+      return handleSession(request, env);
+    }
+    if (url.pathname === '/api/pin') {
+      return handlePin(request, env, url);
+    }
+    if (url.pathname === '/api/giveaways') {
+      return handleGiveaways(request, env, url);
+    }
+    if (url.pathname === '/api/testmoney') {
+      return handleTestMoney(request, env, url);
+    }
+    if (url.pathname.startsWith('/api/')) {
+      return json({ ok: false, error: 'not_found', message: 'Not found.' }, 404);
+    }
     return serveAsset(request, env);
   },
 };
