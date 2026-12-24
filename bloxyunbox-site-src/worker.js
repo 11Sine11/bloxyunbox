@@ -1977,8 +1977,8 @@ async function handleWalletRoute(request, env, url) {
 }
 
 
-/* ---- Roblox profile for the deposit bot (6152052047) ---- */
-const BOT_ROBLOX_ID = '6152052047';
+/* ---- Roblox profile for the deposit bot (12285083656) ---- */
+const BOT_ROBLOX_ID = '12285083656';
 let botProfileCache = { at: 0, data: null };
 let botAvatarCache = { at: 0, url: null };
 
