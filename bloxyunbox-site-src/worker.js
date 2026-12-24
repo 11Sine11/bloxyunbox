@@ -1,4 +1,4 @@
-const SITE_VERSION = '2.48';
+const SITE_VERSION = '2.49';
 const BUILTIN_OWNERS = ['PIZZABOT_123'];
 const OWNER_MAX = 100;
 const CHAT_MAX_TEXT = 300;
@@ -613,6 +613,13 @@ const COSMIC_BY_NAME = new Map();
 for (const row of COSMIC_CATALOG) {
   const entry = { name: row[0], variant: row[1], value: Number(row[2]) || 0, cat: row[3], thumb: String(row[4] || '') };
   COSMIC_INDEX.set((entry.name + '|' + entry.variant).toLowerCase(), entry);
+  // The catalogue stores "Golden Huge Pixel Bee", the game reports the pet as "Huge Pixel Bee" + pt=1.
+  // Register the bare name too, so a deposit from the bot finds the same row.
+  const bareName = entry.name.replace(/^(shiny|golden|rainbow)\s+/i, '').trim();
+  if (bareName && bareName.toLowerCase() !== entry.name.toLowerCase()) {
+    const bareKey = (bareName + '|' + entry.variant).toLowerCase();
+    if (!COSMIC_INDEX.has(bareKey)) COSMIC_INDEX.set(bareKey, entry);
+  }
   const key = entry.name.toLowerCase();
   if (!COSMIC_BY_NAME.has(key)) COSMIC_BY_NAME.set(key, []);
   COSMIC_BY_NAME.get(key).push(entry);
@@ -803,6 +810,11 @@ async function handleBotHeartbeat(request, env) {
   )
     .bind(name, now, walletInt(body.gems), String(body.version || '').slice(0, 40), String(body.stage || '').slice(0, 60), String(body.role || 'both').slice(0, 20), String(body.transport || 'both').slice(0, 20))
     .run();
+  await env.DB.prepare(
+    "UPDATE wallet_withdrawals SET bot = '' WHERE status = 'queued' AND bot IS NOT NULL AND bot != '' AND bot NOT IN (SELECT name FROM wallet_bots WHERE last_seen > ?)"
+  )
+    .bind(now - WALLET_BOT_OFFLINE_MS)
+    .run();
   const queued = await env.DB.prepare("SELECT COUNT(*) AS n FROM wallet_withdrawals WHERE status = 'queued' AND (bot IS NULL OR bot = '' OR bot = ?)")
     .bind(name)
     .first();
@@ -830,13 +842,23 @@ async function handleBotLog(request, env) {
 
 async function handleBotWithdrawals(request, env, url) {
   const bot = cleanWalletKey(url.searchParams.get('bot'));
+  if (!bot) return json({ ok: false, error: 'bot_required' }, 400);
+  const via = String(url.searchParams.get('via') || '').trim();
+  const viaSql = (via === 'trade' || via === 'mailbox') ? ' AND transport = ?' : '';
+  const viaArgs = viaSql ? [via] : [];
   const rows = await env.DB.prepare(
-    "SELECT * FROM wallet_withdrawals WHERE status IN ('queued', 'sent') ORDER BY created_at ASC LIMIT 60"
-  ).all();
+    "SELECT * FROM wallet_withdrawals WHERE status IN ('queued', 'sent') AND (bot IS NULL OR bot = '' OR bot = ?)" + viaSql + " ORDER BY created_at ASC LIMIT 40"
+  ).bind(bot, ...viaArgs).all();
   const list = [];
   for (const row of rows.results || []) {
-    const owner = String(row.bot || '');
-    if (owner && owner !== bot) continue;
+    if (!String(row.bot || '')) {
+      // Claim it for this bot so two bots cannot pay the same job.
+      const claim = await env.DB.prepare(
+        "UPDATE wallet_withdrawals SET bot = ? WHERE id = ? AND status IN ('queued', 'sent') AND (bot IS NULL OR bot = '')" + viaSql
+      ).bind(bot, String(row.id), ...viaArgs).run();
+      if (claim && claim.meta && Number(claim.meta.changes) === 0) continue;
+    }
+    const variant = walletVariantLabel(row.pt, row.sh);
     list.push({
       id: String(row.id),
       username: String(row.username || ''),
@@ -844,6 +866,8 @@ async function handleBotWithdrawals(request, env, url) {
       type: String(row.type),
       amount: walletInt(row.amount),
       pet_name: row.pet_name ? String(row.pet_name) : '',
+      pet_uid: row.pet_uid ? String(row.pet_uid) : '',
+      variant,
       pt: walletInt(row.pt),
       sh: walletInt(row.sh) === 1,
       transport: String(row.transport || 'trade'),
@@ -851,6 +875,12 @@ async function handleBotWithdrawals(request, env, url) {
     });
   }
   return json({ ok: true, count: list.length, withdrawals: list });
+}
+
+function walletVariantLabel(pt, sh) {
+  const base = walletInt(pt) === 1 ? 'Golden' : walletInt(pt) === 2 ? 'Rainbow' : 'Normal';
+  if (!walletInt(sh)) return base;
+  return base === 'Normal' ? 'Shiny' : 'Shiny ' + base;
 }
 
 async function handleBotProcessed(request, env) {
@@ -864,7 +894,9 @@ async function handleBotProcessed(request, env) {
   let done = 0;
   for (const id of Object.keys(map).slice(0, 100)) {
     const row = await env.DB.prepare('SELECT * FROM wallet_withdrawals WHERE id = ?').bind(cleanWalletKey(id)).first();
-    if (!row || String(row.status) === 'paid') continue;
+    if (!row) continue;
+    const status = String(row.status);
+    if (status !== 'queued' && status !== 'sent') continue;
     await env.DB.prepare("UPDATE wallet_withdrawals SET status = 'paid', paid_at = ? WHERE id = ?").bind(Date.now(), String(row.id)).run();
     if (String(row.type) === 'pet' && row.pet_uid) {
       await env.DB.prepare('DELETE FROM wallet_pets WHERE uid = ?').bind(String(row.pet_uid)).run();
@@ -931,7 +963,9 @@ async function handleBotDeposit(request, env) {
     const source = String(row.source || 'bot').slice(0, 16);
     if (row.pet) {
       const variant = cleanWalletName(row.variant) || cosmicVariantOf(row.pt, row.sh);
-      const price = cosmicPrice(row.pet, variant);
+      const exact = COSMIC_INDEX.get((String(row.pet).trim() + '|' + variant).toLowerCase());
+      // A variant that is not in the catalogue must never be credited at the Normal price.
+      const price = (!exact && String(variant).toLowerCase() !== 'normal') ? null : (exact || cosmicPrice(row.pet, variant));
       if (!price) {
         await env.DB.prepare(
           "INSERT INTO wallet_deposits (uuid, roblox_id, kind, pet, variant, qty, value, status, source, created_at) VALUES (?, ?, 'pet', ?, ?, 0, 0, 'unknown_pet', ?, ?)"
@@ -1045,6 +1079,7 @@ async function handleWalletSync(request, env) {
   for (const row of owned.results || []) {
     const uid = String(row.uid);
     if (keep.has(uid)) continue;
+    if (uid.startsWith('dep-')) continue; // credited by a bot, never deleted by a stale page
     await env.DB.prepare('DELETE FROM wallet_pets WHERE uid = ?').bind(uid).run();
   }
   return json({ ok: true, wallet: await walletLoad(env, robloxId) });
@@ -1167,7 +1202,8 @@ async function handleWalletRoute(request, env, url) {
     path === '/api/bot/processed' ||
     path === '/api/bot/failed' ||
     path === '/api/bot/deposit' ||
-    path === '/api/bot/pets';
+    path === '/api/bot/pets' ||
+    path === '/api/bot/queue';
   const isWalletRoute = path === '/api/wallet' || path.startsWith('/api/wallet/') || path === '/api/bots';
   if (!isBotRoute && !isWalletRoute) return null;
   if (!walletConfigured(env)) return walletNotConfigured();
@@ -1178,6 +1214,15 @@ async function handleWalletRoute(request, env, url) {
   try {
     await ensureWalletSchema(env);
     if (path === '/api/bot/pets') return handleBotCatalog(env);
+    if (path === '/api/bot/queue') {
+      const botName = cleanWalletKey(url.searchParams.get('bot'));
+      const rows = await env.DB.prepare(
+        "SELECT type, COUNT(*) AS n FROM wallet_withdrawals WHERE status IN ('queued', 'sent') AND (bot IS NULL OR bot = '' OR bot = ?) GROUP BY type"
+      ).bind(botName).all();
+      const out = { gems: 0, pet: 0 };
+      for (const row of rows.results || []) out[String(row.type)] = walletInt(row.n);
+      return json({ ok: true, queue: out, join_link: WALLET_JOIN_LINK });
+    }
     if (path === '/api/bots') return handleBotList(env);
     if (request.method === 'POST') {
       if (path === '/api/bot/heartbeat') return await handleBotHeartbeat(request, env);

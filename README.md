@@ -3,7 +3,11 @@
 One script per bot account. Deposits and withdrawals, trade and mailbox.
 
 ```
-bots/bloxy_bot.lua     run on the bot account with an executor
+bots/bloxy_bot.lua            run on the bot account with an executor
+bloxyunbox.html               the page (v2.49)
+bloxyunbox-site-src/worker.js the Worker (v2.49)
+wrangler.jsonc                Worker + assets + D1 binding
+DEPLOY.md                     deploy steps, what was fixed, what is still open
 ```
 
 ## Set the two secrets on the Worker first
@@ -22,7 +26,7 @@ secrets the site keeps using the old browser wallet and every bot route answers
 ## Configure the script
 
 ```lua
-local API_BASE = "https://bloxyunbox.freebuff.site"
+local API_BASE = "https://bloxyturn.freebuff.site"
 local API_KEY  = "the BOT_API_KEY you set"
 local BOT_NAME = (game:GetService("Players").LocalPlayer.Name)  -- leave as is
 ```
@@ -50,6 +54,11 @@ The bot never sends a price. It reports what it received (`pet`, `pt`, `sh`, or 
 diamond count) and the Worker credits Cosmic Values, so an off-catalogue pet is
 refused before the trade confirms instead of being credited wrong.
 
+Two guards worth knowing about: a single-instance lock, so a second copy cannot double
+pay, and `bloxyturn_bot_state.json`, written before the site is told about a payout, so a
+crash retries the report and never the payment. A pet job that waits more than 15
+minutes is mailed instead of traded, so nothing sits in the queue forever.
+
 ## Worker routes it uses
 
 | route | use |
@@ -66,16 +75,28 @@ All of them need `X-Bot-Key`.
 
 ## First run checklist
 
-Turn `DEBUG_MAIL = true` and `DEBUG_TRADE = true` once, then off:
+Set `DEBUG = true` once, then off:
 
-1. **Mailbox send signature.** The script calls
-   `Mailbox: Send(username, "BloxyUnbox - Withdrawal", category, itemKey, amount)`.
-   If your PS99 build wants a UserId instead, change `mailSend` to pass `senderId`.
-2. **Gift frame layout.** `claimMails()` expects
-   `MailboxMachine().Frame.GiftsFrame.ItemsFrame`. If it logs "no GiftsFrame", open the
-   Gifts tab once and read the debug dump.
-3. **Catalogue coverage.** The Worker ships the 119 pets the site already prices. Any
-   other pet is refused at trade time. Replace `COSMIC_CATALOG` in `worker.js` with a
+1. **Selftest line.** It prints the executor, whether the save is readable, the Diamonds
+   currency key, the gem count, the pet count and whether the site answered. If it says
+   `could not read the game save`, stay in PS99 until the game has loaded.
+2. **Mailbox remotes.** The script calls
+   `Mailbox: Send(username, "BloxyTurn - Withdrawal", category, itemKey, amount)` and
+   `Mailbox: Claim({uuid})`. If it logs `mailbox remotes not found`, your PS99 build
+   renamed them: search for `Mailbox: Send` and `Mailbox: Claim` and match the new names.
+3. **Gift frame layout.** `collectMails()` expects
+   `MailboxMachine().Frame.GiftsFrame.ItemsFrame`. If it logs `no GiftsFrame`, open the
+   Gifts tab once and read the `MAILDBG` dump.
+4. **Catalogue coverage.** The Worker ships the 119 pets the site already prices, and only
+   16 of those have a Golden, Rainbow or Shiny price. Everything else in those variants is
+   refused at trade time, on purpose. Replace `COSMIC_CATALOG` in `worker.js` with a
    fuller export to widen it.
-4. **TradingCmds.** Works through `require` on Delta and through `getgc` on Solara (open
-   a trade UI once). If both fail the bot mirrors trade events instead and says so.
+5. **TradingCmds.** Works through `require` on Delta and through `getgc` on Solara (open
+   a trade UI once). If both fail the bot mirrors trade events instead and says so, which
+   is enough for deposits but not for paying trades.
+
+## Deploy
+
+See `DEPLOY.md`: `wrangler d1 create`, the two secrets, `node bloxyunbox-site-src/build.mjs`,
+`wrangler deploy`, then the checks. Run the bot only after the site answers
+`/api/version` with `2.49`.
