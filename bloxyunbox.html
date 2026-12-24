@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="2.94"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="2.95"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -2428,9 +2428,10 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
     </div>
     <div class="lr-head-actions"><span class="lr-levelbadge" id="lrLevel">Level 1 / 200</span><button class="lr-openall" id="lrOpenAll" onclick="lrOpenAll()">OPEN ALL</button></div>
   </div>
+  <p class="lr-progress" id="lrProgress"></p>
   <div id="lrResult" class="lr-result hidden" role="status" aria-live="polite"></div>
   <div class="lr-grid" id="lrGrid"></div>
-  <p class="lr-footnote">Max level is 200. Level 1 to 2 needs 225M wagered, level 2 to 3 needs 450M more, level 3 to 4 needs 675M more, and so on: each level needs 225M more than the one before (level 199 to 200 needs 44.775B). Click a case to see its rewards and odds. Unlocked cases open once every 24 hours for free gems.</p>
+  <p class="lr-footnote" id="lrFoot">Max level is 200. Level 1 to 2 needs 225M wagered, level 2 to 3 needs 450M more, level 3 to 4 needs 675M more, and so on: each level needs 225M more than the one before (level 199 to 200 needs 44.775B). Click a case to see its rewards and odds. Unlocked cases open once every 24 hours for free gems.</p>
 </div>
 </section>
 <section id="affiliates" class="hidden">
@@ -2494,7 +2495,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v2.94</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v2.95</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -2708,10 +2709,12 @@ function levelFromTotal(total){
  return{lv,rest:maxed?0:rest,need:maxed?0:need,pct,maxed}
 }
 function levelInfo(){return levelFromTotal(wagered)}
-function addWager(n){const a=levelInfo().lv;wagered+=n;localStorage.wagered=wagered;wagerApply(n);if(typeof lbRecordWager==='function')lbRecordWager(n);const L=levelInfo();if(typeof affiliateOnWager==='function')affiliateOnWager(n);if(L.lv>a){const ti=typeof pfTierInfo==='function'?pfTierInfo(L.lv):null,nu=!!ti&&ti.idx>pfTierInfo(a).idx;setTimeout(()=>{SFX.win();toast(L.maxed?'Level up! You reached the max level, 200.':nu?'Level up! You are level '+L.lv+'. New title: '+ti.title+' plus a new card background!':'Level up! You are level '+L.lv+'. Level '+(L.lv+1)+' needs '+short(levelTotal(L.lv+1))+' wagered in total.')},700)}renderLevel();if(typeof renderLevelRewardsTick==='function')renderLevelRewardsTick()}
+function addWager(n){const a=levelInfo().lv;wagered+=n;localStorage.wagered=wagered;wagerApply(n);if(typeof lbRecordWager==='function')lbRecordWager(n);const L=levelInfo();if(typeof affiliateOnWager==='function')affiliateOnWager(n);if(L.lv>a){const ti=typeof pfTierInfo==='function'?pfTierInfo(L.lv):null,nu=!!ti&&ti.idx>pfTierInfo(a).idx;setTimeout(()=>{SFX.win();toast(L.maxed?'Level up! You reached the max level, 200.':nu?'Level up! You are level '+L.lv+'. New title: '+ti.title+' plus a new card background! Next level needs '+short(levelNeed(L.lv))+' more wagered.':'Level up! You are level '+L.lv+'. Level '+(L.lv+1)+' needs '+short(levelTotal(L.lv+1))+' wagered in total.')},700)}renderLevel();if(typeof renderLevelRewardsTick==='function')renderLevelRewardsTick()}
 function renderLevel(){const L=levelInfo(),pct=L.pct,set=(i,t)=>{const e=document.getElementById(i);if(e)e.textContent=t};
- set('topLv',L.lv);set('heroLv',L.lv);set('heroPct',pct+'%');set('heroNote',L.maxed?'Max level reached':short(L.need-L.rest)+' more to level '+(L.lv+1)+' · level '+(L.lv+1)+' needs '+short(levelTotal(L.lv+1))+' wagered in total');
- if(typeof admRender==='function')admRender();['topXp','heroXp'].forEach(i=>{const e=document.getElementById(i);if(e)e.style.width=Math.max(pct,3)+'%'})}
+ set('topLv',L.lv);set('lrLevel','Level '+L.lv+' / '+LEVEL_MAX);
+ set('lrProgress',L.maxed?'Max level reached · '+short(wagered)+' wagered in total':'Level '+L.lv+': '+short(L.rest)+' / '+short(L.need)+' wagered · '+short(L.need-L.rest)+' more to level '+(L.lv+1));
+ set('lrFoot','Max level is '+LEVEL_MAX+'. Level 1 to 2 needs '+short(levelNeed(1))+' wagered, level 2 to 3 needs '+short(levelNeed(2))+' more, level 3 to 4 needs '+short(levelNeed(3))+' more, and so on: each level needs '+short(LEVEL_STEP)+' more than the one before (level '+(LEVEL_MAX-1)+' to '+LEVEL_MAX+' needs '+short(levelNeed(LEVEL_MAX-1))+' wagered). Click a case to see its rewards and odds. Unlocked cases open once every 24 hours for free gems.');
+ if(typeof admRender==='function')admRender();const xp=document.getElementById('topXp');if(xp)xp.style.width=Math.max(pct,3)+'%'}
 /* ---- dropdown menus ---- */
 function closeDD(){document.querySelectorAll('.dd.open').forEach(d=>d.classList.remove('open'))}
 function toggleDD(e,id){e.stopPropagation();const d=document.getElementById(id),was=d.classList.contains('open');closeDD();if(!was)d.classList.add('open')}
@@ -5203,7 +5206,8 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
-  {version:'2.94',date:'December 25, 2026',summary:'Levels need 225M more wagered each level, up to 45B'},
+  {version:'2.95',date:'December 25, 2026',summary:'Level progress shows how much wagered the next level needs'},
+  {version:'2.94',date:'December 25, 2026',summary:'Levels get harder: level 199 to 200 needs 44.775B wagered'},
   {version:'2.93',date:'December 25, 2026',summary:'Group owners verify with a group shout code'},
   {version:'2.92',date:'December 25, 2026',summary:'Login required, bot profile and live money'},
   {version:'2.91',date:'December 25, 2026',summary:'GitHub button in the sidebar links to the site repo'},
@@ -7525,6 +7529,7 @@ body.xmas .cl-title{color:#fff6e5}
 .lr-pill.cooldown{color:#d5cff0}
 .lr-pill.locked{color:#a7a0c6}
 .lr-footnote{text-align:center;color:#8f88b0;font-size:11px;font-weight:700;margin:18px 0 0}
+.lr-progress{text-align:center;color:#ffd98a;font-size:12.5px;font-weight:900;margin:0 0 14px;padding:0 12px;line-height:1.45;letter-spacing:.2px}.lr-progress:empty{display:none}
 @media(max-width:700px){.lr-card{min-height:220px;padding:12px 8px 11px}.lr-name{font-size:15px}}
 .lr-card{cursor:pointer;transition:transform .15s,border-color .15s,box-shadow .15s}
 .lr-card:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--lr1) 55%,#2c2548);box-shadow:inset 0 1px #ffffff10,0 9px 0 #0d0a1d}

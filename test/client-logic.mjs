@@ -1,5 +1,5 @@
-// Runs the shared-wallet block exactly as it sits inside bloxyunbox.html,
-// with the page globals stubbed, against the real worker.js in-process.
+// Runs the shared-wallet block and the level/xp block exactly as they sit inside
+// bloxyunbox.html, with the page globals stubbed, against the real worker.js in-process.
 // Run: node test/client-logic.mjs
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
@@ -227,11 +227,13 @@ check('demo wording replaced when live', /held by the site/.test(demoEl.textCont
 const lvlStart = html.indexOf('/* ---- level / xp:');
 const lvlEnd = html.indexOf('/* ---- dropdown menus ---- */', lvlStart);
 if (lvlStart < 0 || lvlEnd < 0) throw new Error('level block not found in bloxyunbox.html');
+const lvlEls = new Map();
+const lvlEl = (id) => { if (!lvlEls.has(id)) lvlEls.set(id, { textContent: '', style: {} }); return lvlEls.get(id); };
 const lvlCtx = {
   console, Math, Number, Intl,
   localStorage: {},
   short: (n) => new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 2 }).format(n).toLowerCase(),
-  document: { getElementById: () => null },
+  document: { getElementById: lvlEl },
   toast() {}, SFX: {}, wagerApply() {}, renderLevelRewardsTick() {}, admRender() {}, persist() {}, lbRecordWager() {}, affiliateOnWager() {},
 };
 vm.createContext(lvlCtx);
@@ -249,7 +251,16 @@ check('675M wagered is level 3', (() => { const L = lv('levelFromTotal(675000000
 check('just under 4.4775T is level 199 at 99%', (() => { const L = lv('levelFromTotal(4477499999999)'); return L.lv === 199 && L.rest === 44774999999 && L.need === 44775000000 && L.pct === 99; })(), lv('JSON.stringify(levelFromTotal(4477499999999))'));
 check('4.4775T wagered reaches max level 200', (() => { const L = lv('levelFromTotal(4477500000000)'); return L.lv === 200 && L.maxed === true && L.pct === 100 && L.need === 0; })(), lv('JSON.stringify(levelFromTotal(4477500000000))'));
 
-// fallback when the API is not configured
-const bare = new vm.createContext(Object.assign({}, sandbox, { WALLET_LIVE: false }));
+// the visible level-rewards text is built from the same functions
+lv('wagered=225000000;renderLevel()');
+const prog2 = lvlEl('lrProgress').textContent;
+const foot = lvlEl('lrFoot').textContent;
+check('level progress shows what the next level needs', /^Level 2: 0 \/ 450m wagered · 450m more to level 3$/.test(prog2), prog2);
+check('footnote numbers come from the level functions', /Level 1 to 2 needs 225m wagered, level 2 to 3 needs 450m more, level 3 to 4 needs 675m more/.test(foot) && /level 199 to 200 needs 44.78b wagered/.test(foot), foot.slice(0, 200));
+lv('wagered=4432725000000;renderLevel()');
+check('level 199 progress shows 44.78b to level 200', lvlEl('lrProgress').textContent === 'Level 199: 0 / 44.78b wagered · 44.78b more to level 200' && Number(lvlEl('topLv').textContent) === 199, lvlEl('lrProgress').textContent);
+lv('wagered=4477500000000;renderLevel()');
+check('max level shows in progress and footnote', lvlEl('lrProgress').textContent === 'Max level reached · 4.48t wagered in total' && Number(lvlEl('topLv').textContent) === 200, lvlEl('lrProgress').textContent);
+
 console.log(failures ? `\n${failures} FAILED` : '\nall client checks passed');
 process.exit(failures ? 1 : 0);
