@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="2.95"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="2.96"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -2495,7 +2495,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v2.95</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v2.96</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -3627,7 +3627,8 @@ function walletApi(path, opts){
   opts = opts || {};
   var headers = {'Accept':'application/json'};
   if (opts.body) headers['Content-Type'] = 'application/json';
-  if (walletToken) headers['Authorization'] = 'Bearer ' + walletToken;
+  var tok = opts.token !== undefined ? opts.token : walletToken;
+  if (tok) headers['Authorization'] = 'Bearer ' + tok;
   return fetch(path, {method: opts.method || 'GET', headers: headers, cache: 'no-store', body: opts.body ? JSON.stringify(opts.body) : undefined})
     .then(function(r){
       return r.json().catch(function(){ return {}; }).then(function(j){
@@ -3648,8 +3649,9 @@ function walletVariantOf(name){
 
 function walletConnect(){
   var u = rbxGet();
-  if (!u || !u.id || !u.name) return Promise.resolve(false);
-  return walletApi('/api/wallet/session', {method:'POST', body:{roblox_id:String(u.id), username:u.name}})
+  /* The shared wallet opens only with the live Roblox verification session token. */
+  if (!u || !u.id || !u.name || !u.token || u.sessionDead === true) { WALLET_LIVE = false; walletTokenSave(''); walletLiveUi(); return Promise.resolve(false); }
+  return walletApi('/api/wallet/session', {method:'POST', token:u.token, body:{roblox_id:String(u.id)}})
     .then(function(r){
       walletTokenSave(r.token);
       WALLET_LIVE = true;
@@ -3738,11 +3740,10 @@ function walletPushNow(){
   if (!WALLET_LIVE || !walletToken) return;
   if (walletSyncBusy) { walletSyncQueued = true; return; }
   walletSyncBusy = true;
-  var u = rbxGet();
   var pets = items.filter(function(x){ return x && x.type !== 'gem'; }).map(function(x){
     return {uid:String(x.id), name:String(x.name), variant:walletVariantOf(x.name), value:Math.max(0, Math.floor(+x.value || 0))};
   });
-  walletApi('/api/wallet/sync', {method:'POST', body:{gems:Math.floor(wallet), wagered:Math.floor(wagered), username:u ? u.name : '', pets:pets}})
+  walletApi('/api/wallet/sync', {method:'POST', body:{gems:Math.floor(wallet), wagered:Math.floor(wagered), pets:pets}})
     .then(function(){ walletSyncBusy = false; if (walletSyncQueued) { walletSyncQueued = false; walletPush(); } })
     .catch(function(e){
       walletSyncBusy = false;
@@ -5206,6 +5207,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'2.96',date:'December 25, 2026',summary:'The shared wallet now needs your verified Roblox session'},
   {version:'2.95',date:'December 25, 2026',summary:'Level progress shows how much wagered the next level needs'},
   {version:'2.94',date:'December 25, 2026',summary:'Levels get harder: level 199 to 200 needs 44.775B wagered'},
   {version:'2.93',date:'December 25, 2026',summary:'Group owners verify with a group shout code'},

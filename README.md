@@ -10,8 +10,8 @@ This repo mirrors the live site and does not auto-deploy. A push to GitHub does 
 
 | File | What it is |
 | --- | --- |
-| `bloxyunbox.html` | The whole site page: UI, styles, games, wallet, chat, Roblox sign-in lock and changelog (v2.95) |
-| `bloxyunbox-site-src/worker.js` | Cloudflare Worker: shared chat, owner list, Roblox verification sessions, pins, giveaways, test gems, shared wallet and bot API (v2.95) |
+| `bloxyunbox.html` | The whole site page: UI, styles, games, wallet, chat, Roblox sign-in lock and changelog (v2.96) |
+| `bloxyunbox-site-src/worker.js` | Cloudflare Worker: shared chat, owner list, Roblox verification sessions, pins, giveaways, test gems, shared wallet and bot API (v2.96) |
 | `bloxyunbox-site-src/build.mjs` | Checks that the page, the worker and the changelog show the same version, then copies the page to `bloxyunbox-site-src/assets/index.html` |
 | `bloxyunbox-site-src/manifest.json` | Deploy manifest: Worker entrypoint plus static assets with single-page-app fallback |
 | `bots/bloxy_bot.lua` | Roblox bot script for deposits and withdrawals (trade and mailbox) |
@@ -44,7 +44,7 @@ How verification works: a new Roblox account joins group `15251123`, then presse
 
 ## Shared wallet and bots
 
-Every page needs a verified Roblox account. Gems and pets stay in the browser wallet until the Worker has these three settings: the `DB` binding and two secrets, `BOT_API_KEY` and `WALLET_SECRET`. With them set, `/api/wallet*` and `/api/bot/*` are live, deposits and withdrawals go through the bots, and the wallet follows the player to any device. Without them those routes answer `wallet_not_configured` and the site keeps the local wallet.
+Every page needs a verified Roblox account. Gems and pets stay in the browser wallet until the Worker has these three settings: the `DB` binding and two secrets, `BOT_API_KEY` and `WALLET_SECRET`. With them set, `/api/wallet*` and `/api/bot/*` are live, deposits and withdrawals go through the bots, and the wallet follows the player to any device. Opening the shared wallet needs a live Roblox verification session: the wallet belongs to that verified account and its Roblox username is the payout name. Without them those routes answer `wallet_not_configured` and the site keeps the local wallet.
 
 On Freebuff Sites, add the two secrets in Sites → Secrets. See `bots/README.md` for the bot script.
 
@@ -57,7 +57,7 @@ node test/client-logic.mjs
 
 Both need Node 22.5 or newer (they use `node:sqlite`).
 
-Check after deploy: `GET /api/version` must answer `{"ok":true,"version":"2.95"}`.
+Check after deploy: `GET /api/version` must answer `{"ok":true,"version":"2.96"}`.
 
 ## Branches
 

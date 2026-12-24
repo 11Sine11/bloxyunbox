@@ -1,4 +1,4 @@
-const SITE_VERSION = '2.95';
+const SITE_VERSION = '2.96';
 const BUILTIN_OWNERS = ['PIZZABOT_123'];
 const OWNER_MAX = 100;
 const CHAT_MAX_TEXT = 300;
@@ -1883,13 +1883,15 @@ async function handleWalletSession(request, env) {
     return json({ ok: false, error: 'bad_request' }, 400);
   }
   const robloxId = cleanRobloxId(body && body.roblox_id);
-  const username = cleanWalletName(body && body.username);
   if (!robloxId) return json({ ok: false, error: 'roblox_id must be numeric' }, 400);
-  if (!username) return json({ ok: false, error: 'username required' }, 400);
   const origin = request.headers.get('Origin');
   const url = new URL(request.url);
   if (origin && origin !== url.origin) return json({ ok: false, error: 'forbidden_origin' }, 403);
-  await walletEnsureUser(env, robloxId, username);
+  /* A wallet opens only for the Roblox account that holds a live verification session. */
+  const session = await readSession(env, request);
+  if (!session) return json({ ok: false, error: 'verify_first', message: 'Verify your Roblox account again to use the shared wallet.' }, 401);
+  if (session.id !== robloxId) return json({ ok: false, error: 'wrong_account', message: 'This session belongs to a different Roblox account.' }, 401);
+  await walletEnsureUser(env, robloxId, session.name);
   return json({ ok: true, token: await walletIssueToken(env, robloxId), wallet: await walletLoad(env, robloxId) });
 }
 
@@ -1918,7 +1920,7 @@ async function handleWalletSync(request, env) {
   const wagered = Math.max(0, walletInt(body && body.wagered));
   const pets = Array.isArray(body && body.pets) ? body.pets.slice(0, 200) : [];
 
-  await walletEnsureUser(env, robloxId, body && body.username);
+  await walletEnsureUser(env, robloxId, ''); /* the payout name comes only from the verified Roblox session */
   await env.DB.prepare('UPDATE wallet_users SET gems = ?, wagered = ? WHERE roblox_id = ?').bind(gems, wagered, robloxId).run();
 
   const keep = new Set();

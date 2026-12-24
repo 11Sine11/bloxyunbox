@@ -1,6 +1,7 @@
 // Local test harness: runs the real worker.js against an in-memory SQLite D1 shim.
 // Run: node test/harness.mjs
 import { DatabaseSync } from 'node:sqlite';
+import { createHmac } from 'node:crypto';
 import worker from '../bloxyunbox-site-src/worker.js';
 
 const db = new DatabaseSync(':memory:');
@@ -17,10 +18,18 @@ const DB = {
   batch: async (stmts) => Promise.all(stmts.map((s) => s.run())),
 };
 
+const SESSION_SECRET = 'test-session-secret-0123456789abcdef';
+/* Same token format as createSession in worker.js. */
+function sessionToken(id, name) {
+  const body = Buffer.from(JSON.stringify({ id: String(id), name: String(name), exp: Date.now() + 3600000 })).toString('base64url');
+  return body + '.' + createHmac('sha256', SESSION_SECRET).update(body).digest('base64url');
+}
+
 const env = {
   DB,
   BOT_API_KEY: 'test-bot-key',
   WALLET_SECRET: 'test-wallet-secret',
+  SESSION_SECRET,
   ASSETS: { fetch: async () => new Response('<html>asset</html>', { headers: { 'Content-Type': 'text/html' } }) },
 };
 
@@ -78,13 +87,21 @@ check('bot shows online on the site', r.status === 200 && r.json.online === 1 &&
 check('bot list carries the Roblox profile and avatar', r.json.bot_id === '12285083656' && r.json.bot && r.json.bot.username === 'Bloxyturn_1' && r.json.avatar === 'https://example.test/avatar.png', { bot: r.json.bot, avatar: r.json.avatar });
 
 // ── session ───────────────────────────────────────────────────────────────
+const TEST_SESSION = { Authorization: 'Bearer ' + sessionToken('123456789', 'Tester') };
+
 r = await call('/api/wallet/session', { method: 'POST', body: { roblox_id: '123456789', username: 'Tester' } });
-check('session issues a token', r.status === 200 && typeof r.json.token === 'string', r.json);
-const token = r.json.token;
-const AUTH = { Authorization: 'Bearer ' + token };
+check('wallet session needs a verified session token', r.status === 401 && r.json.error === 'verify_first', r.json);
+
+r = await call('/api/wallet/session', { method: 'POST', headers: { Authorization: 'Bearer ' + sessionToken('987654321', 'Other') }, body: { roblox_id: '123456789', username: 'Tester' } });
+check('wallet session rejects a token for another account', r.status === 401 && r.json.error === 'wrong_account', r.json);
 
 r = await call('/api/wallet/session', { method: 'POST', body: { roblox_id: 'abc', username: 'Tester' } });
 check('session rejects a non numeric id', r.status === 400, r.json);
+
+r = await call('/api/wallet/session', { method: 'POST', headers: TEST_SESSION, body: { roblox_id: '123456789', username: 'Mallory' } });
+check('session issues a token for the verified account', r.status === 200 && typeof r.json.wallet === 'object' && r.json.wallet.username === 'Tester', r.json);
+const token = r.json.token;
+const AUTH = { Authorization: 'Bearer ' + token };
 
 r = await call('/api/wallet', { headers: { Authorization: 'Bearer 123456789.deadbeef' } });
 check('forged token rejected', r.status === 401, r.json);
@@ -131,6 +148,12 @@ r = await call('/api/wallet/sync', {
 });
 check('sync applies gems and wagered', r.json.wallet.gems === 40000000 && r.json.wallet.wagered === 10000000, { gems: r.json.wallet.gems, wagered: r.json.wallet.wagered });
 check('sync keeps the deposited pet', r.json.wallet.pets.length === 1, r.json.wallet.pets);
+
+r = await call('/api/wallet/sync', {
+  method: 'POST', headers: AUTH,
+  body: { gems: 40000000, wagered: 10000000, username: 'Mallory', pets: [{ uid: petUid, name: 'Huge Bandana Shiba', variant: 'Normal', value: 20660000 }] },
+});
+check('sync cannot change the payout username', r.status === 200 && r.json.wallet.username === 'Tester', r.json.wallet && r.json.wallet.username);
 
 // a game win adds a pet on the page
 r = await call('/api/wallet/sync', {

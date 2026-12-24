@@ -3,6 +3,7 @@
 // Run: node test/client-logic.mjs
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { createHmac } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import worker from '../bloxyunbox-site-src/worker.js';
 
@@ -36,8 +37,14 @@ const env = {
   DB: { prepare: (s) => new Stmt(s), batch: async (list) => Promise.all(list.map((s) => s.run())) },
   BOT_API_KEY: 'test-bot-key',
   WALLET_SECRET: 'test-wallet-secret',
+  SESSION_SECRET: 'test-session-secret-0123456789abcdef',
 };
 const ORIGIN = 'https://bloxyunbox.test';
+/* Real Roblox session token for the stubbed verified player (same format as createSession in worker.js). */
+const TEST_SESSION_TOKEN = (() => {
+  const body = Buffer.from(JSON.stringify({ id: '123456789', name: 'Tester', exp: Date.now() + 3600000 })).toString('base64url');
+  return body + '.' + createHmac('sha256', env.SESSION_SECRET).update(body).digest('base64url');
+})();
 async function workerFetch(path, opts = {}) {
   const res = await worker.fetch(new Request(ORIGIN + path, {
     method: opts.method || 'GET',
@@ -84,7 +91,7 @@ Object.assign(sandbox, {
   walletSel: new Set(),
   hist: [],
   GEM: '<svg/>',
-  rbxGet: () => ({ id: 123456789, name: 'Tester', token: 'tok' }),
+  rbxGet: () => ({ id: 123456789, name: 'Tester', token: TEST_SESSION_TOKEN, verified: true }),
   renderWallet() {}, bjBal() {}, wagerSave() {},
   walletLog(name, value, status, gem) { sandbox.hist.push({ name, value, status, gem }); },
   walletDrop(sel) { sandbox.items = sandbox.items.filter((x) => !sel.includes(x)); },
@@ -136,6 +143,13 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 // ── checks ────────────────────────────────────────────────────────────────
 check('block defines the client', typeof sandbox.walletConnect === 'function' && typeof sandbox.walletApply === 'function');
 check('token starts empty', sandbox.walletToken === '');
+
+// a saved verification whose session died cannot open the shared wallet
+const liveRbxGet = sandbox.rbxGet;
+sandbox.rbxGet = () => ({ id: 123456789, name: 'Tester', verified: true, sessionDead: true });
+const deadConnected = await sandbox.walletConnect();
+check('connect stays off without a live Roblox session', deadConnected === false && sandbox.WALLET_LIVE === false && sandbox.walletToken === '', { live: sandbox.WALLET_LIVE });
+sandbox.rbxGet = liveRbxGet;
 
 const connected = await sandbox.walletConnect();
 if (!connected) {
