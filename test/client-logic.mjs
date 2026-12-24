@@ -1,0 +1,220 @@
+// Runs the shared-wallet block exactly as it sits inside bloxyunbox.html,
+// with the page globals stubbed, against the real worker.js in-process.
+// Run: node test/client-logic.mjs
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+import { DatabaseSync } from 'node:sqlite';
+import worker from '../bloxyunbox-site-src/worker.js';
+
+// ── pull the block out of the page so we test the shipped code ─────────────
+const html = readFileSync(new URL('../bloxyunbox.html', import.meta.url), 'utf8');
+const start = html.indexOf('/* ===== live wallet:');
+const end = html.indexOf('function walletWithdraw(){', start);
+if (start < 0 || end < 0) throw new Error('live wallet block not found in bloxyunbox.html');
+const block = html.slice(start, end);
+console.log('block length:', block.length, 'bytes');
+
+// ── D1 shim + worker ──────────────────────────────────────────────────────
+const db = new DatabaseSync(':memory:');
+class Stmt {
+  constructor(sql) { this.sql = sql; this.params = []; }
+  bind(...params) { const s = new Stmt(this.sql); s.params = params; return s; }
+  async first() { const row = db.prepare(this.sql).get(...this.params); return row === undefined ? null : row; }
+  async all() { return { results: db.prepare(this.sql).all(...this.params) }; }
+  async run() { const info = db.prepare(this.sql).run(...this.params); return { meta: { last_row_id: Number(info.lastInsertRowid) } }; }
+}
+const env = {
+  DB: { prepare: (s) => new Stmt(s), batch: async (list) => Promise.all(list.map((s) => s.run())) },
+  BOT_API_KEY: 'test-bot-key',
+  WALLET_SECRET: 'test-wallet-secret',
+};
+const ORIGIN = 'https://bloxyunbox.test';
+async function workerFetch(path, opts = {}) {
+  const res = await worker.fetch(new Request(ORIGIN + path, {
+    method: opts.method || 'GET',
+    headers: { Origin: ORIGIN, ...(opts.headers || {}) },
+    body: opts.body === undefined ? undefined : (typeof opts.body === 'string' ? opts.body : JSON.stringify(opts.body)),
+  }), env);
+  const text = await res.text();
+  return { status: res.status, ok: res.ok, json: () => Promise.resolve(JSON.parse(text)) };
+}
+
+// ── page stubs ────────────────────────────────────────────────────────────
+const els = new Map();
+function el(id, props = {}) {
+  if (!els.has(id)) els.set(id, { id, textContent: '', innerHTML: '', value: '', disabled: false, style: {}, dataset: {}, classList: { contains: () => false, toggle() {} }, ...props });
+  return els.get(id);
+}
+const store = new Map();
+const localStorage = {
+  getItem: (k) => (store.has(k) ? store.get(k) : null),
+  setItem: (k, v) => store.set(k, String(v)),
+  removeItem: (k) => store.delete(k),
+};
+let lastToast = '';
+const sandbox = {
+  console,
+  setTimeout, clearTimeout, setInterval, clearInterval,
+  Promise, JSON, Math, Number, String, Array, Object, Date, Error, RegExp, Intl,
+  fetch: (path, opts) => workerFetch(path, opts),
+  localStorage,
+  document: {
+    getElementById: (id) => el(id),
+    querySelector: (sel) => (sel === '.wlt-demo' ? { textContent: 'Demo wallet text', dataset: {} } : sel === '.deposit-disclaimer' ? { textContent: 'disclaimer', dataset: {} } : sel === '.dep-gems-note' ? { innerHTML: 'note', dataset: {} } : null),
+    querySelectorAll: () => [],
+    body: { classList: { toggle() {} }, insertAdjacentHTML() {} },
+  },
+  window: {},
+};
+sandbox.globalThis = sandbox;
+sandbox.window = sandbox;
+
+// page globals the block touches
+Object.assign(sandbox, {
+  wallet: 0, items: [], wagerNeed: 0, wagerDone: 0, wagered: 0,
+  walletSel: new Set(),
+  hist: [],
+  GEM: '<svg/>',
+  rbxGet: () => ({ id: 123456789, name: 'Tester', token: 'tok' }),
+  renderWallet() {}, bjBal() {}, wagerSave() {},
+  walletLog(name, value, status, gem) { sandbox.hist.push({ name, value, status, gem }); },
+  walletDrop(sel) { sandbox.items = sandbox.items.filter((x) => !sel.includes(x)); },
+  walletSelPets() { return sandbox.items.filter((x) => x && x.type !== 'gem' && sandbox.walletSel.has(x.id)); },
+  toast: (m) => { lastToast = m; },
+  short: (n) => new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 2 }).format(n).toLowerCase(),
+  fmt: (n) => Number(n).toLocaleString('en-US'),
+  escapeMarket: (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])),
+  IC: () => '<svg/>',
+  SFX: { cashout() {}, join() {}, click() {}, tick() {} },
+  closeModal() {}, renderWithdraw() {}, persist() {}, renderInventory() {},
+  walletWagerMsg: () => 'Wager more gems before withdrawing gems.',
+  walletGemAmount: () => ({ inp: el('wltGemIn'), raw: sandbox.__gemRaw || '', g: sandbox.__gemG || 0 }),
+  wagerLeft: () => Math.max(0, sandbox.wagerNeed - sandbox.wagerDone),
+  bjParse: (s) => {
+    const t = String(s || '').toLowerCase().replace(/,/g, '');
+    const m = t.match(/^([\d.]+)([kmbt]?)$/);
+    if (!m) return NaN;
+    return Math.floor(Number(m[1]) * ({ '': 1, k: 1e3, m: 1e6, b: 1e9, t: 1e12 }[m[2]]));
+  },
+});
+sandbox.window = sandbox;
+
+// pull the two patched page functions out of the page as well
+function extractFunction(source, name) {
+  const at = source.indexOf('function ' + name + '(');
+  if (at < 0) throw new Error('function ' + name + ' not found');
+  let depth = 0, started = false;
+  for (let i = at; i < source.length; i++) {
+    const c = source[i];
+    if (c === '{') { depth++; started = true; }
+    else if (c === '}') { depth--; if (started && depth === 0) return source.slice(at, i + 1); }
+  }
+  throw new Error('unbalanced ' + name);
+}
+const pageFns = extractFunction(html, 'walletWithdraw');
+
+vm.createContext(sandbox);
+vm.runInContext(block, sandbox, { filename: 'wallet-block.js' });
+vm.runInContext(pageFns, sandbox, { filename: 'page-fns.js' });
+
+let failures = 0;
+const check = (name, ok, extra) => {
+  if (!ok) failures += 1;
+  console.log((ok ? 'PASS  ' : 'FAIL  ') + name + (extra !== undefined ? '  ' + JSON.stringify(extra).slice(0, 220) : ''));
+};
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// ── checks ────────────────────────────────────────────────────────────────
+check('block defines the client', typeof sandbox.walletConnect === 'function' && typeof sandbox.walletApply === 'function');
+check('token starts empty', sandbox.walletToken === '');
+
+const connected = await sandbox.walletConnect();
+if (!connected) {
+  vm.runInContext("walletApi('/api/wallet/session',{method:'POST',body:{roblox_id:'123456789',username:'Tester'}}).then(function(r){console.log('  direct walletApi OK, token:',String(r.token).slice(0,12))}).catch(function(e){console.log('  direct walletApi ERR:',e.message)})", sandbox);
+  await wait(300);
+}
+check('connect gets a token', connected === true && sandbox.WALLET_LIVE === true, { live: sandbox.WALLET_LIVE, token: !!sandbox.walletToken });
+
+// a bot deposit lands in D1
+await workerFetch('/api/bot/deposit', {
+  method: 'POST', headers: { 'X-Bot-Key': 'test-bot-key', 'Content-Type': 'application/json' },
+  body: { deposits: [{ uuid: 'c-1', roblox_id: '123456789', username: 'Tester', qty: 25000000, source: 'trade' }] },
+});
+const refreshed = await sandbox.walletRefresh();
+check('refresh pulls the deposit into the page', refreshed === true && sandbox.wallet === 25000000, { wallet: sandbox.wallet });
+check('wager need follows the deposit', sandbox.wagerNeed === 25000000 && sandbox.wagerDone === 0, { need: sandbox.wagerNeed, done: sandbox.wagerDone });
+
+// pet deposit becomes a wallet item
+await workerFetch('/api/bot/deposit', {
+  method: 'POST', headers: { 'X-Bot-Key': 'test-bot-key', 'Content-Type': 'application/json' },
+  body: { deposits: [{ uuid: 'c-2', roblox_id: '123456789', username: 'Tester', pet: 'Huge Bandana Shiba', pt: 0, sh: false }] },
+});
+await sandbox.walletRefresh();
+check('pet deposit shows as an item', sandbox.items.length === 1 && sandbox.items[0].name === 'Huge Bandana Shiba' && sandbox.items[0].value === 20660000, sandbox.items);
+
+// deposit panel lists the bot
+await workerFetch('/api/bot/heartbeat', {
+  method: 'POST', headers: { 'X-Bot-Key': 'test-bot-key', 'Content-Type': 'application/json' },
+  body: { bot: 'BloxyDep1', gems: 90000000, role: 'both', transport: 'both' },
+});
+els.set('deposit', el('deposit'));
+const botsBox = { innerHTML: '', textContent: '' };
+sandbox.document.querySelector = (sel) => (sel === '#deposit .bots-placeholder' ? botsBox : null);
+sandbox.depositBotsRender();
+await wait(400);
+check('deposit panel renders the online bot', /BloxyDep1/.test(botsBox.innerHTML), botsBox.innerHTML.slice(0, 160));
+
+// wager, then withdraw gems through the page function
+sandbox.wagered = 25000000;
+sandbox.wagerNeed = 25000000;
+sandbox.wagerDone = 25000000;
+sandbox.wallet = 25000000;
+sandbox.walletPushNow();          // the page always syncs before a withdrawal
+await wait(400);
+sandbox.document.querySelector = () => null;
+sandbox.__gemRaw = '5m'; sandbox.__gemG = 5000000;
+sandbox.walletWithdraw();
+await wait(600);
+const hist = await (await workerFetch('/api/wallet/withdrawals', { headers: { Authorization: 'Bearer ' + sandbox.walletToken } })).json();
+check('UI queues a gem withdrawal', hist.withdrawals.length === 1 && hist.withdrawals[0].status === 'queued', hist.withdrawals);
+check('balance dropped after the withdrawal', sandbox.wallet === 20000000, sandbox.wallet);
+
+// wager gate in the UI
+sandbox.wagerDone = 0;
+sandbox.walletWithdraw();
+await wait(200);
+check('UI blocks a withdrawal while wagering is short', /Wager/.test(lastToast), lastToast);
+
+// pet withdrawal through the page function
+sandbox.__gemRaw = ''; sandbox.__gemG = 0;
+sandbox.walletSel.add(sandbox.items[0].id);
+sandbox.walletWithdraw();
+await wait(600);
+const hist2 = await (await workerFetch('/api/wallet/withdrawals', { headers: { Authorization: 'Bearer ' + sandbox.walletToken } })).json();
+check('UI queues a pet withdrawal', hist2.withdrawals.some((w) => w.type === 'pet'), hist2.withdrawals.map((w) => w.type));
+check('pet left the wallet', sandbox.items.length === 0, sandbox.items.length);
+
+// the bot sees both jobs
+const queue = await (await workerFetch('/api/bot/withdrawals?bot=BloxyDep1', { headers: { 'X-Bot-Key': 'test-bot-key' } })).json();
+check('bot queue holds both jobs', queue.count === 2, queue.withdrawals.map((w) => w.type));
+
+// sync pushes local play back up
+sandbox.wallet = 12345678;
+sandbox.wagered = 999999;
+sandbox.items = [{ id: 'witem-x', name: 'Huge Cat', value: 30000000, type: 'pet' }];
+sandbox.walletPush();
+await wait(2000);
+const after = await (await workerFetch('/api/wallet', { headers: { Authorization: 'Bearer ' + sandbox.walletToken } })).json();
+check('debounced sync reaches D1', after.wallet.gems === 12345678 && after.wallet.wagered === 999999, { gems: after.wallet.gems, wagered: after.wallet.wagered });
+check('sync keeps the page pet list', after.wallet.pets.length === 1 && after.wallet.pets[0].name === 'Huge Cat', after.wallet.pets);
+
+// live wording swap
+const demoEl = { textContent: 'Demo wallet', dataset: {} };
+sandbox.document.querySelector = (sel) => (sel === '.wlt-demo' ? demoEl : null);
+sandbox.walletLiveUi();
+check('demo wording replaced when live', /held by the site/.test(demoEl.textContent), demoEl.textContent.slice(0, 70));
+
+// fallback when the API is not configured
+const bare = new vm.createContext(Object.assign({}, sandbox, { WALLET_LIVE: false }));
+console.log(failures ? `\n${failures} FAILED` : '\nall client checks passed');
+process.exit(failures ? 1 : 0);

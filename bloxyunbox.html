@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="2.89"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="2.90"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -2493,7 +2493,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v2.89</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v2.90</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -3499,9 +3499,9 @@ async function admTestMoneyRemove(name){
 setInterval(function(){try{if(!document.hidden&&rbxGet()){tmSyncMe();const a=document.getElementById('admin');if(a&&!a.classList.contains('hidden')&&authToken())tmAdmSync()}}catch(e){}},15000);
 const fmt=n=>Number(n).toLocaleString('en-US');const short=n=>new Intl.NumberFormat('en-US',{notation:'compact',maximumFractionDigits:2}).format(n).toLowerCase();
 function showWin(n){const e=document.getElementById('winPop');e.innerHTML='+ '+GEM+' '+short(n);e.getAnimations().forEach(a=>a.cancel());e.animate([{opacity:1},{opacity:0}],{duration:2000,easing:'ease-in'})}
-function persist(){try{const u=rbxGet();if(u)rbxStore(u)}catch(e){}try{localStorage.wallet=wallet;localStorage.items=JSON.stringify(items);localStorage.hist=JSON.stringify(hist)}catch(e){}wagerSave();renderWallet();bjBal()}
+function persist(){try{const u=rbxGet();if(u)rbxStore(u)}catch(e){}try{localStorage.wallet=wallet;localStorage.items=JSON.stringify(items);localStorage.hist=JSON.stringify(hist)}catch(e){}wagerSave();renderWallet();bjBal();try{walletPush()}catch(e){}}
 function toast(s){if(/^(Enter|Insufficient|Not enough|Wallet must|Find a gem|Finish|Item removal|Roblox deposits)/.test(s))SFX.error();let t=document.getElementById('toast');t.textContent=s;t.style.display='block';setTimeout(()=>t.style.display='none',2200)}
-function modal(id){document.getElementById(id).style.display='flex'}function closeModal(id){document.getElementById(id).style.display='none'}
+function modal(id){document.getElementById(id).style.display='flex';if(id==='deposit')try{depositBotsRender()}catch(e){}}function closeModal(id){document.getElementById(id).style.display='none'}
 /* ===== Unsettled game bets: refund mid-game wagers after a refresh ===== */
 const PENDING_BET_KEY='bloxyPendingBetV1',PENDING_BET_ALIVE_MS=180000,PENDING_BET_BEAT_MS=15000;
 let pendingBets={};
@@ -3616,7 +3616,203 @@ function toggleTrades(){const t=document.getElementById('walletTrades'),b=docume
 function walletGemAmount(){const inp=document.getElementById('wltGemIn'),raw=inp?String(inp.value||'').trim():'',pv=raw?bjParse(raw):0;return {inp:inp,raw:raw,g:Number.isFinite(pv)&&pv>=1?Math.floor(pv):0}}
 function walletWagerMsg(){return 'Wager '+short(wagerLeft())+' more gems before withdrawing gems.'}
 function walletMaxGems(){if(rbxNeedVerify())return;if(tmHeld()>0){toast(tmWithdrawMsg());return}const amt=Math.floor(wallet);if(wagerLeft()>0){toast(walletWagerMsg());return}if(amt<1){toast('You have no gems to withdraw');return}const inp=document.getElementById('wltGemIn');if(inp)inp.value=String(amt);walletSyncUI();SFX.click()}
-function walletWithdraw(){if(rbxNeedVerify())return;const {inp,raw,g}=walletGemAmount(),sel=walletSelPets();let err='';if(raw){if(!g)err='Enter a valid gem amount to withdraw.';else if(tmHeld()>0)err=tmWithdrawMsg();else if(wagerLeft()>0)err=walletWagerMsg();else if(g>wallet)err='Not enough gems to withdraw.'}if(err){toast(err);return}const gems=g;if(!gems&&!sel.length){toast('Select pets or enter gems to withdraw.');return}const parts=[];if(gems>0){wallet-=gems;walletLog('Gems',gems,'Withdrawn',true);if(inp)inp.value='';parts.push(short(gems)+' gems')}if(sel.length){const total=sel.reduce((a,x)=>a+(+x.value||0),0),n=sel.length;walletDrop(sel);walletSel.clear();walletLog(n+' pet'+(n>1?'s':''),total,'Withdrawn',false);parts.push(n+' pet'+(n>1?'s':''))}const msg='Withdrew '+parts.join(' and ')+(gems?' (demo)':'');persist();SFX.cashout();toast(err?msg+'. '+err:msg)}
+/* ===== live wallet: deposits and withdrawals handled by the Roblox bots ===== */
+var WALLET_LIVE=false, walletToken='', walletSyncTimer=null, walletSyncBusy=false, walletSyncQueued=false, walletPollTimer=null;
+
+function walletApi(path, opts){
+  opts = opts || {};
+  var headers = {'Accept':'application/json'};
+  if (opts.body) headers['Content-Type'] = 'application/json';
+  if (walletToken) headers['Authorization'] = 'Bearer ' + walletToken;
+  return fetch(path, {method: opts.method || 'GET', headers: headers, cache: 'no-store', body: opts.body ? JSON.stringify(opts.body) : undefined})
+    .then(function(r){
+      return r.json().catch(function(){ return {}; }).then(function(j){
+        if (!r.ok || j.ok === false) { var e = new Error(j.message || j.error || ('HTTP ' + r.status)); e.code = j.error; throw e; }
+        return j;
+      });
+    });
+}
+
+function walletTokenLoad(){ try { walletToken = localStorage.bloxyWalletToken || ''; } catch(e) { walletToken = ''; } }
+function walletTokenSave(t){ walletToken = t || ''; try { if (t) localStorage.bloxyWalletToken = t; else localStorage.removeItem('bloxyWalletToken'); } catch(e) {} }
+
+function walletVariantOf(name){
+  var s = String(name || '').trim().toLowerCase(), sh = s.indexOf('shiny ') === 0, rest = sh ? s.slice(6) : s;
+  var base = rest.indexOf('golden ') === 0 ? 'Golden' : (rest.indexOf('rainbow ') === 0 ? 'Rainbow' : 'Normal');
+  return sh ? (base === 'Normal' ? 'Shiny' : 'Shiny ' + base) : base;
+}
+
+function walletConnect(){
+  var u = rbxGet();
+  if (!u || !u.id || !u.name) return Promise.resolve(false);
+  return walletApi('/api/wallet/session', {method:'POST', body:{roblox_id:String(u.id), username:u.name}})
+    .then(function(r){
+      walletTokenSave(r.token);
+      WALLET_LIVE = true;
+      var w = r.wallet || {};
+      var empty = !(+w.gems || 0) && !((w.pets || []).length) && !(+w.deposited || 0);
+      if (empty && (wallet > 0 || items.length > 0)) { walletLiveUi(); walletPushNow(); }
+      else { walletApply(w); }
+      walletLiveUi();
+      walletPollStart();
+      return true;
+    })
+    .catch(function(e){
+      WALLET_LIVE = false;
+      walletTokenSave('');
+      walletLiveUi();
+      if (e && e.code && e.code !== 'wallet_not_configured') console.warn('[wallet] connect failed:', e.message);
+      return false;
+    });
+}
+
+function walletRefresh(){
+  if (!WALLET_LIVE) return Promise.resolve(false);
+  if (walletSyncTimer || walletSyncBusy) return Promise.resolve(false);
+  return walletApi('/api/wallet').then(function(r){ walletApply(r.wallet); return true; }).catch(function(){ return false; });
+}
+
+function walletApply(w){
+  if (!w) return;
+  wallet = Math.max(0, Math.floor(+w.gems || 0));
+  wagerNeed = Math.max(0, Math.floor(+w.wager_required || 0));
+  wagerDone = Math.min(wagerNeed, Math.max(0, Math.floor(+w.wagered || 0)));
+  var old = {};
+  items.forEach(function(x){ if (x && x.id) old[x.id] = x; });
+  items = (w.pets || []).map(function(p){
+    var prev = old[p.uid] || {};
+    var it = {id:p.uid, name:p.name, value:Math.max(0, Math.floor(+p.value || 0)), type:'pet'};
+    if (prev.asset) it.asset = prev.asset;
+    return it;
+  });
+  walletSel.forEach(function(id){ if (!items.some(function(x){ return x.id === id; })) walletSel.delete(id); });
+  try {
+    localStorage.wallet = wallet;
+    localStorage.items = JSON.stringify(items);
+    localStorage.wagerNeed = String(wagerNeed);
+    localStorage.wagerDone = String(wagerDone);
+  } catch(e) {}
+  renderWallet(); bjBal();
+}
+
+function walletPush(){
+  if (!WALLET_LIVE || !walletToken) return;
+  if (walletSyncTimer) clearTimeout(walletSyncTimer);
+  walletSyncTimer = setTimeout(walletPushNow, 1200);
+}
+
+function walletPushNow(){
+  walletSyncTimer = null;
+  if (!WALLET_LIVE || !walletToken) return;
+  if (walletSyncBusy) { walletSyncQueued = true; return; }
+  walletSyncBusy = true;
+  var u = rbxGet();
+  var pets = items.filter(function(x){ return x && x.type !== 'gem'; }).map(function(x){
+    return {uid:String(x.id), name:String(x.name), variant:walletVariantOf(x.name), value:Math.max(0, Math.floor(+x.value || 0))};
+  });
+  walletApi('/api/wallet/sync', {method:'POST', body:{gems:Math.floor(wallet), wagered:Math.floor(wagered), username:u ? u.name : '', pets:pets}})
+    .then(function(){ walletSyncBusy = false; if (walletSyncQueued) { walletSyncQueued = false; walletPush(); } })
+    .catch(function(e){
+      walletSyncBusy = false;
+      if (e && (e.code === 'bad_token' || e.code === 'verify_first')) { WALLET_LIVE = false; walletTokenSave(''); walletLiveUi(); }
+      if (walletSyncQueued) { walletSyncQueued = false; walletPush(); }
+    });
+}
+
+function walletPollStart(){
+  if (walletPollTimer) return;
+  walletPollTimer = setInterval(function(){
+    if (!WALLET_LIVE) return;
+    var w = document.getElementById('wallet'), d = document.getElementById('deposit');
+    var onWallet = w && !w.classList.contains('hidden');
+    var onDeposit = d && d.style.display === 'flex';
+    if (onWallet || onDeposit) walletRefresh();
+  }, 12000);
+}
+
+function walletLiveUi(){
+  document.body.classList.toggle('wallet-live', WALLET_LIVE);
+  var demo = document.querySelector('.wlt-demo');
+  if (demo) {
+    if (!demo.dataset.demoText) demo.dataset.demoText = demo.textContent;
+    demo.textContent = WALLET_LIVE
+      ? 'Your gems and pets are held by the site, so they follow you to any device.'
+      : demo.dataset.demoText;
+  }
+  var dis = document.querySelector('.deposit-disclaimer');
+  if (dis) {
+    if (!dis.dataset.demoText) dis.dataset.demoText = dis.textContent;
+    dis.textContent = WALLET_LIVE
+      ? 'Only trade with the bots listed above. A deposit is credited the moment the bot confirms the trade or the gift.'
+      : dis.dataset.demoText;
+  }
+}
+
+function depositBotsRender(){
+  var box = document.querySelector('#deposit .bots-placeholder');
+  if (!box) return;
+  if (!WALLET_LIVE) {
+    var u = rbxGet();
+    box.innerHTML = '<small>ACTIVE BOTS</small><div class="bot-empty"><strong>' +
+      (u ? 'Deposits are temporarily unavailable' : 'Verify your Roblox account to deposit') +
+      '</strong><p>' + (u ? 'The bot service is not answering right now. Try again in a minute.' : 'Deposits are credited to the account you verify with.') + '</p></div>';
+    return;
+  }
+  fetch('/api/bots', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(d){
+    var bots = (d.bots || []).filter(function(b){ return b.online; });
+    if (!bots.length) {
+      box.innerHTML = '<small>ACTIVE BOTS</small><div class="bot-empty"><strong>No deposit bot is online right now</strong><p>Bots show up here the moment they connect. Nothing is lost, reopen this panel in a minute.</p></div>';
+      return;
+    }
+    box.innerHTML = '<small>ACTIVE BOTS</small>' + bots.map(function(b){
+      var stock = (b.gems == null) ? '' : (' · ' + short(b.gems) + ' gems');
+      var how = b.transport === 'mailbox' ? 'trade or mailbox' : 'trade';
+      return '<div class="bot-row"><div class="bot-row-t"><b>' + escapeMarket(b.name) + '</b><small>' + how + stock + '</small></div>' +
+        '<button type="button" class="btn" onclick="window.open(\'' + escapeMarket(b.join_link || '') + '\',\'_blank\',\'noopener\')">Join</button></div>';
+    }).join('') +
+    '<button type="button" class="btn bot-refresh" onclick="walletRefresh().then(function(ok){toast(ok?\'Wallet refreshed\':\'Could not refresh the wallet\')})">Refresh my balance</button>';
+  }).catch(function(){
+    box.innerHTML = '<small>ACTIVE BOTS</small><div class="bot-empty"><strong>Bots are unavailable right now</strong><p>Try again in a moment.</p></div>';
+  });
+}
+
+function walletInit(){
+  walletTokenLoad();
+  walletLiveUi();
+  setTimeout(function(){ if (rbxGet()) walletConnect(); }, 500);
+}
+
+
+function walletWithdraw(){
+  const {inp,raw,g}=walletGemAmount(),sel=walletSelPets();
+  let err='';
+  if(raw){ if(!g) err='Enter a valid gem amount to withdraw.'; else if(wagerLeft()>0) err=walletWagerMsg(); else if(g>wallet) err='Not enough gems to withdraw.'; }
+  if(err){ toast(err); return; }
+  const gems=g;
+  if(!gems&&!sel.length){ toast('Select pets or enter gems to withdraw.'); return; }
+  if(!WALLET_LIVE){
+    const parts=[];
+    if(gems>0){ wallet-=gems; walletLog('Gems',gems,'Withdrawn',true); if(inp)inp.value=''; parts.push(short(gems)+' gems'); }
+    if(sel.length){ const total=sel.reduce((a,x)=>a+(+x.value||0),0),n=sel.length; walletDrop(sel); walletSel.clear(); walletLog(n+' pet'+(n>1?'s':''),total,'Withdrawn',false); parts.push(n+' pet'+(n>1?'s':'')); }
+    persist(); SFX.cashout(); toast('Withdrew '+parts.join(' and ')+' (demo)');
+    return;
+  }
+  const jobs=[];
+  if(gems>0) jobs.push({type:'gems',amount:gems,transport:'mailbox'});
+  sel.forEach(function(x){ jobs.push({type:'pet',pet_uid:String(x.id),transport:'trade'}); });
+  (async function(){
+    let done=0, firstErr='', lastType='';
+    for(const j of jobs){
+      try{ const r=await walletApi('/api/wallet/withdraw',{method:'POST',body:j}); walletApply(r.wallet); done++; lastType=j.type; }
+      catch(e){ if(!firstErr) firstErr=e.message||'Withdrawal failed'; }
+    }
+    if(inp) inp.value='';
+    walletSel.clear();
+    persist(); try{renderInventory()}catch(e){}
+    if(done){ SFX.cashout(); toast(done===1?(lastType==='gems'?'Withdrawal queued: '+short(jobs[0].amount)+' gems':'Withdrawal queued: 1 pet'):'Withdrawals queued: '+done); }
+    if(firstErr) toast(firstErr);
+  })();
+}
 function depositItem(){if(rbxNeedVerify())return;toast('Roblox deposits are not connected yet')}
 function openDeposit(){if(rbxNeedVerify())return;modal('deposit')}
 function removeItem(i){toast('Item removal is unavailable until verified inventory is connected')}
@@ -4885,7 +5081,7 @@ function rbxName(){const u=rbxGet();return u?u.name:'Guest'}
 function rbxVerified(){return !!rbxGet()}
 /* Verified, but the server rejected the saved token: playing still works; named chat and owner tools ask to re-verify. */
 function rbxSessionDead(){const u=rbxGet();return !!(u&&u.sessionDead===true)}
-function rbxGate(p){if(!RBX_GAMES.includes(p)||rbxVerified())return false;rbxPendingPage=p;rbxOpen(0);return true}
+function rbxGate(p){if(rbxVerified())return false;rbxPendingPage=p;try{rbxOpen(0)}catch(e){}return true}
 function rbxNeedVerify(){if(rbxVerified())return false;try{rbxPendingPage=null;rbxOpen(0)}catch(e){}return true}
 function rbxOpen(step){rbxShow(step===0?0:1);document.getElementById('rbxErr1').textContent='';document.getElementById('rbxModal').style.display='flex';if(step!==0)setTimeout(()=>document.getElementById('rbxUser').focus(),50)}
 function rbxClose(){rbxStopCheck();document.getElementById('rbxModal').style.display='none';rbxPendingPage=null}
@@ -4952,7 +5148,7 @@ async function rbxDone(){const err=document.getElementById('rbxErr2'),btn=docume
   const u={id:d.id,name:d.name||rbxFound.name,avatar:rbxFound.avatar||'',avatarFull:rbxFound.avatarFull||'',token:d.token,verified:true};
   rbxStore(u);try{localStorage.removeItem(SESSION_KEY)}catch(e){}authUser={id:String(d.id),name:u.name};
   rbxFound=u;const go=rbxPendingPage;rbxPending=null;document.getElementById('rbxModal').style.display='none';rbxPendingPage=null;
-  rbxApply();rbxRefreshAvatar();toast('Verified as '+u.name+'! You can leave the group now.');if(go)page(go);if(go==='giveaways'){try{if(typeof gvHostOpen==='function')gvHostOpen(true)}catch(e){}}}
+  rbxApply();rbxRefreshAvatar();try{walletConnect()}catch(e){}toast('Verified as '+u.name+'! You can leave the group now.');if(go)page(go);if(go==='giveaways'){try{if(typeof gvHostOpen==='function')gvHostOpen(true)}catch(e){}}}
  catch(e){err.textContent="Couldn't check Roblox right now. Try again in a moment. ("+e.message+")"}
  finally{btn.disabled=false;btn.textContent='Verify'}}
 function rbxApply(){const u=rbxGet();
@@ -4982,6 +5178,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'2.90',date:'December 25, 2026',summary:'Live wallet, deposit bots and Roblox-only access'},
   {version:'2.89',date:'December 24, 2026',summary:'6x6 Mines icon with a fixed mine tile'},
   {version:'2.88',date:'December 24, 2026',summary:'Purple Mines icon and board, bigger BloxyTurn logo'},
   {version:'2.87',date:'December 24, 2026',summary:'Host a giveaway button always shows and says what you need'},
@@ -6972,6 +7169,49 @@ document.addEventListener('keydown',e=>{
 });
 try{cfRestorePending();cfRenderLobby();cfRenderHistoryLists()}catch(e){}
 
+</script>
+<div id="guestLock" class="on">
+  <div class="gl-card">
+    <div class="gl-logo">BLOXYTURN</div>
+    <h2>Sign in to play</h2>
+    <p>BloxyTurn is for verified Roblox accounts only. Verify once and you stay signed in on this device.</p>
+    <button type="button" class="btn blue gl-btn" onclick="rbxOpen(0)">Verify with Roblox</button>
+    <small>No account? You can still watch, but games, wallet and chat need a verified Roblox name.</small>
+  </div>
+</div>
+<style>
+#guestLock{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;padding:22px;
+  background:radial-gradient(circle at 50% 0%,rgba(255,209,102,.10),transparent 55%),linear-gradient(160deg,#0a2a1f,#061611 70%);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#guestLock.on{display:flex}
+.gl-card{width:100%;max-width:420px;background:linear-gradient(165deg,#123c2d,#0a231a);border:1px solid #2f6b52;border-radius:22px;
+  padding:26px 22px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.55),inset 0 1px rgba(255,246,229,.10)}
+.gl-logo{font-family:var(--hf,inherit);font-size:13px;letter-spacing:3px;color:#ffd166;font-weight:900}
+.gl-card h2{margin:10px 0 8px;font-size:26px;line-height:1.1;color:#fff6e5}
+.gl-card p{margin:0 0 18px;color:#b9d6c7;font-size:14px;line-height:1.5}
+.gl-btn{width:100%;min-height:46px;font-size:15px}
+.gl-card small{display:block;margin-top:14px;color:#7fa593;font-size:11.5px;line-height:1.5}
+@media(max-width:360px){.gl-card h2{font-size:22px}.gl-card{padding:22px 16px}}
+</style>
+<script>
+(function(){
+  function lockSync(){
+    var el=document.getElementById('guestLock'); if(!el) return;
+    var ok=false; try{ ok = (typeof rbxVerified==='function') && rbxVerified(); }catch(e){}
+    el.classList.toggle('on', !ok);
+    if (ok && typeof walletInit==='function' && !window.__walletBooted) { window.__walletBooted=true; try{walletInit()}catch(e){} }
+    document.documentElement.classList.toggle('guest-locked', !ok);
+  }
+  window.guestLockSync=lockSync;
+  try{
+    var prev=window.rbxApply;
+    if(typeof prev==='function'){ window.rbxApply=function(){ var r=prev.apply(this,arguments); try{lockSync()}catch(e){} return r; }; }
+  }catch(e){}
+  document.addEventListener('DOMContentLoaded',lockSync);
+  window.addEventListener('load',lockSync);
+  setTimeout(lockSync,0); setTimeout(lockSync,400); setTimeout(lockSync,1200);
+  setInterval(lockSync,700);
+})();
 </script>
 </body></html>
 <style>
