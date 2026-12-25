@@ -199,7 +199,7 @@ check('deposit panel renders the online bot', /Bloxyturn_1/.test(botsBox.innerHT
 db.prepare("UPDATE wallet_bots SET last_seen = ? WHERE name = 'BloxyDep1'").run(Date.now() - 200000);
 sandbox.depositBotsRender(true);
 await wait(400);
-check('deposit panel lists the offline bot with its Offline badge', /Bloxyturn_1/.test(botsBox.innerHTML) && /Offline/.test(botsBox.innerHTML) && /Deposit bot is offline right now/.test(botsBox.innerHTML), botsBox.innerHTML.slice(0, 220));
+check('deposit panel shows the offline bot in the withdrawal card style', /Bloxyturn_1/.test(botsBox.innerHTML) && /wlt-botcard/.test(botsBox.innerHTML) && /Deposits are handled by this bot/.test(botsBox.innerHTML) && /wlt-botst offline/.test(botsBox.innerHTML) && />Offline</.test(botsBox.innerHTML) && /wlt-steps/.test(botsBox.innerHTML) && /wlt-warn/.test(botsBox.innerHTML) && /Profile/.test(botsBox.innerHTML), botsBox.innerHTML.slice(0, 220));
 
 // a withdraw-only bot is not listed as a deposit bot
 await workerFetch('/api/bot/heartbeat', {
@@ -218,7 +218,7 @@ await workerFetch('/api/bot/heartbeat', {
 });
 sandbox.depositBotsRender(true);
 await wait(400);
-check('deposit panel shows the bot online again after the next heartbeat', /Online/.test(botsBox.innerHTML) && !/offline right now/.test(botsBox.innerHTML), botsBox.innerHTML.slice(0, 220));
+check('deposit panel shows the bot online again after the next heartbeat', /wlt-botst online/.test(botsBox.innerHTML) && />Online</.test(botsBox.innerHTML) && !/wlt-botst offline/.test(botsBox.innerHTML), botsBox.innerHTML.slice(0, 220));
 
 // wager, then withdraw gems through the page function
 sandbox.wagered = 25000000;

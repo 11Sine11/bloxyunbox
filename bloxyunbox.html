@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.40"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.41"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -2567,13 +2567,13 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
 <button type="button" class="chat-act rules-back" id="rulesBackBtn" onclick="chatTab('chat')"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg><span>Back to chat</span></button>
 </div></div></aside></div>
 <div class="modalback pk-back" id="petPicker" role="dialog" aria-modal="true" aria-labelledby="pkTitle" onclick="if(event.target===this)pkClose()"><div class="pk-panel"><div class="pk-head"><div><h2 id="pkTitle">Choose wallet items</h2><p>Pick pets from your wallet to use as your bet. Their RAP value sets the bet amount. Wins pay gems.</p></div><button type="button" class="pk-x" onclick="pkClose()" aria-label="Close item picker">✕</button></div><div class="pk-searchrow"><label class="pk-search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><input id="pkSearch" type="text" placeholder="Search wallet pets" autocomplete="off" oninput="pkRender()" aria-label="Search wallet pets"></label><button type="button" class="pk-mini" id="pkSelectAll" onclick="pkSelectShown()">Select shown</button><button type="button" class="pk-mini" onclick="pkClear()">Clear</button></div><div class="pk-list" id="pkList"></div><div class="pk-foot"><div class="pk-sum"><small>Selected value</small><b id="pkTotal">0</b><span id="pkCount">0 items selected</span></div><div class="pk-actions"><button type="button" class="pk-cancel" onclick="pkClose()">Cancel</button><button type="button" class="pk-apply" id="pkApply" onclick="pkApply()" disabled>Use items</button></div></div></div></div>
-<div class="modalback" id="deposit"><div class="deposit-panel"><div class="deposit-head"><h2><span class="dep-logo" role="img" aria-label="BloxyTurn"><span class="bt-word"><span class="bt-name"><span class="bt-a">Bloxy</span><span class="bt-b">Turn</span></span></span></span></h2><button class="close" onclick="closeModal('deposit')"><svg class="ic " aria-hidden="true"><use href="#i-x"/></svg></button></div><div class="value-notice"><strong>Check your pet values</strong><p>Every pet you deposit is credited at its live in-game RAP value (gems) for that exact pet and variant. Gems are credited 1:1. Pets without a RAP value are not credited and cannot be wagered. Always check an item's RAP before sending a trade.</p><button class="btn" onclick="valuesOpen()"><svg class="ic " aria-hidden="true"><use href="#i-search"/></svg> Check Pet Values</button></div><div class="deposit-steps"><div><b>1</b><span>Click Join to enter the deposit bot's server in Roblox.</span></div><div><b>2</b><span>Send a trade to the bot with eligible pets or gems, then confirm it in Roblox.</span></div><div><b>3</b><span>Your items appear in your inventory once the trade is confirmed and verified.</span></div></div><div class="deposit-warning"><svg class="ic " aria-hidden="true"><use href="#i-info"/></svg> <span><strong>Beware of bot impersonators.</strong> Only trade with verified deposit bots. Bots will never message you first.</span></div><div class="bots-placeholder"><small>ACTIVE BOTS</small><div class="bot-empty"><strong>Deposit bots show up here when one is online</strong><p>Open this panel again in a minute if no bot is listed.</p></div></div><p class="deposit-disclaimer">Only trade with the bots listed above. A deposit is credited the moment the bot confirms the trade or the gift.</p></div></div>
+<div class="modalback" id="deposit"><div class="deposit-panel"><div class="deposit-head"><h2><span class="dep-logo" role="img" aria-label="BloxyTurn"><span class="bt-word"><span class="bt-name"><span class="bt-a">Bloxy</span><span class="bt-b">Turn</span></span></span></span></h2><button class="close" onclick="closeModal('deposit')"><svg class="ic " aria-hidden="true"><use href="#i-x"/></svg></button></div><div class="value-notice"><strong>Check your pet values</strong><p>Every pet you deposit is credited at its live in-game RAP value (gems) for that exact pet and variant. Gems are credited 1:1. Pets without a RAP value are not credited and cannot be wagered. Always check an item's RAP before sending a trade.</p><button class="btn" onclick="valuesOpen()"><svg class="ic " aria-hidden="true"><use href="#i-search"/></svg> Check Pet Values</button></div><div class="bots-placeholder"><div class="bot-empty"><strong>Loading the deposit bot…</strong></div></div><p class="deposit-disclaimer">Only trade with the bots listed above. A deposit is credited the moment the bot confirms the trade or the gift.</p></div></div>
 <div class="modalback" id="changelogModal" role="dialog" aria-modal="true" aria-labelledby="changelogTitle" onclick="if(event.target===this)closeChangelog()">
   <div class="changelog-panel">
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.40</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.41</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -3872,7 +3872,7 @@ function copyBotName(u){try{navigator.clipboard.writeText(u);toast('Copied @'+u)
   function walletBotsForWithdraw(force){
     const el=document.getElementById('botCardW'); if(!el) return;
     if(typeof WALLET_LIVE==='undefined'||!WALLET_LIVE||typeof rbxVerified!=='function'||!rbxVerified()){el.classList.add('hidden');return}
-    const now=Date.now(); if(!force&&now-walletBotsAt<30000) return; walletBotsAt=now;
+    const now=Date.now(); if(!force&&now-walletBotsAt<10000) return; walletBotsAt=now;
     fetch('/api/bots',{cache:'no-store'}).then(r=>r.json()).then(d=>{
       const list=((d&&d.bots)||[]).filter(function(x){return x&&String(x.role||'both')!=='deposit'}); const b=list.find(function(x){return x&&x.online})||list[0]; const av=(d&&d.avatar)||'';
       if(!b){el.classList.add('hidden');return}
@@ -3980,42 +3980,40 @@ function depositBotsRender(force){
   function paint(key, html){ if (depositBotsBox === box && depositBotsKey === key) return; depositBotsBox = box; depositBotsKey = key; box.innerHTML = html; }
   if (!WALLET_LIVE) {
     var u = rbxGet();
-    paint('nolive:' + (u ? 1 : 0), '<small>ACTIVE BOTS</small><div class="bot-empty"><strong>' +
+    paint('nolive:' + (u ? 1 : 0), '<div class="bot-empty"><strong>' +
       (u ? 'Deposits are temporarily unavailable' : 'Verify your Roblox account to deposit') +
       '</strong><p>' + (u ? 'The bot service is not answering right now. Try again in a minute.' : 'Deposits are credited to the account you verify with.') + '</p></div>');
     return;
   }
   fetch('/api/bots', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(d){
-    var bots = (d.bots || []).filter(function(b){ return b && String(b.role || 'both') !== 'withdraw'; }).sort(function(a, b){ return (b.online ? 1 : 0) - (a.online ? 1 : 0); });
-    if (!bots.length) {
-      paint('none', '<small>ACTIVE BOTS</small><div class="bot-empty"><strong>No deposit bot is online right now</strong><p>Bots show up here the moment they connect. Nothing is lost, reopen this panel in a minute.</p></div>');
+    var list = ((d && d.bots) || []).filter(function(x){ return x && String(x.role || 'both') !== 'withdraw'; });
+    var b = list.find(function(x){ return x && x.online; }) || list[0];
+    var av = (d && d.avatar) || '';
+    if (!b) {
+      paint('none', '<div class="bot-empty"><strong>No deposit bot is online right now</strong><p>Bots show up here the moment they connect. Nothing is lost, reopen this panel in a minute.</p></div>');
       return;
     }
-    var noneOnline = !bots.some(function(b){ return b.online; });
-    var botAv = (d && d.avatar) || '';
-    var botKey = JSON.stringify([botAv, d.bot || null, d.bot_id || '', noneOnline, bots.map(function(b){ return [b.name, b.online, b.status, b.status_label, b.gems, b.transport, b.join_link]; })]);
-    paint(botKey, '<small>ACTIVE BOTS</small>' + bots.map(function(b){
-      var stock = (b.gems == null) ? '' : (' · ' + short(b.gems) + ' gems');
-      var how = b.transport === 'mailbox' ? 'trade or mailbox' : 'trade';
-      var prof = b.profile || (d && d.bot) || null;
-      var handle = prof && prof.username ? '@' + prof.username : '@' + b.name;
-      var shown = prof && prof.display ? prof.display : b.name;
-      var pid = (prof && prof.id) ? prof.id : ((d && d.bot_id) || '12285083656');
-      var uName2 = (prof && prof.username) ? prof.username : b.name;
-      var dotCls = b.status || (b.online ? 'online' : 'offline');
-      var head = '<div class="bot-row-head"><span class="wlt-avwrap"><img class="wlt-botav" src="' + botAv + '" alt=""><i class="wlt-dot ' + dotCls + '"></i></span>'
-        + '<div class="wlt-botinfo"><b>' + shown + '</b>'
-        + '<small class="wlt-botuser"><span>' + handle + stock + '</span>'
-        + '<button type="button" class="wlt-copy" data-u="' + uName2 + '" onclick="copyBotName(this.dataset.u)">Copy</button></small>'
-        + '<span class="wlt-botst ' + ((b.status)||'online') + '">' + ((b.status_label)||'Online') + '</span></div></div>';
-      return '<div class="bot-row">' + head + '<div class="bot-row-a"><small>' + how + '</small>' +
-        '<a class="btn" target="_blank" rel="noopener" href="https://www.roblox.com/users/' + pid + '/profile">Profile</a>' +
-        '<button type="button" class="btn blue" onclick="window.open(\'' + escapeMarket(b.join_link || '') + '\',\'_blank\',\'noopener\')">Join</button></div></div>';
-    }).join('') +
-    (noneOnline ? '<div class="bot-empty bot-offline-note"><strong>Deposit bot is offline right now</strong><p>It shows Online here the moment it reconnects. Do not trade until it is Online. Nothing is lost, check again in a minute.</p></div>' : '') +
-    '<button type="button" class="btn bot-refresh" onclick="depositBotsRender(true);walletRefresh().then(function(ok){toast(ok?\'Wallet refreshed\':\'Could not refresh the wallet\')})">Refresh my balance</button>');
+    var prof = (b.profile) || ((d && d.bot) || null);
+    var bb = Object.assign({}, b, {profile: prof});
+    var pid = (prof && prof.id) ? prof.id : ((d && d.bot_id) || '12285083656');
+    var link = 'https://www.roblox.com/users/' + pid + '/profile';
+    var wn = (bb && bb.profile && bb.profile.username) ? bb.profile.username : bb.name;
+    var jl = String(b.join_link || (d && d.join_link) || '');
+    var join = jl ? ' <a class="wlt-copy" target="_blank" rel="noopener" href="' + escapeMarket(jl) + '" style="text-decoration:none">Join</a>' : '';
+    var key = JSON.stringify([av, d.bot || null, d.bot_id || '', b.name, b.online, b.status, b.status_label, b.gems, b.transport, jl]);
+    paint(key, '<div class="wlt-botcard">'
+      + '<div class="wlt-bothead">Deposits are handled by this bot</div>'
+      + '<div class="wlt-botrow">' + botCardHtml(bb, av, '<a class="btn blue" target="_blank" rel="noopener" href="' + link + '">Profile</a>') + '</div>'
+      + '<div class="wlt-steps">'
+      + '<div><b>1</b><span>Join the bot server in Roblox.' + join + '</span></div>'
+      + '<div><b>2</b><span>Open a trade with the bot from the account you verified with.</span></div>'
+      + '<div><b>3</b><span>Trade your pets or gems to the bot. They are added when the bot confirms the trade.</span></div>'
+      + '</div>'
+      + '<div class="wlt-botnote">Your items are added to your wallet the moment the bot confirms. If the trade is not readied in 60 seconds the bot cancels and waits for you to open it again.</div>'
+      + '<div class="wlt-warn"><b>Beware of bot impersonators.</b> Only trade @' + escapeMarket(wn) + '. Nobody from BloxyTurn will ever ask you to trade another account.</div>'
+      + '</div>');
   }).catch(function(){
-    paint('error', '<small>ACTIVE BOTS</small><div class="bot-empty"><strong>Bots are unavailable right now</strong><p>Try again in a moment.</p></div>');
+    paint('error', '<div class="bot-empty"><strong>Bots are unavailable right now</strong><p>Try again in a moment.</p></div>');
   });
 }
 
@@ -5415,6 +5413,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'3.41',date:'December 25, 2026',summary:'Deposit bot card matches withdrawals and shows live status'},
   {version:'3.40',date:'December 25, 2026',summary:'Fit coinflip avatars inside their square frame'},
   {version:'3.39',date:'December 25, 2026',summary:'Reset changelog'}
 ];
@@ -9364,7 +9363,7 @@ body.xmas .deposit-panel h2,body.xmas .promo-panel h2,body.xmas .rbx-panel h2,bo
 body.xmas .promo-panel .btn{background:linear-gradient(180deg,#ffe08a,#e0a233)!important;color:#2a1c05!important;border-color:#fff1c4!important;}
 body.xmas .deposit-head{border-bottom:1px solid rgba(255,209,102,.15)!important;}
 body.xmas .deposit-steps>div,body.xmas .deposit-warning,body.xmas .value-notice{background:#0a231a!important;border-color:#2a5a46!important;color:#cfe3d8!important;}
-body.xmas .bot-empty,body.xmas .bots-placeholder{background:#0a231a!important;border-color:#2a5a46!important;color:#a6c4b5!important;}
+body.xmas .bot-empty{background:#0a231a!important;border-color:#2a5a46!important;color:#a6c4b5!important;}
 body.xmas .toast{background:linear-gradient(180deg,#7f1422,#4a0b15)!important;border-color:#ffd166!important;color:#fff6e5!important;box-shadow:0 10px 30px rgba(0,0,0,.5);}
 /* ----- Chat / rain / rules ----- */
 body.xmas .chat{background:radial-gradient(400px 200px at 50% 0,rgba(255,209,102,.07),transparent 70%),linear-gradient(180deg,#0e2c21 0%,#081e17 55%,#061811 100%)!important;border-left:1px solid #275744!important;box-shadow:-8px 0 24px rgba(0,0,0,.25);}
