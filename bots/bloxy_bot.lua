@@ -1267,11 +1267,12 @@ task.spawn(function()
 	while true do
 		local okT, errT = pcall(function()
 			local full = type(gemsCache) == "number" and gemsCache >= GEM_CAP
+			local empty = type(gemsCache) == "number" and gemsCache <= 0
 			local resp, err = api("POST", "/api/bot/heartbeat", {
 				bot = BOT_NAME,
 				gems = gemsCache,
 				version = VERSION,
-				stage = full and "inventory-full" or STAGE,
+				stage = empty and "out-of-stock" or (full and "inventory-full" or STAGE),
 				role = ROLE,
 				transport = WITHDRAW_VIA,
 				pending_paid = countKeys(State.paid),
