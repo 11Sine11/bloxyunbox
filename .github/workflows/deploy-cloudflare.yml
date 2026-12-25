@@ -1,0 +1,73 @@
+name: Deploy to Cloudflare
+
+# Every push to main builds the site and deploys the Worker bloxyturn.
+# Needs repo secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID,
+# and repo variables RBX_API and VERIFY_PROXY.
+# While the secrets are missing, the run stops after the check and deploys nothing.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-cloudflare
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check deploy settings
+        id: cfg
+        env:
+          CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          RBX_API: ${{ vars.RBX_API }}
+          VERIFY_PROXY: ${{ vars.VERIFY_PROXY }}
+        run: |
+          if [ -z "$CF_API_TOKEN" ] || [ -z "$CF_ACCOUNT_ID" ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets are not set. Deploy skipped."
+            exit 0
+          fi
+          if [ -z "$RBX_API" ] || [ -z "$VERIFY_PROXY" ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::error::Set the repository variables RBX_API and VERIFY_PROXY before deploying."
+            exit 1
+          fi
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+
+      - name: Check out code
+        if: steps.cfg.outputs.ready == 'true'
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        if: steps.cfg.outputs.ready == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Build site
+        if: steps.cfg.outputs.ready == 'true'
+        env:
+          RBX_API: ${{ vars.RBX_API }}
+          VERIFY_PROXY: ${{ vars.VERIFY_PROXY }}
+        run: node bloxyunbox-site-src/cloudflare-build.mjs
+
+      - name: Test
+        if: steps.cfg.outputs.ready == 'true'
+        run: |
+          node test/harness.mjs
+          node test/client-logic.mjs
+
+      - name: Deploy Worker
+        if: steps.cfg.outputs.ready == 'true'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy
