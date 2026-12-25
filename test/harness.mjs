@@ -54,7 +54,7 @@ const PET_RAP_FIXTURE = {
     { category: 'Pet', configData: { id: 'Huge Cocoa Husky' }, value: 0 },
   ],
   pets: [
-    { configName: 'Huge Cat', category: 'Huge', configData: { thumbnail: 'rbxassetid://111' } },
+    { configName: 'Huge Cat', category: 'Huge', configData: { thumbnail: 'rbxassetid://111', goldenThumbnail: 'rbxassetid://777' } },
     { configName: 'Titanic Hippomint', category: 'Titanic', configData: { thumbnail: 'rbxassetid://222' } },
     { configName: 'Huge Bandana Shiba', category: 'Huge', configData: { thumbnail: 'rbxassetid://333' } },
     { configName: 'Gargantuan Super Cat', category: 'Gargantuan', configData: { thumbnail: 'rbxassetid://444' } },
@@ -431,16 +431,43 @@ check('pet missing from the live feed uses the Cosmic fallback price', petNamed(
 const dupCat = vw.pets.filter((p) => p.name === 'Golden Huge Cat');
 check('wallet holds exactly the eleven credited pets', vw.pets.length === 11 && dupCat.length === 2, { n: vw.pets.length, names: vw.pets.map((p) => p.name) });
 
+// ── upgrader pool: full Huge/Titanic/Gargantuan catalogue and the pet types held in wallets ──
+r = await call('/api/upgrader/held');
+const heldSlugs = r.json.held || [];
+check('upgrader held list shows the pet types held in wallets',
+  r.status === 200 && r.json.ok === true && heldSlugs.includes('golden-huge-cat') && heldSlugs.includes('shiny-golden-titanic-hippomint') &&
+  heldSlugs.includes('shiny-rainbow-gargantuan-meebo-in-a-spaceship') && heldSlugs.includes('gargantuan-super-cat') && heldSlugs.includes('huge-cocoa-husky'),
+  heldSlugs.slice(0, 12));
+r = await call('/api/upgrader/pets');
+const upPets = r.json.pets || [];
+const upFind = (name) => upPets.find((p) => p.name === name);
+check('upgrader pets API lists all six variants of every Huge, Titanic and Gargantuan pet',
+  r.status === 200 && r.json.ok === true &&
+  upFind('Huge Cat') && upFind('Huge Cat').value === 15545636114 && upFind('Huge Cat').asset === '111' && upFind('Huge Cat').id === 'huge-cat' &&
+  upFind('Golden Huge Cat') && upFind('Golden Huge Cat').value === 20000000000 && upFind('Golden Huge Cat').asset === '777' &&
+  upFind('Shiny Rainbow Huge Cat') && upFind('Shiny Rainbow Huge Cat').value === 68860000000 &&
+  upFind('Shiny Golden Titanic Hippomint') && upFind('Shiny Golden Titanic Hippomint').value > 0 &&
+  upFind('Shiny Rainbow Gargantuan Meebo In A Spaceship') && upFind('Shiny Rainbow Gargantuan Meebo In A Spaceship').value === 55555555555 &&
+  upFind('Gargantuan Super Cat') && upFind('Gargantuan Super Cat').value === 96871267998 &&
+  upFind('Shiny Rainbow Huge Cocoa Husky') && upFind('Shiny Rainbow Huge Cocoa Husky').value > 0 &&
+  upFind('Shiny Golden Huge Chroma Unicorn') && upFind('Shiny Golden Huge Chroma Unicorn').value > 0 &&
+  upPets.every((p) => p.value > 0 && p.id && p.name && /(?:^|\s)(?:Huge|Titanic|Gargantuan)\s/.test(p.name)),
+  { count: upPets.length, first: upPets[0], gold: upFind('Golden Huge Cat') });
+
 // the withdrawal job carries the exact variant and the display name
 const rainbowPet = petNamed('Rainbow Huge Cat');
 r = await call('/api/wallet/withdraw', { method: 'POST', headers: VAR_AUTH, body: { type: 'pet', pet_uid: rainbowPet.uid, transport: 'trade' } });
 check('variant pet withdrawal accepted', r.json.ok === true && r.json.withdrawal.type === 'pet', r.json);
 const wdVar = r.json.withdrawal.id;
+r = await call('/api/upgrader/held');
+check('a pet held for a withdrawal stays out of the upgrader pool', (r.json.held || []).includes('rainbow-huge-cat'), (r.json.held || []).includes('rainbow-huge-cat'));
 r = await call('/api/bot/withdrawals?bot=BloxyDep1', { headers: BOT });
 const varJob = (r.json.withdrawals || []).find((w) => w.id === wdVar);
 check('withdrawal job has the display name and pt/sh from the variant', !!varJob && varJob.pet_name === 'Rainbow Huge Cat' && varJob.pt === 2 && !varJob.sh, varJob);
 r = await call('/api/bot/processed', { method: 'POST', headers: BOT, body: { withdrawals: { [wdVar]: 'tx-v1' } } });
 check('variant payout confirmed', r.json.processed_count === 1, r.json);
+r = await call('/api/upgrader/held');
+check('a withdrawn pet is no longer held in a wallet', r.status === 200 && !(r.json.held || []).includes('rainbow-huge-cat'), (r.json.held || []).includes('rainbow-huge-cat'));
 
 // a server-owned deposit can never be deleted by a page sync (stale tab, closed tab, second device)
 const FRESH_SESSION = { Authorization: 'Bearer ' + sessionToken('7007008', 'Fresh') };

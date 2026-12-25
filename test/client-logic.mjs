@@ -420,5 +420,19 @@ gvPets = [{ id: 'pet-0', name: 'Zero Pet', value: 0, type: 'pet' }];
 gvv('gvFillPrizes()');
 check('a wallet with only zero-value pets offers none', /No pets with a value in your wallet/.test(prizeSel.innerHTML) && !/Zero Pet/.test(prizeSel.innerHTML), prizeSel.innerHTML.slice(0, 120));
 
+// ── upgrader pool: catalogue pets not held in a wallet show in the item pool ──
+const upStart = html.indexOf('const UX_MAXBET=');
+const upEnd = upStart === -1 ? -1 : html.indexOf('/* wheel interaction */', upStart);
+check('upgrader pool block found', upStart !== -1 && upEnd > upStart);
+const upCtx = {
+  console, localStorage: { getItem: () => null, setItem() {}, removeItem() {} }, items: [],
+  cdSlug: (n) => String(n || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''),
+  fetch: async () => ({ ok: false }), walletApi: async () => ({ ok: true, held: [] }),
+};
+vm.createContext(upCtx);
+vm.runInContext(html.slice(upStart, upEnd), upCtx, { filename: 'upgrader-pool.js' });
+const upPoolTest = vm.runInContext("items=[{id:'mine',name:'Golden Huge Cat',type:'pet'}]; uxHeld=new Set(['huge-cat']); uxStash=[{name:'Titanic Hippomint',value:7,asset:'9'}]; uxPool=[{id:'huge-cat',name:'Huge Cat',value:10,asset:'1'},{id:'golden-huge-cat',name:'Golden Huge Cat',value:20,asset:'2'},{id:'titanic-hippomint',name:'Titanic Hippomint',value:30,asset:'3'},{id:'gargantuan-super-cat',name:'Gargantuan Super Cat',value:40,asset:'4'}]; uxGroups().map(p=>p.id+':'+p.count+':'+p.value).sort().join(',')", upCtx);
+check('upgrader pool lists unowned catalogue pets, keeps lost stakes and hides wallet pets', upPoolTest === 'gargantuan-super-cat:1:40,titanic-hippomint:1:7', upPoolTest);
+
 console.log(failures ? `\n${failures} FAILED` : '\nall client checks passed');
 process.exit(failures ? 1 : 0);

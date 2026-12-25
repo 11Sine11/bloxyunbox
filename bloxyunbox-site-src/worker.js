@@ -1,4 +1,4 @@
-const SITE_VERSION='3.52';
+const SITE_VERSION='3.53';
 const BUILTIN_OWNERS = ['PIZZABOT_123'];
 const OWNER_MAX = 100;
 const TESTER_MAX = 100;
@@ -1637,7 +1637,7 @@ const PET_VARIANTS = [
   { key: 'Shiny Rainbow', prefix: 'Shiny Rainbow' },
 ];
 const PET_HTG_CATS = { h: 1, t: 1, g: 1 };
-const PET_VALUES_CACHE_VERSION = 2;
+const PET_VALUES_CACHE_VERSION = 3;
 let petValuesMem = { at: 0, data: null, retryAt: 0, pending: null };
 let petValuesSchemaReady = false;
 
@@ -1687,7 +1687,7 @@ function petEntryEnsure(map, rawName) {
   if (!name) return null;
   const key = name.toLowerCase();
   let p = map.get(key);
-  if (!p) { p = { name: name, cat: '', thumb: '', rap: false, chroma: false, values: [0, 0, 0, 0, 0, 0] }; map.set(key, p); }
+  if (!p) { p = { name: name, cat: '', thumb: '', gold: '', rap: false, chroma: false, values: [0, 0, 0, 0, 0, 0] }; map.set(key, p); }
   return p;
 }
 function petMedian(arr) {
@@ -1736,6 +1736,8 @@ function buildPetValues(rapData, collectionData, source) {
     if (cat !== 'p' || !p.cat) p.cat = cat;
     const th = petThumbId(cd.thumbnail);
     if (th && !p.thumb) p.thumb = th;
+    const gold = petThumbId(cd.goldenThumbnail);
+    if (gold && !p.gold) p.gold = gold;
   }
   const rapRows = (Array.isArray(rapData) ? rapData : []).filter((row) => row && (!row.category || row.category === 'Pet') && row.configData);
   /* Chroma pets carry cv (1-6) on top of pt/sh. Huge/Titanic/Gargantuan chroma pets use the
@@ -1796,7 +1798,7 @@ function petValuesPack(data) {
   for (const p of data.pets.values()) {
     const v = p.values;
     if (!(v[0] > 0 || v[1] > 0 || v[2] > 0 || v[3] > 0 || v[4] > 0 || v[5] > 0)) continue;
-    lines.push([String(p.name).replace(/[\t\r\n]+/g, ' '), v[0], v[1], v[2], v[3], v[4], v[5], p.cat || '', p.thumb || ''].join('\t'));
+    lines.push([String(p.name).replace(/[\t\r\n]+/g, ' '), v[0], v[1], v[2], v[3], v[4], v[5], p.cat || '', p.thumb || '', p.gold || ''].join('\t'));
   }
   return JSON.stringify({ v: PET_VALUES_CACHE_VERSION, at: data.at || Date.now(), source: data.source || 'rap' }) + '\n' + lines.join('\n');
 }
@@ -1816,6 +1818,7 @@ function petValuesUnpack(text) {
     for (let i = 0; i < 6; i++) p.values[i] = Math.max(0, Math.floor(Number(c[1 + i]) || 0));
     p.cat = c[7] || '';
     p.thumb = c[8] || '';
+    p.gold = c[9] || '';
   }
   return out.pets.size ? out : null;
 }
@@ -2384,6 +2387,46 @@ async function handleBotDeposit(request, env) {
   for (const rid of creditedOwners) await walletQueueLeaveKind(env, 'deposit', rid);
   const inserted = Object.keys(results).filter((k) => results[k] === 'credited').length;
   return json({ ok: true, results, inserted_count: inserted });
+}
+
+/* ---------- upgrader pool (public: pet list and which pet types are held in wallets) ---------- */
+function upgraderSlug(value) {
+  return String(value == null ? '' : value).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+}
+async function handleUpgraderPets(env) {
+  const pets = [];
+  try {
+    const values = await getPetValues(env);
+    if (values && values.pets) {
+      for (const p of values.pets.values()) {
+        if (!PET_HTG_CATS[p.cat]) continue;
+        for (let i = 0; i < 6; i++) {
+          const value = Math.max(0, Math.floor(Number(p.values[i]) || 0));
+          if (!(value > 0)) continue;
+          const name = petDisplayName(p.name, i);
+          const id = upgraderSlug(name);
+          if (!id) continue;
+          const asset = ((i === 1 || i === 4) && p.gold) ? p.gold : p.thumb;
+          pets.push({ id: id, name: name, value: value, asset: asset || '' });
+        }
+      }
+    }
+  } catch (e) {}
+  return json({ ok: true, pets: pets });
+}
+async function handleUpgraderHeld(env) {
+  const held = new Set();
+  try {
+    if (walletConfigured(env)) {
+      await ensureWalletSchema(env);
+      const rows = await env.DB.prepare("SELECT DISTINCT name FROM wallet_pets WHERE status IN ('owned', 'withdrawing')").all();
+      for (const row of rows.results || []) {
+        const slug = upgraderSlug(row && row.name);
+        if (slug) held.add(slug);
+      }
+    }
+  } catch (e) {}
+  return json({ ok: true, held: [...held] });
 }
 
 /* ---------- site wallet routes ---------- */
@@ -3144,6 +3187,12 @@ export default {
     }
     if (url.pathname === '/api/values') {
       return await handleValues(request, env, url);
+    }
+    if (url.pathname === '/api/upgrader/pets') {
+      return await handleUpgraderPets(env);
+    }
+    if (url.pathname === '/api/upgrader/held') {
+      return await handleUpgraderHeld(env);
     }
     if (url.pathname === '/api/affiliates') {
       return handleAffiliates(request, env, url);

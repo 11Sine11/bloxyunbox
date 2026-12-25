@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.52"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.53"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -2577,7 +2577,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.52</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.53</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -5007,13 +5007,20 @@ function mzFair(){toast('Mine positions are set the moment you place a bet. Veri
 function mzRandomPick(){if(!active)return toast('Place a bet to start');const t=[...document.querySelectorAll('#board .tile')].filter(x=>!x.disabled&&!x.classList.contains('good')&&!x.classList.contains('bad'));if(t.length)t[mzRand(t.length)].click()}
 
 /* ===== Upgrader (wallet gems/pets -> target) ===== */
-const UX_MAXBET=200e9,UX_MAXWIN=1e12,UX_EDGE=90,UX_POOL_KEY='upPoolV2';
+const UX_MAXBET=200e9,UX_MAXWIN=1e12,UX_EDGE=90,UX_POOL_KEY='upPoolV3';
 let uxS='gems',uxT='gems',uxStakeAmt=0,uxTargetAmt=0,uxPetSel=new Set(),uxTargetPet=null,uxDirMode='free',uxStart=75,uxSort='high',uxQuery='',uxShown=24,uxPool=[],uxPoolLoading=false,uxPoolTried=false,uxMarkTurns=0,uxMarkDeg=0,uxRollTimer=0,uxMyThumbTried={};
 let upgradeSpinning=false;
 let uxStash=[];try{uxStash=JSON.parse(localStorage.upStash||'[]')||[]}catch(e){}
 const uxStashSave=()=>{try{localStorage.upStash=JSON.stringify(uxStash)}catch(e){}};
+let uxHeld=new Set(),uxHeldAt=0,uxHeldBusy=false;
 function uxAssetFor(name){const n=String(name||'').toLowerCase(),m=uxPool.find(p=>p.name.toLowerCase()===n);return m?m.asset:''}
-function uxGroups(){const g=new Map();uxStash.forEach(x=>{const id=cdSlug(x.name);let o=g.get(id);if(!o){o={id,name:x.name,value:+x.value||0,asset:x.asset||uxAssetFor(x.name),count:0};g.set(id,o)}o.count++;if(!o.asset&&x.asset)o.asset=x.asset});return[...g.values()]}
+function uxLocalHeld(){const s=new Set(uxHeld);items.forEach(x=>{if(x&&x.type!=='gem')s.add(cdSlug(x.name))});return s}
+function uxGroups(){
+ const g=new Map(),held=uxLocalHeld();
+ uxStash.forEach(x=>{const id=cdSlug(x.name);if(!id)return;let o=g.get(id);if(!o){o={id,name:x.name,value:+x.value||0,asset:x.asset||uxAssetFor(x.name),count:0};g.set(id,o)}o.count++;if(!o.asset&&x.asset)o.asset=x.asset});
+ uxPool.forEach(p=>{const id=p.id||cdSlug(p.name);if(!id||g.has(id)||held.has(id))return;g.set(id,{id,name:p.name,value:+p.value||0,asset:p.asset||'',count:1})});
+ return[...g.values()]
+}
 const uxEl=id=>document.getElementById(id);
 const uxEsc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uxGemTxt=n=>GEM+' '+short(Math.max(0,n||0));
@@ -5097,21 +5104,34 @@ async function uxLoadPool(){
  try{const c=JSON.parse(localStorage.getItem(UX_POOL_KEY)||'null');if(c&&c.t&&Date.now()-c.t<432e5&&Array.isArray(c.list)&&c.list.length>=12){uxPool=c.list;uxRenderPool();return}}catch(e){}
  uxPoolLoading=true;uxRenderPool();
  try{
-  const [pd,rd]=await Promise.all([cdApi('https://ps99.biggamesapi.io/api/collection/Pets'),cdApi('https://ps99.biggamesapi.io/api/rap').catch(()=>null)]);
-  const base={};((pd&&pd.data)||[]).forEach(p=>{const cd=p.configData||{},name=String(p.configName||cd.name||'');if(!/^(Huge|Titanic|Gargantuan) /.test(name))return;base[name]={asset:cdAssetId(cd.thumbnail),gold:cdAssetId(cd.goldenThumbnail)}});
-  const list=[],seen=new Set();((rd&&rd.data)||[]).forEach(r=>{const cd=r&&r.configData;if(!cd||(r.category&&r.category!=='Pet')||!base[cd.id])return;const v=Math.floor(+r.value||0);if(v<=0||v>UX_MAXWIN)return;const pt=cd.pt||0,sh=cd.sh?1:0,nm=(sh?'Shiny ':'')+(pt===1?'Golden ':pt===2?'Rainbow ':'')+cd.id,id=cdSlug(nm);if(seen.has(id))return;seen.add(id);list.push({id,name:nm,asset:(pt===1&&base[cd.id].gold)||base[cd.id].asset,value:v})});
-  if(list.length>=12){uxPool=list;try{localStorage.setItem(UX_POOL_KEY,JSON.stringify({t:Date.now(),list}))}catch(e){}}
+  const r=await fetch('/api/upgrader/pets',{cache:'no-store'});
+  const d=r&&r.ok?await r.json():null;
+  const list=[],seen=new Set();
+  ((d&&d.pets)||[]).forEach(p=>{const name=String((p&&p.name)||''),id=cdSlug(name),v=Math.floor(+((p&&p.value)||0)||0);if(!id||seen.has(id)||v<=0)return;seen.add(id);list.push({id,name,asset:String((p&&p.asset)||''),value:v})});
+  if(list.length>=12){uxPool=list;try{localStorage.setItem(UX_POOL_KEY,JSON.stringify({t:Date.now(),list}));localStorage.removeItem('upPoolV2')}catch(e){}}
  }catch(e){}
  if(!uxPool.length)uxPool=UX_OFFLINE.map(([name,value])=>({id:cdSlug(name),name,asset:'',value}));
  uxPoolLoading=false;uxRenderPool();
 }
-function uxPoolList(){let l=uxGroups().filter(p=>!uxQuery||p.name.toLowerCase().includes(uxQuery));return l.sort((a,b)=>uxSort==='high'?b.value-a.value:uxSort==='low'?a.value-b.value:a.name.localeCompare(b.name))}
+function uxLoadHeld(){
+ const now=Date.now();
+ if(uxHeldAt&&now-uxHeldAt<10000)return;
+ if(uxHeldBusy)return;
+ uxHeldBusy=true;
+ walletApi('/api/upgrader/held').then(r=>{uxHeld=new Set(((r&&r.held)||[]).map(String));uxHeldAt=Date.now();uxHeldBusy=false;const up=uxEl('upgrader');if(up&&!up.classList.contains('hidden'))uxRenderPool()}).catch(()=>{uxHeldAt=Date.now()-5000;uxHeldBusy=false});
+}
+function uxPoolList(groups){let l=(groups||uxGroups()).filter(p=>!uxQuery||p.name.toLowerCase().includes(uxQuery));return l.sort((a,b)=>uxSort==='high'?b.value-a.value:uxSort==='low'?a.value-b.value:a.name.localeCompare(b.name))}
 function uxRenderPool(){
  const body=uxEl('uxPoolBody');if(!body)return;
  uxEl('uxSort').disabled=false;uxEl('uxSearch').disabled=false;
- uxLoadPool();
- const all=uxPoolList(),vis=all.slice(0,uxShown);uxEl('uxPoolCount').textContent='· '+uxStash.length+' pets';
- if(!uxStash.length){body.innerHTML='<div class="ux-locked"><div class="ux-lockico"><svg class="ic" aria-hidden="true"><use href="#i-chest"/></svg></div><h4>No pets in the pool yet</h4><p>Pet stakes that lose an upgrade are added to the pool.</p></div>';return}
+ uxLoadPool();uxLoadHeld();
+ const groups=uxGroups(),all=uxPoolList(groups),vis=all.slice(0,uxShown);uxEl('uxPoolCount').textContent='· '+groups.length+' pets';
+ if(!groups.length){
+  if(uxQuery)body.innerHTML='<div class="ux-locked"><p>No pets match your search.</p></div>';
+  else if(uxPoolLoading)body.innerHTML='<div class="ux-locked"><p>Loading the item pool…</p></div>';
+  else body.innerHTML='<div class="ux-locked"><div class="ux-lockico"><svg class="ic" aria-hidden="true"><use href="#i-chest"/></svg></div><h4>No pets in the pool yet</h4><p>Every Huge, Titanic and Gargantuan pet not in a wallet is here. Pet stakes that lose an upgrade are added too.</p></div>';
+  return
+ }
  if(!all.length){body.innerHTML='<div class="ux-locked"><p>No pets match your search.</p></div>';return}
  body.innerHTML='<div class="ux-poolgrid">'+vis.map(p=>'<button type="button" class="ux-pc'+(uxTargetPet&&uxTargetPet.id===p.id?' sel':'')+'" data-id="'+uxEsc(p.id)+'">'+uxPetImg(p)+'<b>'+uxEsc(p.name)+'</b><small>'+uxGemTxt(p.value)+'</small>'+(p.count>1?'<em class="ux-x">×'+p.count+'</em>':'')+'</button>').join('')+'</div>'+(all.length>vis.length?'<button type="button" class="ux-more" onclick="uxShown+=24;uxRenderPool()">Show more</button>':'');
  const need=vis.map(p=>p.asset).filter(a=>a&&!cdImgCache[a]);
@@ -5136,7 +5156,7 @@ function upgrade(){
  if(rbxNeedVerify())return;if(upgradeSpinning)return;
  const c=uxCalc();
  if(!(c.s>0)||!(c.t>0)||c.mult<1.0527||(uxS==='gems'&&c.s>wallet))return toast('Not enough gems');
- if(uxT==='pets'&&!(uxTargetPet&&uxStash.some(x=>cdSlug(x.name)===uxTargetPet.id)))return toast('That pet is no longer in the pool');
+ if(uxT==='pets'&&!(uxTargetPet&&uxGroups().some(x=>x.id===uxTargetPet.id)))return toast('That pet is no longer in the pool');
  const z=uxZoneNow();
  const finalAngle=Math.random()*360,roll=finalAngle/3.6;
  const win=((roll-z.start)%100+100)%100<=z.size;
@@ -5450,6 +5470,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'3.53',date:'December 25, 2026',summary:'Put every unowned Huge, Titanic and Gargantuan in the pool'},
   {version:'3.52',date:'December 25, 2026',summary:'Trim the RAP catalogue payload sent to the bot'},
   {version:'3.51',date:'December 25, 2026',summary:'List every Huge, Titanic and Gargantuan with all variants'},
   {version:'3.50',date:'December 25, 2026',summary:'Use a bell icon and remove the Rain winnings label'},
