@@ -1,4 +1,4 @@
-const SITE_VERSION = '3.11';
+const SITE_VERSION = '3.12';
 const BUILTIN_OWNERS = ['PIZZABOT_123'];
 const OWNER_MAX = 100;
 const CHAT_MAX_TEXT = 300;

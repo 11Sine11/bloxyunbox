@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.11"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.12"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -994,7 +994,12 @@ svg.spark{color:#fff;animation:twinkle 2.2s ease-in-out infinite;filter:drop-sha
 
 /* Color Dice menu — green festive lobby */
 .cd-bg{position:fixed;inset:0;z-index:0;pointer-events:none;background-color:#0b2820;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='280' height='240' viewBox='0 0 280 240' fill='none' stroke='%231d5340' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg transform='translate(34 34)'%3E%3Cpath d='M0-13V13M-11-6.5L11 6.5M-11 6.5L11-6.5M-4-10L0-7L4-10M-4 10L0 7L4 10M-10-3L-5 0L-10 3M10-3L5 0L10 3'/%3E%3C/g%3E%3Cg transform='translate(103 16)'%3E%3Cpath d='M0 6h26v22c0 2 1 4 3 6l7 7c5 5 3 13-4 13-5 0-9-2-12-5l-3-3c-3-3-7-4-11-4-6 0-10-4-10-10V14c0-5 1-8 4-8z'/%3E%3Cpath d='M0 15h26'/%3E%3C/g%3E%3Cg transform='translate(186 22)'%3E%3Crect x='0' y='8' width='30' height='24' rx='3'/%3E%3Cpath d='M15 8v24M0 18h30M15 8c-4-6-12-7-12-2 0 3 6 2 12 2 6 0 12 1 12-2 0-5-8-4-12 2z'/%3E%3C/g%3E%3Cg transform='translate(40 132)'%3E%3Ccircle cx='0' cy='-2' r='9'/%3E%3Ccircle cx='0' cy='17' r='13'/%3E%3Cpath d='M-12 12l-11-5M12 12l11-5M0-11l13-5M-14 8h28'/%3E%3C/g%3E%3Cg transform='translate(112 122)'%3E%3Cpath d='M-14 22c4-3 6-8 6-16 0-9 3-15 8-15s8 6 8 15c0 8 2 13 6 16z'/%3E%3Cpath d='M-4 26a4 4 0 008 0'/%3E%3Ccircle cx='0' cy='-14' r='3'/%3E%3C/g%3E%3Cg transform='translate(196 128)'%3E%3Cpath d='M-13 24V2c0-9 6-16 13-16 5 0 8 4 10 8l7-7c4-4 9 1 6 5l-8 8 5 3c4 3 3 9-2 11l-12 5v5z'/%3E%3C/g%3E%3Cg fill='%231d5340' stroke='none'%3E%3Ccircle cx='64' cy='78' r='1.8'/%3E%3Ccircle cx='150' cy='86' r='1.5'/%3E%3Ccircle cx='236' cy='92' r='1.8'/%3E%3Ccircle cx='84' cy='186' r='1.6'/%3E%3Ccircle cx='160' cy='206' r='1.8'/%3E%3Ccircle cx='252' cy='192' r='1.5'/%3E%3C/g%3E%3C/svg%3E");background-size:280px 240px}
-#dice{position:relative}
+/* Color Dice popout: same dialog window as Coinflip */
+#dice{position:fixed;inset:0;z-index:66;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(3,14,10,.66);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);overscroll-behavior:contain}
+#dice.hidden{display:none!important}
+#dice .cd-bg{display:none}
+#dice .cfp-win>.cd-room-panel{position:absolute;inset:0;z-index:4;overflow:auto;padding:0 16px 16px}
+@media(max-width:760px){#dice{padding:8px}#dice .cfp-win>.cd-room-panel{padding:0 10px 12px}}
 .cd-lobby{position:relative;z-index:1;padding:2px 0 22px;color:#f4faf6;font-family:'Nunito',system-ui,Arial,sans-serif;font-weight:700}
 .cd-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:14px}
 .cd-stat{position:relative;overflow:hidden;isolation:isolate;display:flex;align-items:center;gap:12px;min-width:0;min-height:68px;padding:11px 16px;border-radius:14px;border:1px solid #275a45;background:linear-gradient(145deg,#17422f 0%,#0f3023 55%,#0a241b 100%);box-shadow:inset 0 1px rgba(255,255,255,.06),0 6px 16px rgba(0,0,0,.22)}
@@ -1991,8 +1996,10 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
 </div>
 </section>
 <section id="blackjack" class="hidden"><div class="bj"><div class="bj-table"><div class="bj-shoe"><svg class="ic" aria-hidden="true"><use href="#i-chest"/></svg><small>BLOXY<span>TURN</span></small></div><div id="bjDealer" class="bj-dealer"></div><div class="bj-logo"><span class="bt-word"><span class="bt-a">Bloxy</span><span class="bt-b">Turn</span></span></div><div id="bjMsg" class="bj-msg" role="status" aria-live="polite"></div><div id="bjPlayer" class="bj-player"></div></div><div class="bj-panel"><div class="bj-head"><span>Bet Amount</span><span id="bjBal"></span></div><div class="bj-row"><div class="bj-input"><svg class="ic gem" aria-hidden="true"><use href="#i-gem"/></svg><input id="bjBetIn" value="1m" autocomplete="off"><button class="bj-mini" onclick="bjBetMul(.5)">½</button><button class="bj-mini" onclick="bjBetMul(2)">2x</button><button class="bj-mini" onclick="bjBetMax()">MAX</button></div><div id="bjActions"></div></div></div></div></section>
-<section id="dice" class="hidden">
-<div class="cd-bg" aria-hidden="true"></div>
+<section id="dice" class="hidden" onclick="if(event.target===this)cdBackdropClick()">
+<div class="cfp-win" role="dialog" aria-modal="true" aria-label="Color Dice Duels" tabindex="-1">
+<div class="cfp-top"><span class="cfp-ico" aria-hidden="true"><svg viewBox="0 0 64 64"><use href="#i-colordice"/></svg></span><b class="cfp-title">Color Dice Duels</b><button type="button" class="cfp-x" onclick="cdClosePop()" aria-label="Close Color Dice Duels">✕</button></div>
+<div class="cfp-body">
 <div id="cdLobby" class="cd-lobby">
   <div class="cd-stats">
     <div class="cd-stat cd-stat-value" title="Gems at stake in live games right now: open rooms count the host's stake, games with an opponent count both stakes"><span class="cd-stat-ico"><svg class="ic gem" aria-hidden="true"><use href="#i-gem"/></svg></span><div class="cd-stat-txt"><b id="cdStatValue">0</b><small><i></i>TOTAL VALUE</small></div></div>
@@ -2030,29 +2037,8 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
     </div>
   </div>
 </div>
-<div id="cdCreatePanel" class="cd-create-panel hidden" onclick="if(event.target===this)cdCloseCreate()"><div class="cd-create-card cd-create-menu" role="dialog" aria-modal="true" aria-labelledby="cdCreateTitle" tabindex="-1">
-<div class="cd-create-head"><div><h2 id="cdCreateTitle">Create a Color Dice game</h2><p>Your opponent picks the same number of colours.</p></div><button type="button" class="cd-create-x" onclick="cdCloseCreate()" aria-label="Close create game">✕</button></div>
-<div class="cd-field-label">PICK 1 OR 2 COLOURS</div>
-<div class="cd-colour-grid" id="cdCreateColors">
-<button type="button" class="cd-colour-tile selected" data-colour="red" aria-pressed="true" onclick="cdToggleCreateColor('red')"><i class="red"></i><span>Red</span></button>
-<button type="button" class="cd-colour-tile" data-colour="orange" aria-pressed="false" onclick="cdToggleCreateColor('orange')"><i class="orange"></i><span>Orange</span></button>
-<button type="button" class="cd-colour-tile" data-colour="yellow" aria-pressed="false" onclick="cdToggleCreateColor('yellow')"><i class="yellow"></i><span>Yellow</span></button>
-<button type="button" class="cd-colour-tile" data-colour="green" aria-pressed="false" onclick="cdToggleCreateColor('green')"><i class="green"></i><span>Green</span></button>
-<button type="button" class="cd-colour-tile" data-colour="blue" aria-pressed="false" onclick="cdToggleCreateColor('blue')"><i class="blue"></i><span>Blue</span></button>
-<button type="button" class="cd-colour-tile" data-colour="purple" aria-pressed="false" onclick="cdToggleCreateColor('purple')"><i class="purple"></i><span>Purple</span></button></div>
-<div class="cd-field-label">FIRST TO</div>
-<div class="cd-firstto" id="cdFirstTo" role="group" aria-label="First to win rounds"><button type="button" onclick="cdChooseRounds(1)" aria-pressed="false">1</button><button type="button" onclick="cdChooseRounds(2)" aria-pressed="false">2</button><button type="button" class="active" onclick="cdChooseRounds(3)" aria-pressed="true">3</button></div>
-<div class="cd-field-label">YOUR BET</div>
-<div class="cd-bet-toggle" role="group" aria-label="Bet type"><button type="button" class="cd-bet-opt" id="cdBetPets" onclick="cdCreateBetMode('pets')" aria-pressed="false">Pets</button><button type="button" class="cd-bet-opt active" id="cdBetGems" onclick="cdCreateBetMode('gems')" aria-pressed="true">Gems</button></div>
-<div class="cd-bet-row">
-<input class="cd-stake-input" id="cdStakeInput" type="text" value="10m" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Game amount in gems" aria-describedby="cdStakeNote" oninput="cdSyncCreateStake()" onkeydown="if(event.key==='Enter'){event.preventDefault();cdCreateWaiting()}">
-<div class="cd-quick-bets" role="group" aria-label="Quick game amounts"><button type="button" onclick="cdQuickStake('half')">1/2</button><button type="button" onclick="cdQuickStake('double')">2X</button><button type="button" onclick="cdQuickStake('max')">MAX</button><button type="button" onclick="cdQuickStake(100000000)">100M</button><button type="button" onclick="cdQuickStake(1000000000)">1B</button><button type="button" onclick="cdQuickStake(10000000000)">10B</button></div>
-<span class="cd-create-balance">You have <svg class="ic gem" aria-hidden="true"><use href="#i-gem"/></svg> <b id="cdCreateBalance">10m</b></span>
 </div>
-<div class="pk-pickbar cd-petbox hidden" id="cdPetBar"><button type="button" class="pk-pickbtn" onclick="pkOpen('dice')"><svg class="ic" aria-hidden="true"><use href="#i-paw"/></svg>Choose wallet pets</button><span class="pk-picksum" id="cdPetSum">No pets selected</span></div>
-<small class="cd-stake-note" id="cdStakeNote" role="status" aria-live="polite"></small>
-<div class="cd-total-box"><span>TOTAL BET</span><strong><svg class="ic gem" aria-hidden="true"><use href="#i-gem"/></svg><span id="cdTotalBetVal">10m</span></strong></div>
-<div class="cd-create-footer"><button type="button" class="cd-cancel" onclick="cdCloseCreate()">CANCEL</button><button type="button" class="cd-gold-create" onclick="cdCreateWaiting()">CREATE FOR <span id="cdCreateBtnStake"><svg class="ic gem" aria-hidden="true"><use href="#i-gem"/></svg> 10M</span></button></div></div></div><div id="cdWaitingPanel" class="cd-room-panel hidden">
+<div id="cdWaitingPanel" class="cd-room-panel hidden">
   <div class="cd-room cdd-room" id="cdWaitingRoom" tabindex="-1"><span id="cdInviteCode" hidden>DICE-0000</span>
     <div class="cdd-head">
       <span class="cdd-lights" aria-hidden="true"></span>
@@ -2127,6 +2113,30 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
     </div>
   </div>
 </div>
+</div>
+<div id="cdCreatePanel" class="cd-create-panel hidden" onclick="if(event.target===this)cdCloseCreate()"><div class="cd-create-card cd-create-menu" role="dialog" aria-modal="true" aria-labelledby="cdCreateTitle" tabindex="-1">
+<div class="cd-create-head"><div><h2 id="cdCreateTitle">Create a Color Dice game</h2><p>Your opponent picks the same number of colours.</p></div><button type="button" class="cd-create-x" onclick="cdCloseCreate()" aria-label="Close create game">✕</button></div>
+<div class="cd-field-label">PICK 1 OR 2 COLOURS</div>
+<div class="cd-colour-grid" id="cdCreateColors">
+<button type="button" class="cd-colour-tile selected" data-colour="red" aria-pressed="true" onclick="cdToggleCreateColor('red')"><i class="red"></i><span>Red</span></button>
+<button type="button" class="cd-colour-tile" data-colour="orange" aria-pressed="false" onclick="cdToggleCreateColor('orange')"><i class="orange"></i><span>Orange</span></button>
+<button type="button" class="cd-colour-tile" data-colour="yellow" aria-pressed="false" onclick="cdToggleCreateColor('yellow')"><i class="yellow"></i><span>Yellow</span></button>
+<button type="button" class="cd-colour-tile" data-colour="green" aria-pressed="false" onclick="cdToggleCreateColor('green')"><i class="green"></i><span>Green</span></button>
+<button type="button" class="cd-colour-tile" data-colour="blue" aria-pressed="false" onclick="cdToggleCreateColor('blue')"><i class="blue"></i><span>Blue</span></button>
+<button type="button" class="cd-colour-tile" data-colour="purple" aria-pressed="false" onclick="cdToggleCreateColor('purple')"><i class="purple"></i><span>Purple</span></button></div>
+<div class="cd-field-label">FIRST TO</div>
+<div class="cd-firstto" id="cdFirstTo" role="group" aria-label="First to win rounds"><button type="button" onclick="cdChooseRounds(1)" aria-pressed="false">1</button><button type="button" onclick="cdChooseRounds(2)" aria-pressed="false">2</button><button type="button" class="active" onclick="cdChooseRounds(3)" aria-pressed="true">3</button></div>
+<div class="cd-field-label">YOUR BET</div>
+<div class="cd-bet-toggle" role="group" aria-label="Bet type"><button type="button" class="cd-bet-opt" id="cdBetPets" onclick="cdCreateBetMode('pets')" aria-pressed="false">Pets</button><button type="button" class="cd-bet-opt active" id="cdBetGems" onclick="cdCreateBetMode('gems')" aria-pressed="true">Gems</button></div>
+<div class="cd-bet-row">
+<input class="cd-stake-input" id="cdStakeInput" type="text" value="10m" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Game amount in gems" aria-describedby="cdStakeNote" oninput="cdSyncCreateStake()" onkeydown="if(event.key==='Enter'){event.preventDefault();cdCreateWaiting()}">
+<div class="cd-quick-bets" role="group" aria-label="Quick game amounts"><button type="button" onclick="cdQuickStake('half')">1/2</button><button type="button" onclick="cdQuickStake('double')">2X</button><button type="button" onclick="cdQuickStake('max')">MAX</button><button type="button" onclick="cdQuickStake(100000000)">100M</button><button type="button" onclick="cdQuickStake(1000000000)">1B</button><button type="button" onclick="cdQuickStake(10000000000)">10B</button></div>
+<span class="cd-create-balance">You have <svg class="ic gem" aria-hidden="true"><use href="#i-gem"/></svg> <b id="cdCreateBalance">10m</b></span>
+</div>
+<div class="pk-pickbar cd-petbox hidden" id="cdPetBar"><button type="button" class="pk-pickbtn" onclick="pkOpen('dice')"><svg class="ic" aria-hidden="true"><use href="#i-paw"/></svg>Choose wallet pets</button><span class="pk-picksum" id="cdPetSum">No pets selected</span></div>
+<small class="cd-stake-note" id="cdStakeNote" role="status" aria-live="polite"></small>
+<div class="cd-total-box"><span>TOTAL BET</span><strong><svg class="ic gem" aria-hidden="true"><use href="#i-gem"/></svg><span id="cdTotalBetVal">10m</span></strong></div>
+<div class="cd-create-footer"><button type="button" class="cd-cancel" onclick="cdCloseCreate()">CANCEL</button><button type="button" class="cd-gold-create" onclick="cdCreateWaiting()">CREATE FOR <span id="cdCreateBtnStake"><svg class="ic gem" aria-hidden="true"><use href="#i-gem"/></svg> 10M</span></button></div></div></div>
 <div id="cdMatchPanel" class="cd-match-panel hidden" role="dialog" aria-modal="true" aria-label="Match details">
   <div class="cd-overlay-card">
     <button class="cd-overlay-close" onclick="cdCloseMatch()" aria-label="Close match details">✕</button>
@@ -2488,7 +2498,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.11</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.12</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -3567,7 +3577,7 @@ function pendingBetTick(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',pendingBetBoot);else pendingBetBoot();
 setInterval(pendingBetTick,PENDING_BET_BEAT_MS);
 window.addEventListener('pageshow',e=>{if(e.persisted&&Object.keys(pendingBets).length&&!pendingBetRead(pendingTabId()))try{location.reload()}catch(x){}});
-function page(p){try{document.body.classList.remove('sb-open')}catch(e){}if(rbxGate(p))return;if(p==='coinflip'&&typeof cfOpenPop==='function'){cfOpenPop();return}if(p==='admin'&&ADMIN_ENABLED&&!ownerAccess()){const a=document.getElementById('admin'),viewing=!!(a&&!a.classList.contains('hidden'));try{admAccessSync()}catch(e){}if(!viewing)toast('Only owners can open the admin panel.');return}document.querySelectorAll('main > section').forEach(s=>s.classList.add('hidden'));document.getElementById(p).classList.remove('hidden');document.querySelectorAll('[data-p]').forEach(b=>b.classList.toggle('active',b.dataset.p===p));closeDD();placeFeed(p);if(p==='blackjack')bjRender();if(p==='mines'){if(!active)buildBoard();renderMineTabs();updateMinePanel();mzSyncSetup()}if(p==='wallet'){renderWallet();try{tmSyncMe()}catch(e){}}if(p==='cases')renderCases();if(p==='marketplace')renderMarketplace();if(p==='admin'){admRender();try{tmAdmSync()}catch(e){}}if(p==='levelrewards'&&typeof renderLevelRewards==='function')renderLevelRewards();if(p==='affiliates'&&typeof renderAffiliates==='function')renderAffiliates();if(p==='dice'&&typeof cdRenderMenu==='function'){cdRenderMenu();cdRenderWatch()}if(p==='leaderboard'&&typeof renderLeaderboard==='function')renderLeaderboard();if(p==='giveaways'&&typeof gvEnter==='function')gvEnter();scrollTo(0,0)}
+function page(p){try{document.body.classList.remove('sb-open')}catch(e){}if(rbxGate(p))return;if(p==='coinflip'&&typeof cfOpenPop==='function'){cfOpenPop();return}if(p==='dice'&&typeof cdOpenPop==='function'){cdOpenPop();return}if(p==='admin'&&ADMIN_ENABLED&&!ownerAccess()){const a=document.getElementById('admin'),viewing=!!(a&&!a.classList.contains('hidden'));try{admAccessSync()}catch(e){}if(!viewing)toast('Only owners can open the admin panel.');return}document.querySelectorAll('main > section').forEach(s=>s.classList.add('hidden'));document.getElementById(p).classList.remove('hidden');document.querySelectorAll('[data-p]').forEach(b=>b.classList.toggle('active',b.dataset.p===p));closeDD();placeFeed(p);if(p==='blackjack')bjRender();if(p==='mines'){if(!active)buildBoard();renderMineTabs();updateMinePanel();mzSyncSetup()}if(p==='wallet'){renderWallet();try{tmSyncMe()}catch(e){}}if(p==='cases')renderCases();if(p==='marketplace')renderMarketplace();if(p==='admin'){admRender();try{tmAdmSync()}catch(e){}}if(p==='levelrewards'&&typeof renderLevelRewards==='function')renderLevelRewards();if(p==='affiliates'&&typeof renderAffiliates==='function')renderAffiliates();if(p==='dice'&&typeof cdRenderMenu==='function'){cdRenderMenu();cdRenderWatch()}if(p==='leaderboard'&&typeof renderLeaderboard==='function')renderLeaderboard();if(p==='giveaways'&&typeof gvEnter==='function')gvEnter();scrollTo(0,0)}
 function val(id,n){document.getElementById(id).value=n}
 /* ---- wallet: filters, sorting, selection, deposits/withdrawals and the gem wager requirement ---- */
 let walletSort='high',walletSel=new Set();
@@ -5277,6 +5287,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'3.12',date:'December 25, 2026',summary:'Color Dice opens in a popout window like Coinflip'},
   {version:'3.11',date:'December 25, 2026',summary:'Removed "this Christmas" from the marketplace note'},
   {version:'3.10',date:'December 25, 2026',summary:'Leaderboard full width; Color Dice stats art removed'},
   {version:'3.09',date:'December 25, 2026',summary:'Real pet value checker and real gem tips'},
@@ -7360,6 +7371,50 @@ document.addEventListener('keydown',e=>{
 });
 try{cfRestorePending();cfRenderLobby();cfRenderHistoryLists()}catch(e){}
 
+/* ===== Color Dice popout: same dialog window as Coinflip ===== */
+let cdPopReturn=null;
+function cdBgInert(on){try{document.querySelectorAll('main > section:not(#dice),header.top,.sb,.sb-bg,.chat,.chat-fab').forEach(e=>{e.inert=!!on})}catch(e){}}
+function cdBackdropClick(){if(Date.now()-(window.cdPopAt||0)>350)cdClosePop()}
+function cdOpenPop(){
+ const sec=document.getElementById('dice');if(!sec)return;
+ if(!sec.classList.contains('hidden')){if(typeof cdRenderMenu==='function')cdRenderMenu();if(typeof cdRenderWatch==='function')cdRenderWatch();return}
+ const ae=document.activeElement;cdPopReturn=ae&&ae!==document.body?ae:null;
+ window.cdPopAt=Date.now();
+ try{document.body.classList.remove('sb-open')}catch(e){}
+ try{closeDD()}catch(e){}
+ document.querySelectorAll('[data-p]').forEach(b=>b.classList.toggle('active',b.dataset.p==='dice'));
+ sec.classList.remove('hidden');
+ cdBgInert(true);
+ if(typeof cdRenderMenu==='function')cdRenderMenu();
+ if(typeof cdRenderWatch==='function')cdRenderWatch();
+ try{SFX.click()}catch(e){}
+ setTimeout(()=>{const w=sec.querySelector('.cfp-win');if(w)try{w.focus({preventScroll:true})}catch(e){}},30);
+}
+function cdClosePop(){
+ const sec=document.getElementById('dice');if(!sec||sec.classList.contains('hidden'))return;
+ const wp=document.getElementById('cdWaitingPanel');
+ if(wp&&!wp.classList.contains('hidden')){
+  if(typeof cdBusy!=='undefined'&&cdBusy){toast('Wait for the roll to finish');return}
+  try{cdBackLobby()}catch(e){}
+  if(!wp.classList.contains('hidden'))return;
+ }
+ try{cdCloseMatch()}catch(e){}
+ try{cdCloseWatch()}catch(e){}
+ try{cdCloseCreate()}catch(e){}
+ sec.classList.add('hidden');
+ cdBgInert(false);
+ let cur='home';document.querySelectorAll('main > section').forEach(s=>{if(!s.classList.contains('hidden')&&s.id!=='dice'&&s.id!=='coinflip')cur=s.id});
+ document.querySelectorAll('[data-p]').forEach(b=>b.classList.toggle('active',b.dataset.p===cur));
+ try{if(cdPopReturn&&document.contains(cdPopReturn)&&!cdPopReturn.inert)cdPopReturn.focus({preventScroll:true})}catch(e){}
+ cdPopReturn=null;
+}
+document.addEventListener('keydown',e=>{
+ if(e.key!=='Escape'||e.defaultPrevented)return;
+ const mp=document.getElementById('cdMatchPanel');if(mp&&!mp.classList.contains('hidden')){cdCloseMatch();return}
+ const wp=document.getElementById('cdWatchPanel');if(wp&&!wp.classList.contains('hidden')){cdCloseWatch();return}
+ const sec=document.getElementById('dice');if(sec&&!sec.classList.contains('hidden'))cdClosePop();
+});
+
 </script>
 <div id="guestLock" class="on">
   <div class="gl-card">
@@ -8452,7 +8507,6 @@ body.pf-lock{overflow:hidden}
 /* ===== Color Dice in-page game room (reference layout) ===== */
 .cd-room-panel{position:relative;z-index:1;display:block;color:#f6f3ff;min-width:0}
 .cd-room-panel.hidden{display:none!important}
-#dice:has(.cd-room-panel:not(.hidden)) #feed{display:none}
 .cd-room{display:flex;flex-direction:column;gap:12px;min-width:0;width:100%;max-width:1240px;margin:0 auto;color:#f4f1ff}
 .cd-room:focus{outline:none}
 .cdx-back{display:inline-flex;align-items:center;gap:6px;background:#26223f;border:1px solid #3b355b;border-radius:11px;color:#d8d2ee;font-weight:1000;font-size:11px;letter-spacing:.4px;padding:9px 12px;cursor:pointer;box-shadow:0 3px #141126;white-space:nowrap;font-family:inherit}
