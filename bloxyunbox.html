@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.00"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.01"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -273,7 +273,7 @@ button{font-family:inherit}
 .walletbox button:hover{filter:brightness(1.15)}
 #winPop{font-family:var(--hf);font-weight:400;font-size:17px}
 .topright{display:flex;justify-content:flex-end;align-items:center;gap:12px}
-.lvlcard{display:flex;align-items:center;gap:11px;height:50px;padding:0 6px 0 12px;background:#13102f;border:1px solid #2e2878;border-radius:15px;cursor:pointer;box-shadow:0 4px #07061b}
+.lvlcard{display:flex;align-items:center;gap:11px;height:50px;padding:0 12px 0 6px;background:#13102f;border:1px solid #2e2878;border-radius:15px;cursor:pointer;box-shadow:0 4px #07061b}
 .lvbadge{min-width:30px;height:26px;padding:0 7px;display:inline-grid;place-items:center;background:#3a2f95;border:1px solid #6a58e8;border-radius:8px;color:#e1d9ff;font-family:var(--hf);font-size:14px}
 .lvtxt{display:grid;gap:5px;min-width:112px}
 .lvtxt b{font-family:var(--hf);font-weight:400;font-size:15px;letter-spacing:.4px;text-transform:uppercase;line-height:1}
@@ -544,7 +544,7 @@ body.xmas .chatinput #chatText::placeholder{color:#6c8d7a!important}
  .brand{font-size:0;margin:0}.brand:first-line{font-size:0}
  .navbtn .lbl{display:none}.navbtn{padding:0 11px}
  .topleft{gap:7px}
- .lvtxt{display:none}.lvlcard{padding:0 4px 0 6px;gap:6px}
+ .lvtxt{display:none}.lvlcard{padding:0 6px 0 4px;gap:6px}
  .walletbox{justify-self:center;padding-left:12px;height:46px}
  #topBal{font-size:20px;margin-right:4px}.walletbox button{padding:0 10px;font-size:12px;height:36px}
  .ddmenu{position:fixed;left:10px;right:10px;top:70px;min-width:0}
@@ -1285,7 +1285,7 @@ svg.spark{color:#fff;animation:twinkle 2.2s ease-in-out infinite;filter:drop-sha
 .notif-empty b{display:block;color:#e6e2f5;font-size:13.5px;font-weight:1000;margin-bottom:4px}
 .notif-empty span{display:block;font-size:12px;font-weight:800;line-height:1.45}
 @media(max-width:900px){.topright .navbtn.sq{display:inline-flex}}
-@media(min-width:901px) and (max-width:1100px){:root{--hh:64px}.topstrip{display:none}.topmain{height:64px;grid-template-columns:auto 1fr auto;padding:0 10px;gap:8px}.brand{font-size:0;margin:0}.top .brand .logo{font-size:24px}.brand:before{content:none}.navbtn .lbl,.navbtn .caret{display:none}.navbtn{padding:0 11px}.topleft{gap:7px}.lvtxt{display:none}.lvlcard{padding:0 4px 0 6px;gap:6px}.walletbox{justify-self:center;padding-left:12px;height:46px}#topBal{font-size:20px;margin-right:4px}.walletbox button{padding:0 10px;font-size:12px;height:36px}.topright .navbtn.sq{display:inline-flex}}
+@media(min-width:901px) and (max-width:1100px){:root{--hh:64px}.topstrip{display:none}.topmain{height:64px;grid-template-columns:auto 1fr auto;padding:0 10px;gap:8px}.brand{font-size:0;margin:0}.top .brand .logo{font-size:24px}.brand:before{content:none}.navbtn .lbl,.navbtn .caret{display:none}.navbtn{padding:0 11px}.topleft{gap:7px}.lvtxt{display:none}.lvlcard{padding:0 6px 0 4px;gap:6px}.walletbox{justify-self:center;padding-left:12px;height:46px}#topBal{font-size:20px;margin-right:4px}.walletbox button{padding:0 10px;font-size:12px;height:36px}.topright .navbtn.sq{display:inline-flex}}
 @media(max-width:640px){.topright{display:flex;gap:4px}.topright .lvlcard{display:none}.topright .navbtn.sq{display:inline-flex;width:38px;height:38px;padding:0 3px}.topmain{grid-template-columns:auto minmax(0,1fr) auto;gap:6px;padding:0 8px}.topleft{gap:4px}.topleft .navbtn{padding:0 4px}.walletbox{justify-self:end;gap:6px;padding:0 5px 0 8px}.walletbox .ic.big{width:24px;height:24px}.walletbox #topBal{font-size:17px}}
 @media(max-width:760px){
 #wallet{padding:2px 0 8px}
@@ -1359,24 +1359,25 @@ body.v3 .layout{padding-left:228px;padding-top:0;grid-template-columns:minmax(0,
 body.v3.chat-closed .layout{grid-template-columns:minmax(0,1fr)}
 body.v3 .main{grid-column:1;width:100%;max-width:none;margin:0;padding:0 20px 46px;min-width:0}
 .v3 .v3top{position:sticky;top:0;z-index:40;display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:10px 20px;margin:0 -20px 12px;background:linear-gradient(180deg,#081a13f5,#081a13e0 72%,#081a1300)}
-.v3 .v3top .sb-toggle{display:none;align-items:center;justify-content:center;width:42px;height:42px;border-radius:12px;background:#123527;border:1px solid #2a5643;color:#fff;margin-right:auto;flex:none}
+.v3 .v3top .v3top-left{display:flex;align-items:center;gap:8px;min-width:0;margin-right:auto}
+.v3 .v3top .sb-toggle{display:none;align-items:center;justify-content:center;width:42px;height:42px;border-radius:12px;background:#123527;border:1px solid #2a5643;color:#fff;flex:none}
 .v3 .v3top .sb-toggle svg{width:20px;height:20px;display:block}
 .v3 .v3top .notif-wrap{position:relative}
+.v3 .v3top .v3top-left .lvlcard{min-width:0;flex-shrink:1}
+.v3 .v3top .v3top-left .lvtxt{overflow:hidden}
+.v3 .v3top .v3top-left .rbx-name{white-space:nowrap}
 .v3 .v3top .v3top-right{display:flex;align-items:center;gap:10px;min-width:0}
-.v3 .v3top .v3top-right .lvlcard{min-width:0;flex-shrink:1}
-.v3 .v3top .v3top-right .lvtxt{overflow:hidden}
-.v3 .v3top .v3top-right .rbx-name{white-space:nowrap}
-/* Wallet in the middle: wallet 253px + right group 332px + 2 gaps 20px = 605px of content.
+/* Wallet in the middle: menu + profile card on the left, wallet centered, bell on the right.
    The 3-column grid is used from 560px up, and on desktop from 1221px (chat closed) or
-   1565px (chat open). Narrower bars keep the right-aligned flex row. */
+   1565px (chat open). Narrower bars keep the flex row with the profile card on the left. */
 @media(min-width:560px){
  .v3 .v3top{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
- .v3 .v3top .sb-toggle{grid-column:1;justify-self:start}
+ .v3 .v3top .v3top-left{grid-column:1;justify-self:start;margin-right:0}
  .v3 .v3top .walletbox{grid-column:2;justify-self:center}
  .v3 .v3top .v3top-right{grid-column:3;justify-self:end}
 }
-@media(min-width:1101px) and (max-width:1564px){body.v3.chat-open .v3top{display:flex;justify-content:flex-end}}
-@media(min-width:1101px) and (max-width:1220px){body.v3.chat-closed .v3top{display:flex;justify-content:flex-end}}
+@media(min-width:1101px) and (max-width:1564px){body.v3.chat-open .v3top{display:flex;justify-content:flex-end}body.v3.chat-open .v3top .v3top-left{margin-right:auto}}
+@media(min-width:1101px) and (max-width:1220px){body.v3.chat-closed .v3top{display:flex;justify-content:flex-end}body.v3.chat-closed .v3top .v3top-left{margin-right:auto}}
 body.v3 .chat{top:0;width:320px;height:100vh;height:100dvh}
 body.v3 .chat-fab{display:none}
 body.v3.chat-closed .chat-fab{display:inline-flex}
@@ -1961,7 +1962,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
 </div><div class="garland"></div></header>
 <div class="layout">
 <main class="main">
-<div class="v3top" id="v3top"><button type="button" class="sb-toggle" onclick="sbOpen()" aria-label="Open menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg></button><div class="walletbox"><div id="winPop" aria-live="polite"></div><svg class="ic gem big" aria-hidden="true"><use href="#i-gem"/></svg><b id="topBal">0</b><button data-p="wallet" onclick="page('wallet')"><svg class="ic " aria-hidden="true"><use href="#i-wallet"/></svg><span>WALLET</span></button></div><div class="v3top-right"><div class="notif-wrap"><button class="navbtn sq" id="bellBtn" onclick="toggleNotifs(event)" aria-label="Notifications" aria-haspopup="true" aria-expanded="false" aria-controls="notifPanel"><span class="ib"><svg class="ic " aria-hidden="true"><use href="#i-bell"/></svg></span><span class="nbdg hidden" id="bellBadge" aria-hidden="true"></span></button><div class="notif-panel hidden" id="notifPanel" role="dialog" aria-label="Notifications"><div class="notif-head"><b>Notifications</b><span>Rain winnings</span></div><div class="notif-list" id="notifList"></div><div class="notif-empty hidden" id="notifEmpty"><svg class="ic " aria-hidden="true"><use href="#i-cloud"/></svg><b>No notifications yet</b><span>Rain winnings will show up here.</span></div></div></div><div class="lvlcard" onclick="page('wallet')"><span class="lvbadge" id="topLv">1</span><div class="lvtxt"><b class="rbx-name">Guest</b><div class="xp"><i id="topXp"></i></div></div><span class="me-av"><svg class="ic " aria-hidden="true"><use href="#i-user"/></svg></span></div></div></div>
+<div class="v3top" id="v3top"><div class="v3top-left"><button type="button" class="sb-toggle" onclick="sbOpen()" aria-label="Open menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg></button><div class="lvlcard" onclick="page('wallet')"><span class="me-av"><svg class="ic " aria-hidden="true"><use href="#i-user"/></svg></span><div class="lvtxt"><b class="rbx-name">Guest</b><div class="xp"><i id="topXp"></i></div></div><span class="lvbadge" id="topLv">1</span></div></div><div class="walletbox"><div id="winPop" aria-live="polite"></div><svg class="ic gem big" aria-hidden="true"><use href="#i-gem"/></svg><b id="topBal">0</b><button data-p="wallet" onclick="page('wallet')"><svg class="ic " aria-hidden="true"><use href="#i-wallet"/></svg><span>WALLET</span></button></div><div class="v3top-right"><div class="notif-wrap"><button class="navbtn sq" id="bellBtn" onclick="toggleNotifs(event)" aria-label="Notifications" aria-haspopup="true" aria-expanded="false" aria-controls="notifPanel"><span class="ib"><svg class="ic " aria-hidden="true"><use href="#i-bell"/></svg></span><span class="nbdg hidden" id="bellBadge" aria-hidden="true"></span></button><div class="notif-panel hidden" id="notifPanel" role="dialog" aria-label="Notifications"><div class="notif-head"><b>Notifications</b><span>Rain winnings</span></div><div class="notif-list" id="notifList"></div><div class="notif-empty hidden" id="notifEmpty"><svg class="ic " aria-hidden="true"><use href="#i-cloud"/></svg><b>No notifications yet</b><span>Rain winnings will show up here.</span></div></div></div></div></div>
 <div id="mobPin" class="mobpin hidden" role="status" aria-live="polite" aria-label="Pinned message"></div>
 <section id="home">
 <div class="v3home">
@@ -2494,7 +2495,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.00</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.01</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -5221,6 +5222,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'3.01',date:'December 25, 2026',summary:'Profile card on the top-left: avatar, name, tag, level'},
   {version:'3.00',date:'December 25, 2026',summary:'Mines icon is a 5x5 grid like the game board'},
   {version:'2.99',date:'December 25, 2026',summary:'Removed the GitHub button from the sidebar socials'},
   {version:'2.98',date:'December 25, 2026',summary:'Owner verify checks the group description for a minute'},
