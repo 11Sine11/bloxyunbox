@@ -1,4 +1,4 @@
-const SITE_VERSION='3.48';
+const SITE_VERSION='3.49';
 const BUILTIN_OWNERS = ['PIZZABOT_123'];
 const OWNER_MAX = 100;
 const TESTER_MAX = 100;
@@ -2184,9 +2184,16 @@ async function handleBotProcessed(request, env) {
   let done = 0;
   for (const id of Object.keys(map).slice(0, 100)) {
     const row = await env.DB.prepare('SELECT * FROM wallet_withdrawals WHERE id = ?').bind(cleanWalletKey(id)).first();
-    if (!row || String(row.status) === 'paid' || String(row.status) === 'cancelled') continue;
+    if (!row || String(row.status) === 'paid') continue;
+    const cancelled = String(row.status) === 'cancelled';
+    const petRow = String(row.type) === 'pet' && row.pet_uid;
+    if (cancelled) {
+      /* The player cancelled and got the hold back, but the bot still delivered it: take the refund back. */
+      if (petRow) await env.DB.prepare('DELETE FROM wallet_pets WHERE uid = ?').bind(String(row.pet_uid)).run();
+      else if (String(row.type) === 'gems') await env.DB.prepare('UPDATE wallet_users SET gems = MAX(0, gems - ?) WHERE roblox_id = ?').bind(walletInt(row.amount), String(row.roblox_id)).run();
+    }
     await env.DB.prepare("UPDATE wallet_withdrawals SET status = 'paid', paid_at = ? WHERE id = ?").bind(Date.now(), String(row.id)).run();
-    if (String(row.type) === 'pet' && row.pet_uid) {
+    if (!cancelled && petRow) {
       await env.DB.prepare('DELETE FROM wallet_pets WHERE uid = ?').bind(String(row.pet_uid)).run();
     }
     await walletQueueMaybeLeaveWithdraw(env, row.roblox_id);

@@ -337,6 +337,13 @@ check('withdrawal already in progress cannot be cancelled', r.status === 409 && 
 db.prepare('DELETE FROM wallet_withdrawals WHERE id = ?').run(wdSent);
 db.prepare("UPDATE wallet_users SET gems = 10000000 WHERE roblox_id = '8080808'").run();
 db.prepare("DELETE FROM wallet_queue WHERE roblox_id = '8080808'").run();
+r = await call('/api/wallet/withdraw', { method: 'POST', headers: CANCEL_AUTH, body: { type: 'gems', amount: 1000000, transport: 'trade' } });
+const wdLate = r.json.withdrawal.id;
+r = await call('/api/wallet/queue/cancel', { method: 'POST', headers: CANCEL_AUTH, body: { kind: 'withdraw' } });
+check('cancelled withdrawal is refunded', r.json.ok === true && r.json.cancelled === 1 && r.json.wallet.gems === 10000000, { gems: r.json.wallet && r.json.wallet.gems, cancelled: r.json.cancelled });
+r = await call('/api/bot/processed', { method: 'POST', headers: BOT, body: { withdrawals: { [wdLate]: 'late-tx' } } });
+r = await call('/api/wallet', { headers: CANCEL_AUTH });
+check('a payout delivered after cancel is not doubled', r.json.wallet.gems === 9000000, r.json.wallet.gems);
 
 // ── bot log + catalog ─────────────────────────────────────────────────────
 r = await call('/api/bot/log', { method: 'POST', headers: BOT, body: { bot: 'BloxyDep1', lines: [{ level: 'info', tag: 'DEPOSIT', msg: 'claimed uuid=abc' }] } });

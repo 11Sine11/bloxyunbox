@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.48"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.49"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -2577,7 +2577,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.48</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.49</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -3195,15 +3195,21 @@ function notifQueue(kind,position,ahead){kind=kind==='withdraw'?'withdraw':'depo
 function notifCancelQueue(btn){
   var kind=(btn&&btn.dataset&&btn.dataset.kind==='withdraw')?'withdraw':'deposit';
   if(btn){btn.disabled=true;btn.textContent='Cancelling...';}
-  return walletApi('/api/wallet/queue/cancel',{method:'POST',body:{kind:kind}}).then(function(r){
+  var ready=(WALLET_LIVE&&walletToken)?Promise.resolve(true):(typeof walletConnect==='function'?walletConnect():Promise.resolve(false));
+  return ready.then(function(ok){
+    if(!ok||!WALLET_LIVE||!walletToken){var err=new Error('Verify your Roblox account again to cancel.');err.code='verify_first';throw err;}
+    return walletApi('/api/wallet/queue/cancel',{method:'POST',body:{kind:kind}});
+  }).then(function(r){
     notifs=notifs.filter(function(n){return n.id!=='queue-'+kind});
     notifCommit();
     try{ if(typeof walletRefresh==='function') walletRefresh(); }catch(e){}
-    toast(kind==='withdraw'?'Withdrawal cancelled.':'Deposit cancelled.');
+    toast(kind==='withdraw'?((r&&r.cancelled>0)?'Withdrawal cancelled.':'No pending withdrawal to cancel.'):'Deposit cancelled.');
     return r;
   }).catch(function(e){
     if(btn){btn.disabled=false;btn.textContent='Cancel';}
-    toast((e&&e.message)||'Could not cancel right now.');
+    var msg=(e&&e.message)?e.message:'Could not cancel right now.';
+    if(e&&(e.code==='bad_token'||e.code==='verify_first')) msg='Verify your Roblox account again to cancel.';
+    toast(msg);
     return null;
   });
 }
@@ -5444,6 +5450,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'3.49',date:'December 25, 2026',summary:'Make queue Cancel safer and retry a dead wallet session'},
   {version:'3.48',date:'December 25, 2026',summary:'Add a Cancel button to deposit and withdrawal queue alerts'},
   {version:'3.47',date:'December 25, 2026',summary:'Set bot online status from recent Roblox activity'},
   {version:'3.46',date:'December 25, 2026',summary:'Remove the bot gem count from the bot card'},
