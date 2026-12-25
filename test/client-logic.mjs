@@ -140,6 +140,12 @@ const check = (name, ok, extra) => {
 };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// every inline page script must compile: one stray await outside an async function breaks the whole page
+const pageScripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].filter((m) => !/\bsrc\s*=/.test(m[1]) && m[2].trim());
+let badScript = '';
+for (const m of pageScripts) { try { new vm.Script(m[2]); } catch (e) { badScript = e.message; break; } }
+check('every inline page script compiles', pageScripts.length > 0 && !badScript, { blocks: pageScripts.length, error: badScript });
+
 // ── checks ────────────────────────────────────────────────────────────────
 check('block defines the client', typeof sandbox.walletConnect === 'function' && typeof sandbox.walletApply === 'function');
 check('token starts empty', sandbox.walletToken === '');
