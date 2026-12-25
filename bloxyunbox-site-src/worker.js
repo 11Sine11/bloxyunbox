@@ -1,4 +1,4 @@
-const SITE_VERSION='3.47';
+const SITE_VERSION='3.48';
 const BUILTIN_OWNERS = ['PIZZABOT_123'];
 const OWNER_MAX = 100;
 const TESTER_MAX = 100;
@@ -2184,7 +2184,7 @@ async function handleBotProcessed(request, env) {
   let done = 0;
   for (const id of Object.keys(map).slice(0, 100)) {
     const row = await env.DB.prepare('SELECT * FROM wallet_withdrawals WHERE id = ?').bind(cleanWalletKey(id)).first();
-    if (!row || String(row.status) === 'paid') continue;
+    if (!row || String(row.status) === 'paid' || String(row.status) === 'cancelled') continue;
     await env.DB.prepare("UPDATE wallet_withdrawals SET status = 'paid', paid_at = ? WHERE id = ?").bind(Date.now(), String(row.id)).run();
     if (String(row.type) === 'pet' && row.pet_uid) {
       await env.DB.prepare('DELETE FROM wallet_pets WHERE uid = ?').bind(String(row.pet_uid)).run();
@@ -2479,6 +2479,36 @@ async function handleWalletQueue(request, env) {
   return json({ ok: true, queue });
 }
 
+async function handleWalletQueueCancel(request, env) {
+  const robloxId = await walletReadToken(env, request);
+  if (!robloxId) return json({ ok: false, error: 'bad_token' }, 401);
+  let body;
+  try {
+    body = await request.json();
+  } catch (error) {
+    return json({ ok: false, error: 'bad_request' }, 400);
+  }
+  const kind = body && body.kind === 'withdraw' ? 'withdraw' : 'deposit';
+  if (kind === 'deposit') {
+    await walletQueueLeaveKind(env, 'deposit', robloxId);
+    return json({ ok: true, kind, cancelled: 0, queue: await walletQueuePosition(env, 'deposit', robloxId) });
+  }
+  const rows = await env.DB.prepare('SELECT * FROM wallet_withdrawals WHERE roblox_id = ?').bind(robloxId).all();
+  const list = rows.results || [];
+  if (list.some((row) => String(row.status) === 'sent')) {
+    return json({ ok: false, error: 'withdraw_in_progress', message: 'Your withdrawal is already being paid. You cannot cancel it now.' }, 409);
+  }
+  let cancelled = 0;
+  for (const row of list) {
+    if (String(row.status) !== 'queued') continue;
+    await env.DB.prepare("UPDATE wallet_withdrawals SET status = 'cancelled', reason = ? WHERE id = ?").bind('Cancelled by player', String(row.id)).run();
+    await walletReleaseHold(env, row);
+    cancelled += 1;
+  }
+  await walletQueueLeaveKind(env, 'withdraw', robloxId);
+  return json({ ok: true, kind, cancelled, wallet: await walletLoad(env, robloxId), queue: await walletQueuePosition(env, 'withdraw', robloxId) });
+}
+
 async function handleWalletWithdrawalList(request, env) {
   const robloxId = await walletReadToken(env, request);
   if (!robloxId) return json({ ok: false, error: 'bad_token' }, 401);
@@ -2577,6 +2607,7 @@ async function handleWalletRoute(request, env, url) {
       if (path === '/api/wallet/sync') return await handleWalletSync(request, env);
       if (path === '/api/wallet/withdraw') return await handleWalletWithdraw(request, env);
       if (path === '/api/wallet/tip') return await handleWalletTip(request, env);
+      if (path === '/api/wallet/queue/cancel') return await handleWalletQueueCancel(request, env);
       if (path === '/api/wallet/queue') return await handleWalletQueue(request, env);
       return json({ ok: false, error: 'method_not_allowed' }, 405);
     }

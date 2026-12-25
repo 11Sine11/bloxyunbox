@@ -60,7 +60,7 @@ async function workerFetch(path, opts = {}) {
 // ── page stubs ────────────────────────────────────────────────────────────
 const els = new Map();
 function el(id, props = {}) {
-  if (!els.has(id)) els.set(id, { id, textContent: '', innerHTML: '', value: '', disabled: false, style: {}, dataset: {}, classList: { contains: () => false, toggle() {} }, ...props });
+  if (!els.has(id)) els.set(id, { id, textContent: '', innerHTML: '', value: '', disabled: false, style: {}, dataset: {}, classList: { contains: () => false, add() {}, remove() {}, toggle() {} }, setAttribute() {}, focus() {}, ...props });
   return els.get(id);
 }
 const store = new Map();
@@ -302,6 +302,26 @@ sandbox.wallet = 11345678;
 sandbox.walletPush();
 const tipFlush = await sandbox.walletTipSend('Tippy', 11000000);
 check('tip flushes a pending sync first', tipFlush.ok === true && tipFlush.d && tipFlush.d.ok === true && tipFlush.d.gems === 345678, tipFlush.d);
+
+// ── cancel buttons on queue notifications ────────────────────────────────
+const notifStart = html.indexOf('/* ---- notifications:');
+const notifEnd = html.indexOf('function notifRefreshTimes(){', notifStart);
+if (notifStart < 0 || notifEnd < 0) throw new Error('notification block not found in bloxyunbox.html');
+vm.runInContext(html.slice(notifStart, notifEnd), sandbox, { filename: 'notif-block.js' });
+vm.runInContext("notifQueue('deposit', 2, 1)", sandbox);
+const notifHtml = el('notifList').innerHTML;
+check('deposit queue notification shows a Cancel button under the text', /class="notif-cancel" data-kind="deposit"/.test(notifHtml) && notifHtml.indexOf('You are #2 in the deposit queue.') < notifHtml.indexOf('notif-cancel') && /notif-txt/.test(notifHtml), notifHtml.slice(0, 320));
+await sandbox.walletQueueJoin('deposit');
+const notifIds = () => vm.runInContext("notifs.map(function(n){return n.id}).join(',')", sandbox);
+const depCancel = await sandbox.notifCancelQueue({ dataset: { kind: 'deposit' }, disabled: false, textContent: 'Cancel' });
+check('Cancel on the deposit notification removes it and leaves the deposit queue', depCancel && depCancel.ok === true && depCancel.queue && depCancel.queue.in_queue === false && !/queue-deposit/.test(notifIds()) && /Deposit cancelled\./.test(lastToast), { ids: notifIds(), toast: lastToast, q: depCancel && depCancel.queue });
+vm.runInContext("notifQueue('withdraw', 1, 0)", sandbox);
+const notifHtmlW = el('notifList').innerHTML;
+check('withdraw queue notification shows a Cancel button', /class="notif-cancel" data-kind="withdraw"/.test(notifHtmlW), notifHtmlW.slice(0, 320));
+const wdCancel = await sandbox.notifCancelQueue({ dataset: { kind: 'withdraw' }, disabled: false, textContent: 'Cancel' });
+await wait(300);
+const histAfterCancel = await (await workerFetch('/api/wallet/withdrawals', { headers: { Authorization: 'Bearer ' + sandbox.walletToken } })).json();
+check('Cancel on the withdraw notification cancels queued withdrawals and removes it', wdCancel && wdCancel.ok === true && wdCancel.cancelled >= 1 && !/queue-withdraw/.test(notifIds()) && /Withdrawal cancelled\./.test(lastToast) && histAfterCancel.withdrawals.length >= 1 && histAfterCancel.withdrawals.every((w) => w.status === 'cancelled'), { cancelled: wdCancel && wdCancel.cancelled, ids: notifIds(), toast: lastToast, statuses: histAfterCancel.withdrawals.map((w) => w.status) });
 
 // ── level curve: runs the level block exactly as it sits inside bloxyunbox.html ──
 const lvlStart = html.indexOf('/* ---- level / xp:');

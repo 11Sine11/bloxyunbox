@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.47"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.48"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -1280,6 +1280,10 @@ svg.spark{color:#fff;animation:twinkle 2.2s ease-in-out infinite;filter:drop-sha
 .notif-amt{color:#fff;font-weight:1000;white-space:nowrap}
 .notif-amt .ic{width:12px;height:12px;margin-right:2px;vertical-align:-2px}
 .notif-dot{flex:none;width:7px;height:7px;border-radius:50%;background:#ffc94d;box-shadow:0 0 8px #ffc94d99}
+.notif-item[role="button"]{cursor:pointer}
+.notif-cancel{margin-top:7px;display:inline-flex;align-items:center;justify-content:center;height:27px;padding:0 12px;border-radius:8px;background:#33202e;border:1px solid #5e3448;color:#ffb8c6;font-family:inherit;font-size:11px;font-weight:1000;letter-spacing:.2px;cursor:pointer;transition:background .12s,border-color .12s}
+.notif-cancel:hover:not(:disabled){background:#412635;border-color:#7b425b;color:#ffd7df}
+.notif-cancel:disabled{opacity:.55;cursor:default}
 .notif-empty{padding:30px 18px 34px;text-align:center;color:#918ab8}
 .notif-empty .ic{width:38px;height:38px;margin:0 auto 8px;opacity:.8}
 .notif-empty b{display:block;color:#e6e2f5;font-size:13.5px;font-weight:1000;margin-bottom:4px}
@@ -2573,7 +2577,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.47</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.48</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -3183,11 +3187,26 @@ function notifSave(){try{localStorage.setItem(NOTIF_KEY,JSON.stringify(notifs))}
 function notifUnread(){return notifs.filter(n=>!n.read).length}
 function notifAgo(ts){const m=Math.floor(Math.max(0,Date.now()-(+ts||0))/60000);if(m<1)return 'just now';if(m<60)return m+'m ago';const h=Math.floor(m/60);if(h<24)return h+'h ago';return Math.floor(h/24)+'d ago'}
 function notifBadge(){const b=document.getElementById('bellBadge');if(!b)return;const n=notifUnread();b.textContent=n>9?'9+':String(n);b.classList.toggle('hidden',!n);const btn=document.getElementById('bellBtn');if(btn)btn.setAttribute('aria-label',n?'Notifications, '+n+' unread':'Notifications')}
-function notifRender(){const list=document.getElementById('notifList'),empty=document.getElementById('notifEmpty');if(!list)return;if(!notifs.length){list.innerHTML='';if(empty)empty.classList.remove('hidden');return}if(empty)empty.classList.add('hidden');list.innerHTML=notifs.map(n=>'<button type="button" class="notif-item'+(n.read?'':' unread')+'" data-nid="'+escapeMarket(n.id)+'" onclick="notifRead(this.dataset.nid)"><span class="notif-ico">'+IC('cloud')+'</span><span class="notif-main"><span class="notif-top"><b>'+escapeMarket(n.title)+'</b><small>'+notifAgo(n.ts)+'</small></span><span class="notif-txt">'+(n.text?escapeMarket(n.text):'you won <b class="notif-amt">'+GEM+' '+short(n.amount)+'</b> from rain shared by '+n.players+' player'+(n.players===1?'':'s'))+'</span></span>'+(n.read?'':'<span class="notif-dot" title="Unread"></span>')+'</button>').join('')}
+function notifRender(){const list=document.getElementById('notifList'),empty=document.getElementById('notifEmpty');if(!list)return;if(!notifs.length){list.innerHTML='';if(empty)empty.classList.remove('hidden');return}if(empty)empty.classList.add('hidden');list.innerHTML=notifs.map(n=>{const ck=(n.id==='queue-deposit'||n.id==='queue-withdraw')?(n.id==='queue-withdraw'?'withdraw':'deposit'):'';return '<div class="notif-item'+(n.read?'':' unread')+'" data-nid="'+escapeMarket(n.id)+'" role="button" tabindex="0" onclick="notifRead(this.dataset.nid)" onkeydown="if(event.target===this&&(event.key===\'Enter\'||event.key===\' \')){event.preventDefault();notifRead(this.dataset.nid)}"><span class="notif-ico">'+IC('cloud')+'</span><span class="notif-main"><span class="notif-top"><b>'+escapeMarket(n.title)+'</b><small>'+notifAgo(n.ts)+'</small></span><span class="notif-txt">'+(n.text?escapeMarket(n.text):'you won <b class="notif-amt">'+GEM+' '+short(n.amount)+'</b> from rain shared by '+n.players+' player'+(n.players===1?'':'s'))+'</span>'+(ck?'<button type="button" class="notif-cancel" data-kind="'+ck+'" onclick="event.stopPropagation();notifCancelQueue(this)">Cancel</button>':'')+'</span>'+(n.read?'':'<span class="notif-dot" title="Unread"></span>')+'</div>'}).join('')}
 function notifOpen(){const p=document.getElementById('notifPanel');return !!p&&!p.classList.contains('hidden')}
 function notifCommit(){notifSave();notifBadge();if(notifOpen())notifRender()}
 function notifRain(amount,players){amount=Math.floor(+amount||0);if(amount<=0)return;players=Math.max(1,Math.floor(+players||1));notifs.unshift({id:'rain-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:'Rain',amount:amount,players:players,ts:Date.now(),read:false});if(notifs.length>NOTIF_MAX)notifs.length=NOTIF_MAX;notifCommit()}
 function notifQueue(kind,position,ahead){kind=kind==='withdraw'?'withdraw':'deposit';position=Math.max(1,Math.floor(+position||1));ahead=Math.max(0,Math.floor(+ahead||0));const id='queue-'+kind;notifs=notifs.filter(n=>n.id!==id);notifs.unshift({id:id,title:(kind==='withdraw'?'Withdraw queue':'Deposit queue'),text:'You are #'+position+' in the '+kind+' queue.'+(ahead>0?' '+ahead+(ahead===1?' player is':' players are')+' ahead of you.':''),amount:0,players:1,ts:Date.now(),read:false});if(notifs.length>NOTIF_MAX)notifs.length=NOTIF_MAX;notifCommit()}
+function notifCancelQueue(btn){
+  var kind=(btn&&btn.dataset&&btn.dataset.kind==='withdraw')?'withdraw':'deposit';
+  if(btn){btn.disabled=true;btn.textContent='Cancelling...';}
+  return walletApi('/api/wallet/queue/cancel',{method:'POST',body:{kind:kind}}).then(function(r){
+    notifs=notifs.filter(function(n){return n.id!=='queue-'+kind});
+    notifCommit();
+    try{ if(typeof walletRefresh==='function') walletRefresh(); }catch(e){}
+    toast(kind==='withdraw'?'Withdrawal cancelled.':'Deposit cancelled.');
+    return r;
+  }).catch(function(e){
+    if(btn){btn.disabled=false;btn.textContent='Cancel';}
+    toast((e&&e.message)||'Could not cancel right now.');
+    return null;
+  });
+}
 function notifRefreshTimes(){if(!notifOpen())return;const els=document.querySelectorAll('#notifList .notif-top small');for(let i=0;i<els.length&&i<notifs.length;i++){const t=notifAgo(notifs[i].ts);if(els[i].textContent!==t)els[i].textContent=t}}
 function notifClear(){notifs.length=0;notifSave();notifBadge();if(notifOpen())notifRender()}
 function notifRead(id){const n=notifs.find(x=>x.id===id);if(!n||n.read)return;const ae=document.activeElement,hadFocus=!!(ae&&ae.classList&&ae.classList.contains('notif-item'));n.read=true;notifCommit();if(hadFocus){const b=[...document.querySelectorAll('#notifList .notif-item')].find(x=>x.dataset.nid===id);if(b)b.focus()}}
@@ -5425,6 +5444,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'3.48',date:'December 25, 2026',summary:'Add a Cancel button to deposit and withdrawal queue alerts'},
   {version:'3.47',date:'December 25, 2026',summary:'Set bot online status from recent Roblox activity'},
   {version:'3.46',date:'December 25, 2026',summary:'Remove the bot gem count from the bot card'},
   {version:'3.45',date:'December 25, 2026',summary:'Keep waiting withdrawers in the queue until payout'},

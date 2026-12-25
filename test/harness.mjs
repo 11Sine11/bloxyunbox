@@ -306,6 +306,38 @@ r = await call('/api/bot/failed', { method: 'POST', headers: BOT, body: { withdr
 r = await call('/api/bot/withdrawals?bot=BloxyDep1', { headers: BOT });
 check('no_stock job is still available', r.json.count === 1 && r.json.withdrawals[0].id === wdStock, r.json.withdrawals);
 
+// ── cancel deposit / withdrawal from the queue notification ───────────────
+const CANCEL_SESSION = { Authorization: 'Bearer ' + sessionToken('8080808', 'Canceller') };
+r = await call('/api/wallet/session', { method: 'POST', headers: CANCEL_SESSION, body: { roblox_id: '8080808' } });
+const CANCEL_AUTH = { Authorization: 'Bearer ' + r.json.token };
+await call('/api/wallet/sync', { method: 'POST', headers: CANCEL_AUTH, body: { gems: 10000000, wagered: 10000000, username: 'Canceller', pets: [{ uid: 'can-pet-1', name: 'Huge Cat', variant: 'Normal', value: 30000000 }] } });
+r = await call('/api/wallet/queue', { method: 'POST', headers: CANCEL_AUTH, body: { kind: 'deposit' } });
+check('Canceller joins the deposit queue', r.json.ok === true && r.json.queue && r.json.queue.in_queue === true, r.json);
+r = await call('/api/wallet/queue/cancel', { method: 'POST', headers: CANCEL_AUTH, body: { kind: 'deposit' } });
+check('cancel deposit leaves the deposit queue', r.status === 200 && r.json.ok === true && r.json.queue && r.json.queue.in_queue === false, r.json);
+r = await call('/api/bot/queue', { headers: BOT });
+check('cancelled depositor is not sent to the bot', !r.json.queue.some((q) => q.kind === 'deposit' && q.username === 'Canceller'), r.json.queue);
+r = await call('/api/wallet/withdraw', { method: 'POST', headers: CANCEL_AUTH, body: { type: 'gems', amount: 2000000, transport: 'trade' } });
+check('Canceller queues a gem withdrawal', r.json.ok === true && r.json.wallet.gems === 8000000, r.json);
+r = await call('/api/wallet/withdraw', { method: 'POST', headers: CANCEL_AUTH, body: { type: 'pet', pet_uid: 'can-pet-1', transport: 'trade' } });
+check('Canceller queues a pet withdrawal', r.json.ok === true && r.json.wallet.withdrawing.length === 1, r.json);
+r = await call('/api/wallet/queue/cancel', { method: 'POST', headers: CANCEL_AUTH, body: { kind: 'withdraw' } });
+check('cancel withdrawal refunds gems and returns the pet', r.status === 200 && r.json.ok === true && r.json.cancelled === 2 && r.json.wallet.gems === 10000000 && r.json.wallet.pets.length === 1 && r.json.wallet.withdrawing.length === 0, { cancelled: r.json.cancelled, gems: r.json.wallet && r.json.wallet.gems, pets: r.json.wallet && r.json.wallet.pets.length, held: r.json.wallet && r.json.wallet.withdrawing.length, err: r.json.error });
+r = await call('/api/bot/withdrawals?bot=BloxyDep1', { headers: BOT });
+check('cancelled withdrawals are not sent to the bot', !r.json.withdrawals.some((x) => x.username === 'Canceller'), r.json.withdrawals);
+r = await call('/api/bot/queue', { headers: BOT });
+check('cancelled withdrawer leaves the withdraw queue', !r.json.queue.some((q) => q.kind === 'withdraw' && q.username === 'Canceller'), r.json.queue);
+r = await call('/api/wallet/queue/cancel', { method: 'POST', body: { kind: 'withdraw' } });
+check('cancel needs a wallet token', r.status === 401, r.json);
+r = await call('/api/wallet/withdraw', { method: 'POST', headers: CANCEL_AUTH, body: { type: 'gems', amount: 1000000, transport: 'trade' } });
+const wdSent = r.json.withdrawal.id;
+db.prepare("UPDATE wallet_withdrawals SET status = 'sent' WHERE id = ?").run(wdSent);
+r = await call('/api/wallet/queue/cancel', { method: 'POST', headers: CANCEL_AUTH, body: { kind: 'withdraw' } });
+check('withdrawal already in progress cannot be cancelled', r.status === 409 && r.json.error === 'withdraw_in_progress', r.json);
+db.prepare('DELETE FROM wallet_withdrawals WHERE id = ?').run(wdSent);
+db.prepare("UPDATE wallet_users SET gems = 10000000 WHERE roblox_id = '8080808'").run();
+db.prepare("DELETE FROM wallet_queue WHERE roblox_id = '8080808'").run();
+
 // ── bot log + catalog ─────────────────────────────────────────────────────
 r = await call('/api/bot/log', { method: 'POST', headers: BOT, body: { bot: 'BloxyDep1', lines: [{ level: 'info', tag: 'DEPOSIT', msg: 'claimed uuid=abc' }] } });
 check('bot log accepted', r.json.ok === true, r.json);
