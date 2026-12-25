@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.12"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.13"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -2498,7 +2498,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.12</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.13</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -2807,6 +2807,7 @@ function chatBuildMessage(o){
  body.append(hd);
  if(o.reply&&o.reply.name){m.classList.add('has-reply');body.appendChild(chatReplyNode(o.reply))}
  const avw=document.createElement('div');avw.className='avw';avw.append(av,lb);
+ const xl=document.createElement('span');xl.className='mxl';xl.setAttribute('aria-hidden','true');for(let xi=0;xi<10;xi++)xl.appendChild(document.createElement('i'));m.appendChild(xl);
  return {m:m,av:av,avw:avw,body:body,hd:hd};
 }
 function chatMessageNode(o,text){const parts=chatBuildMessage(o);const tx=document.createElement('div');tx.className='mt';tx.innerHTML=chatFormatText(text);parts.body.append(tx);parts.m.append(parts.avw,parts.body,chatReplyBtn(o.name));return parts.m}
@@ -5287,6 +5288,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'3.13',date:'December 25, 2026',summary:'A new look for the Christmas lights on chat messages'},
   {version:'3.12',date:'December 25, 2026',summary:'Color Dice opens in a popout window like Coinflip'},
   {version:'3.11',date:'December 25, 2026',summary:'Removed "this Christmas" from the marketplace note'},
   {version:'3.10',date:'December 25, 2026',summary:'Leaderboard full width; Color Dice stats art removed'},
@@ -9910,38 +9912,54 @@ body.xmas .msg .avw .lvb{background:#0b241b;border-color:hsl(var(--ct2) 36% 52%)
 /* :where() keeps these two at base-level specificity so the existing :hover / :focus-visible rules still win. */
 :where(body.xmas) .msg .mreply{background:linear-gradient(180deg,#0b241b,#081c15);border-color:hsl(var(--ct2) 22% 29%)}
 :where(body.xmas) .msg .msg-reply-btn{background:linear-gradient(180deg,#123426,#0a1d15);border-color:hsl(var(--ct2) 34% 50% / .9);color:#ffe2a0}
-/* Fairy-light garland along the top edge of every chat message box: wire + 5 bulbs (gold, red, green, ice blue, warm white). */
-body.xmas .msg::before,body.xmas .msg::after{content:'';position:absolute;left:10px;right:10px;top:-6px;height:16px;pointer-events:none;z-index:3;background-repeat:repeat-x}
-body.xmas .msg::before{
- background-image:
-  radial-gradient(circle at 6px 10px,#fff6d8 0 1px,#ffd166 1px 2.6px,rgba(255,209,102,.55) 3.2px,rgba(255,209,102,.18) 4.6px,transparent 5.8px),
-  radial-gradient(circle at 24px 10px,#ffe6e8 0 1px,#ff5d6a 1px 2.6px,rgba(255,93,106,.55) 3.2px,rgba(255,93,106,.18) 4.6px,transparent 5.8px),
-  radial-gradient(circle at 42px 10px,#eafff2 0 1px,#5fe393 1px 2.6px,rgba(95,227,147,.55) 3.2px,rgba(95,227,147,.18) 4.6px,transparent 5.8px),
-  radial-gradient(circle at 60px 10px,#e9fbff 0 1px,#6fdcf2 1px 2.6px,rgba(111,220,242,.55) 3.2px,rgba(111,220,242,.18) 4.6px,transparent 5.8px),
-  radial-gradient(circle at 78px 10px,#fffaf0 0 1px,#fff1c9 1px 2.6px,rgba(255,241,201,.55) 3.2px,rgba(255,241,201,.18) 4.6px,transparent 5.8px),
-  linear-gradient(#0a1f17,#0a1f17);
- background-size:96px 16px,96px 16px,96px 16px,96px 16px,96px 16px,100% 2px;
- background-position:0 0,0 0,0 0,0 0,0 0,0 5px;
-}
+/* ===== v3.13 chat message boxes: draped fairy-light garland (per-bulb twinkle) ===== */
+/* A sagging wire (SVG) with sockets and glass bulbs. Ten bulbs in five colours; the -dy offsets follow the wire curve. */
+.msg .mxl{position:absolute;left:9px;right:9px;top:-7px;height:24px;pointer-events:none;z-index:3;display:none;justify-content:space-between;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 12' preserveAspectRatio='none'%3E%3Cpath d='M0 1.4 Q500 17.4 1000 1.4' fill='none' stroke='%23091d15' stroke-width='2.6'/%3E%3Cpath d='M0 .9 Q500 16.9 1000 .9' fill='none' stroke='%233b7a63' stroke-width='.8' opacity='.7'/%3E%3C/svg%3E") 0 0/100% 12px no-repeat}
+body.xmas .msg .mxl{display:flex}
 /* Colour-dice invite cards keep their reply button at the top right, so the garland stops before it. */
-body.xmas .msg.cd-invite::before,body.xmas .msg.cd-invite::after{right:44px}
-body.xmas .msg::after{
- background-image:
-  radial-gradient(circle at 6px 10px,#fffdf2 0 1.3px,#ffe08a 1.3px 3px,rgba(255,224,138,.65) 3.8px,rgba(255,224,138,.24) 5.4px,transparent 7px),
-  radial-gradient(circle at 24px 10px,#fff3f4 0 1.3px,#ff7b86 1.3px 3px,rgba(255,123,134,.65) 3.8px,rgba(255,123,134,.24) 5.4px,transparent 7px),
-  radial-gradient(circle at 42px 10px,#f2fff6 0 1.3px,#7ff0ac 1.3px 3px,rgba(127,240,172,.65) 3.8px,rgba(127,240,172,.24) 5.4px,transparent 7px),
-  radial-gradient(circle at 60px 10px,#f0fdff 0 1.3px,#8fe9fb 1.3px 3px,rgba(143,233,251,.65) 3.8px,rgba(143,233,251,.24) 5.4px,transparent 7px),
-  radial-gradient(circle at 78px 10px,#ffffff 0 1.3px,#fff6d8 1.3px 3px,rgba(255,246,216,.65) 3.8px,rgba(255,246,216,.24) 5.4px,transparent 7px);
- background-size:96px 16px,96px 16px,96px 16px,96px 16px,96px 16px;
- background-position:0 0,0 0,0 0,0 0,0 0;
- animation:xmasMsgTwinkle 2.6s ease-in-out infinite;
-}
-@keyframes xmasMsgTwinkle{0%,100%{opacity:.1}50%{opacity:1}}
-body.xmas .msgs .msg:nth-child(4n+1)::after{animation-delay:-.3s}
-body.xmas .msgs .msg:nth-child(4n+2)::after{animation-delay:-1s}
-body.xmas .msgs .msg:nth-child(4n+3)::after{animation-delay:-1.7s}
-body.xmas .msgs .msg:nth-child(4n)::after{animation-delay:-2.3s}
-@media(prefers-reduced-motion:reduce){body.xmas .msg::after{animation:none;opacity:.7}}
+body.xmas .msg.cd-invite .mxl{right:44px}
+.msg .mxl i{flex:none;position:relative;width:8px;height:12px;margin-top:1px;transform:translateY(var(--dy,0px))}
+.msg .mxl i::before{content:'';position:absolute;left:50%;top:0;width:4px;height:4px;margin-left:-2px;border-radius:1.5px 1.5px 1px 1px;background:linear-gradient(180deg,#264d3d,#0a1f17);box-shadow:0 1px 1px rgba(0,0,0,.45)}
+.msg .mxl i::after{content:'';position:absolute;left:0;top:3px;width:8px;height:8px;border-radius:50%;background:radial-gradient(circle at 35% 28%,#fff 0 13%,var(--x1,#fff4cc) 32%,var(--x2,#ffc247) 86%);box-shadow:0 0 3px .5px rgba(var(--xr,255,190,60),.9),0 0 9px 2px rgba(var(--xr,255,190,60),.42),inset 0 -1px 1.5px rgba(0,0,0,.32)}
+body.xmas .msg .mxl i::after{animation:xmasBulb 2.8s ease-in-out infinite;animation-delay:calc(var(--mo,0s) + var(--md,0s))}
+.msg .mxl i:nth-child(1){--dy:0px}
+.msg .mxl i:nth-child(2){--dy:3.2px}
+.msg .mxl i:nth-child(3){--dy:5.4px}
+.msg .mxl i:nth-child(4){--dy:7.1px}
+.msg .mxl i:nth-child(5){--dy:7.9px}
+.msg .mxl i:nth-child(6){--dy:7.9px}
+.msg .mxl i:nth-child(7){--dy:7.1px}
+.msg .mxl i:nth-child(8){--dy:5.4px}
+.msg .mxl i:nth-child(9){--dy:3.2px}
+.msg .mxl i:nth-child(10){--dy:0px}
+/* bulb colours: gold, red, green, ice blue, warm white */
+.msg .mxl i:nth-child(5n+1)::after{--x1:#fff4cc;--x2:#ffc247;--xr:255,190,60}
+.msg .mxl i:nth-child(5n+2)::after{--x1:#ffe0e3;--x2:#ff4f61;--xr:255,80,96}
+.msg .mxl i:nth-child(5n+3)::after{--x1:#e0ffee;--x2:#46e08c;--xr:70,224,140}
+.msg .mxl i:nth-child(5n+4)::after{--x1:#e3faff;--x2:#52d2f5;--xr:82,210,245}
+.msg .mxl i:nth-child(5n+5)::after{--x1:#ffffff;--x2:#ffe6a8;--xr:255,232,175}
+/* each bulb twinkles with its own phase and speed; every card in the list is shifted a little */
+.msg .mxl i:nth-child(1)::after{--md:-.15s}
+.msg .mxl i:nth-child(2)::after{--md:-1.25s}
+.msg .mxl i:nth-child(3)::after{--md:-.75s}
+.msg .mxl i:nth-child(4)::after{--md:-2.05s}
+.msg .mxl i:nth-child(5)::after{--md:-1.65s}
+.msg .mxl i:nth-child(6)::after{--md:-.45s}
+.msg .mxl i:nth-child(7)::after{--md:-2.35s}
+.msg .mxl i:nth-child(8)::after{--md:-1.05s}
+.msg .mxl i:nth-child(9)::after{--md:-1.95s}
+.msg .mxl i:nth-child(10)::after{--md:-.65s}
+body.xmas .msg .mxl i:nth-child(5n+1)::after{animation-duration:2.6s}
+body.xmas .msg .mxl i:nth-child(5n+2)::after{animation-duration:2.95s}
+body.xmas .msg .mxl i:nth-child(5n+3)::after{animation-duration:2.4s}
+body.xmas .msg .mxl i:nth-child(5n+4)::after{animation-duration:3.2s}
+body.xmas .msg .mxl i:nth-child(5n+5)::after{animation-duration:2.75s}
+body.xmas .msgs .msg:nth-child(4n+1){--mo:-.4s}
+body.xmas .msgs .msg:nth-child(4n+2){--mo:-1.15s}
+body.xmas .msgs .msg:nth-child(4n+3){--mo:-1.8s}
+body.xmas .msgs .msg:nth-child(4n){--mo:-2.3s}
+@keyframes xmasBulb{0%,100%{opacity:1;filter:brightness(1.1)}50%{opacity:.7;filter:brightness(.86)}}
+@media(prefers-reduced-motion:reduce){body.xmas .msg .mxl i::after{animation:none;opacity:1;filter:none}}
 </style>
 
 <script>
