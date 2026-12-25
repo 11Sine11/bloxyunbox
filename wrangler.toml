@@ -9,8 +9,9 @@ directory = "bloxyunbox-site-src/assets"
 binding = "ASSETS"
 not_found_handling = "single-page-application"
 
-# Shared chat, wallet, giveaways and Roblox verification need a D1 database:
-# [[d1_databases]]
-# binding = "DB"
-# database_name = "bloxyturn"
-# database_id = "<id>"
+# Shared chat, wallet, giveaways and Roblox verification need a D1 database.
+# The Worker creates its tables on first use (ensureWalletSchema and friends).
+[[d1_databases]]
+binding = "DB"
+database_name = "bloxyturn"
+database_id = "dfa09cba-1494-44e1-949b-d7f9806def71"
