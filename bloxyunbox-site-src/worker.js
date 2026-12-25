@@ -1,4 +1,4 @@
-const SITE_VERSION = '3.08';
+const SITE_VERSION = '3.09';
 const BUILTIN_OWNERS = ['PIZZABOT_123'];
 const OWNER_MAX = 100;
 const CHAT_MAX_TEXT = 300;
@@ -2122,6 +2122,7 @@ async function handleWalletRoute(request, env, url) {
       if (path === '/api/wallet/session') return await handleWalletSession(request, env);
       if (path === '/api/wallet/sync') return await handleWalletSync(request, env);
       if (path === '/api/wallet/withdraw') return await handleWalletWithdraw(request, env);
+      if (path === '/api/wallet/tip') return await handleWalletTip(request, env);
       return json({ ok: false, error: 'method_not_allowed' }, 405);
     }
     if (request.method === 'GET') {
@@ -2230,6 +2231,40 @@ async function handleRbxBio(request, env, url) {
   }
 }
 
+
+/* ---- Tips: a real gem transfer between two verified players ---- */
+async function handleWalletTip(request, env) {
+  const robloxId = await walletReadToken(env, request);
+  if (!robloxId) return json({ ok: false, error: 'bad_token' }, 401);
+  let body;
+  try { body = await request.json(); } catch (error) { return json({ ok: false, error: 'bad_request' }, 400); }
+  const toName = cleanWalletKey(body && body.to);
+  const amount = Math.floor(Number(body && body.amount) || 0);
+  if (!toName) return json({ ok: false, error: 'bad_to', message: 'Enter who you want to tip.' }, 400);
+  if (!Number.isFinite(amount) || amount < 1) return json({ ok: false, error: 'bad_amount', message: 'Enter a tip amount first.' }, 400);
+  const sender = await walletLoad(env, robloxId);
+  if (!sender || !sender.username) return json({ ok: false, error: 'verify_first', message: 'Verify your Roblox account first.' }, 400);
+  const target = await env.DB.prepare('SELECT roblox_id, username, gems FROM wallet_users WHERE lower(username) = lower(?)').bind(toName).first();
+  if (!target) return json({ ok: false, error: 'no_player', message: 'No verified player called ' + toName + '.' }, 404);
+  if (String(target.roblox_id) === String(robloxId)) return json({ ok: false, error: 'self', message: 'You cannot tip yourself.' }, 400);
+  if (walletInt(sender.gems) < amount) return json({ ok: false, error: 'not_enough', message: 'You do not have that many gems.' }, 400);
+  await env.DB.prepare('UPDATE wallet_users SET gems = gems - ? WHERE roblox_id = ?').bind(amount, robloxId).run();
+  await env.DB.prepare('UPDATE wallet_users SET gems = gems + ? WHERE roblox_id = ?').bind(amount, target.roblox_id).run();
+  const after = await env.DB.prepare('SELECT gems FROM wallet_users WHERE roblox_id = ?').bind(robloxId).first();
+  return json({ ok: true, to: String(target.username), amount: amount, gems: walletInt(after && after.gems) });
+}
+
+/* ---- Public pet values, straight from the Cosmic catalogue the bot prices with ---- */
+async function handleValues(request, env, url) {
+  const q = String(url.searchParams.get('q') || '').trim().toLowerCase();
+  const rows = COSMIC_CATALOG
+    .map((row) => ({ name: String(row[0] || ''), variant: String(row[1] || 'Normal'), value: Number(row[2]) || 0 }))
+    .filter((p) => (q ? (p.name + ' ' + p.variant).toLowerCase().indexOf(q) !== -1 : true))
+    .sort((a, b) => b.value - a.value)
+    .slice(0, 60);
+  return json({ ok: true, count: rows.length, pets: rows });
+}
+
 export default {
   async fetch(request, env) {
     env = withDb(env);
@@ -2264,6 +2299,9 @@ export default {
     }
     if (url.pathname === '/api/testmoney') {
       return handleTestMoney(request, env, url);
+    }
+    if (url.pathname === '/api/values') {
+      return handleValues(request, env, url);
     }
     const walletResponse = await handleWalletRoute(request, env, url);
     if (walletResponse) return walletResponse;

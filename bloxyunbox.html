@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.08"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.09"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -2487,13 +2487,13 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
 <button type="button" class="chat-act rules-back" id="rulesBackBtn" onclick="chatTab('chat')"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg><span>Back to chat</span></button>
 </div></div></aside></div>
 <div class="modalback pk-back" id="petPicker" role="dialog" aria-modal="true" aria-labelledby="pkTitle" onclick="if(event.target===this)pkClose()"><div class="pk-panel"><div class="pk-head"><div><h2 id="pkTitle">Choose wallet items</h2><p>Pick pets from your wallet to use as your bet. Their RAP value sets the bet amount. Wins pay gems.</p></div><button type="button" class="pk-x" onclick="pkClose()" aria-label="Close item picker">✕</button></div><div class="pk-searchrow"><label class="pk-search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><input id="pkSearch" type="text" placeholder="Search wallet pets" autocomplete="off" oninput="pkRender()" aria-label="Search wallet pets"></label><button type="button" class="pk-mini" id="pkSelectAll" onclick="pkSelectShown()">Select shown</button><button type="button" class="pk-mini" onclick="pkClear()">Clear</button></div><div class="pk-list" id="pkList"></div><div class="pk-foot"><div class="pk-sum"><small>Selected value</small><b id="pkTotal">0</b><span id="pkCount">0 items selected</span></div><div class="pk-actions"><button type="button" class="pk-cancel" onclick="pkClose()">Cancel</button><button type="button" class="pk-apply" id="pkApply" onclick="pkApply()" disabled>Use items</button></div></div></div></div>
-<div class="modalback" id="deposit"><div class="deposit-panel"><div class="deposit-head"><h2><span class="dep-logo" role="img" aria-label="BloxyTurn"><span class="bt-word"><span class="bt-name"><span class="bt-a">Bloxy</span><span class="bt-b">Turn</span></span></span></span></h2><button class="close" onclick="closeModal('deposit')"><svg class="ic " aria-hidden="true"><use href="#i-x"/></svg></button></div><div class="value-notice"><strong>Check your pet values</strong><p>Only Huge, Titanic and Gargantuan pets are intended to be credited. Other pets may not have value and cannot be wagered. Always check an item's RAP before sending a trade.</p><button class="btn" onclick="toast('Live PS99 value checker will be connected here')"><svg class="ic " aria-hidden="true"><use href="#i-search"/></svg> Check Pet Values</button></div><div class="deposit-steps"><div><b>1</b><span>Click Join to enter the deposit bot's server in Roblox.</span></div><div><b>2</b><span>Send a trade to the bot with eligible pets or gems, then confirm it in Roblox.</span></div><div><b>3</b><span>Your items appear in your inventory once the trade is confirmed and verified.</span></div></div><div class="deposit-warning"><svg class="ic " aria-hidden="true"><use href="#i-info"/></svg> <span><strong>Beware of bot impersonators.</strong> Only trade with verified deposit bots. Bots will never message you first.</span></div><div class="bots-placeholder"><small>ACTIVE BOTS</small><div class="bot-empty"><strong>Deposit bots aren't connected yet</strong><p>Roblox deposit bots will appear here when the trading system is ready.</p></div></div><p class="deposit-disclaimer">No Roblox trade is requested or accepted in this prototype. Never send pets to an unverified account.</p></div></div>
+<div class="modalback" id="deposit"><div class="deposit-panel"><div class="deposit-head"><h2><span class="dep-logo" role="img" aria-label="BloxyTurn"><span class="bt-word"><span class="bt-name"><span class="bt-a">Bloxy</span><span class="bt-b">Turn</span></span></span></span></h2><button class="close" onclick="closeModal('deposit')"><svg class="ic " aria-hidden="true"><use href="#i-x"/></svg></button></div><div class="value-notice"><strong>Check your pet values</strong><p>Only Huge, Titanic and Gargantuan pets are intended to be credited. Other pets may not have value and cannot be wagered. Always check an item's RAP before sending a trade.</p><button class="btn" onclick="valuesOpen()"><svg class="ic " aria-hidden="true"><use href="#i-search"/></svg> Check Pet Values</button></div><div class="deposit-steps"><div><b>1</b><span>Click Join to enter the deposit bot's server in Roblox.</span></div><div><b>2</b><span>Send a trade to the bot with eligible pets or gems, then confirm it in Roblox.</span></div><div><b>3</b><span>Your items appear in your inventory once the trade is confirmed and verified.</span></div></div><div class="deposit-warning"><svg class="ic " aria-hidden="true"><use href="#i-info"/></svg> <span><strong>Beware of bot impersonators.</strong> Only trade with verified deposit bots. Bots will never message you first.</span></div><div class="bots-placeholder"><small>ACTIVE BOTS</small><div class="bot-empty"><strong>Deposit bots aren't connected yet</strong><p>Roblox deposit bots will appear here when the trading system is ready.</p></div></div><p class="deposit-disclaimer">No Roblox trade is requested or accepted in this prototype. Never send pets to an unverified account.</p></div></div>
 <div class="modalback" id="changelogModal" role="dialog" aria-modal="true" aria-labelledby="changelogTitle" onclick="if(event.target===this)closeChangelog()">
   <div class="changelog-panel">
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.08</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.09</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -2918,7 +2918,15 @@ function chatSendTip(){
  const amt=admParseAmt(amtI?amtI.value:'');
  if(!Number.isFinite(amt)||amt<1){fail('Enter a tip amount first.');if(amtI)try{amtI.focus()}catch(e){}return}
  chatCloseModal('chatTipModal');
- try{toast('Demo only: tips are not connected yet. No gems were sent to '+to+'.')}catch(e){}
+ try{
+   const _tk=(rbxGet()||{}).token||'';
+   const r=await fetch('/api/wallet/tip',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json','Authorization':'Bearer '+_tk},body:JSON.stringify({to:to,amount:amt})});
+   const d=await r.json().catch(()=>null);
+   if(!r.ok||!d||!d.ok){toast((d&&d.message)||'Could not send the tip.');return}
+   toast('Tipped '+Number(d.amount).toLocaleString()+' gems to '+d.to);
+   try{wallet=Number(d.gems);renderWallet();bjBal()}catch(e){}
+   try{walletRefresh()}catch(e){}
+ }catch(e){toast('Could not send the tip.')}
 }
 function chatRainFormHtml(){
  return '<input id="chatRainAmt" class="rmk-amt" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="1,000,000" aria-label="Gems" oninput="chatRainSync()" onkeydown="if(event.key===\'Enter\'){event.preventDefault();chatRainGo()}">'+
@@ -3709,6 +3717,32 @@ function walletApply(w){
   try { if (typeof gvFillPrizes === 'function' && document.getElementById('gvForm')?.classList.contains('on')) gvFillPrizes(); } catch(e) {}
 }
 
+function valuesOpen(){
+  let el=document.getElementById('valModal');
+  if(!el){
+    el=document.createElement('div'); el.id='valModal'; el.className='modalback';
+    el.innerHTML='<div class="val-panel"><div class="val-head"><h3>Pet values</h3>'
+      +'<button class="close" onclick="document.getElementById(\'valModal\').style.display=\'none\'">✕</button></div>'
+      +'<input id="valSearch" class="val-input" placeholder="Search a pet, e.g. Huge Cat" autocomplete="off" oninput="valuesSearch(this.value)">'
+      +'<div id="valList" class="val-list"><div class="val-empty">Loading...</div></div>'
+      +'<p class="val-note">Cosmic values. Pets without a value here cannot be wagered or credited.</p></div>';
+    document.body.appendChild(el);
+  }
+  el.style.display='flex';
+  valuesSearch('');
+  setTimeout(function(){var i=document.getElementById('valSearch');if(i)try{i.focus()}catch(e){}},80);
+}
+async function valuesSearch(q){
+  const box=document.getElementById('valList'); if(!box) return;
+  try{
+    const r=await fetch('/api/values?q='+encodeURIComponent(q||''),{cache:'no-store'});
+    const d=await r.json().catch(()=>null);
+    const list=(d&&d.pets)||[];
+    box.innerHTML=list.length?list.map(function(p){
+      return '<div class="val-row"><span>'+(p.variant&&p.variant!=='Normal'?p.variant+' ':'')+p.name+'</span><b>'+(typeof short==='function'?short(p.value):p.value)+'</b></div>';
+    }).join(''):'<div class="val-empty">No pet matches that.</div>';
+  }catch(e){ box.innerHTML='<div class="val-empty">Could not load values.</div>'; }
+}
 function copyBotName(u){try{navigator.clipboard.writeText(u);toast('Copied @'+u)}catch(e){toast('@'+u)}}
   function botCardHtml(b,av,extra){
     const lbl=(b&&b.status_label)?b.status_label:((b&&b.online)?'Online':'Offline');
@@ -5248,6 +5282,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'3.09',date:'December 25, 2026',summary:'Real pet value checker and real gem tips'},
   {version:'3.08',date:'December 25, 2026',summary:'Level rewards: new case art in the Cases style'},
   {version:'3.07',date:'December 25, 2026',summary:'Giveaways: pick a wallet pet, 1-72 hours, min level 1-50'},
   {version:'3.06',date:'December 25, 2026',summary:'Level rewards: remove the note under the cases'},
@@ -7415,6 +7450,17 @@ html.guest-locked #rbxModal{z-index:100000}
 .wlt-warn{margin-top:9px;padding:9px 10px;border-radius:10px;background:#2a1a12;border:1px solid #5c3524;
   font-size:11.5px;line-height:1.45;color:#e8b9a2}
 .wlt-warn b{color:#ffd166}
+</style>
+<style>
+.val-panel{width:100%;max-width:430px;max-height:82vh;display:flex;flex-direction:column;background:#0b2419;border:1px solid #2f6b52;border-radius:18px;padding:16px}
+.val-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.val-head h3{margin:0;font-size:17px;color:#fff6e5}
+.val-input{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid #2f6b52;background:#0a231a;color:#e6f3ec;font-size:14px;margin-bottom:10px}
+.val-list{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
+.val-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:9px;background:#0a231a;border:1px solid #1d4a37;font-size:13px;color:#d7e9df}
+.val-row b{color:#ffd166;font-size:12.5px}
+.val-empty{padding:16px;text-align:center;color:#8fb6a2;font-size:13px}
+.val-note{margin:10px 0 0;font-size:11.5px;color:#7fa593;line-height:1.45}
 </style>
 </body></html>
 <style>
