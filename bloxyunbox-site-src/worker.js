@@ -1,4 +1,4 @@
-const SITE_VERSION='3.43';
+const SITE_VERSION='3.44';
 const BUILTIN_OWNERS = ['PIZZABOT_123'];
 const OWNER_MAX = 100;
 const TESTER_MAX = 100;
@@ -1914,6 +1914,8 @@ async function ensureWalletSchema(env) {
     env.DB.prepare(
       'CREATE TABLE IF NOT EXISTS wallet_bot_logs (id INTEGER PRIMARY KEY AUTOINCREMENT, bot TEXT NOT NULL, at INTEGER NOT NULL, level TEXT, tag TEXT, msg TEXT)'
     ),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS wallet_queue (kind TEXT NOT NULL, roblox_id TEXT NOT NULL, username TEXT, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, PRIMARY KEY (kind, roblox_id))'),
+    env.DB.prepare('CREATE INDEX IF NOT EXISTS wallet_queue_order ON wallet_queue (kind, created_at)'),
     env.DB.prepare('CREATE INDEX IF NOT EXISTS wallet_pets_owner ON wallet_pets (roblox_id, status)'),
     env.DB.prepare('CREATE INDEX IF NOT EXISTS wallet_wd_owner ON wallet_withdrawals (roblox_id, created_at)'),
     env.DB.prepare('CREATE INDEX IF NOT EXISTS wallet_wd_queue ON wallet_withdrawals (status, bot)'),
@@ -2012,6 +2014,39 @@ async function walletEnsureUser(env, robloxId, username) {
 }
 
 /* ---------- withdrawals ---------- */
+/* ---------- deposit / withdraw queues ---------- */
+const WALLET_QUEUE_TTL_MS = 15 * 60 * 1000;
+async function walletQueueJoin(env, kind, robloxId, username) {
+  const queueKind = kind === 'withdraw' ? 'withdraw' : 'deposit';
+  const rid = cleanRobloxId(robloxId);
+  const now = Date.now();
+  if (!rid) return { kind: queueKind, position: 0, ahead: 0, count: 0, in_queue: false };
+  await env.DB.prepare('DELETE FROM wallet_queue WHERE expires_at <= ?').bind(now).run();
+  const existing = await env.DB.prepare('SELECT roblox_id FROM wallet_queue WHERE kind = ? AND roblox_id = ?').bind(queueKind, rid).first();
+  if (existing) {
+    await env.DB.prepare('UPDATE wallet_queue SET username = ?, expires_at = ? WHERE kind = ? AND roblox_id = ?')
+      .bind(cleanWalletName(username), now + WALLET_QUEUE_TTL_MS, queueKind, rid).run();
+  } else {
+    await env.DB.prepare('INSERT INTO wallet_queue (kind, roblox_id, username, created_at, expires_at) VALUES (?, ?, ?, ?, ?)')
+      .bind(queueKind, rid, cleanWalletName(username), now, now + WALLET_QUEUE_TTL_MS).run();
+  }
+  return await walletQueuePosition(env, queueKind, rid, now);
+}
+async function walletQueuePosition(env, kind, robloxId, now) {
+  const rows = await env.DB.prepare('SELECT roblox_id FROM wallet_queue WHERE kind = ? AND expires_at > ? ORDER BY created_at ASC, roblox_id ASC')
+    .bind(kind, now || Date.now()).all();
+  const list = rows.results || [];
+  const idx = list.findIndex((row) => String(row.roblox_id) === String(robloxId));
+  return { kind, position: idx >= 0 ? idx + 1 : 0, ahead: idx >= 0 ? idx : 0, count: list.length, in_queue: idx >= 0 };
+}
+async function walletQueueLeaveKind(env, kind, robloxId) {
+  await env.DB.prepare('DELETE FROM wallet_queue WHERE kind = ? AND roblox_id = ?').bind(kind, String(robloxId)).run();
+}
+async function walletQueueMaybeLeaveWithdraw(env, robloxId) {
+  const left = await env.DB.prepare("SELECT COUNT(*) AS n FROM wallet_withdrawals WHERE roblox_id = ? AND status IN ('queued', 'sent')").bind(String(robloxId)).first();
+  if (!walletInt(left && left.n)) await walletQueueLeaveKind(env, 'withdraw', robloxId);
+}
+
 async function walletPickBot(env, transport) {
   const now = Date.now();
   const rows = await env.DB.prepare('SELECT * FROM wallet_bots WHERE last_seen > ?').bind(now - WALLET_BOT_OFFLINE_MS).all();
@@ -2104,6 +2139,20 @@ async function handleBotWithdrawals(request, env, url) {
   return json({ ok: true, count: list.length, withdrawals: list });
 }
 
+async function handleBotQueue(request, env) {
+  const now = Date.now();
+  await env.DB.prepare('DELETE FROM wallet_queue WHERE expires_at <= ?').bind(now).run();
+  const rows = await env.DB.prepare('SELECT kind, roblox_id, username, created_at FROM wallet_queue WHERE expires_at > ? ORDER BY created_at ASC, roblox_id ASC').bind(now).all();
+  const counts = { deposit: 0, withdraw: 0 };
+  const queue = [];
+  for (const row of rows.results || []) {
+    const kind = String(row.kind) === 'withdraw' ? 'withdraw' : 'deposit';
+    counts[kind] += 1;
+    queue.push({ kind, roblox_id: String(row.roblox_id), username: String(row.username || ''), position: counts[kind], created_at: walletInt(row.created_at) });
+  }
+  return json({ ok: true, counts, queue });
+}
+
 async function handleBotProcessed(request, env) {
   let body;
   try {
@@ -2120,6 +2169,7 @@ async function handleBotProcessed(request, env) {
     if (String(row.type) === 'pet' && row.pet_uid) {
       await env.DB.prepare('DELETE FROM wallet_pets WHERE uid = ?').bind(String(row.pet_uid)).run();
     }
+    await walletQueueMaybeLeaveWithdraw(env, row.roblox_id);
     done += 1;
   }
   return json({ ok: true, processed_count: done });
@@ -2144,6 +2194,7 @@ async function handleBotFailed(request, env) {
     if (info.permanent) {
       await env.DB.prepare("UPDATE wallet_withdrawals SET status = 'failed', reason = ? WHERE id = ?").bind(reason, String(row.id)).run();
       await walletReleaseHold(env, row);
+      await walletQueueMaybeLeaveWithdraw(env, row.roblox_id);
     } else if (info.no_stock) {
       await env.DB.prepare("UPDATE wallet_withdrawals SET status = 'queued', reason = ?, bot = NULL WHERE id = ?").bind(reason, String(row.id)).run();
     } else {
@@ -2177,6 +2228,7 @@ async function handleBotDeposit(request, env) {
   }
   const rows = Array.isArray(body && body.deposits) ? body.deposits.slice(0, 200) : [];
   const results = {};
+  const creditedOwners = new Set();
   const now = Date.now();
   /* Gems never need the pet feed; a pet batch pays the one-time cache load. */
   const values = rows.some((row) => row && row.pet) ? await getPetValues(env, { cacheOnly: true }) : null;
@@ -2221,6 +2273,7 @@ async function handleBotDeposit(request, env) {
         .bind(uuid, robloxId, cleanPetName(price.name), price.variant, value, source, now)
         .run();
       results[uuid] = 'credited';
+      creditedOwners.add(robloxId);
       continue;
     }
     const qty = walletInt(row.qty);
@@ -2237,7 +2290,9 @@ async function handleBotDeposit(request, env) {
       .bind(uuid, robloxId, qty, qty, source, now)
       .run();
     results[uuid] = 'credited';
+    creditedOwners.add(robloxId);
   }
+  for (const rid of creditedOwners) await walletQueueLeaveKind(env, 'deposit', rid);
   const inserted = Object.keys(results).filter((k) => results[k] === 'credited').length;
   return json({ ok: true, results, inserted_count: inserted });
 }
@@ -2365,7 +2420,8 @@ async function handleWalletWithdraw(request, env) {
         now
       )
       .run();
-    return json({ ok: true, withdrawal: { id, type: 'pet', transport, bot }, wallet: await walletLoad(env, robloxId) });
+    const queue = await walletQueueJoin(env, 'withdraw', robloxId, wallet.username);
+    return json({ ok: true, withdrawal: { id, type: 'pet', transport, bot }, wallet: await walletLoad(env, robloxId), queue });
   }
 
   const amount = walletInt(body && body.amount);
@@ -2383,7 +2439,24 @@ async function handleWalletWithdraw(request, env) {
   )
     .bind(id, robloxId, wallet.username, 'gems', amount, transport, 'queued', bot, now)
     .run();
-  return json({ ok: true, withdrawal: { id, type: 'gems', transport, bot }, wallet: await walletLoad(env, robloxId) });
+  const queue = await walletQueueJoin(env, 'withdraw', robloxId, wallet.username);
+  return json({ ok: true, withdrawal: { id, type: 'gems', transport, bot }, wallet: await walletLoad(env, robloxId), queue });
+}
+
+async function handleWalletQueue(request, env) {
+  const robloxId = await walletReadToken(env, request);
+  if (!robloxId) return json({ ok: false, error: 'bad_token' }, 401);
+  let body;
+  try {
+    body = await request.json();
+  } catch (error) {
+    return json({ ok: false, error: 'bad_request' }, 400);
+  }
+  const kind = body && body.kind === 'withdraw' ? 'withdraw' : 'deposit';
+  const wallet = await walletLoad(env, robloxId);
+  if (!wallet.username) return json({ ok: false, error: 'verify_first', message: 'Verify your Roblox account first.' }, 400);
+  const queue = await walletQueueJoin(env, kind, robloxId, wallet.username);
+  return json({ ok: true, queue });
 }
 
 async function handleWalletWithdrawalList(request, env) {
@@ -2455,6 +2528,7 @@ async function handleWalletRoute(request, env, url) {
     path === '/api/bot/heartbeat' ||
     path === '/api/bot/log' ||
     path === '/api/bot/withdrawals' ||
+    path === '/api/bot/queue' ||
     path === '/api/bot/processed' ||
     path === '/api/bot/failed' ||
     path === '/api/bot/deposit' ||
@@ -2482,10 +2556,12 @@ async function handleWalletRoute(request, env, url) {
       if (path === '/api/wallet/sync') return await handleWalletSync(request, env);
       if (path === '/api/wallet/withdraw') return await handleWalletWithdraw(request, env);
       if (path === '/api/wallet/tip') return await handleWalletTip(request, env);
+      if (path === '/api/wallet/queue') return await handleWalletQueue(request, env);
       return json({ ok: false, error: 'method_not_allowed' }, 405);
     }
     if (request.method === 'GET') {
       if (path === '/api/bot/withdrawals') return await handleBotWithdrawals(request, env, url);
+      if (path === '/api/bot/queue') return await handleBotQueue(request, env);
       if (path === '/api/wallet') return await handleWalletGet(request, env);
       if (path === '/api/wallet/withdrawals') return await handleWalletWithdrawalList(request, env);
       return json({ ok: false, error: 'method_not_allowed' }, 405);

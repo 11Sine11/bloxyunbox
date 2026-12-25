@@ -141,6 +141,23 @@ check('session issues a token for the verified account', r.status === 200 && typ
 const token = r.json.token;
 const AUTH = { Authorization: 'Bearer ' + token };
 
+// ── deposit / withdraw queues ─────────────────────────────────────────────
+r = await call('/api/wallet/queue', { method: 'POST', body: { kind: 'deposit' } });
+check('queue join needs a wallet token', r.status === 401, r.json);
+r = await call('/api/bot/queue');
+check('bot queue needs a bot key', r.status === 401, r.json);
+r = await call('/api/wallet/queue', { method: 'POST', headers: AUTH, body: { kind: 'deposit' } });
+check('first deposit queue join is #1', r.json.ok === true && r.json.queue.position === 1 && r.json.queue.ahead === 0 && r.json.queue.count === 1, r.json);
+const Q2_SESSION = { Authorization: 'Bearer ' + sessionToken('7007001', 'Queuer2') };
+r = await call('/api/wallet/session', { method: 'POST', headers: Q2_SESSION, body: { roblox_id: '7007001', username: 'Queuer2' } });
+const Q2_AUTH = { Authorization: 'Bearer ' + r.json.token };
+r = await call('/api/wallet/queue', { method: 'POST', headers: Q2_AUTH, body: { kind: 'deposit' } });
+check('second deposit queue join is #2', r.json.ok === true && r.json.queue.position === 2 && r.json.queue.ahead === 1 && r.json.queue.count === 2, r.json);
+r = await call('/api/wallet/queue', { method: 'POST', headers: Q2_AUTH, body: { kind: 'deposit' } });
+check('pressing deposit again keeps the queue position', r.json.queue.position === 2 && r.json.queue.count === 2, r.json);
+r = await call('/api/bot/queue', { headers: BOT });
+check('bot queue lists both deposit users in order', r.json.ok === true && r.json.counts.deposit === 2 && r.json.queue.length === 2 && r.json.queue[0].username === 'Tester' && r.json.queue[0].kind === 'deposit' && r.json.queue[0].position === 1 && r.json.queue[1].position === 2, r.json.queue);
+
 r = await call('/api/wallet', { headers: { Authorization: 'Bearer 123456789.deadbeef' } });
 check('forged token rejected', r.status === 401, r.json);
 
@@ -153,6 +170,10 @@ r = await call('/api/bot/deposit', {
   body: { deposits: [{ uuid: 'trade-1-99-g', roblox_id: '123456789', username: 'Tester', qty: 25000000, source: 'trade' }] },
 });
 check('gem deposit credited', r.json.results['trade-1-99-g'] === 'credited', r.json);
+r = await call('/api/bot/queue', { headers: BOT });
+check('credited deposit removes that user from the deposit queue', r.json.queue.length === 1 && r.json.queue[0].username === 'Queuer2' && r.json.queue[0].position === 1, r.json.queue);
+r = await call('/api/wallet/queue', { method: 'POST', headers: Q2_AUTH, body: { kind: 'deposit' } });
+check('queue position moves up when the user ahead deposits', r.json.queue.position === 1 && r.json.queue.ahead === 0, r.json);
 
 r = await call('/api/bot/deposit', {
   method: 'POST', headers: BOT,
@@ -215,6 +236,7 @@ r = await call('/api/wallet/withdraw', { method: 'POST', headers: AUTH, body: { 
 check('gem withdrawal accepted once wagered', r.json.ok === true && r.json.wallet.gems === 35000000, { ok: r.json.ok, gems: r.json.wallet && r.json.wallet.gems, err: r.json.error });
 const wdGems = r.json.withdrawal.id;
 check('withdrawal assigned to the online bot', r.json.withdrawal.bot === 'BloxyDep1', r.json.withdrawal);
+check('withdrawing adds the user to the withdraw queue', r.json.queue && r.json.queue.kind === 'withdraw' && r.json.queue.position === 1 && r.json.queue.ahead === 0 && r.json.queue.in_queue === true, r.json.queue);
 
 r = await call('/api/wallet/withdraw', { method: 'POST', headers: AUTH, body: { type: 'pet', pet_uid: petUid, transport: 'trade' } });
 check('pet withdrawal holds the pet', r.json.ok === true && r.json.wallet.pets.length === 1, { ok: r.json.ok, pets: r.json.wallet && r.json.wallet.pets.length });
@@ -222,6 +244,8 @@ const wdPet = r.json.withdrawal.id;
 
 r = await call('/api/wallet/withdraw', { method: 'POST', headers: AUTH, body: { type: 'pet', pet_uid: petUid, transport: 'trade' } });
 check('same pet cannot be withdrawn twice', r.json.error === 'pet_not_in_wallet', r.json);
+
+
 
 // a stale tab syncs the old pet list: the held pet must not come back
 r = await call('/api/wallet/sync', {
@@ -233,8 +257,21 @@ check('stale sync cannot restore a held pet', r.json.wallet.pets.length === 1 &&
 r = await call('/api/bot/withdrawals?bot=BloxyDep1', { headers: BOT });
 check('bot sees both jobs', r.json.count === 2, r.json.withdrawals.map((x) => x.type));
 
+// a second player joins the withdraw queue
+await call('/api/bot/deposit', { method: 'POST', headers: BOT, body: { deposits: [{ uuid: 'queue-2-g', roblox_id: '7007001', username: 'Queuer2', qty: 1000000, source: 'trade' }] } });
+await call('/api/wallet/sync', { method: 'POST', headers: Q2_AUTH, body: { gems: 1000000, wagered: 1000000, username: 'Queuer2', pets: [] } });
+r = await call('/api/wallet/withdraw', { method: 'POST', headers: Q2_AUTH, body: { type: 'gems', amount: 1000000, transport: 'trade' } });
+check('second withdrawer is #2 in the withdraw queue', r.json.ok === true && r.json.queue && r.json.queue.position === 2 && r.json.queue.ahead === 1, r.json);
+const wdQ2 = r.json.withdrawal.id;
+r = await call('/api/bot/queue', { headers: BOT });
+check('bot queue shows both withdraw users in order', r.json.counts.withdraw === 2 && r.json.queue.filter((q) => q.kind === 'withdraw').map((q) => q.username).join(',') === 'Tester,Queuer2', r.json.queue);
+
 r = await call('/api/bot/processed', { method: 'POST', headers: BOT, body: { withdrawals: { [wdGems]: 'tx-1', [wdPet]: 'tx-2' } } });
 check('payouts confirmed', r.json.processed_count === 2, r.json);
+r = await call('/api/bot/queue', { headers: BOT });
+check('paid withdrawal removes that user from the withdraw queue', r.json.counts.withdraw === 1 && r.json.queue.some((q) => q.kind === 'withdraw' && q.username === 'Queuer2' && q.position === 1), r.json.queue);
+r = await call('/api/bot/processed', { method: 'POST', headers: BOT, body: { withdrawals: { [wdQ2]: 'tx-q2' } } });
+check('withdraw queue is empty after all payouts', r.json.processed_count === 1 && (await call('/api/bot/queue', { headers: BOT })).json.counts.withdraw === 0, r.json);
 
 r = await call('/api/wallet', { headers: AUTH });
 check('paid pet removed from the wallet', r.json.wallet.pets.length === 1 && r.json.wallet.withdrawing.length === 0, { pets: r.json.wallet.pets.length, held: r.json.wallet.withdrawing.length });

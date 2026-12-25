@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.43"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.44"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -2573,7 +2573,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.43</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.44</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -3177,16 +3177,17 @@ function cdSyncChatInvites(){
 function cdRemoveChatInvite(tab){if(!tab)return;const all=cdReadChatInvites();if(!all[tab])return;delete all[tab];cdWriteChatInvites(all);cdSyncChatInvites()}
 /* ---- notifications: header bell + rain winnings ---- */
 const NOTIF_KEY='bloxyNotifsV1',NOTIF_MAX=30;
-function notifLoad(){try{const a=JSON.parse(localStorage.getItem(NOTIF_KEY)||'[]');if(!Array.isArray(a))return[];return a.filter(n=>n&&typeof n==='object'&&n.id&&n.title).map(n=>({id:String(n.id),title:String(n.title).slice(0,40),amount:Math.max(0,Math.floor(+n.amount||0)),players:Math.max(1,Math.floor(+n.players||0)),ts:+n.ts||Date.now(),read:!!n.read})).slice(0,NOTIF_MAX)}catch(e){return[]}}
+function notifLoad(){try{const a=JSON.parse(localStorage.getItem(NOTIF_KEY)||'[]');if(!Array.isArray(a))return[];return a.filter(n=>n&&typeof n==='object'&&n.id&&n.title).map(n=>({id:String(n.id),title:String(n.title).slice(0,40),amount:Math.max(0,Math.floor(+n.amount||0)),players:Math.max(1,Math.floor(+n.players||0)),ts:+n.ts||Date.now(),read:!!n.read,text:typeof n.text==='string'?n.text.slice(0,160):''})).slice(0,NOTIF_MAX)}catch(e){return[]}}
 let notifs=notifLoad();
 function notifSave(){try{localStorage.setItem(NOTIF_KEY,JSON.stringify(notifs))}catch(e){}}
 function notifUnread(){return notifs.filter(n=>!n.read).length}
 function notifAgo(ts){const m=Math.floor(Math.max(0,Date.now()-(+ts||0))/60000);if(m<1)return 'just now';if(m<60)return m+'m ago';const h=Math.floor(m/60);if(h<24)return h+'h ago';return Math.floor(h/24)+'d ago'}
 function notifBadge(){const b=document.getElementById('bellBadge');if(!b)return;const n=notifUnread();b.textContent=n>9?'9+':String(n);b.classList.toggle('hidden',!n);const btn=document.getElementById('bellBtn');if(btn)btn.setAttribute('aria-label',n?'Notifications, '+n+' unread':'Notifications')}
-function notifRender(){const list=document.getElementById('notifList'),empty=document.getElementById('notifEmpty');if(!list)return;if(!notifs.length){list.innerHTML='';if(empty)empty.classList.remove('hidden');return}if(empty)empty.classList.add('hidden');list.innerHTML=notifs.map(n=>'<button type="button" class="notif-item'+(n.read?'':' unread')+'" data-nid="'+escapeMarket(n.id)+'" onclick="notifRead(this.dataset.nid)"><span class="notif-ico">'+IC('cloud')+'</span><span class="notif-main"><span class="notif-top"><b>'+escapeMarket(n.title)+'</b><small>'+notifAgo(n.ts)+'</small></span><span class="notif-txt">you won <b class="notif-amt">'+GEM+' '+short(n.amount)+'</b> from rain shared by '+n.players+' player'+(n.players===1?'':'s')+'</span></span>'+(n.read?'':'<span class="notif-dot" title="Unread"></span>')+'</button>').join('')}
+function notifRender(){const list=document.getElementById('notifList'),empty=document.getElementById('notifEmpty');if(!list)return;if(!notifs.length){list.innerHTML='';if(empty)empty.classList.remove('hidden');return}if(empty)empty.classList.add('hidden');list.innerHTML=notifs.map(n=>'<button type="button" class="notif-item'+(n.read?'':' unread')+'" data-nid="'+escapeMarket(n.id)+'" onclick="notifRead(this.dataset.nid)"><span class="notif-ico">'+IC('cloud')+'</span><span class="notif-main"><span class="notif-top"><b>'+escapeMarket(n.title)+'</b><small>'+notifAgo(n.ts)+'</small></span><span class="notif-txt">'+(n.text?escapeMarket(n.text):'you won <b class="notif-amt">'+GEM+' '+short(n.amount)+'</b> from rain shared by '+n.players+' player'+(n.players===1?'':'s'))+'</span></span>'+(n.read?'':'<span class="notif-dot" title="Unread"></span>')+'</button>').join('')}
 function notifOpen(){const p=document.getElementById('notifPanel');return !!p&&!p.classList.contains('hidden')}
 function notifCommit(){notifSave();notifBadge();if(notifOpen())notifRender()}
 function notifRain(amount,players){amount=Math.floor(+amount||0);if(amount<=0)return;players=Math.max(1,Math.floor(+players||1));notifs.unshift({id:'rain-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:'Rain',amount:amount,players:players,ts:Date.now(),read:false});if(notifs.length>NOTIF_MAX)notifs.length=NOTIF_MAX;notifCommit()}
+function notifQueue(kind,position,ahead){kind=kind==='withdraw'?'withdraw':'deposit';position=Math.max(1,Math.floor(+position||1));ahead=Math.max(0,Math.floor(+ahead||0));const id='queue-'+kind;notifs=notifs.filter(n=>n.id!==id);notifs.unshift({id:id,title:(kind==='withdraw'?'Withdraw queue':'Deposit queue'),text:'You are #'+position+' in the '+kind+' queue.'+(ahead>0?' '+ahead+(ahead===1?' player is':' players are')+' ahead of you.':''),amount:0,players:1,ts:Date.now(),read:false});if(notifs.length>NOTIF_MAX)notifs.length=NOTIF_MAX;notifCommit()}
 function notifRefreshTimes(){if(!notifOpen())return;const els=document.querySelectorAll('#notifList .notif-top small');for(let i=0;i<els.length&&i<notifs.length;i++){const t=notifAgo(notifs[i].ts);if(els[i].textContent!==t)els[i].textContent=t}}
 function notifClear(){notifs.length=0;notifSave();notifBadge();if(notifOpen())notifRender()}
 function notifRead(id){const n=notifs.find(x=>x.id===id);if(!n||n.read)return;const ae=document.activeElement,hadFocus=!!(ae&&ae.classList&&ae.classList.contains('notif-item'));n.read=true;notifCommit();if(hadFocus){const b=[...document.querySelectorAll('#notifList .notif-item')].find(x=>x.dataset.nid===id);if(b)b.focus()}}
@@ -3803,6 +3804,18 @@ function walletRefresh(){
   return walletApi('/api/wallet').then(function(r){ walletApply(r.wallet); try{walletBotsForWithdraw()}catch(e){} return true; }).catch(function(){ return false; });
 }
 
+function walletQueueJoin(kind){
+  kind = kind === 'withdraw' ? 'withdraw' : 'deposit';
+  var ready = (WALLET_LIVE && walletToken) ? Promise.resolve(true) : (typeof walletConnect === 'function' ? walletConnect() : Promise.resolve(false));
+  return ready.then(function(ok){
+    if(!ok || !WALLET_LIVE || !walletToken) return null;
+    return walletApi('/api/wallet/queue', {method:'POST', body:{kind:kind}});
+  }).then(function(r){
+    if(r && r.ok && r.queue && r.queue.position > 0 && typeof notifQueue === 'function') notifQueue(kind, r.queue.position, r.queue.ahead);
+    return r || null;
+  }).catch(function(){ return null; });
+}
+
 function walletApply(w){
   if (!w) return;
   wallet = typeof tmBalance === 'function' ? tmBalance(w.gems) : Math.max(0, Math.floor(+w.gems || 0));
@@ -4039,19 +4052,20 @@ function walletWithdraw(){
   if(gems>0) jobs.push({type:'gems',amount:gems,transport:'mailbox'});
   sel.forEach(function(x){ jobs.push({type:'pet',pet_uid:String(x.id),transport:'trade'}); });
   (async function(){
-    let done=0, firstErr='', lastType='';
+    let done=0, firstErr='', lastType='', queueInfo=null;
     for(const j of jobs){
-      try{ const r=await walletApi('/api/wallet/withdraw',{method:'POST',body:j}); walletApply(r.wallet); done++; lastType=j.type; }
+      try{ const r=await walletApi('/api/wallet/withdraw',{method:'POST',body:j}); walletApply(r.wallet); done++; lastType=j.type; if(r.queue) queueInfo=r.queue; }
       catch(e){ if(!firstErr) firstErr=e.message||'Withdrawal failed'; }
     }
     if(inp) inp.value='';
     walletSel.clear();
     persist(); try{renderInventory()}catch(e){}
+    if(done&&queueInfo&&queueInfo.position>0&&typeof notifQueue==='function'){ try{notifQueue('withdraw',queueInfo.position,queueInfo.ahead)}catch(e){} }
     if(done){ SFX.cashout(); toast(done===1?(lastType==='gems'?'Withdrawal queued: '+short(jobs[0].amount)+' gems':'Withdrawal queued: 1 pet'):'Withdrawals queued: '+done); }
     if(firstErr) toast(firstErr);
   })();
 }
-function openDeposit(){if(rbxNeedVerify())return;modal('deposit')}
+function openDeposit(){if(rbxNeedVerify())return;modal('deposit');try{walletQueueJoin('deposit')}catch(e){}}
 
 /* ===== Shop: player pet listings, auto-priced from Cosmic Values ===== */
 const SHOP_COSMIC_CATALOG=[
@@ -5412,6 +5426,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'3.44',date:'December 25, 2026',summary:'Add deposit and withdraw queues with position alerts'},
   {version:'3.43',date:'December 25, 2026',summary:'Remove the Join button from the deposit bot steps'},
   {version:'3.42',date:'December 25, 2026',summary:'Remove the pet values notice from the deposit window'},
   {version:'3.41',date:'December 25, 2026',summary:'Deposit bot card matches withdrawals and shows live status'},

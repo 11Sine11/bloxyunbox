@@ -141,6 +141,8 @@ const check = (name, ok, extra) => {
   console.log((ok ? 'PASS  ' : 'FAIL  ') + name + (extra !== undefined ? '  ' + JSON.stringify(extra).slice(0, 220) : ''));
 };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const queueNotes = [];
+sandbox.notifQueue = (kind, position, ahead) => queueNotes.push({ kind, position, ahead });
 
 // every inline page script must compile: one stray await outside an async function breaks the whole page
 const pageScripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].filter((m) => !/\bsrc\s*=/.test(m[1]) && m[2].trim());
@@ -220,6 +222,11 @@ sandbox.depositBotsRender(true);
 await wait(400);
 check('deposit panel shows the bot online again after the next heartbeat', /wlt-botst online/.test(botsBox.innerHTML) && />Online</.test(botsBox.innerHTML) && !/wlt-botst offline/.test(botsBox.innerHTML), botsBox.innerHTML.slice(0, 220));
 
+// pressing deposit joins the deposit queue and sends a notification
+queueNotes.length = 0;
+const qDeposit = await sandbox.walletQueueJoin('deposit');
+check('deposit queue join sends the position notification', qDeposit && qDeposit.ok === true && qDeposit.queue && qDeposit.queue.position >= 1 && queueNotes.length === 1 && queueNotes[0].kind === 'deposit' && queueNotes[0].position === qDeposit.queue.position, { queue: qDeposit && qDeposit.queue, queueNotes });
+
 // wager, then withdraw gems through the page function
 sandbox.wagered = 25000000;
 sandbox.wagerNeed = 25000000;
@@ -229,8 +236,10 @@ sandbox.walletPushNow();          // the page always syncs before a withdrawal
 await wait(400);
 sandbox.document.querySelector = () => null;
 sandbox.__gemRaw = '5m'; sandbox.__gemG = 5000000;
+queueNotes.length = 0;
 sandbox.walletWithdraw();
 await wait(600);
+check('withdrawing sends the withdraw queue notification', queueNotes.some((n) => n.kind === 'withdraw' && n.position >= 1), queueNotes);
 const hist = await (await workerFetch('/api/wallet/withdrawals', { headers: { Authorization: 'Bearer ' + sandbox.walletToken } })).json();
 check('UI queues a gem withdrawal', hist.withdrawals.length === 1 && hist.withdrawals[0].status === 'queued', hist.withdrawals);
 check('balance dropped after the withdrawal', sandbox.wallet === 20000000, sandbox.wallet);
