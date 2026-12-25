@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.35"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.36"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -2542,7 +2542,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
 <div class="adm-grid">
 <div class="card adm"><h3><svg class="ic " aria-hidden="true"><use href="#i-gem"/></svg>Test gems</h3><p class="muted">Add gems to test the games. Test gems can't be withdrawn, so they never become real gems.</p><div class="adm-read"><svg class="ic gem" aria-hidden="true"><use href="#i-gem"/></svg><b id="admBal">0</b><small id="admBalRaw"></small></div><input id="admAmt" type="text" placeholder="Amount, e.g. 20m" autocomplete="off" spellcheck="false"><div class="adm-row"><button class="btn sm blue" onclick="admBal('add')">Add</button><button class="btn sm" onclick="admBal('set')">Set to</button><button class="btn sm dark" onclick="admBal('sub')">Remove</button></div><div class="adm-row"><button class="btn sm dark" onclick="admBal('add',1000000.0)">+1m</button><button class="btn sm dark" onclick="admBal('add',10000000.0)">+10m</button><button class="btn sm dark" onclick="admBal('add',100000000.0)">+100m</button><button class="btn sm dark" onclick="admBal('add',1000000000.0)">+1b</button></div><small class="adm-msg" id="admBalMsg" role="status" aria-live="polite"></small></div>
 <div class="card adm hidden" id="admTmCard"><h3><svg class="ic " aria-hidden="true"><use href="#i-gem"/></svg>Test money</h3><p class="muted">Give gems that can't be withdrawn, so players can test games. Remove them to let the player withdraw normal gems again.</p><div class="adm-tm-form"><input id="admTmName" type="text" placeholder="Roblox username" maxlength="20" autocomplete="off" spellcheck="false" aria-label="Roblox username" onkeydown="if(event.key==='Enter')admTestMoneyGive()"><input id="admTmAmt" type="text" inputmode="decimal" placeholder="Gems, e.g. 10m" autocomplete="off" spellcheck="false" aria-label="Test gems amount" onkeydown="if(event.key==='Enter')admTestMoneyGive()"></div><div class="adm-row"><button class="btn sm blue" type="button" onclick="admTestMoneyGive()">Give test gems</button></div><small class="adm-msg" id="admTmMsg" role="status" aria-live="polite"></small><div class="adm-staff-list" id="admTmList"></div></div>
-<div class="card adm"><h3><svg class="ic " aria-hidden="true"><use href="#i-trophy"/></svg>Level and XP</h3><div class="adm-read"><span class="lvbadge" id="admLv">1</span><b id="admXp"></b></div><input id="admLvIn" type="text" placeholder="Level, e.g. 50" autocomplete="off" spellcheck="false"><div class="adm-row"><button class="btn sm" onclick="admSetLevel()">Set level</button><button class="btn sm dark" onclick="admAddXp()">Add XP</button><button class="btn sm dark" onclick="admResetXp()">Reset XP</button></div></div>
+<div class="card adm"><h3><svg class="ic " aria-hidden="true"><use href="#i-trophy"/></svg>Level and XP</h3><div class="adm-read"><span class="lvbadge" id="admLv">1</span><b id="admXp"></b></div><input id="admLvIn" type="text" placeholder="Level, e.g. 50" autocomplete="off" spellcheck="false"><input id="admXpIn" type="text" placeholder="XP, e.g. 10m" autocomplete="off" spellcheck="false"><div class="adm-row"><button class="btn sm" onclick="admSetLevel()">Set level</button><button class="btn sm dark" onclick="admAddXp()">Add XP</button><button class="btn sm dark" onclick="admResetXp()">Reset XP</button></div></div>
 <div class="card adm"><h3><svg class="ic " aria-hidden="true"><use href="#i-info"/></svg>Pinned message</h3><p class="muted">Pin one message at the top of the chat. Everyone sees it until you change or remove it.</p><input id="admPinIn" placeholder="Message to pin, e.g. Welcome to BloxyTurn!" maxlength="160" autocomplete="off" onkeydown="if(event.key==='Enter')admPinSave()"><div class="adm-row"><button class="btn sm" onclick="admPinSave()">Pin message</button><button class="btn sm dark" onclick="admPinClear()">Remove pin</button></div><small class="adm-msg" id="admPinMsg" role="status" aria-live="polite"></small><small class="muted" id="admPinState"></small></div>
 
 <div class="card adm" id="admOwnerCard"><h3><svg class="ic " aria-hidden="true"><use href="#i-crown"/></svg>Owner</h3><p class="muted">Assign owner to a member. Owners see Admin after they verify on their browser.</p><input id="admOwnerName" placeholder="Player name, e.g. Pizzaguy" maxlength="32" autocomplete="off" onkeydown="if(event.key==='Enter')admOwnerAdd()"><div class="adm-row"><button class="btn sm blue" onclick="admOwnerAdd()">Assign owner</button></div><small class="adm-msg" id="admOwnerMsg" role="status" aria-live="polite"></small><div class="adm-staff-list" id="admOwnerList"></div></div>
@@ -2571,7 +2571,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.35</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.36</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -3368,7 +3368,7 @@ function admBal(op,v){
  toast(next>0?'Test gems updated: '+short(next):'Test gems removed');
 }
 function admSetLevel(){const n=admReadAmt('admLvIn','Enter a level number like 50 (max 200)');if(n==null)return;const L=Math.max(1,Math.min(LEVEL_MAX,Math.floor(n||1)));wagered=levelTotal(L);localStorage.wagered=wagered;if(typeof lbSetSelfTotal==='function')lbSetSelfTotal(wagered);persist();if(typeof renderLevel==='function')renderLevel();if(typeof renderLevelRewardsTick==='function')renderLevelRewardsTick();toast('Level set to '+L)}
-function admAddXp(){const n=admReadAmt('admAmt');if(n==null)return;addWager(n);persist();toast('XP added')}
+function admAddXp(){const n=admReadAmt('admXpIn','Enter an XP amount like 10m');if(n==null)return;addWager(n);persist();toast('XP added')}
 function admResetXp(){wagered=0;localStorage.wagered=0;if(typeof lbResetSelf==='function')lbResetSelf();if(typeof renderLevel==='function')renderLevel();persist();toast('XP reset')}
 /* ---- pinned chat message + staff badge ---- */
 const PIN_KEY='bloxyPinV1',PIN_MAX=160,STAFF_KEY='bloxyStaffV1',STAFF_MAX=100,STAFF_NAME_MAX=32,DEV_KEY='bloxyDevV1',DEV_MAX=100,DEV_NAME_MAX=32,OWNER_KEY='bloxyOwnerV1',OWNER_MAX=100,OWNER_NAME_MAX=32,TESTER_KEY='bloxyTesterV1',TESTER_MAX=100,TESTER_NAME_MAX=32;
@@ -3521,8 +3521,9 @@ function tmLocalRemove(name){const o=tmReadLocal(),k=name.toLowerCase(),prev=o.u
 function tmMeLoad(){try{const o=JSON.parse(localStorage.getItem(TM_ME_KEY)||'null');return o&&typeof o==='object'?{name:String(o.name||''),applied:Math.max(0,Math.floor(+o.applied||0)),held:Math.max(0,Math.floor(+o.held||0)),rev:Math.floor(+o.rev||0)}:{name:'',applied:0,held:0,rev:0}}catch(e){return{name:'',applied:0,held:0,rev:0}}}
 let tmMe=tmMeLoad();
 function tmMeSave(){try{localStorage.setItem(TM_ME_KEY,JSON.stringify(tmMe))}catch(e){}}
-function tmHeld(){return Math.max(0,Math.floor(+tmMe.held||0))}
+function tmHeld(){const h=Math.max(0,Math.floor(+tmMe.held||0));if(!h)return 0;let u=null;try{u=typeof rbxGet==='function'?rbxGet():null}catch(e){}if(u&&u.name&&tmMe.name&&String(u.name).toLowerCase()!==String(tmMe.name).toLowerCase())return 0;return h}
 function tmHeldShown(){return Math.min(tmHeld(),Math.max(0,Math.floor(wallet)))}
+function tmBalance(g){return Math.max(0,Math.floor(+g||0))+tmHeld()}
 function tmHeldClamp(){const h=tmHeld();if(h>0&&Math.floor(wallet)<h){tmMe.held=Math.max(0,Math.floor(wallet));tmMeSave()}}
 function tmWithdrawMsg(){const tg=tmHeldShown();return tg>0?('You have '+short(tg)+' test gems. Test gems can\'t be withdrawn. Ask an owner to remove them first.'):'Test gems can\'t be withdrawn. Ask an owner to remove them first.'}
 function tmReloadMe(){tmMe=tmMeLoad();try{renderWallet()}catch(e){}try{walletSyncUI()}catch(e){}}
@@ -3802,8 +3803,7 @@ function walletRefresh(){
 
 function walletApply(w){
   if (!w) return;
-  var keepTest = typeof tmHeld === 'function' ? tmHeld() : 0;
-  wallet = Math.max(0, Math.floor(+w.gems || 0)) + keepTest;
+  wallet = typeof tmBalance === 'function' ? tmBalance(w.gems) : Math.max(0, Math.floor(+w.gems || 0));
   wagerNeed = Math.max(0, Math.floor(+w.wager_required || 0));
   wagerDone = Math.min(wagerNeed, Math.max(0, Math.floor(+w.wagered || 0)));
   var old = {};
@@ -3955,7 +3955,7 @@ function walletTipSend(to, amount){
     return post().then(function(res){
       if (res.ok && res.d && res.d.ok !== false) {
         var g = Math.floor(+res.d.gems);
-        if (isFinite(g) && g >= 0) wallet = g;
+        if (isFinite(g) && g >= 0) wallet = typeof tmBalance === 'function' ? tmBalance(g) : g;
         try { renderWallet(); } catch(e) {}
         try { bjBal(); } catch(e) {}
         try { persist(); } catch(e) {}
@@ -5403,6 +5403,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'3.36',date:'December 25, 2026',summary:'Keep real gems safe while test gems are held'},
   {version:'3.35',date:'December 25, 2026',summary:'Admin Balance card gives non-withdrawable test gems'},
   {version:'3.34',date:'December 25, 2026',summary:'Re-added promo codes start fresh without old claims'},
   {version:'3.33',date:'December 25, 2026',summary:'Removed the built-in RELEASE promo code'},
@@ -6335,7 +6336,7 @@ function affLocalClaim(){
  affSave(st);affClaimDone(ready,null);
 }
 function affClaimDone(ready,gems){
- if(gems!=null&&WALLET_LIVE)wallet=Math.max(0,Math.floor(+gems||0));else wallet+=ready;
+ if(gems!=null&&WALLET_LIVE)wallet=typeof tmBalance==='function'?tmBalance(gems):Math.max(0,Math.floor(+gems||0));else wallet+=ready;
  AFF_TXT.create=null;const v=affView();AFF_MSG={code:v.myCode,t:'Claimed '+short(ready)+' gems from affiliate earnings.',until:Date.now()+8000};
  persist();showWin(ready);SFX.cashout();paintAffiliates();
  toast('Claimed '+short(ready)+' gems from affiliate earnings');
