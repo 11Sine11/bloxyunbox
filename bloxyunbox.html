@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.16"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.17"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -2498,7 +2498,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.16</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.17</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -4816,12 +4816,12 @@ function mineBetHalf(){if(active)return;document.getElementById('mineBet').value
 function mineBetDouble(){if(active)return;document.getElementById('mineBet').value=(mzBet()*2)||'';updateMinePanel()}
 function mineBetMax(){if(active)return;document.getElementById('mineBet').value=Math.floor(wallet)||'';updateMinePanel()}
 function updateMinePanel(){const el=id=>document.getElementById(id);if(!el('mzBet'))return;const T=mzT(),n=mineN,bet=active?mineStake:mzBet(),nxt=minesMultiplier(found+1),left=T-n-found;
- el('mzBet').innerHTML=GEM+' '+fmt(bet);el('minePayout').innerHTML=GEM+' '+fmt(Math.floor(bet*nxt));el('mzWinLbl').textContent=active?'WIN IF NEXT SAFE':'WIN IF 1 SAFE';
+ const pay=Math.floor(bet*nxt);el('mzBet').innerHTML=GEM+' '+short(bet);el('mzBet').title=fmt(bet)+' gems';el('minePayout').innerHTML=GEM+' '+short(pay);el('minePayout').title=fmt(pay)+' gems';el('mzWinLbl').textContent=active?'WIN IF NEXT SAFE':'WIN IF 1 SAFE';
  el('nextMult').textContent=(left>0?nxt:minesMultiplier(found)).toFixed(2)+'x';el('mzSafe').textContent=(left>0?(left/(T-found)*100).toFixed(1):'0.0')+'% safe';el('found').textContent=left+' / '+T;
  const inp=el('mineBet');if(inp)inp.disabled=active;
  document.querySelectorAll('#mines .mz-row3 .mzb').forEach(b=>b.disabled=active);
  const st=el('mineStart');if(st)st.classList.toggle('idle',!active&&(bet<=0||bet>wallet));
- const co=el('mineCashout');if(co)co.innerHTML='Cash out '+GEM+' '+fmt(Math.floor(mineStake*minesMultiplier(found)))}
+ const co=el('mineCashout');if(co){const cp=Math.floor(mineStake*minesMultiplier(found));co.innerHTML='Cash out '+GEM+' '+short(cp);co.title='Cash out '+fmt(cp)+' gems'}}
 function buildBoard(){const b=document.getElementById('board');b.style.setProperty('--n',mineSize);b.innerHTML=Array.from({length:mzT()},(_,i)=>`<button class="tile" aria-label="Tile ${i+1}" onclick="reveal(${i},this)"></button>`).join('');updateMinePanel()}
 function startMines(){if(rbxNeedVerify())return;if(active)return;
  const s=mzBet();if(!s||s>wallet)return toast('Enter a bet within your wallet');
@@ -5288,6 +5288,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'3.17',date:'December 25, 2026',summary:'Mines shows big bet, win and cash out amounts like 2.1b'},
   {version:'3.16',date:'December 25, 2026',summary:'Creator code forms keep your typing and wagers count once'},
   {version:'3.15',date:'December 25, 2026',summary:'Creator codes and share links now work on every device'},
   {version:'3.14',date:'December 25, 2026',summary:'Chat Christmas lights sit higher and twinkle more smoothly'},
