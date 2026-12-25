@@ -124,6 +124,15 @@ globalThis.fetch = realFetchForBots;
 check('bot shows online on the site', r.status === 200 && r.json.online === 1 && r.json.bots[0].name === 'BloxyDep1', r.json.bots);
 check('bot list carries the Roblox profile and avatar', r.json.bot_id === '12285083656' && r.json.bot && r.json.bot.username === 'Bloxyturn_1' && r.json.avatar === 'https://example.test/avatar.png', { bot: r.json.bot, avatar: r.json.avatar });
 
+// online status follows recent bot activity from Roblox: silence makes it offline, any bot call refreshes it
+db.prepare("UPDATE wallet_bots SET last_seen = ? WHERE name = 'BloxyDep1'").run(Date.now() - 70000);
+r = await call('/api/bots');
+check('bot is offline after 60 s without bot activity', r.status === 200 && r.json.online === 0 && r.json.bots[0].online === false && r.json.bots[0].status_label === 'Offline', r.json.bots);
+r = await call('/api/bot/queue?bot=BloxyDep1', { headers: { ...BOT, 'X-Bot-Name': 'BloxyDep1' } });
+check('queue poll from the bot is accepted', r.status === 200 && r.json.ok === true, r.json);
+r = await call('/api/bots');
+check('bot activity brings it back online', r.status === 200 && r.json.online === 1 && r.json.bots[0].online === true && r.json.bots[0].status_label === 'Online', r.json.bots);
+
 // ── session ───────────────────────────────────────────────────────────────
 const TEST_SESSION = { Authorization: 'Bearer ' + sessionToken('123456789', 'Tester') };
 

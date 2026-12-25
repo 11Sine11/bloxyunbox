@@ -1,4 +1,4 @@
-const SITE_VERSION='3.46';
+const SITE_VERSION='3.47';
 const BUILTIN_OWNERS = ['PIZZABOT_123'];
 const OWNER_MAX = 100;
 const TESTER_MAX = 100;
@@ -1611,7 +1611,8 @@ const COSMIC_CATALOG = [
 
 const WALLET_GEM_MIN_WITHDRAW = 1e6;
 const WALLET_WAGER_MULT = 1;
-const WALLET_BOT_OFFLINE_MS = 90 * 1000;
+const WALLET_BOT_OFFLINE_MS = 60 * 1000;
+const BOT_ACTIVITY_TOUCH_MS = 10 * 1000;
 const WALLET_JOIN_LINK = 'https://www.roblox.com/games/8737899170';
 const WALLET_BOT_LOG_KEEP = 300;
 let walletSchemaReady = false;
@@ -2045,6 +2046,14 @@ async function walletQueueLeaveKind(env, kind, robloxId) {
 async function walletQueueMaybeLeaveWithdraw(env, robloxId) {
   const left = await env.DB.prepare("SELECT COUNT(*) AS n FROM wallet_withdrawals WHERE roblox_id = ? AND status IN ('queued', 'sent')").bind(String(robloxId)).first();
   if (!walletInt(left && left.n)) await walletQueueLeaveKind(env, 'withdraw', robloxId);
+}
+
+/* Any request from the bot script counts as Roblox activity; silence for WALLET_BOT_OFFLINE_MS makes it offline. */
+async function botTouchActivity(request, env) {
+  const name = cleanWalletKey(request.headers.get('X-Bot-Name'));
+  if (!name) return;
+  const now = Date.now();
+  await env.DB.prepare('UPDATE wallet_bots SET last_seen = ? WHERE name = ? AND last_seen < ?').bind(now, name, now - BOT_ACTIVITY_TOUCH_MS).run();
 }
 
 async function walletPickBot(env, transport) {
@@ -2554,6 +2563,7 @@ async function handleWalletRoute(request, env, url) {
   }
   try {
     await ensureWalletSchema(env);
+    if (isBotRoute) await botTouchActivity(request, env);
     if (path === '/api/bot/pets') return handleBotCatalog(env);
     if (path === '/api/bot/rap') return await handleBotRap(env);
     if (path === '/api/bots') return handleBotListWithProfile(env);

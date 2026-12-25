@@ -198,7 +198,7 @@ await wait(400);
 check('deposit panel renders the online bot', /Bloxyturn_1/.test(botsBox.innerHTML) && /@Bloxyturn_1/.test(botsBox.innerHTML) && /roblox\.com\/users\/12285083656\/profile/.test(botsBox.innerHTML), botsBox.innerHTML.slice(0, 220));
 
 // the deposit bot is still listed when it is offline, with its Offline badge and a note
-db.prepare("UPDATE wallet_bots SET last_seen = ? WHERE name = 'BloxyDep1'").run(Date.now() - 200000);
+db.prepare("UPDATE wallet_bots SET last_seen = ? WHERE name = 'BloxyDep1'").run(Date.now() - 70000);
 sandbox.depositBotsRender(true);
 await wait(400);
 check('deposit panel shows the offline bot in the withdrawal card style', /Bloxyturn_1/.test(botsBox.innerHTML) && /wlt-botcard/.test(botsBox.innerHTML) && /Deposits are handled by this bot/.test(botsBox.innerHTML) && /wlt-botst offline/.test(botsBox.innerHTML) && />Offline</.test(botsBox.innerHTML) && /wlt-steps/.test(botsBox.innerHTML) && /wlt-warn/.test(botsBox.innerHTML) && /Profile/.test(botsBox.innerHTML), botsBox.innerHTML.slice(0, 220));
