@@ -1,4 +1,4 @@
-const SITE_VERSION='3.32';
+const SITE_VERSION='3.33';
 const BUILTIN_OWNERS = ['PIZZABOT_123'];
 const OWNER_MAX = 100;
 const TESTER_MAX = 100;
@@ -2663,7 +2663,6 @@ async function handleValues(request, env, url) {
 
 /* ---- Affiliates: creator codes shared across devices ---- */
 const AFFILIATE_CODE_RE = /^[A-Z0-9_]{3,16}$/;
-const AFFILIATE_RESERVED = ['RELEASE'];
 const AFFILIATE_BOARD_MAX = 15;
 const AFFILIATE_EVENT_KEEP_MS = 14 * 24 * 60 * 60 * 1000;
 const AFFILIATE_MAX_WAGER = 1e15;
@@ -2743,7 +2742,6 @@ async function handleAffiliates(request, env, url) {
     if (action === 'create') {
       const code = affNormCode(body && body.code);
       if (!AFFILIATE_CODE_RE.test(code)) return json({ ok: false, error: 'bad_code', message: 'Pick 3 to 16 letters, numbers or _.' }, 400);
-      if (AFFILIATE_RESERVED.indexOf(code) !== -1) return json({ ok: false, error: 'code_reserved', message: 'That code is reserved for a promo. Pick another.' }, 400);
       const mine = await env.DB.prepare('SELECT code FROM affiliates WHERE roblox_id = ?').bind(session.id).first();
       if (mine) return json({ ok: false, error: 'already_has_code', message: 'Your creator code is ' + String(mine.code) + '. It lasts forever.' }, 409);
       const taken = await env.DB.prepare('SELECT code FROM affiliates WHERE code = ?').bind(code).first();
