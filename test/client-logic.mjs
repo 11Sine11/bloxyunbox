@@ -429,7 +429,7 @@ check('upgrader pool block found', upStart !== -1 && upEnd > upStart);
 const upCtx = {
   console, localStorage: { getItem: () => null, setItem() {}, removeItem() {} }, items: [],
   cdSlug: (n) => String(n || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''),
-  fetch: async () => ({ ok: false }), walletApi: async () => ({ ok: true, held: [] }),
+  fetch: async () => ({ ok: false }), walletApi: async () => ({ ok: true, held: [] }), SFX: { click() {}, tick() {} },
 };
 vm.createContext(upCtx);
 vm.runInContext(html.slice(upStart, upEnd), upCtx, { filename: 'upgrader-pool.js' });
@@ -439,6 +439,8 @@ const upGuard = vm.runInContext("uxPoolOk=false;uxPool=[{id:'huge-cat',name:'Hug
 check('upgrader pool hides bot stock until the pool list is confirmed', upGuard === 0, upGuard);
 const upFair = vm.runInContext("uxS='gems';uxT='gems';uxStakeAmt=1;uxTargetAmt=1e12;const c=uxCalc();[c.ch,(c.ch/100)*c.t/c.s]", upCtx);
 check('upgrader win chance has no floor that pays more than the stake', upFair[0] > 0 && upFair[0] < 0.001 && Math.abs(upFair[1] - 0.9) < 1e-6, upFair);
+const upRemove = vm.runInContext("uxRefresh=()=>{};uxRenderPool=()=>{};var document={getElementById:()=>({scrollIntoView(){}})};uxTargetPet={id:'huge-cat',name:'Huge Cat',value:10,asset:'1'};uxT='pets';uxClearTargetPet();uxPoolOk=true;uxStash=[];uxPool=[{id:'huge-cat',name:'Huge Cat',value:10,asset:'1',count:3},{id:'golden-huge-cat',name:'Golden Huge Cat',value:20,asset:'2',count:1}];var r1=uxTargetPet===null;uxTargetPet={id:'huge-cat',name:'Huge Cat',value:10,asset:'1'};uxPickPool('huge-cat');var r2=uxTargetPet===null;uxTargetPet={id:'golden-huge-cat',name:'Golden Huge Cat',value:20,asset:'2'};uxPickPool('huge-cat');var r3=uxTargetPet&&uxTargetPet.id;(r1&&r2)?r3:'bad'", upCtx);
+check('upgrader target pet can be removed from its card or by clicking it again', upRemove === 'huge-cat', upRemove);
 
 console.log(failures ? `\n${failures} FAILED` : '\nall client checks passed');
 process.exit(failures ? 1 : 0);

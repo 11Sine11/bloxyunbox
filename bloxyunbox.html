@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.58"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.59"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -2577,7 +2577,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.58</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.59</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -5043,7 +5043,8 @@ function uxFair(){toast('Your roll is picked the moment you press Upgrade. Verif
 function uxTogglePet(id){if(upgradeSpinning)return;if(uxPetSel.has(id))uxPetSel.delete(id);else uxPetSel.add(id);SFX.tick&&SFX.tick();uxRefresh()}
 function uxSortChange(v){uxSort=v;uxShown=24;uxRenderPool()}
 function uxSearchInput(v){uxQuery=String(v||'').trim().toLowerCase();uxShown=24;uxRenderPool()}
-function uxPickPool(id){if(upgradeSpinning)return;const p=uxGroups().find(x=>x.id===id);if(!p)return;uxT='pets';uxTargetPet=p;SFX.click&&SFX.click();uxRefresh();uxEl('uxRingWrap').scrollIntoView({behavior:'smooth',block:'center'})}
+function uxPickPool(id){if(upgradeSpinning)return;const p=uxGroups().find(x=>x.id===id);if(!p)return;if(uxTargetPet&&uxTargetPet.id===p.id){uxClearTargetPet();return}uxT='pets';uxTargetPet=p;SFX.click&&SFX.click();uxRefresh();uxEl('uxRingWrap').scrollIntoView({behavior:'smooth',block:'center'})}
+function uxClearTargetPet(){if(upgradeSpinning)return;uxTargetPet=null;SFX.click&&SFX.click();uxRefresh();uxRenderPool()}
 
 function uxPaintRing(){const z=uxZoneNow(),arc=uxEl('uxArc');arc.setAttribute('stroke-dasharray',z.size+' '+(100-z.size));arc.setAttribute('transform','rotate('+(-90+z.start*3.6)+' 200 200)');
  const end=(z.start+z.size)%100;uxEl('uxZone').innerHTML='Win zone <b>'+z.start.toFixed(2)+'</b> → <b>'+end.toFixed(2)+'</b> · drag the green zone to move it';
@@ -5067,7 +5068,7 @@ function uxRefresh(typing){
  uxEl('uxStakeTotal').innerHTML=GEM+' '+short(c.s);
  /* target side */
  const ti=uxEl('uxTarget');ti.disabled=false;ti.placeholder='Target amount';
- uxEl('uxTPet').innerHTML=uxTargetPet?'<div class="ux-tcard">'+uxPetImg(uxTargetPet)+'<b>'+uxEsc(uxTargetPet.name)+'</b><small>'+uxGemTxt(+uxTargetPet.value)+'</small></div>':'<div class="ux-empty">Pick a pet from the item pool below.</div>';
+ uxEl('uxTPet').innerHTML=uxTargetPet?'<div class="ux-tcard">'+uxPetImg(uxTargetPet)+'<b>'+uxEsc(uxTargetPet.name)+'</b><small>'+uxGemTxt(+uxTargetPet.value)+'</small><button type="button" class="ux-tremove" onclick="uxClearTargetPet()" aria-label="Remove target pet" title="Remove target pet">×</button></div>':'<div class="ux-empty">Pick a pet from the item pool below.</div>';
  uxEl('uxTargetTotal').innerHTML=GEM+' '+short(c.t);
  /* ring */
  uxEl('uxUnder').classList.toggle('on',uxDirMode==='under');uxEl('uxOver').classList.toggle('on',uxDirMode==='over');
@@ -5472,6 +5473,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'3.59',date:'December 25, 2026',summary:'Remove the selected target pet on the upgrader'},
   {version:'3.58',date:'December 25, 2026',summary:'Withdraw only by trade and cancel old pending deposits'},
   {version:'3.57',date:'December 25, 2026',summary:'Cancel queues and send withdrawals by trade only'},
   {version:'3.56',date:'December 25, 2026',summary:'Send lost upgrader stakes back to the shared pool'},
@@ -8830,7 +8832,9 @@ body.xmas .cl-title{color:#fff6e5}
 #upgrader .ux-mp .ux-pimg{width:68px;height:68px}
 #upgrader .ux-empty{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;color:var(--ux-mut);font-weight:800;font-size:13px;padding:26px 8px}
 #upgrader .ux-empty button,#upgrader .ux-locked button{background:linear-gradient(#ffd25c,#e7a21f);color:#3a2600;border:0;border-radius:10px;padding:10px 18px;font-weight:900;cursor:pointer;box-shadow:0 3px #9a6a0b}
-#upgrader .ux-tcard{display:flex;flex-direction:column;align-items:center;gap:6px;background:var(--ux-in);border:1px solid #38335c;border-radius:14px;padding:16px}
+#upgrader .ux-tcard{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;background:var(--ux-in);border:1px solid #38335c;border-radius:14px;padding:16px}
+#upgrader .ux-tremove{position:absolute;top:8px;right:8px;width:28px;height:28px;display:grid;place-items:center;border:1px solid #5a3434;border-radius:8px;background:#3a1e1e;color:#ffb4b4;font-size:18px;font-weight:900;line-height:1;cursor:pointer}
+#upgrader .ux-tremove:hover,#upgrader .ux-tremove:focus-visible{border-color:var(--ux-red);color:#fff;background:#682828}
 #upgrader .ux-tcard .ux-pimg{width:110px;height:110px}
 #upgrader .ux-tcard b{font-size:14px;text-align:center}#upgrader .ux-tcard small{display:inline-flex;gap:5px;align-items:center;color:#cfcbe8;font-weight:900}
 /* pool */
