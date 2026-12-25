@@ -3,6 +3,7 @@ bloxyunbox-site-src/assets/
 
 # Local and temporary files
 .tmp/
+.wrangler/
 node_modules/
 *.log
 .DS_Store

@@ -4,7 +4,7 @@ Pet Simulator 99 wagering site: Mines, Blackjack, Color Dice Duels, Coinflip, Ca
 
 **Live site:** https://bloxyturn.freebuff.site
 
-This repo mirrors the live site and does not auto-deploy. A push to GitHub does not update the site by itself: commit the change here, then deploy it on Freebuff Sites.
+This repo mirrors the live site. A push to `main` deploys the Worker `bloxyturn` to Cloudflare through GitHub Actions (see [Cloudflare deploy](#cloudflare-deploy-github-actions)). The main live site runs on Freebuff Sites: commit the change here, then deploy it there.
 
 ## Files
 
@@ -13,7 +13,8 @@ This repo mirrors the live site and does not auto-deploy. A push to GitHub does 
 | `bloxyunbox.html` | The whole site page: UI, styles, games, wallet, chat, Roblox sign-in lock and changelog (v3.10) |
 | `bloxyunbox-site-src/worker.js` | Cloudflare Worker: shared chat, owner list, Roblox verification sessions, pins, giveaways, test gems, shared wallet and bot API (v3.10) |
 | `bloxyunbox-site-src/build.mjs` | Checks that the page, the worker and the changelog show the same version, then copies the page to `bloxyunbox-site-src/assets/index.html` |
-| `bloxyunbox-site-src/manifest.json` | Deploy manifest: Worker entrypoint plus static assets with single-page-app fallback |
+| `bloxyunbox-site-src/manifest.json` | Freebuff Sites deploy manifest: Worker entrypoint plus static assets with single-page-app fallback |
+| `wrangler.toml` | Cloudflare Worker config for the GitHub Actions deploy: Worker `bloxyturn`, static assets, single-page-app fallback |
 | `bots/bloxy_bot.lua` | Roblox bot script for deposits and withdrawals (trade and mailbox) |
 | `bots/README.md` | Bot setup: secrets, config and first-run checklist |
 | `test/harness.mjs` | Local test of the wallet, bot API and verification routes against an in-memory database |
@@ -42,11 +43,22 @@ Optional Worker settings: `SESSION_SECRET` (16+ random characters; when unset, t
 
 How verification works: a new Roblox account joins group `15251123`, then presses Verify. Roblox does not let a group owner leave their own group, so the owner verifies another way: the Worker gives them a short code (`bloxy-123456`), the owner puts that code in the group description (About) or the group shout, then presses Verify. Only the owner (or a member who can edit the group description) can do that, so the owner path turns off while the group has another member with a role above Member. Roblox's public group API often does not return group shouts, so the group description is the main path and a returned shout still counts. The page keeps checking for a minute after the owner presses Verify. It reads the group from the public Roblox groups API, with `groups.roproxy.com` as a fallback.
 
+## Cloudflare deploy (GitHub Actions)
+
+Every push to `main` runs `.github/workflows/deploy-cloudflare.yml`: it fills in `RBX_API` and `VERIFY_PROXY`, runs the tests and deploys the Worker `bloxyturn` with `wrangler.toml`. While the GitHub secrets are missing, the run stops after the settings check and deploys nothing.
+
+GitHub repository settings:
+
+- Secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`. The token needs Account → Workers Scripts → Edit and, for the shared database, Account → D1 → Edit.
+- Variables: `RBX_API`, `VERIFY_PROXY` (the Roblox proxy URL).
+
+Worker secrets (set in Cloudflare; they stay across deploys): `BOT_API_KEY` (same value as the bot `API_KEY`), `WALLET_SECRET` and `SESSION_SECRET`. Shared chat, wallet, giveaways and Roblox verification also need a D1 database bound as `DB`: put its id in the commented `[[d1_databases]]` block in `wrangler.toml`.
+
 ## Shared wallet and bots
 
 Every page needs a verified Roblox account. Gems and pets stay in the browser wallet until the Worker has these three settings: the `DB` binding and two secrets, `BOT_API_KEY` and `WALLET_SECRET`. With them set, `/api/wallet*` and `/api/bot/*` are live, deposits and withdrawals go through the bots, and the wallet follows the player to any device. Opening the shared wallet needs a live Roblox verification session: the wallet belongs to that verified account and its Roblox username is the payout name. Without them those routes answer `wallet_not_configured` and the site keeps the local wallet.
 
-On Freebuff Sites, add the two secrets in Sites → Secrets. See `bots/README.md` for the bot script.
+On Freebuff Sites, add the two secrets in Sites → Secrets. On the Cloudflare Worker, set them with `wrangler secret put BOT_API_KEY` and `wrangler secret put WALLET_SECRET`. See `bots/README.md` for the bot script.
 
 ## Tests
 

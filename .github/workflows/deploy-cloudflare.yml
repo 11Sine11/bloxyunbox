@@ -3,6 +3,8 @@ name: Deploy to Cloudflare
 # Every push to main builds the site and deploys the Worker bloxyturn.
 # Needs repo secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID,
 # and repo variables RBX_API and VERIFY_PROXY.
+# Worker secrets (set once in Cloudflare, kept across deploys): BOT_API_KEY,
+# WALLET_SECRET, SESSION_SECRET. Shared features need the D1 binding in wrangler.toml.
 # While the secrets are missing, the run stops after the check and deploys nothing.
 
 on:
@@ -70,4 +72,5 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: '4'
           command: deploy
