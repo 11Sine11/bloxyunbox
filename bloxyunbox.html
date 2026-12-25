@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.42"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.43"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -2573,7 +2573,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.42</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.43</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -3999,13 +3999,12 @@ function depositBotsRender(force){
     var link = 'https://www.roblox.com/users/' + pid + '/profile';
     var wn = (bb && bb.profile && bb.profile.username) ? bb.profile.username : bb.name;
     var jl = String(b.join_link || (d && d.join_link) || '');
-    var join = jl ? ' <a class="wlt-copy" target="_blank" rel="noopener" href="' + escapeMarket(jl) + '" style="text-decoration:none">Join</a>' : '';
-    var key = JSON.stringify([av, d.bot || null, d.bot_id || '', b.name, b.online, b.status, b.status_label, b.gems, b.transport, jl]);
+    var key = JSON.stringify([av, d.bot || null, d.bot_id || '', b.name, b.online, b.status, b.status_label, b.gems, b.transport]);
     paint(key, '<div class="wlt-botcard">'
       + '<div class="wlt-bothead">Deposits are handled by this bot</div>'
       + '<div class="wlt-botrow">' + botCardHtml(bb, av, '<a class="btn blue" target="_blank" rel="noopener" href="' + link + '">Profile</a>') + '</div>'
       + '<div class="wlt-steps">'
-      + '<div><b>1</b><span>Join the bot server in Roblox.' + join + '</span></div>'
+      + '<div><b>1</b><span>Join the bot server in Roblox.</span></div>'
       + '<div><b>2</b><span>Open a trade with the bot from the account you verified with.</span></div>'
       + '<div><b>3</b><span>Trade your pets or gems to the bot. They are added when the bot confirms the trade.</span></div>'
       + '</div>'
@@ -5413,6 +5412,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'3.43',date:'December 25, 2026',summary:'Remove the Join button from the deposit bot steps'},
   {version:'3.42',date:'December 25, 2026',summary:'Remove the pet values notice from the deposit window'},
   {version:'3.41',date:'December 25, 2026',summary:'Deposit bot card matches withdrawals and shows live status'},
   {version:'3.40',date:'December 25, 2026',summary:'Fit coinflip avatars inside their square frame'},
