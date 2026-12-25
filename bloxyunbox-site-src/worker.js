@@ -1,4 +1,4 @@
-const SITE_VERSION='3.44';
+const SITE_VERSION='3.45';
 const BUILTIN_OWNERS = ['PIZZABOT_123'];
 const OWNER_MAX = 100;
 const TESTER_MAX = 100;
@@ -2141,6 +2141,17 @@ async function handleBotWithdrawals(request, env, url) {
 
 async function handleBotQueue(request, env) {
   const now = Date.now();
+  const pending = await env.DB.prepare("SELECT roblox_id, MAX(username) AS username, MIN(created_at) AS first_at FROM wallet_withdrawals WHERE status IN ('queued', 'sent') GROUP BY roblox_id").all();
+  for (const row of pending.results || []) {
+    const rid = cleanRobloxId(row.roblox_id);
+    if (!rid) continue;
+    const ex = await env.DB.prepare("SELECT roblox_id FROM wallet_queue WHERE kind = 'withdraw' AND roblox_id = ?").bind(rid).first();
+    if (ex) {
+      await env.DB.prepare("UPDATE wallet_queue SET expires_at = ? WHERE kind = 'withdraw' AND roblox_id = ?").bind(now + WALLET_QUEUE_TTL_MS, rid).run();
+    } else {
+      await env.DB.prepare("INSERT INTO wallet_queue (kind, roblox_id, username, created_at, expires_at) VALUES ('withdraw', ?, ?, ?, ?)").bind(rid, cleanWalletName(row.username), walletInt(row.first_at) || now, now + WALLET_QUEUE_TTL_MS).run();
+    }
+  }
   await env.DB.prepare('DELETE FROM wallet_queue WHERE expires_at <= ?').bind(now).run();
   const rows = await env.DB.prepare('SELECT kind, roblox_id, username, created_at FROM wallet_queue WHERE expires_at > ? ORDER BY created_at ASC, roblox_id ASC').bind(now).all();
   const counts = { deposit: 0, withdraw: 0 };

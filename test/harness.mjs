@@ -265,6 +265,9 @@ check('second withdrawer is #2 in the withdraw queue', r.json.ok === true && r.j
 const wdQ2 = r.json.withdrawal.id;
 r = await call('/api/bot/queue', { headers: BOT });
 check('bot queue shows both withdraw users in order', r.json.counts.withdraw === 2 && r.json.queue.filter((q) => q.kind === 'withdraw').map((q) => q.username).join(',') === 'Tester,Queuer2', r.json.queue);
+db.prepare("UPDATE wallet_queue SET expires_at = ? WHERE kind = 'withdraw'").run(Date.now() - 1000);
+r = await call('/api/bot/queue', { headers: BOT });
+check('pending withdrawers stay in the withdraw queue after expiry', r.json.counts.withdraw === 2 && r.json.queue.filter((q) => q.kind === 'withdraw').map((q) => q.username).join(',') === 'Tester,Queuer2', r.json.queue);
 
 r = await call('/api/bot/processed', { method: 'POST', headers: BOT, body: { withdrawals: { [wdGems]: 'tx-1', [wdPet]: 'tx-2' } } });
 check('payouts confirmed', r.json.processed_count === 2, r.json);
