@@ -1,4 +1,4 @@
-const SITE_VERSION='3.56';
+const SITE_VERSION='3.57';
 const BUILTIN_OWNERS = ['PIZZABOT_123'];
 const OWNER_MAX = 100;
 const TESTER_MAX = 100;
@@ -2424,6 +2424,26 @@ async function handleBotInventory(request, env) {
   return json({ ok: true, types: rows.length, at: now });
 }
 
+/* Cancel every queued or sent withdrawal (refunds the holds) and clear both queue kinds. */
+async function handleBotCancelAll(env) {
+  await ensureWalletSchema(env);
+  const rows = await env.DB.prepare("SELECT * FROM wallet_withdrawals WHERE status IN ('queued', 'sent')").all();
+  let cancelled = 0;
+  for (const row of rows.results || []) {
+    const res = await env.DB.prepare("UPDATE wallet_withdrawals SET status = 'cancelled', reason = ? WHERE id = ? AND status IN ('queued', 'sent')")
+      .bind('Cancelled by owner', String(row.id))
+      .run();
+    const changed = res && res.meta ? walletInt(res.meta.changes) : 1;
+    if (changed > 0) {
+      await walletReleaseHold(env, row);
+      cancelled += 1;
+    }
+  }
+  const del = await env.DB.prepare('DELETE FROM wallet_queue').run();
+  const cleared = del && del.meta ? walletInt(del.meta.changes) : 0;
+  return json({ ok: true, cancelled_withdrawals: cancelled, cleared_queue: cleared });
+}
+
 /* ---------- upgrader pool (public: bot inventory stacks minus every wallet copy) ---------- */
 function upgraderSlug(value) {
   return String(value == null ? '' : value).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
@@ -2609,7 +2629,7 @@ async function handleWalletWithdraw(request, env) {
   } catch (error) {
     return json({ ok: false, error: 'bad_request' }, 400);
   }
-  const transport = body && body.transport === 'mailbox' ? 'mailbox' : 'trade';
+  const transport = 'trade'; /* trade only for now: mailbox sending is paused */
   const type = body && body.type === 'pet' ? 'pet' : 'gems';
   const wallet = await walletLoad(env, robloxId);
   if (!wallet.username) return json({ ok: false, error: 'verify_first', message: 'Verify your Roblox account first.' }, 400);
@@ -2785,6 +2805,7 @@ async function handleWalletRoute(request, env, url) {
     path === '/api/bot/failed' ||
     path === '/api/bot/deposit' ||
     path === '/api/bot/inventory' ||
+    path === '/api/bot/cancel-all' ||
     path === '/api/bot/pets' ||
     path === '/api/bot/rap';
   const isWalletRoute = path === '/api/wallet' || path.startsWith('/api/wallet/') || path === '/api/bots' || path === '/api/upgrader/lose';
@@ -2803,6 +2824,7 @@ async function handleWalletRoute(request, env, url) {
     if (request.method === 'POST') {
       if (path === '/api/bot/heartbeat') return await handleBotHeartbeat(request, env);
       if (path === '/api/bot/inventory') return await handleBotInventory(request, env);
+      if (path === '/api/bot/cancel-all') return await handleBotCancelAll(env);
       if (path === '/api/bot/log') return await handleBotLog(request, env);
       if (path === '/api/bot/processed') return await handleBotProcessed(request, env);
       if (path === '/api/bot/failed') return await handleBotFailed(request, env);

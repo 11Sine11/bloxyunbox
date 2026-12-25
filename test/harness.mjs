@@ -667,6 +667,30 @@ check('owner removes a tester', r.status === 200 && r.json.ok === true && (r.jso
 r = await call('/api/testers', { method: 'POST', headers: OWNER_SESSION, body: { action: 'remove', name: 'TesterOne' } });
 check('removing a missing tester is refused', r.status === 400 && r.json.error === 'not_tester', r.json);
 
+// ── trade-only withdrawals and bot cancel-all ─────────────────────────────
+const CA_SESSION = { Authorization: 'Bearer ' + sessionToken('7007099', 'CancelAll') };
+r = await call('/api/wallet/session', { method: 'POST', headers: CA_SESSION, body: { roblox_id: '7007099' } });
+const CA_AUTH = { Authorization: 'Bearer ' + r.json.token };
+db.prepare("UPDATE wallet_users SET gems = 20000000 WHERE roblox_id = '7007099'").run();
+r = await call('/api/wallet/withdraw', { method: 'POST', headers: CA_AUTH, body: { type: 'gems', amount: 5000000, transport: 'mailbox' } });
+check('a mailbox withdrawal request is forced to trade', r.json.ok === true && r.json.withdrawal.transport === 'trade', r.json.withdrawal);
+const caWd1 = r.json.withdrawal && r.json.withdrawal.id;
+r = await call('/api/wallet/withdraw', { method: 'POST', headers: CA_AUTH, body: { type: 'gems', amount: 7000000, transport: 'trade' } });
+check('second trade withdrawal is queued', r.json.ok === true && r.json.withdrawal.transport === 'trade', r.json.withdrawal);
+db.prepare("UPDATE wallet_withdrawals SET status = 'sent' WHERE id = ?").run(caWd1);
+const caNow = Date.now();
+db.prepare("INSERT INTO wallet_queue (kind, roblox_id, username, created_at, expires_at) VALUES ('deposit', '7007099', 'CancelAll', ?, ?)").run(caNow, caNow + 900000);
+r = await call('/api/bot/cancel-all', { method: 'POST', body: {} });
+check('bot cancel-all needs the bot key', r.status === 401, r.status);
+r = await call('/api/bot/cancel-all', { method: 'POST', headers: BOT, body: {} });
+check('bot cancel-all cancels queued and sent withdrawals and clears queues', r.status === 200 && r.json.ok === true && r.json.cancelled_withdrawals >= 2 && r.json.cleared_queue >= 2, r.json);
+const caLeft = db.prepare("SELECT status FROM wallet_withdrawals WHERE roblox_id = '7007099'").all();
+check('every active withdrawal is marked cancelled', caLeft.length === 2 && caLeft.every((x) => x.status === 'cancelled'), caLeft);
+const caQueue = db.prepare('SELECT COUNT(*) AS n FROM wallet_queue').get();
+check('both queues are empty after cancel-all', caQueue.n === 0, caQueue);
+r = await call('/api/wallet', { headers: CA_AUTH });
+check('cancelled withdrawals refund the held gems', r.json.wallet.gems === 20000000, r.json.wallet && r.json.wallet.gems);
+
 // ── live RAP feed without a fixture: D1 snapshot, then deposit priced from the snapshot ──
 const envLive = { ...env };
 delete envLive.PET_VALUES_JSON;
