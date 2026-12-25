@@ -25,11 +25,49 @@ function sessionToken(id, name) {
   return body + '.' + createHmac('sha256', SESSION_SECRET).update(body).digest('base64url');
 }
 
+/* Live RAP feed sample (same shape as https://ps99.biggamesapi.io/api/rap and /api/collection/Pets).
+   Values in gems; pt 0 normal, 1 golden, 2 rainbow; sh shiny; cv chroma. */
+const PET_RAP_FIXTURE = {
+  data: [
+    { category: 'Pet', configData: { id: 'Huge Bandana Shiba' }, value: 24767558 },
+    { category: 'Pet', configData: { id: 'Huge Bandana Shiba', pt: 1 }, value: 35000000 },
+    { category: 'Pet', configData: { id: 'Huge Cat' }, value: 15545636114 },
+    { category: 'Pet', configData: { id: 'Huge Cat', pt: 1 }, value: 20000000000 },
+    { category: 'Pet', configData: { id: 'Huge Cat', pt: 2 }, value: 37340951910 },
+    { category: 'Pet', configData: { id: 'Huge Cat', sh: true }, value: 9000000000 },
+    { category: 'Pet', configData: { id: 'Huge Cat', pt: 2, sh: true }, value: 68860000000 },
+    { category: 'Pet', configData: { id: 'Titanic Hippomint' }, value: 4165281658 },
+    { category: 'Pet', configData: { id: 'Titanic Hippomint', pt: 1 }, value: 5339670222 },
+    { category: 'Pet', configData: { id: 'Titanic Hippomint', sh: true }, value: 14147404713 },
+    { category: 'Pet', configData: { id: 'Titanic Hippomint', pt: 2 }, value: 16021892932 },
+    { category: 'Pet', configData: { id: 'Titanic Hippomint', pt: 1, sh: true }, value: 0 },
+    { category: 'Pet', configData: { id: 'Titanic Hippomint', pt: 2, sh: true }, value: 68860000000 },
+    { category: 'Pet', configData: { id: 'Gargantuan Super Cat' }, value: 96871267998 },
+    { category: 'Pet', configData: { id: 'Gargantuan Meebo In A Spaceship', pt: 2, sh: true }, value: 55555555555 },
+    /* chroma rows carry cv on top of pt/sh and must never be folded into a plain variant price */
+    { category: 'Pet', configData: { id: 'Huge Chroma Unicorn', cv: 1 }, value: 158123561 },
+    { category: 'Pet', configData: { id: 'Huge Chroma Unicorn', cv: 3 }, value: 754989464 },
+    { category: 'Pet', configData: { id: 'Huge Chroma Unicorn', cv: 5 }, value: 41438992 },
+    { category: 'Pet', configData: { id: 'Huge Chroma Swan' }, value: 93740958 },
+    { category: 'Pet', configData: { id: 'Huge Chroma Swan', cv: 2, pt: 1 }, value: 500000000 },
+    /* listed by the live feed with zero RAP: must not fall back to a Cosmic price */
+    { category: 'Pet', configData: { id: 'Huge Cocoa Husky' }, value: 0 },
+  ],
+  pets: [
+    { configName: 'Huge Cat', category: 'Huge', configData: { thumbnail: 'rbxassetid://111' } },
+    { configName: 'Titanic Hippomint', category: 'Titanic', configData: { thumbnail: 'rbxassetid://222' } },
+    { configName: 'Huge Bandana Shiba', category: 'Huge', configData: { thumbnail: 'rbxassetid://333' } },
+    { configName: 'Gargantuan Super Cat', category: 'Gargantuan', configData: { thumbnail: 'rbxassetid://444' } },
+    { configName: 'Gargantuan Meebo In A Spaceship', category: 'Gargantuan', configData: { thumbnail: 'rbxassetid://555' } },
+    { configName: 'Huge Chroma Unicorn', category: 'Huge', configData: { thumbnail: 'rbxassetid://666' } },
+  ],
+};
 const env = {
   DB,
   BOT_API_KEY: 'test-bot-key',
   WALLET_SECRET: 'test-wallet-secret',
   SESSION_SECRET,
+  PET_VALUES_JSON: PET_RAP_FIXTURE,
   ASSETS: { fetch: async () => new Response('<html>asset</html>', { headers: { 'Content-Type': 'text/html' } }) },
 };
 
@@ -120,7 +158,7 @@ r = await call('/api/bot/deposit', {
   method: 'POST', headers: BOT,
   body: { deposits: [{ uuid: 'trade-1-99-p1', roblox_id: '123456789', username: 'Tester', pet: 'Huge Bandana Shiba', pt: 0, sh: false, source: 'trade' }] },
 });
-check('pet deposit credited at cosmic value', r.json.results['trade-1-99-p1'] === 'credited', r.json);
+check('pet deposit credited at live RAP value', r.json.results['trade-1-99-p1'] === 'credited', r.json);
 
 r = await call('/api/bot/deposit', {
   method: 'POST', headers: BOT,
@@ -137,28 +175,28 @@ check('unknown pet is held, not credited', r.json.results.x1 === 'unknown_pet', 
 r = await call('/api/wallet', { headers: AUTH });
 const w = r.json.wallet;
 check('wallet has the deposit', w.gems === 25000000 && w.pets.length === 1, { gems: w.gems, pets: w.pets });
-check('pet priced from cosmic catalogue', w.pets[0].value === 20660000, w.pets[0]);
+check('pet priced from live RAP', w.pets[0].value === 24767558 && w.pets[0].name === 'Huge Bandana Shiba' && w.pets[0].variant === 'Normal', w.pets[0]);
 check('wager requirement set from deposit', w.wager_required === 25000000 && w.wager_left === 25000000, { need: w.wager_required, left: w.wager_left });
 
 // ── sync from the page ────────────────────────────────────────────────────
 const petUid = w.pets[0].uid;
 r = await call('/api/wallet/sync', {
   method: 'POST', headers: AUTH,
-  body: { gems: 40000000, wagered: 10000000, username: 'Tester', pets: [{ uid: petUid, name: 'Huge Bandana Shiba', variant: 'Normal', value: 20660000 }] },
+  body: { gems: 40000000, wagered: 10000000, username: 'Tester', pets: [{ uid: petUid, name: 'Huge Bandana Shiba', variant: 'Normal', value: 24767558 }] },
 });
 check('sync applies gems and wagered', r.json.wallet.gems === 40000000 && r.json.wallet.wagered === 10000000, { gems: r.json.wallet.gems, wagered: r.json.wallet.wagered });
 check('sync keeps the deposited pet', r.json.wallet.pets.length === 1, r.json.wallet.pets);
 
 r = await call('/api/wallet/sync', {
   method: 'POST', headers: AUTH,
-  body: { gems: 40000000, wagered: 10000000, username: 'Mallory', pets: [{ uid: petUid, name: 'Huge Bandana Shiba', variant: 'Normal', value: 20660000 }] },
+  body: { gems: 40000000, wagered: 10000000, username: 'Mallory', pets: [{ uid: petUid, name: 'Huge Bandana Shiba', variant: 'Normal', value: 24767558 }] },
 });
 check('sync cannot change the payout username', r.status === 200 && r.json.wallet.username === 'Tester', r.json.wallet && r.json.wallet.username);
 
 // a game win adds a pet on the page
 r = await call('/api/wallet/sync', {
   method: 'POST', headers: AUTH,
-  body: { gems: 40000000, wagered: 10000000, username: 'Tester', pets: [{ uid: petUid, name: 'Huge Bandana Shiba', variant: 'Normal', value: 20660000 }, { uid: 'witem-win-1', name: 'Huge Cat', variant: 'Normal', value: 30000000 }] },
+  body: { gems: 40000000, wagered: 10000000, username: 'Tester', pets: [{ uid: petUid, name: 'Huge Bandana Shiba', variant: 'Normal', value: 24767558 }, { uid: 'witem-win-1', name: 'Huge Cat', variant: 'Normal', value: 30000000 }] },
 });
 check('sync adds a page-side pet', r.json.wallet.pets.length === 2, r.json.wallet.pets.map((p) => p.name));
 
@@ -171,7 +209,7 @@ check('gem withdrawal with wager left refused', r.json.error === 'wager_required
 
 r = await call('/api/wallet/sync', {
   method: 'POST', headers: AUTH,
-  body: { gems: 40000000, wagered: 25000000, username: 'Tester', pets: [{ uid: petUid, name: 'Huge Bandana Shiba', variant: 'Normal', value: 20660000 }, { uid: 'witem-win-1', name: 'Huge Cat', variant: 'Normal', value: 30000000 }] },
+  body: { gems: 40000000, wagered: 25000000, username: 'Tester', pets: [{ uid: petUid, name: 'Huge Bandana Shiba', variant: 'Normal', value: 24767558 }, { uid: 'witem-win-1', name: 'Huge Cat', variant: 'Normal', value: 30000000 }] },
 });
 r = await call('/api/wallet/withdraw', { method: 'POST', headers: AUTH, body: { type: 'gems', amount: 5000000, transport: 'mailbox' } });
 check('gem withdrawal accepted once wagered', r.json.ok === true && r.json.wallet.gems === 35000000, { ok: r.json.ok, gems: r.json.wallet && r.json.wallet.gems, err: r.json.error });
@@ -188,7 +226,7 @@ check('same pet cannot be withdrawn twice', r.json.error === 'pet_not_in_wallet'
 // a stale tab syncs the old pet list: the held pet must not come back
 r = await call('/api/wallet/sync', {
   method: 'POST', headers: AUTH,
-  body: { gems: 35000000, wagered: 25000000, username: 'Tester', pets: [{ uid: petUid, name: 'Huge Bandana Shiba', variant: 'Normal', value: 20660000 }, { uid: 'witem-win-1', name: 'Huge Cat', variant: 'Normal', value: 30000000 }] },
+  body: { gems: 35000000, wagered: 25000000, username: 'Tester', pets: [{ uid: petUid, name: 'Huge Bandana Shiba', variant: 'Normal', value: 24767558 }, { uid: 'witem-win-1', name: 'Huge Cat', variant: 'Normal', value: 30000000 }] },
 });
 check('stale sync cannot restore a held pet', r.json.wallet.pets.length === 1 && r.json.wallet.withdrawing.length === 1, { owned: r.json.wallet.pets.length, held: r.json.wallet.withdrawing.length });
 
@@ -224,7 +262,104 @@ r = await call('/api/bot/log', { method: 'POST', headers: BOT, body: { bot: 'Blo
 check('bot log accepted', r.json.ok === true, r.json);
 
 r = await call('/api/bot/pets', { headers: BOT });
-check('catalogue served to the bot', r.json.pets.length === 119, { n: r.json.pets.length, first: r.json.pets[0] });
+check('cosmic fallback catalogue still served to the bot', r.json.pets.length === 119, { n: r.json.pets.length, first: r.json.pets[0] });
+
+r = await call('/api/bot/rap', { headers: BOT });
+const rapRows = r.json.pets || [];
+const rapFind = (name, variant) => rapRows.find((p) => p.name === name && p.variant === variant);
+check('RAP catalogue served to the bot with one row per pet and variant',
+  r.status === 200 && r.json.ok === true && r.json.source === 'rap' &&
+  rapFind('Huge Cat', 'Normal') && rapFind('Huge Cat', 'Normal').value === 15545636114 && rapFind('Huge Cat', 'Normal').thumbnail_id === '111' &&
+  rapFind('Huge Cat', 'Rainbow') && rapFind('Huge Cat', 'Rainbow').value === 37340951910 &&
+  rapFind('Titanic Hippomint', 'Shiny Rainbow') && rapFind('Titanic Hippomint', 'Shiny Rainbow').value === 68860000000 &&
+  !rapFind('Titanic Hippomint', 'Shiny Golden') &&
+  rapFind('Gargantuan Super Cat', 'Normal') && rapFind('Gargantuan Super Cat', 'Normal').value === 96871267998 &&
+  !rapFind('Huge Chroma Unicorn', 'Normal') && !rapFind('Huge Chroma Swan', 'Normal') && !rapFind('Huge Cocoa Husky', 'Normal') &&
+  rapRows.every((p) => p.value > 0),
+  { count: r.json.count, source: r.json.source, cat: rapFind('Huge Cat', 'Normal'), chroma: rapFind('Huge Chroma Unicorn', 'Normal') });
+
+r = await call('/api/values?q=' + encodeURIComponent('Titanic Hippomint'));
+check('values API lists live RAP rows and hides zero values',
+  r.json.ok === true && r.json.source === 'rap' &&
+  r.json.pets.length === 5 && r.json.pets.every((p) => p.name === 'Titanic Hippomint' && p.value > 0) &&
+  r.json.pets.some((p) => p.variant === 'Shiny Rainbow' && p.value === 68860000000) && !r.json.pets.some((p) => p.variant === 'Shiny Golden'),
+  r.json.pets);
+
+// ── RAP pricing for every variant, gems 1:1, unknown/zero-RAP/chroma refused, long names kept ──
+const VAR_SESSION = { Authorization: 'Bearer ' + sessionToken('7007007', 'VariantOwner') };
+const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+r = await call('/api/wallet/session', { method: 'POST', headers: VAR_SESSION, body: { roblox_id: '7007007' } });
+const VAR_AUTH = { Authorization: 'Bearer ' + r.json.token };
+check('variant test wallet opens empty', r.status === 200 && r.json.wallet.pets.length === 0 && r.json.wallet.gems === 0, r.json.wallet);
+
+r = await call('/api/bot/deposit', {
+  method: 'POST', headers: BOT,
+  body: { deposits: [
+    { uuid: 'v-gold-cat', roblox_id: '7007007', username: 'VariantOwner', pet: 'Huge Cat', pt: 1, sh: false, source: 'trade' },
+    { uuid: 'v-rainbow-cat', roblox_id: '7007007', username: 'VariantOwner', pet: 'Huge Cat', pt: 2, sh: false, source: 'trade' },
+    { uuid: 'v-shiny-hippo', roblox_id: '7007007', username: 'VariantOwner', pet: 'Titanic Hippomint', pt: 1, sh: true, source: 'trade' },
+    { uuid: 'v-hippo-sr', roblox_id: '7007007', username: 'VariantOwner', pet: 'Titanic Hippomint', pt: 2, sh: true, source: 'trade' },
+    { uuid: 'v-long', roblox_id: '7007007', username: 'VariantOwner', pet: 'Gargantuan Meebo In A Spaceship', pt: 2, sh: true, source: 'trade' },
+    { uuid: 'v-prefixed', roblox_id: '7007007', username: 'VariantOwner', pet: 'Golden Huge Cat', variant: 'Golden', source: 'mailbox' },
+    { uuid: 'v-super', roblox_id: '7007007', username: 'VariantOwner', pet: 'Gargantuan Super Cat', pt: 0, sh: false, source: 'trade' },
+    { uuid: 'v-chroma', roblox_id: '7007007', username: 'VariantOwner', pet: 'Huge Chroma Unicorn', pt: 0, sh: false, source: 'trade' },
+    { uuid: 'v-chroma-swan', roblox_id: '7007007', username: 'VariantOwner', pet: 'Huge Chroma Swan', pt: 0, sh: false, source: 'trade' },
+    { uuid: 'v-cocoa', roblox_id: '7007007', username: 'VariantOwner', pet: 'Huge Cocoa Husky', pt: 0, sh: false, source: 'trade' },
+    { uuid: 'v-cosmic', roblox_id: '7007007', username: 'VariantOwner', pet: 'Huge Marshmallow Kitsune', pt: 0, sh: false, source: 'trade' },
+    { uuid: 'v-gems', roblox_id: '7007007', username: 'VariantOwner', qty: 1234567, source: 'trade' },
+  ] },
+});
+check('variant deposits credited, zero-RAP and chroma pets refused',
+  r.json.results['v-gold-cat'] === 'credited' && r.json.results['v-rainbow-cat'] === 'credited' && r.json.results['v-shiny-hippo'] === 'unknown_pet' &&
+  r.json.results['v-hippo-sr'] === 'credited' && r.json.results['v-long'] === 'credited' && r.json.results['v-prefixed'] === 'credited' &&
+  r.json.results['v-super'] === 'credited' && r.json.results['v-chroma'] === 'unknown_pet' && r.json.results['v-chroma-swan'] === 'unknown_pet' && r.json.results['v-cocoa'] === 'unknown_pet' &&
+  r.json.results['v-cosmic'] === 'credited' && r.json.results['v-gems'] === 'credited', r.json.results);
+const zeroRow = db.prepare("SELECT status, value FROM wallet_deposits WHERE uuid = 'v-shiny-hippo'").get();
+check('zero-RAP pet is recorded as unknown_pet with zero value', !!zeroRow && zeroRow.status === 'unknown_pet' && zeroRow.value === 0, zeroRow);
+const chromaRow = db.prepare("SELECT status, value FROM wallet_deposits WHERE uuid = 'v-chroma'").get();
+check('chroma pet is refused, never credited at another cv price', !!chromaRow && chromaRow.status === 'unknown_pet' && chromaRow.value === 0, chromaRow);
+
+r = await call('/api/wallet', { headers: VAR_AUTH });
+const vw = r.json.wallet;
+const petNamed = (name) => (vw.pets || []).find((p) => p.name === name);
+check('gems deposit is credited 1:1 to the wallet', vw.gems === 1234567, vw.gems);
+check('golden Huge Cat gets the golden RAP value', petNamed('Golden Huge Cat') && petNamed('Golden Huge Cat').value === 20000000000 && petNamed('Golden Huge Cat').variant === 'Golden', petNamed('Golden Huge Cat'));
+check('rainbow Huge Cat gets the rainbow RAP value', petNamed('Rainbow Huge Cat') && petNamed('Rainbow Huge Cat').value === 37340951910 && petNamed('Rainbow Huge Cat').variant === 'Rainbow', petNamed('Rainbow Huge Cat'));
+check('shiny rainbow Titanic Hippomint gets its own RAP value', petNamed('Shiny Rainbow Titanic Hippomint') && petNamed('Shiny Rainbow Titanic Hippomint').value === 68860000000 && petNamed('Shiny Rainbow Titanic Hippomint').variant === 'Shiny Rainbow', petNamed('Shiny Rainbow Titanic Hippomint'));
+check('long pet name is not cut at 32 characters', petNamed('Shiny Rainbow Gargantuan Meebo In A Spaceship') && petNamed('Shiny Rainbow Gargantuan Meebo In A Spaceship').value === 55555555555, vw.pets.map((p) => p.name));
+check('gargantuan pet gets its RAP value', petNamed('Gargantuan Super Cat') && petNamed('Gargantuan Super Cat').value === 96871267998, petNamed('Gargantuan Super Cat'));
+check('pet missing from the live feed uses the Cosmic fallback price', petNamed('Huge Marshmallow Kitsune') && petNamed('Huge Marshmallow Kitsune').value === 21410000, petNamed('Huge Marshmallow Kitsune'));
+const dupCat = vw.pets.filter((p) => p.name === 'Golden Huge Cat');
+check('wallet holds exactly the seven credited pets', vw.pets.length === 7 && dupCat.length === 2, { n: vw.pets.length, names: vw.pets.map((p) => p.name) });
+
+// the withdrawal job carries the exact variant and the display name
+const rainbowPet = petNamed('Rainbow Huge Cat');
+r = await call('/api/wallet/withdraw', { method: 'POST', headers: VAR_AUTH, body: { type: 'pet', pet_uid: rainbowPet.uid, transport: 'trade' } });
+check('variant pet withdrawal accepted', r.json.ok === true && r.json.withdrawal.type === 'pet', r.json);
+const wdVar = r.json.withdrawal.id;
+r = await call('/api/bot/withdrawals?bot=BloxyDep1', { headers: BOT });
+const varJob = (r.json.withdrawals || []).find((w) => w.id === wdVar);
+check('withdrawal job has the display name and pt/sh from the variant', !!varJob && varJob.pet_name === 'Rainbow Huge Cat' && varJob.pt === 2 && !varJob.sh, varJob);
+r = await call('/api/bot/processed', { method: 'POST', headers: BOT, body: { withdrawals: { [wdVar]: 'tx-v1' } } });
+check('variant payout confirmed', r.json.processed_count === 1, r.json);
+
+// a server-owned deposit can never be deleted by a page sync (stale tab, closed tab, second device)
+const FRESH_SESSION = { Authorization: 'Bearer ' + sessionToken('7007008', 'Fresh') };
+r = await call('/api/wallet/session', { method: 'POST', headers: FRESH_SESSION, body: { roblox_id: '7007008' } });
+const FRESH_AUTH = { Authorization: 'Bearer ' + r.json.token };
+r = await call('/api/bot/deposit', { method: 'POST', headers: BOT, body: { deposits: [{ uuid: 'fresh-1', roblox_id: '7007008', username: 'Fresh', pet: 'Huge Bandana Shiba', pt: 0, sh: false, source: 'trade' }] } });
+check('fresh deposit credited', r.json.results['fresh-1'] === 'credited', r.json);
+r = await call('/api/wallet/sync', { method: 'POST', headers: FRESH_AUTH, body: { gems: 0, wagered: 0, pets: [] } });
+check('stale sync with an empty pet list keeps the deposit', r.json.wallet.pets.length === 1 && r.json.wallet.pets[0].name === 'Huge Bandana Shiba' && r.json.wallet.pets[0].value === 24767558, r.json.wallet.pets);
+const pagePet = { uid: 'witem-fresh-1', name: 'Huge Cat', variant: 'Normal', value: 30000000 };
+r = await call('/api/wallet/sync', { method: 'POST', headers: FRESH_AUTH, body: { gems: 0, wagered: 0, pets: [pagePet] } });
+check('page-side pet is added next to the deposit', r.json.wallet.pets.length === 2, r.json.wallet.pets.map((p) => p.name));
+r = await call('/api/wallet', { headers: FRESH_AUTH });
+check('wallet refresh shows both pets', r.json.wallet.pets.length === 2, r.json.wallet.pets.map((p) => p.name));
+r = await call('/api/wallet/sync', { method: 'POST', headers: FRESH_AUTH, body: { gems: 0, wagered: 0, pets: [] } });
+check('old tab sync drops its page-side pet but never the deposit', r.json.wallet.pets.length === 1 && r.json.wallet.pets[0].uid.indexOf('dep-') === 0 && r.json.wallet.pets[0].name === 'Huge Bandana Shiba', r.json.wallet.pets);
+r = await call('/api/wallet/sync', { method: 'POST', headers: FRESH_AUTH, body: { gems: 0, wagered: 0, pets: [] } });
+check('second empty sync still keeps the deposit', r.json.wallet.pets.length === 1 && r.json.wallet.pets[0].name === 'Huge Bandana Shiba', r.json.wallet.pets);
 
 r = await call('/api/wallet/withdrawals', { headers: AUTH });
 check('user sees withdrawal history', Array.isArray(r.json.withdrawals) && r.json.withdrawals.length >= 3, { n: r.json.withdrawals && r.json.withdrawals.length });
@@ -316,7 +451,7 @@ const OWNER_SESSION = { Authorization: 'Bearer ' + ownerToken };
 r = await call('/api/wallet/session', { method: 'POST', headers: OWNER_SESSION, body: { roblox_id: '2899090777' } });
 const OWNER_AUTH = { Authorization: 'Bearer ' + r.json.token };
 const ownerPet = r.json.wallet && r.json.wallet.pets[0];
-check('owner wallet has a pet with a checked value', !!(ownerPet && ownerPet.uid && ownerPet.value === 20660000), ownerPet);
+check('owner wallet has a pet with a checked value', !!(ownerPet && ownerPet.uid && ownerPet.value === 24767558), ownerPet);
 
 r = await call('/api/giveaways', { method: 'POST', headers: TEST_SESSION, body: { action: 'create', pet: ownerPet.uid, hours: 24, level: 1 } });
 check('non-owner cannot host a giveaway', r.status === 403 && r.json.error === 'role_required', r.json);
@@ -337,7 +472,7 @@ r = await call('/api/giveaways', { method: 'POST', headers: OWNER_SESSION, body:
 check('giveaway refuses a pet from another wallet', r.status === 400 && r.json.error === 'pet_not_in_wallet', r.json);
 
 r = await call('/api/giveaways', { method: 'POST', headers: OWNER_SESSION, body: { action: 'create', pet: ownerPet.uid, title: 'Fake name', value: 999999999999999, hours: 24, level: 99 } });
-const gvPet = ((r.json && r.json.giveaways) || []).find((g) => g.role === 'owner' && g.value === 20660000);
+const gvPet = ((r.json && r.json.giveaways) || []).find((g) => g.role === 'owner' && g.value === 24767558);
 check('giveaway uses the wallet pet name and value and caps the min level at 50', r.status === 200 && r.json.ok === true && !!gvPet && gvPet.title === 'Huge Bandana Shiba' && gvPet.minLevel === 50 && gvPet.endsAt > Date.now() + 23 * 3600000, gvPet || r.json);
 
 r = await call('/api/wallet/sync', { method: 'POST', headers: OWNER_AUTH, body: { gems: 0, wagered: 0, username: 'Pizzabot_123', pets: [{ uid: ownerPet.uid, name: ownerPet.name, variant: ownerPet.variant, value: 0 }] } });
@@ -345,7 +480,7 @@ r = await call('/api/giveaways', { method: 'POST', headers: OWNER_SESSION, body:
 check('zero-value wallet pet is refused', r.status === 400 && r.json.error === 'pet_no_value', r.json);
 
 r = await call('/api/giveaways');
-check('public giveaway list shows the wallet pet giveaway', r.status === 200 && (r.json.giveaways || []).some((g) => g.title === 'Huge Bandana Shiba' && g.value === 20660000 && g.minLevel === 50), (r.json.giveaways || []).map((g) => g.title));
+check('public giveaway list shows the wallet pet giveaway', r.status === 200 && (r.json.giveaways || []).some((g) => g.title === 'Huge Bandana Shiba' && g.value === 24767558 && g.minLevel === 50), (r.json.giveaways || []).map((g) => g.title));
 
 // ── tester role: shared list, owners assign and remove it from the admin panel ──
 r = await call('/api/testers');
@@ -380,6 +515,42 @@ check('owner removes a tester', r.status === 200 && r.json.ok === true && (r.jso
 
 r = await call('/api/testers', { method: 'POST', headers: OWNER_SESSION, body: { action: 'remove', name: 'TesterOne' } });
 check('removing a missing tester is refused', r.status === 400 && r.json.error === 'not_tester', r.json);
+
+// ── live RAP feed without a fixture: D1 snapshot, then deposit priced from the snapshot ──
+const envLive = { ...env };
+delete envLive.PET_VALUES_JSON;
+let liveCalls = 0;
+const savedFetch = globalThis.fetch;
+globalThis.fetch = async (input) => {
+  const u = String(typeof input === 'string' ? input : input.url);
+  liveCalls += 1;
+  if (u === 'https://ps99.biggamesapi.io/api/rap') return jsonRes({ data: [
+    { category: 'Pet', configData: { id: 'Test Live Pet', pt: 0 }, value: 1234 },
+    { category: 'Pet', configData: { id: 'Test Live Pet', pt: 2, sh: true }, value: 987654321 },
+  ] });
+  if (u === 'https://ps99.biggamesapi.io/api/collection/Pets') return jsonRes({ data: [
+    { configName: 'Test Live Pet', category: 'Titanic', configData: { thumbnail: 'rbxassetid://4242' } },
+  ] });
+  throw new Error('unexpected fetch ' + u);
+};
+try {
+  let res = await worker.fetch(new Request(origin + '/api/values?q=' + encodeURIComponent('Test Live Pet'), { headers: { Origin: origin } }), envLive);
+  const liveJson = await res.json();
+  check('values API uses the live RAP feed when no fixture is set', liveJson.ok === true && liveJson.source === 'rap' && liveJson.pets.some((p) => p.name === 'Test Live Pet' && p.variant === 'Normal' && p.value === 1234) && liveJson.pets.some((p) => p.variant === 'Shiny Rainbow' && p.value === 987654321), liveJson.pets && liveJson.pets.slice(0, 3));
+  const snap = db.prepare('SELECT data FROM pet_values_cache WHERE id = 1').get();
+  check('live RAP snapshot is saved to D1 compactly', !!snap && /Test Live Pet\t1234\t0\t0\t0\t0\t987654321\tt\t4242/.test(snap.data), snap ? snap.data.split('\n')[1] : null);
+  const callsAfterValues = liveCalls;
+  res = await worker.fetch(new Request(origin + '/api/bot/deposit', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: origin, ...BOT }, body: JSON.stringify({ deposits: [{ uuid: 'live-gems-only', roblox_id: '7007010', username: 'LiveGuy', qty: 55, source: 'trade' }] }) }), envLive);
+  const gemOnly = await res.json();
+  check('gem-only deposit is credited 1:1 with no network call', gemOnly.results['live-gems-only'] === 'credited' && liveCalls === callsAfterValues, { results: gemOnly.results, calls: liveCalls });
+  res = await worker.fetch(new Request(origin + '/api/bot/deposit', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: origin, ...BOT }, body: JSON.stringify({ deposits: [{ uuid: 'live-1', roblox_id: '7007009', username: 'LiveGuy', pet: 'Test Live Pet', pt: 2, sh: true, source: 'trade' }] }) }), envLive);
+  const depLiveJson = await res.json();
+  check('deposit is priced from the RAP snapshot without a network call', depLiveJson.results['live-1'] === 'credited' && liveCalls === callsAfterValues, { results: depLiveJson.results, calls: liveCalls });
+  const liveRow = db.prepare("SELECT name, variant, value FROM wallet_pets WHERE uid = 'dep-live-1'").get();
+  check('live RAP deposit gets the exact variant value and display name', !!liveRow && liveRow.name === 'Shiny Rainbow Test Live Pet' && liveRow.variant === 'Shiny Rainbow' && liveRow.value === 987654321, liveRow);
+} finally {
+  globalThis.fetch = savedFetch;
+}
 
 console.log(failures ? `\n${failures} FAILED` : '\nall checks passed');
 process.exit(failures ? 1 : 0);

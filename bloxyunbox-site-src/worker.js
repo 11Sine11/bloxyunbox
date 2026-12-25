@@ -1,4 +1,4 @@
-const SITE_VERSION='3.31';
+const SITE_VERSION='3.32';
 const BUILTIN_OWNERS = ['PIZZABOT_123'];
 const OWNER_MAX = 100;
 const TESTER_MAX = 100;
@@ -1602,40 +1602,273 @@ const WALLET_JOIN_LINK = 'https://www.roblox.com/games/8737899170';
 const WALLET_BOT_LOG_KEEP = 300;
 let walletSchemaReady = false;
 
-const WALLET_VARIANTS = ['Normal', 'Golden', 'Rainbow', 'Shiny', 'Shiny Golden', 'Shiny Rainbow'];
-const COSMIC_INDEX = new Map();
-const COSMIC_BY_NAME = new Map();
-for (const row of COSMIC_CATALOG) {
-  const entry = { name: row[0], variant: row[1], value: Number(row[2]) || 0, cat: row[3], thumb: String(row[4] || '') };
-  COSMIC_INDEX.set((entry.name + '|' + entry.variant).toLowerCase(), entry);
-  const key = entry.name.toLowerCase();
-  if (!COSMIC_BY_NAME.has(key)) COSMIC_BY_NAME.set(key, []);
-  COSMIC_BY_NAME.get(key).push(entry);
-}
+/* ---------- pet values: live in-game RAP (PS99 biggamesapi), Cosmic catalogue as fallback ----------
+   RAP comes from https://ps99.biggamesapi.io/api/rap: one row per pet id + pt (0 normal,
+   1 golden, 2 rainbow) + sh (shiny), value in gems. PET_VARIANTS packs those six variants
+   per pet id (chroma rows with cv are refused, never folded into another price). A compact
+   snapshot is kept in D1 (pet_values_cache) so a deposit reads one small row, not the feed. */
+const PET_RAP_URL = 'https://ps99.biggamesapi.io/api/rap';
+const PET_COLLECTION_URL = 'https://ps99.biggamesapi.io/api/collection/Pets';
+const PET_VALUES_TTL_MS = 10 * 60 * 1000;
+const PET_VALUES_RETRY_MS = 30 * 1000;
+const PET_VARIANTS = [
+  { key: 'Normal', prefix: '' },
+  { key: 'Golden', prefix: 'Golden' },
+  { key: 'Rainbow', prefix: 'Rainbow' },
+  { key: 'Shiny', prefix: 'Shiny' },
+  { key: 'Shiny Golden', prefix: 'Shiny Golden' },
+  { key: 'Shiny Rainbow', prefix: 'Shiny Rainbow' },
+];
+let petValuesMem = { at: 0, data: null, retryAt: 0, pending: null };
+let petValuesSchemaReady = false;
 
-function cosmicVariantOf(pt, sh) {
-  const base = Number(pt) === 1 ? 'Golden' : Number(pt) === 2 ? 'Rainbow' : 'Normal';
-  if (!sh) return base;
-  return base === 'Normal' ? 'Shiny' : 'Shiny ' + base;
+function petVariantIndex(pt, sh) {
+  const p = Number(pt) === 1 ? 1 : Number(pt) === 2 ? 2 : 0;
+  return (sh ? 3 : 0) + p;
 }
-
-/** Same lookup order the page uses: exact, then base name, then Normal. */
-function cosmicPrice(name, variant) {
-  const wanted = String(name || '').trim();
-  if (!wanted) return null;
-  const v = String(variant || 'Normal').trim() || 'Normal';
-  const exact = COSMIC_INDEX.get((wanted + '|' + v).toLowerCase());
-  if (exact) return exact;
-  const base = wanted.replace(/^(shiny|golden|rainbow)\s+/i, '').trim();
-  for (const key of new Set([wanted.toLowerCase(), base.toLowerCase()])) {
-    const list = COSMIC_BY_NAME.get(key);
-    if (!list) continue;
-    const hit = list.find((x) => x.variant.toLowerCase() === v.toLowerCase());
-    if (hit) return hit;
-    const normal = list.find((x) => x.variant === 'Normal');
-    if (normal) return normal;
+function petVariantByName(variant) {
+  const v = String(variant || 'Normal').trim().toLowerCase();
+  for (let i = 0; i < PET_VARIANTS.length; i++) if (PET_VARIANTS[i].key.toLowerCase() === v) return i;
+  return 0;
+}
+function petShTruthy(v) {
+  return v === true || v === 1 || v === '1' || v === 'true' || v === 'yes';
+}
+function petCatCode(name, colCat) {
+  const c = String(colCat || '').toLowerCase();
+  if (c === 'h' || c === 'huge' || /^huge\s/i.test(name)) return 'h';
+  if (c === 't' || c === 'titanic' || /^titanic\s/i.test(name)) return 't';
+  if (c === 'g' || c === 'gargantuan' || /^gargantuan\s/i.test(name)) return 'g';
+  if (c === 'x' || c === 'exclusive') return 'x';
+  return 'p';
+}
+function petThumbId(v) {
+  const m = String(v == null ? '' : v).match(/(\d+)\s*$/);
+  return m ? m[1] : '';
+}
+function petStripPrefix(name) {
+  const s = String(name == null ? '' : name).trim();
+  const m = s.match(/^(?:(?:shiny|golden|rainbow)\s+)+/i);
+  return m ? s.slice(m[0].length) : s;
+}
+function petPrefixVariant(name) {
+  const m = String(name || '').toLowerCase().match(/^(?:(?:shiny|golden|rainbow)\s+)+/);
+  if (!m) return 0;
+  const words = m[0].trim().split(/\s+/);
+  const sh = words.indexOf('shiny') !== -1 ? 1 : 0;
+  const pt = words.indexOf('golden') !== -1 ? 1 : (words.indexOf('rainbow') !== -1 ? 2 : 0);
+  return petVariantIndex(pt, sh);
+}
+function petDisplayName(base, idx) {
+  const v = PET_VARIANTS[idx] || PET_VARIANTS[0];
+  return v.prefix ? (v.prefix + ' ' + base) : base;
+}
+function petEntryEnsure(map, rawName) {
+  const name = String(rawName == null ? '' : rawName).replace(/\s+/g, ' ').trim();
+  if (!name) return null;
+  const key = name.toLowerCase();
+  let p = map.get(key);
+  if (!p) { p = { name: name, cat: '', thumb: '', rap: false, chroma: false, values: [0, 0, 0, 0, 0, 0] }; map.set(key, p); }
+  return p;
+}
+function buildPetValues(rapData, collectionData, source) {
+  const out = { source: source || 'rap', at: Date.now(), pets: new Map() };
+  for (const row of (Array.isArray(collectionData) ? collectionData : [])) {
+    const cd = (row && row.configData) || {};
+    const p = petEntryEnsure(out.pets, row && (row.configName || cd.name));
+    if (!p) continue;
+    const cat = petCatCode(p.name, row.category);
+    if (cat !== 'p' || !p.cat) p.cat = cat;
+    const th = petThumbId(cd.thumbnail);
+    if (th && !p.thumb) p.thumb = th;
   }
-  return null;
+  const rapRows = (Array.isArray(rapData) ? rapData : []).filter((row) => row && (!row.category || row.category === 'Pet') && row.configData);
+  /* Chroma pets carry cv (1-6) on top of pt/sh. Their price depends on cv, which this wallet
+     does not store, so every row of a chroma pet id is ignored and the pet is refused. */
+  const chromaIds = new Set();
+  for (const row of rapRows) if (Number(row.configData.cv) > 0 && row.configData.id) chromaIds.add(String(row.configData.id).toLowerCase());
+  for (const row of rapRows) {
+    const cd = row.configData;
+    const p = petEntryEnsure(out.pets, cd.id);
+    if (!p) continue;
+    p.rap = true;
+    if (!p.cat) p.cat = petCatCode(p.name, '');
+    if (chromaIds.has(p.name.toLowerCase())) { p.chroma = true; continue; }
+    const value = Math.max(0, Math.floor(Number(row.value) || 0));
+    if (value > 0) {
+      const idx = petVariantIndex(cd.pt, petShTruthy(cd.sh));
+      if (value > p.values[idx]) p.values[idx] = value;
+    }
+  }
+  /* Cosmic entries give values and icons only to pets the live feed does not list at all;
+     a pet the feed lists with no/zero RAP is never given a Cosmic price. */
+  for (const row of COSMIC_CATALOG) {
+    const raw = String(row[0] || '');
+    const idx = petVariantByName(row[1]);
+    const p = petEntryEnsure(out.pets, idx === 0 ? raw : petStripPrefix(raw));
+    if (!p) continue;
+    const cc = String(row[3] || '');
+    if (cc && (!p.cat || p.cat === 'p')) p.cat = (cc === 'h' || cc === 't' || cc === 'g' || cc === 'x') ? cc : petCatCode(p.name, cc);
+    const th = petThumbId(row[4]);
+    if (th && !p.thumb) p.thumb = th;
+    if (p.rap || p.chroma) continue;
+    const value = Math.max(0, Math.floor(Number(row[2]) || 0));
+    if (value > 0 && p.values[idx] <= 0) p.values[idx] = value;
+  }
+  return out;
+}
+function petValuesPack(data) {
+  const lines = [];
+  for (const p of data.pets.values()) {
+    const v = p.values;
+    if (!(v[0] > 0 || v[1] > 0 || v[2] > 0 || v[3] > 0 || v[4] > 0 || v[5] > 0)) continue;
+    lines.push([String(p.name).replace(/[\t\r\n]+/g, ' '), v[0], v[1], v[2], v[3], v[4], v[5], p.cat || '', p.thumb || ''].join('\t'));
+  }
+  return JSON.stringify({ at: data.at || Date.now(), source: data.source || 'rap' }) + '\n' + lines.join('\n');
+}
+function petValuesUnpack(text) {
+  if (typeof text !== 'string') return null;
+  const nl = text.indexOf('\n');
+  if (nl < 0) return null;
+  let head;
+  try { head = JSON.parse(text.slice(0, nl)); } catch (e) { return null; }
+  const out = { source: (head && head.source) || 'rap', at: Number(head && head.at) || 0, pets: new Map() };
+  for (const line of text.slice(nl + 1).split('\n')) {
+    if (!line) continue;
+    const c = line.split('\t');
+    const p = petEntryEnsure(out.pets, c[0]);
+    if (!p) continue;
+    for (let i = 0; i < 6; i++) p.values[i] = Math.max(0, Math.floor(Number(c[1 + i]) || 0));
+    p.cat = c[7] || '';
+    p.thumb = c[8] || '';
+  }
+  return out.pets.size ? out : null;
+}
+async function ensurePetValuesSchema(env) {
+  if (petValuesSchemaReady || !env || !env.DB) return;
+  try {
+    await env.DB.prepare('CREATE TABLE IF NOT EXISTS pet_values_cache (id INTEGER PRIMARY KEY, data TEXT NOT NULL, updated_at INTEGER NOT NULL)').run();
+    petValuesSchemaReady = true;
+  } catch (e) {}
+}
+async function readPetValuesCache(env) {
+  if (!env || !env.DB) return null;
+  try {
+    await ensurePetValuesSchema(env);
+    const row = await env.DB.prepare('SELECT data, updated_at FROM pet_values_cache WHERE id = 1').first();
+    if (!row || !row.data) return null;
+    const data = petValuesUnpack(row.data);
+    if (!data) return null;
+    data.at = Number(row.updated_at) || data.at;
+    return data;
+  } catch (e) { return null; }
+}
+async function writePetValuesCache(env, data) {
+  if (!env || !env.DB) return;
+  try {
+    await ensurePetValuesSchema(env);
+    await env.DB.prepare(
+      'INSERT INTO pet_values_cache (id, data, updated_at) VALUES (1, ?, ?) ON CONFLICT(id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at'
+    ).bind(petValuesPack(data), data.at || Date.now()).run();
+  } catch (e) {}
+}
+async function fetchPetJson(url, ms) {
+  const c = new AbortController();
+  const t = setTimeout(function () { c.abort(); }, ms || 9000);
+  try {
+    const r = await fetch(url, { cache: 'no-store', signal: c.signal, headers: { Accept: 'application/json' } });
+    if (!r.ok) return null;
+    return await r.json().catch(function () { return null; });
+  } catch (e) { return null; } finally { clearTimeout(t); }
+}
+async function fetchPetValuesLive() {
+  const both = await Promise.all([
+    fetchPetJson(PET_RAP_URL, 9000),
+    fetchPetJson(PET_COLLECTION_URL, 9000).catch(function () { return null; }),
+  ]);
+  const rap = both[0], col = both[1];
+  if (!rap || !Array.isArray(rap.data)) return null;
+  const built = buildPetValues(rap.data, col && Array.isArray(col.data) ? col.data : [], 'rap');
+  return built.pets.size ? built : null;
+}
+function fixturePetValues(env) {
+  const raw = env && env.PET_VALUES_JSON;
+  if (raw == null) return null;
+  let obj = raw;
+  if (typeof raw === 'string') { try { obj = JSON.parse(raw); } catch (e) { obj = null; } }
+  if (!obj) return null;
+  const rap = Array.isArray(obj) ? obj : (Array.isArray(obj.data) ? obj.data : []);
+  const col = !Array.isArray(obj) && Array.isArray(obj.pets) ? obj.pets : [];
+  return buildPetValues(rap, col, 'rap');
+}
+
+/* cacheOnly: the deposit path never waits on the live feed when a snapshot is in memory.
+   noFetch: never starts a network fetch (used by /api/bots). */
+async function getPetValues(env, opts) {
+  opts = opts || {};
+  const fixture = fixturePetValues(env);
+  if (fixture) return fixture;
+  const now = Date.now();
+  const mem = petValuesMem.data;
+  if (mem && now - mem.at < PET_VALUES_TTL_MS) return mem;
+  if (petValuesMem.pending) return petValuesMem.pending;
+  if (opts.noFetch) {
+    const cached0 = await readPetValuesCache(env);
+    if (cached0) { petValuesMem = { at: cached0.at, data: cached0, retryAt: petValuesMem.retryAt || 0, pending: null }; return cached0; }
+    return mem || buildPetValues([], [], 'cosmic');
+  }
+  const cached = await readPetValuesCache(env);
+  if (cached && now - cached.at < PET_VALUES_TTL_MS) {
+    petValuesMem = { at: cached.at, data: cached, retryAt: 0, pending: null };
+    return cached;
+  }
+  /* Refreshes come from /api/bot/rap (the bot loads it every 5 minutes) and /api/values;
+     a stale snapshot is used for a deposit instead of waiting on the network. */
+  if (opts.cacheOnly && mem) return mem;
+  if (mem && petValuesMem.retryAt > now) return mem;
+  const stale = (mem && mem.pets.size) ? mem : cached;
+  return startPetValuesRefresh(env, stale);
+}
+function startPetValuesRefresh(env, stale) {
+  const pending = (async function () {
+    let live = null;
+    try { live = await fetchPetValuesLive(); } catch (e) { live = null; }
+    if (live) {
+      petValuesMem = { at: live.at, data: live, retryAt: 0, pending: null };
+      await writePetValuesCache(env, live);
+      return live;
+    }
+    const fallback = (stale && stale.pets.size) ? stale : (petValuesMem.data && petValuesMem.data.pets.size ? petValuesMem.data : buildPetValues([], [], 'cosmic'));
+    petValuesMem = { at: fallback.at || 0, data: fallback, retryAt: Date.now() + PET_VALUES_RETRY_MS, pending: null };
+    return fallback;
+  })();
+  petValuesMem.pending = pending;
+  return pending.finally(function () { if (petValuesMem.pending === pending) petValuesMem.pending = null; });
+}
+
+/* Price one pet from the player's trade or mailbox. pt 0 = normal, 1 = golden, 2 = rainbow; sh = shiny.
+   The variant must match exactly (no Normal fallback); returns null when there is no positive RAP value. */
+function petPriceOf(data, rawName, pt, sh, variant) {
+  if (!data || !data.pets) return null;
+  const raw = String(rawName == null ? '' : rawName).replace(/\s+/g, ' ').trim();
+  if (!raw) return null;
+  let idx = null;
+  if (pt !== undefined && pt !== null && pt !== '') idx = petVariantIndex(pt, petShTruthy(sh));
+  else if (sh !== undefined && sh !== null && sh !== '') idx = petVariantIndex(0, petShTruthy(sh));
+  else if (variant !== undefined && variant !== null && variant !== '') idx = petVariantByName(variant);
+  let p = data.pets.get(raw.toLowerCase());
+  if (!p) {
+    const base = petStripPrefix(raw);
+    if (base && base.toLowerCase() !== raw.toLowerCase()) {
+      p = data.pets.get(base.toLowerCase());
+      if (p && idx === null) idx = petPrefixVariant(raw);
+    }
+  }
+  if (!p) return null;
+  if (idx === null) idx = 0;
+  const value = Math.max(0, Math.floor(Number(p.values[idx]) || 0));
+  if (!(value > 0)) return null;
+  return { base: p.name, variant: PET_VARIANTS[idx].key, name: petDisplayName(p.name, idx), value: value, cat: p.cat, thumb: p.thumb };
 }
 
 function walletConfigured(env) {
@@ -1710,6 +1943,10 @@ function cleanRobloxId(value) {
 
 function cleanWalletName(value) {
   return String(value == null ? '' : value).replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 32);
+}
+/* Pet names are longer than usernames ("Shiny Rainbow Gargantuan ..."), so they get their own limit. */
+function cleanPetName(value) {
+  return String(value == null ? '' : value).replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 64);
 }
 
 function cleanWalletKey(value) {
@@ -1903,47 +2140,19 @@ async function handleBotFailed(request, env) {
   return json({ ok: true, failed_count: done });
 }
 
-/* ---------- live PS99 RAP pricing ---------- */
-const RAP_API='https://ps99.biggamesapi.io/api/rap';
-const RAP_TTL_MS=30*60*1000;
-let rapIndex=null, rapAt=0;
-function rapVariantOf(cd){const base=Number(cd&&cd.pt)===1?'Golden':Number(cd&&cd.pt)===2?'Rainbow':'Normal';if(!(cd&&cd.sh))return base;return base==='Normal'?'Shiny':'Shiny '+base;}
-async function ensureRap(env){
-  const now=Date.now();
-  if(rapIndex&&now-rapAt<RAP_TTL_MS)return rapIndex;
-  try{
-    const res=await fetch(RAP_API,{headers:{accept:'application/json'}});
-    const data=await res.json();
-    const map=new Map();
-    for(const row of (data&&data.data)||[]){
-      const cd=row&&row.configData; if(!cd) continue;
-      if(row.category&&row.category!=='Pet') continue;
-      const name=String(cd.id||'').trim(); if(!name) continue;
-      const value=Math.max(0,Math.round(Number(row.value)||0)); if(!value) continue;
-      const variant=rapVariantOf(cd);
-      const entry={name,variant,value,thumb:cd.thumbnail?String(cd.thumbnail):''};
-      const key=(name+'|'+variant).toLowerCase();
-      if(!map.has(key)) map.set(key,entry);
-      const bare=name.replace(/^(shiny|golden|rainbow)\s+/i,'').trim();
-      if(bare&&bare.toLowerCase()!==name.toLowerCase()){
-        const bk=(bare+'|'+variant).toLowerCase();
-        if(!map.has(bk)) map.set(bk,entry);
-      }
+/* ---------- live PS99 RAP pricing (snapshot loader lives with the pet values block) ---------- */
+async function handleBotRap(env) {
+  const data = await getPetValues(env);
+  const pets = [];
+  for (const p of data.pets.values()) {
+    for (let i = 0; i < 6; i++) {
+      const value = p.values[i];
+      if (!(value > 0)) continue;
+      pets.push({ name: p.name, variant: PET_VARIANTS[i].key, value: value, thumbnail_id: p.thumb || '' });
     }
-    if(map.size){rapIndex=map;rapAt=now;}
-  }catch(e){}
-  return rapIndex;
-}
-function rapPrice(name,variant){
-  if(!rapIndex) return null;
-  const n=String(name||'').trim(), v=String(variant||'Normal').trim()||'Normal';
-  return rapIndex.get((n+'|'+v).toLowerCase())||rapIndex.get((n+'|Normal').toLowerCase())||null;
-}
-async function handleBotRap(env){
-  const map=await ensureRap(env);
-  const pets=[];
-  if(map) for(const e of map.values()) pets.push({name:e.name,variant:e.variant,value:e.value,thumbnail_id:e.thumb});
-  return json({ok:true,count:pets.length,pets});
+  }
+  pets.sort(function (a, b) { return b.value - a.value; });
+  return json({ ok: true, source: data.source, updated: data.at, count: pets.length, pets: pets });
 }
 async function handleBotDeposit(request, env) {
   let body;
@@ -1952,10 +2161,11 @@ async function handleBotDeposit(request, env) {
   } catch (error) {
     return json({ ok: false, error: 'bad_request' }, 400);
   }
-  await ensureRap(env);
   const rows = Array.isArray(body && body.deposits) ? body.deposits.slice(0, 200) : [];
   const results = {};
   const now = Date.now();
+  /* Gems never need the pet feed; a pet batch pays the one-time cache load. */
+  const values = rows.some((row) => row && row.pet) ? await getPetValues(env, { cacheOnly: true }) : null;
   for (const row of rows) {
     const uuid = cleanWalletKey(row && row.uuid);
     if (!uuid) continue;
@@ -1973,27 +2183,28 @@ async function handleBotDeposit(request, env) {
     await walletEnsureUser(env, robloxId, row.username);
     const source = String(row.source || 'bot').slice(0, 16);
     if (row.pet) {
-      const variant = cleanWalletName(row.variant) || cosmicVariantOf(row.pt, row.sh);
-      const price = rapPrice(row.pet, variant) || cosmicPrice(row.pet, variant);
+      /* Live in-game RAP for the exact pet and variant (pt/sh). No positive value: do not credit. */
+      const price = values ? petPriceOf(values, row.pet, row.pt, row.sh, row.variant) : null;
       if (!price) {
+        const rawVariant = cleanWalletName(row.variant) || PET_VARIANTS[petVariantIndex(row.pt, petShTruthy(row.sh))].key;
         await env.DB.prepare(
           "INSERT INTO wallet_deposits (uuid, roblox_id, kind, pet, variant, qty, value, status, source, created_at) VALUES (?, ?, 'pet', ?, ?, 0, 0, 'unknown_pet', ?, ?)"
         )
-          .bind(uuid, robloxId, String(row.pet).slice(0, 64), variant, source, now)
+          .bind(uuid, robloxId, cleanPetName(row.pet), rawVariant, source, now)
           .run();
         results[uuid] = 'unknown_pet';
         continue;
       }
-      const value = Math.max(0, Math.round(price.value));
+      const value = Math.max(1, Math.floor(price.value));
       await env.DB.prepare(
         "INSERT INTO wallet_pets (uid, roblox_id, name, variant, value, status, created_at) VALUES (?, ?, ?, ?, ?, 'owned', ?)"
       )
-        .bind('dep-' + uuid, robloxId, price.name, price.variant, value, now)
+        .bind('dep-' + uuid, robloxId, cleanPetName(price.name), price.variant, value, now)
         .run();
       await env.DB.prepare(
         "INSERT INTO wallet_deposits (uuid, roblox_id, kind, pet, variant, qty, value, status, source, created_at) VALUES (?, ?, 'pet', ?, ?, 1, ?, 'credited', ?, ?)"
       )
-        .bind(uuid, robloxId, price.name, price.variant, value, source, now)
+        .bind(uuid, robloxId, cleanPetName(price.name), price.variant, value, source, now)
         .run();
       results[uuid] = 'credited';
       continue;
@@ -2071,7 +2282,7 @@ async function handleWalletSync(request, env) {
   for (const pet of pets) {
     const uid = cleanWalletKey(pet && pet.uid);
     if (!uid) continue;
-    const name = cleanWalletName(pet && pet.name);
+    const name = cleanPetName(pet && pet.name);
     if (!name) continue;
     const variant = cleanWalletName(pet && pet.variant) || 'Normal';
     const value = Math.max(0, walletInt(pet && pet.value));
@@ -2090,6 +2301,9 @@ async function handleWalletSync(request, env) {
   for (const row of owned.results || []) {
     const uid = String(row.uid);
     if (keep.has(uid)) continue;
+    /* Deposited pets are owned by the server: only a withdrawal removes them. A page sync
+       from a stale tab (empty list, closed tab) can never delete a deposit. */
+    if (uid.indexOf('dep-') === 0) continue;
     await env.DB.prepare('DELETE FROM wallet_pets WHERE uid = ?').bind(uid).run();
   }
   return json({ ok: true, wallet: await walletLoad(env, robloxId) });
@@ -2177,6 +2391,7 @@ async function handleWalletWithdrawalList(request, env) {
 
 async function handleBotList(env) {
   const now = Date.now();
+  const values = await getPetValues(env, { noFetch: true });
   const rows = await env.DB.prepare('SELECT * FROM wallet_bots ORDER BY name ASC LIMIT 50').all();
   const want = String(BOT_ACCOUNT_NAME).toLowerCase();
   const blocked = ['bloxturn_99'];
@@ -2204,7 +2419,7 @@ async function handleBotList(env) {
   });
   const mine = mapped.filter((b) => b.name.toLowerCase() === want);
   const bots = mine.length ? mine : mapped.filter((b) => blocked.indexOf(b.name.toLowerCase()) === -1);
-  return json({ ok: true, bots, online: bots.filter((b) => b.online).length, bot_status: bots.length ? bots[0].status : 'offline', bot_status_label: bots.length ? bots[0].status_label : 'Offline', join_link: WALLET_JOIN_LINK, catalog: COSMIC_CATALOG.length });
+  return json({ ok: true, bots, online: bots.filter((b) => b.online).length, bot_status: bots.length ? bots[0].status : 'offline', bot_status_label: bots.length ? bots[0].status_label : 'Offline', join_link: WALLET_JOIN_LINK, catalog: values.pets.size });
 }
 
 async function handleBotCatalog(env) {
@@ -2412,15 +2627,24 @@ async function handleWalletTip(request, env) {
   return json({ ok: true, to: String(target.username), amount: amount, gems: walletInt(after && after.gems) });
 }
 
-/* ---- Public pet values, straight from the Cosmic catalogue the bot prices with ---- */
+/* ---- Public pet values: live in-game RAP (gems), Cosmic catalogue only as fallback ---- */
 async function handleValues(request, env, url) {
   const q = String(url.searchParams.get('q') || '').trim().toLowerCase();
-  const rows = COSMIC_CATALOG
-    .map((row) => ({ name: String(row[0] || ''), variant: String(row[1] || 'Normal'), value: Number(row[2]) || 0 }))
-    .filter((p) => (q ? (p.name + ' ' + p.variant).toLowerCase().indexOf(q) !== -1 : true))
-    .sort((a, b) => b.value - a.value)
-    .slice(0, 60);
-  return json({ ok: true, count: rows.length, pets: rows });
+  const data = await getPetValues(env);
+  const rows = [];
+  for (const p of data.pets.values()) {
+    for (let i = 0; i < 6; i++) {
+      const value = p.values[i];
+      if (!(value > 0)) continue;
+      const variant = PET_VARIANTS[i].key;
+      const display = petDisplayName(p.name, i);
+      if (q && (p.name + ' ' + variant + ' ' + display).toLowerCase().indexOf(q) === -1) continue;
+      rows.push({ name: p.name, variant, value });
+    }
+  }
+  rows.sort((a, b) => b.value - a.value);
+  const out = rows.slice(0, 60);
+  return json({ ok: true, count: out.length, total: rows.length, source: data.source, updated: data.at, pets: out });
 }
 
 /* ---- Affiliates: creator codes shared across devices ---- */
@@ -2710,7 +2934,7 @@ export default {
       return handleTestMoney(request, env, url);
     }
     if (url.pathname === '/api/values') {
-      return handleValues(request, env, url);
+      return await handleValues(request, env, url);
     }
     if (url.pathname === '/api/affiliates') {
       return handleAffiliates(request, env, url);

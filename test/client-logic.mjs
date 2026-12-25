@@ -13,6 +13,8 @@ globalThis.fetch = async (input, init) => {
   const u = String(typeof input === 'string' ? input : input.url);
   if (u.startsWith('https://users.roblox.com/v1/users/')) return new Response(JSON.stringify({ id: 12285083656, name: 'Bloxyturn_1', displayName: 'Bloxyturn_1' }), { headers: { 'Content-Type': 'application/json' } });
   if (u.startsWith('https://thumbnails.roblox.com/')) return new Response(JSON.stringify({ data: [{ state: 'Completed', imageUrl: 'https://example.test/avatar.png' }] }), { headers: { 'Content-Type': 'application/json' } });
+  /* Pet RAP feed is offline in this test: the worker must fall back to its built-in Cosmic catalogue. */
+  if (u.startsWith('https://ps99.biggamesapi.io/')) return new Response('{}', { status: 503 });
   return realFetch(input, init);
 };
 
