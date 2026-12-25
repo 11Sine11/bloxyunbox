@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.04"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.05"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -2494,7 +2494,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.04</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.05</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -3710,14 +3710,18 @@ function walletApply(w){
   renderWallet(); bjBal();
 }
 
-function botCardHtml(b,av,extra){
+function copyBotName(u){try{navigator.clipboard.writeText(u);toast('Copied @'+u)}catch(e){toast('@'+u)}}
+  function botCardHtml(b,av,extra){
     const lbl=(b&&b.status_label)?b.status_label:((b&&b.online)?'Online':'Offline');
     const st=lbl; const cls=(b&&b.status)?b.status:((b&&b.online)?'online':'offline');
     const user=(b&&b.profile&&b.profile.username)?'@'+b.profile.username:(b?'@'+b.name:'');
     const disp=(b&&b.profile&&b.profile.display)?b.profile.display:(b?b.name:'');
     const gems=(b&&b.gems)?(typeof fmtGems==='function'?fmtGems(b.gems):b.gems):null;
-    return '<img class="wlt-botav" src="'+(av||'')+'" alt="">'
-      +'<div class="wlt-botinfo"><b>'+disp+'</b><small>'+user+(gems?' · '+gems+' gems':'')+'</small>'
+    const uName=(b&&b.profile&&b.profile.username)?b.profile.username:(b?b.name:'');
+    return '<span class="wlt-avwrap"><img class="wlt-botav" src="'+(av||'')+'" alt=""><i class="wlt-dot '+cls+'"></i></span>'
+      +'<div class="wlt-botinfo"><b>'+disp+'</b>'
+      +'<small class="wlt-botuser"><span>'+user+(gems?' · '+gems+' gems':'')+'</span>'
+      +'<button type="button" class="wlt-copy" data-u="'+uName+'" onclick="copyBotName(this.dataset.u)">Copy</button></small>'
       +'<span class="wlt-botst '+cls+'">'+st+'</span></div>'
       +'<div class="wlt-botact">'+(extra||'')+'</div>';
   }
@@ -3733,9 +3737,16 @@ function botCardHtml(b,av,extra){
       const bb=Object.assign({},b,{profile:prof});
       const pid=(prof&&prof.id)?prof.id:((d&&d.bot_id)||'12285083656');
       const link='https://www.roblox.com/users/'+pid+'/profile';
-      el.innerHTML='<div class="wlt-bothead">Deposits and withdrawals go through this bot</div>'
+      const wn=(bb&&bb.profile&&bb.profile.username)?bb.profile.username:bb.name;
+      el.innerHTML='<div class="wlt-bothead">Withdrawals are paid by this bot</div>'
         +'<div class="wlt-botrow">'+botCardHtml(bb,av,'<a class="btn blue" target="_blank" rel="noopener" href="'+link+'">Profile</a>')+'</div>'
-        +'<div class="wlt-botnote">Withdrawing holds your balance right away. Join the bot server and open a trade, the bot pays you the moment it can.</div>';
+        +'<div class="wlt-steps">'
+        +'<div><b>1</b><span>Join the bot server in Roblox.</span></div>'
+        +'<div><b>2</b><span>Open a trade with the bot from the account you verified with.</span></div>'
+        +'<div><b>3</b><span>The bot adds your payout and readies up. Accept it and you are paid.</span></div>'
+        +'</div>'
+        +'<div class="wlt-botnote">Your balance is held the moment you withdraw. If the trade is not readied in 60 seconds the bot cancels and waits for you to open it again.</div>'
+        +'<div class="wlt-warn"><b>Beware of bot impersonators.</b> Only trade @'+wn+'. Nobody from BloxyTurn will ever ask you to trade another account.</div>';
       el.classList.remove('hidden');
     }).catch(()=>el.classList.add('hidden'));
   }
@@ -3816,8 +3827,12 @@ function depositBotsRender(){
       var handle = prof && prof.username ? '@' + prof.username : '@' + b.name;
       var shown = prof && prof.display ? prof.display : b.name;
       var pid = (prof && prof.id) ? prof.id : ((d && d.bot_id) || '12285083656');
-      var head = '<div class="bot-row-head"><img class="wlt-botav" src="' + botAv + '" alt="">'
-        + '<div class="wlt-botinfo"><b>' + shown + '</b><small>' + handle + stock + '</small>'
+      var uName2 = (prof && prof.username) ? prof.username : b.name;
+      var dotCls = b.status || (b.online ? 'online' : 'offline');
+      var head = '<div class="bot-row-head"><span class="wlt-avwrap"><img class="wlt-botav" src="' + botAv + '" alt=""><i class="wlt-dot ' + dotCls + '"></i></span>'
+        + '<div class="wlt-botinfo"><b>' + shown + '</b>'
+        + '<small class="wlt-botuser"><span>' + handle + stock + '</span>'
+        + '<button type="button" class="wlt-copy" data-u="' + uName2 + '" onclick="copyBotName(this.dataset.u)">Copy</button></small>'
         + '<span class="wlt-botst ' + ((b.status)||'online') + '">' + ((b.status_label)||'Online') + '</span></div></div>';
       return '<div class="bot-row">' + head + '<div class="bot-row-a"><small>' + how + '</small>' +
         '<a class="btn" target="_blank" rel="noopener" href="https://www.roblox.com/users/' + pid + '/profile">Profile</a>' +
@@ -5234,6 +5249,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'3.05',date:'December 25, 2026',summary:'Bot card with status dot, copy button and steps'},
   {version:'3.04',date:'December 25, 2026',summary:'Bot card shows online, offline, full or starting'},
   {version:'3.03',date:'December 25, 2026',summary:'Top bar: wallet stays centered, drop old profile CSS'},
   {version:'3.02',date:'December 25, 2026',summary:'Bio verification: prove your account with your profile About'},
@@ -7308,6 +7324,24 @@ html.guest-locked #rbxModal{z-index:100000}
 <style>
 .rbx-bio{margin:12px 0;padding:14px;border-radius:12px;background:#0a231a;border:1px dashed #2f6b52;text-align:center}
 .rbx-bio code{font-size:22px;letter-spacing:2px;color:#ffd166;font-weight:900}
+</style>
+<style>
+.wlt-avwrap{position:relative;display:inline-flex;flex:0 0 auto}
+.wlt-dot{position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border-radius:50%;border:2px solid #0b2419;background:#e3775a}
+.wlt-dot.online{background:#57e39b}.wlt-dot.full,.wlt-dot.starting,.wlt-dot.low{background:#ffd166}.wlt-dot.offline,.wlt-dot.error{background:#e3775a}
+.wlt-botuser{display:flex;align-items:center;gap:8px;min-width:0}
+.wlt-botuser span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wlt-copy{flex:0 0 auto;border:1px solid #2f6b52;background:#123c2d;color:#cfe3d8;border-radius:8px;
+  font-size:10.5px;font-weight:900;letter-spacing:.3px;padding:2px 7px;cursor:pointer;text-transform:uppercase}
+.wlt-copy:active{transform:translateY(1px)}
+.wlt-steps{display:flex;flex-direction:column;gap:7px;margin:10px 0 8px}
+.wlt-steps>div{display:flex;gap:9px;align-items:flex-start}
+.wlt-steps b{flex:0 0 19px;width:19px;height:19px;border-radius:50%;background:#1d5340;color:#ffd166;
+  font-size:11px;font-weight:1000;display:flex;align-items:center;justify-content:center;margin-top:1px}
+.wlt-steps span{font-size:12px;color:#b9d6c7;line-height:1.45}
+.wlt-warn{margin-top:9px;padding:9px 10px;border-radius:10px;background:#2a1a12;border:1px solid #5c3524;
+  font-size:11.5px;line-height:1.45;color:#e8b9a2}
+.wlt-warn b{color:#ffd166}
 </style>
 </body></html>
 <style>
