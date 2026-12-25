@@ -44,7 +44,7 @@ const PET_RAP_FIXTURE = {
     { category: 'Pet', configData: { id: 'Titanic Hippomint', pt: 2, sh: true }, value: 68860000000 },
     { category: 'Pet', configData: { id: 'Gargantuan Super Cat' }, value: 96871267998 },
     { category: 'Pet', configData: { id: 'Gargantuan Meebo In A Spaceship', pt: 2, sh: true }, value: 55555555555 },
-    /* chroma rows carry cv on top of pt/sh and must never be folded into a plain variant price */
+    /* chroma rows carry cv on top of pt/sh; Huge/Titanic/Gargantuan chroma pets use the median across cv */
     { category: 'Pet', configData: { id: 'Huge Chroma Unicorn', cv: 1 }, value: 158123561 },
     { category: 'Pet', configData: { id: 'Huge Chroma Unicorn', cv: 3 }, value: 754989464 },
     { category: 'Pet', configData: { id: 'Huge Chroma Unicorn', cv: 5 }, value: 41438992 },
@@ -355,22 +355,31 @@ check('cosmic fallback catalogue still served to the bot', r.json.pets.length ==
 r = await call('/api/bot/rap', { headers: BOT });
 const rapRows = r.json.pets || [];
 const rapFind = (name, variant) => rapRows.find((p) => p.name === name && p.variant === variant);
-check('RAP catalogue served to the bot with one row per pet and variant',
+const htgRap = new Map();
+for (const p of rapRows) {
+  if (!/^(Huge|Titanic|Gargantuan)\s/i.test(p.name)) continue;
+  if (!htgRap.has(p.name)) htgRap.set(p.name, new Set());
+  htgRap.get(p.name).add(p.variant);
+}
+const htgAllVariants = htgRap.size > 0 && [...htgRap.values()].every((s) => s.size === 6);
+check('RAP catalogue lists every Huge, Titanic and Gargantuan with all six variants',
   r.status === 200 && r.json.ok === true && r.json.source === 'rap' &&
   rapFind('Huge Cat', 'Normal') && rapFind('Huge Cat', 'Normal').value === 15545636114 && rapFind('Huge Cat', 'Normal').thumbnail_id === '111' &&
   rapFind('Huge Cat', 'Rainbow') && rapFind('Huge Cat', 'Rainbow').value === 37340951910 &&
   rapFind('Titanic Hippomint', 'Shiny Rainbow') && rapFind('Titanic Hippomint', 'Shiny Rainbow').value === 68860000000 &&
-  !rapFind('Titanic Hippomint', 'Shiny Golden') &&
+  rapFind('Titanic Hippomint', 'Shiny Golden') && rapFind('Titanic Hippomint', 'Shiny Golden').value > 0 &&
   rapFind('Gargantuan Super Cat', 'Normal') && rapFind('Gargantuan Super Cat', 'Normal').value === 96871267998 &&
-  !rapFind('Huge Chroma Unicorn', 'Normal') && !rapFind('Huge Chroma Swan', 'Normal') && !rapFind('Huge Cocoa Husky', 'Normal') &&
-  rapRows.every((p) => p.value > 0),
-  { count: r.json.count, source: r.json.source, cat: rapFind('Huge Cat', 'Normal'), chroma: rapFind('Huge Chroma Unicorn', 'Normal') });
+  rapFind('Huge Chroma Unicorn', 'Normal') && rapFind('Huge Chroma Unicorn', 'Normal').value > 0 &&
+  rapFind('Huge Chroma Swan', 'Normal') && rapFind('Huge Chroma Swan', 'Normal').value > 0 &&
+  rapFind('Huge Cocoa Husky', 'Normal') && rapFind('Huge Cocoa Husky', 'Normal').value > 0 &&
+  htgAllVariants && rapRows.every((p) => p.value > 0),
+  { count: r.json.count, source: r.json.source, htgPets: htgRap.size, allVariants: htgAllVariants, cat: rapFind('Huge Cat', 'Normal'), chroma: rapFind('Huge Chroma Unicorn', 'Normal') });
 
 r = await call('/api/values?q=' + encodeURIComponent('Titanic Hippomint'));
-check('values API lists live RAP rows and hides zero values',
+check('values API lists all six variants for a Huge, Titanic or Gargantuan pet',
   r.json.ok === true && r.json.source === 'rap' &&
-  r.json.pets.length === 5 && r.json.pets.every((p) => p.name === 'Titanic Hippomint' && p.value > 0) &&
-  r.json.pets.some((p) => p.variant === 'Shiny Rainbow' && p.value === 68860000000) && !r.json.pets.some((p) => p.variant === 'Shiny Golden'),
+  r.json.pets.length === 6 && r.json.pets.every((p) => p.name === 'Titanic Hippomint' && p.value > 0) &&
+  r.json.pets.some((p) => p.variant === 'Shiny Rainbow' && p.value === 68860000000) && r.json.pets.some((p) => p.variant === 'Shiny Golden' && p.value > 0),
   r.json.pets);
 
 // ── RAP pricing for every variant, gems 1:1, unknown/zero-RAP/chroma refused, long names kept ──
@@ -397,15 +406,17 @@ r = await call('/api/bot/deposit', {
     { uuid: 'v-gems', roblox_id: '7007007', username: 'VariantOwner', qty: 1234567, source: 'trade' },
   ] },
 });
-check('variant deposits credited, zero-RAP and chroma pets refused',
-  r.json.results['v-gold-cat'] === 'credited' && r.json.results['v-rainbow-cat'] === 'credited' && r.json.results['v-shiny-hippo'] === 'unknown_pet' &&
+check('variant deposits credited, including missing-variant, zero-RAP and chroma Huge pets',
+  r.json.results['v-gold-cat'] === 'credited' && r.json.results['v-rainbow-cat'] === 'credited' && r.json.results['v-shiny-hippo'] === 'credited' &&
   r.json.results['v-hippo-sr'] === 'credited' && r.json.results['v-long'] === 'credited' && r.json.results['v-prefixed'] === 'credited' &&
-  r.json.results['v-super'] === 'credited' && r.json.results['v-chroma'] === 'unknown_pet' && r.json.results['v-chroma-swan'] === 'unknown_pet' && r.json.results['v-cocoa'] === 'unknown_pet' &&
+  r.json.results['v-super'] === 'credited' && r.json.results['v-chroma'] === 'credited' && r.json.results['v-chroma-swan'] === 'credited' && r.json.results['v-cocoa'] === 'credited' &&
   r.json.results['v-cosmic'] === 'credited' && r.json.results['v-gems'] === 'credited', r.json.results);
-const zeroRow = db.prepare("SELECT status, value FROM wallet_deposits WHERE uuid = 'v-shiny-hippo'").get();
-check('zero-RAP pet is recorded as unknown_pet with zero value', !!zeroRow && zeroRow.status === 'unknown_pet' && zeroRow.value === 0, zeroRow);
+const shinyGoldRow = db.prepare("SELECT status, value FROM wallet_deposits WHERE uuid = 'v-shiny-hippo'").get();
+check('missing variant is credited at an estimated value', !!shinyGoldRow && shinyGoldRow.status === 'credited' && shinyGoldRow.value > 0, shinyGoldRow);
 const chromaRow = db.prepare("SELECT status, value FROM wallet_deposits WHERE uuid = 'v-chroma'").get();
-check('chroma pet is refused, never credited at another cv price', !!chromaRow && chromaRow.status === 'unknown_pet' && chromaRow.value === 0, chromaRow);
+check('chroma Huge is credited at its estimated value', !!chromaRow && chromaRow.status === 'credited' && chromaRow.value > 0, chromaRow);
+const cocoaRow = db.prepare("SELECT status, value FROM wallet_deposits WHERE uuid = 'v-cocoa'").get();
+check('zero-RAP Huge is credited at its estimated value', !!cocoaRow && cocoaRow.status === 'credited' && cocoaRow.value > 0, cocoaRow);
 
 r = await call('/api/wallet', { headers: VAR_AUTH });
 const vw = r.json.wallet;
@@ -418,7 +429,7 @@ check('long pet name is not cut at 32 characters', petNamed('Shiny Rainbow Garga
 check('gargantuan pet gets its RAP value', petNamed('Gargantuan Super Cat') && petNamed('Gargantuan Super Cat').value === 96871267998, petNamed('Gargantuan Super Cat'));
 check('pet missing from the live feed uses the Cosmic fallback price', petNamed('Huge Marshmallow Kitsune') && petNamed('Huge Marshmallow Kitsune').value === 21410000, petNamed('Huge Marshmallow Kitsune'));
 const dupCat = vw.pets.filter((p) => p.name === 'Golden Huge Cat');
-check('wallet holds exactly the seven credited pets', vw.pets.length === 7 && dupCat.length === 2, { n: vw.pets.length, names: vw.pets.map((p) => p.name) });
+check('wallet holds exactly the eleven credited pets', vw.pets.length === 11 && dupCat.length === 2, { n: vw.pets.length, names: vw.pets.map((p) => p.name) });
 
 // the withdrawal job carries the exact variant and the display name
 const rainbowPet = petNamed('Rainbow Huge Cat');
@@ -636,7 +647,9 @@ try {
   const liveJson = await res.json();
   check('values API uses the live RAP feed when no fixture is set', liveJson.ok === true && liveJson.source === 'rap' && liveJson.pets.some((p) => p.name === 'Test Live Pet' && p.variant === 'Normal' && p.value === 1234) && liveJson.pets.some((p) => p.variant === 'Shiny Rainbow' && p.value === 987654321), liveJson.pets && liveJson.pets.slice(0, 3));
   const snap = db.prepare('SELECT data FROM pet_values_cache WHERE id = 1').get();
-  check('live RAP snapshot is saved to D1 compactly', !!snap && /Test Live Pet\t1234\t0\t0\t0\t0\t987654321\tt\t4242/.test(snap.data), snap ? snap.data.split('\n')[1] : null);
+  const snapRow = snap ? snap.data.split('\n')[1] : '';
+  const snapCols = snapRow ? snapRow.split('\t') : [];
+  check('live RAP snapshot is saved to D1 compactly with all six variants', !!snap && snapCols[0] === 'Test Live Pet' && snapCols[1] === '1234' && snapCols[6] === '987654321' && snapCols.slice(1, 7).every((v) => Number(v) > 0) && snapCols[7] === 't' && snapCols[8] === '4242', snapRow);
   const callsAfterValues = liveCalls;
   res = await worker.fetch(new Request(origin + '/api/bot/deposit', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: origin, ...BOT }, body: JSON.stringify({ deposits: [{ uuid: 'live-gems-only', roblox_id: '7007010', username: 'LiveGuy', qty: 55, source: 'trade' }] }) }), envLive);
   const gemOnly = await res.json();

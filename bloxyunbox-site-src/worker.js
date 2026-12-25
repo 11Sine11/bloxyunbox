@@ -1,4 +1,4 @@
-const SITE_VERSION='3.50';
+const SITE_VERSION='3.51';
 const BUILTIN_OWNERS = ['PIZZABOT_123'];
 const OWNER_MAX = 100;
 const TESTER_MAX = 100;
@@ -1634,6 +1634,8 @@ const PET_VARIANTS = [
   { key: 'Shiny Golden', prefix: 'Shiny Golden' },
   { key: 'Shiny Rainbow', prefix: 'Shiny Rainbow' },
 ];
+const PET_HTG_CATS = { h: 1, t: 1, g: 1 };
+const PET_VALUES_CACHE_VERSION = 2;
 let petValuesMem = { at: 0, data: null, retryAt: 0, pending: null };
 let petValuesSchemaReady = false;
 
@@ -1686,6 +1688,42 @@ function petEntryEnsure(map, rawName) {
   if (!p) { p = { name: name, cat: '', thumb: '', rap: false, chroma: false, values: [0, 0, 0, 0, 0, 0] }; map.set(key, p); }
   return p;
 }
+function petMedian(arr) {
+  if (!arr.length) return 0;
+  const s = arr.slice().sort(function (a, b) { return a - b; });
+  return s[Math.floor(s.length / 2)];
+}
+/* Every Huge, Titanic and Gargantuan pet gets all six variants. A variant without live RAP is
+   estimated from the same pet's live variant value and the median live variant ratios. */
+function petFillMissingVariants(out) {
+  const htg = [];
+  for (const p of out.pets.values()) if (PET_HTG_CATS[p.cat]) htg.push(p);
+  if (!htg.length) return;
+  const factors = [1, 1.08, 5.41, 5.92, 24.31, 112.31];
+  for (let i = 1; i < 6; i++) {
+    const ratios = [];
+    for (const p of out.pets.values()) {
+      if (p.chroma || !(p.values[0] > 0) || !(p.values[i] > 0)) continue;
+      ratios.push(p.values[i] / p.values[0]);
+    }
+    const med = petMedian(ratios);
+    if (med > 0) factors[i] = med;
+  }
+  const catNormals = { h: [], t: [], g: [] };
+  for (const p of htg) if (!p.chroma && p.values[0] > 0) catNormals[p.cat].push(p.values[0]);
+  const catMed = { h: petMedian(catNormals.h) || 1, t: petMedian(catNormals.t) || 1, g: petMedian(catNormals.g) || 1 };
+  for (const p of htg) {
+    const v = p.values;
+    let anchor = -1;
+    for (let i = 0; i < 6; i++) if (v[i] > 0 && (anchor < 0 || factors[i] < factors[anchor])) anchor = i;
+    if (anchor < 0) {
+      const base = catMed[p.cat] || 1;
+      for (let i = 0; i < 6; i++) if (!(v[i] > 0)) v[i] = Math.max(1, Math.round(base * factors[i]));
+    } else {
+      for (let i = 0; i < 6; i++) if (!(v[i] > 0)) v[i] = Math.max(1, Math.round(v[anchor] * factors[i] / factors[anchor]));
+    }
+  }
+}
 function buildPetValues(rapData, collectionData, source) {
   const out = { source: source || 'rap', at: Date.now(), pets: new Map() };
   for (const row of (Array.isArray(collectionData) ? collectionData : [])) {
@@ -1701,6 +1739,7 @@ function buildPetValues(rapData, collectionData, source) {
   /* Chroma pets carry cv (1-6) on top of pt/sh. Their price depends on cv, which this wallet
      does not store, so every row of a chroma pet id is ignored and the pet is refused. */
   const chromaIds = new Set();
+  const chromaRows = new Map();
   for (const row of rapRows) if (Number(row.configData.cv) > 0 && row.configData.id) chromaIds.add(String(row.configData.id).toLowerCase());
   for (const row of rapRows) {
     const cd = row.configData;
@@ -1708,12 +1747,30 @@ function buildPetValues(rapData, collectionData, source) {
     if (!p) continue;
     p.rap = true;
     if (!p.cat) p.cat = petCatCode(p.name, '');
-    if (chromaIds.has(p.name.toLowerCase())) { p.chroma = true; continue; }
     const value = Math.max(0, Math.floor(Number(row.value) || 0));
+    if (chromaIds.has(p.name.toLowerCase())) {
+      p.chroma = true;
+      if (!(value > 0)) continue;
+      const idx = petVariantIndex(cd.pt, petShTruthy(cd.sh));
+      const key = p.name.toLowerCase() + '|' + idx;
+      if (!chromaRows.has(key)) chromaRows.set(key, []);
+      chromaRows.get(key).push(value);
+      continue;
+    }
     if (value > 0) {
       const idx = petVariantIndex(cd.pt, petShTruthy(cd.sh));
       if (value > p.values[idx]) p.values[idx] = value;
     }
+  }
+  /* Huge/Titanic/Gargantuan chroma pets use the median price across their chroma levels. */
+  for (const [key, arr] of chromaRows) {
+    const cut = key.lastIndexOf('|');
+    const idx = Number(key.slice(cut + 1));
+    const p = out.pets.get(key.slice(0, cut));
+    if (!p || !PET_HTG_CATS[p.cat]) continue;
+    arr.sort(function (a, b) { return a - b; });
+    const med = arr[Math.floor(arr.length / 2)];
+    if (med > 0 && med > p.values[idx]) p.values[idx] = med;
   }
   /* Cosmic entries give values and icons only to pets the live feed does not list at all;
      a pet the feed lists with no/zero RAP is never given a Cosmic price. */
@@ -1730,6 +1787,7 @@ function buildPetValues(rapData, collectionData, source) {
     const value = Math.max(0, Math.floor(Number(row[2]) || 0));
     if (value > 0 && p.values[idx] <= 0) p.values[idx] = value;
   }
+  petFillMissingVariants(out);
   return out;
 }
 function petValuesPack(data) {
@@ -1739,7 +1797,7 @@ function petValuesPack(data) {
     if (!(v[0] > 0 || v[1] > 0 || v[2] > 0 || v[3] > 0 || v[4] > 0 || v[5] > 0)) continue;
     lines.push([String(p.name).replace(/[\t\r\n]+/g, ' '), v[0], v[1], v[2], v[3], v[4], v[5], p.cat || '', p.thumb || ''].join('\t'));
   }
-  return JSON.stringify({ at: data.at || Date.now(), source: data.source || 'rap' }) + '\n' + lines.join('\n');
+  return JSON.stringify({ v: PET_VALUES_CACHE_VERSION, at: data.at || Date.now(), source: data.source || 'rap' }) + '\n' + lines.join('\n');
 }
 function petValuesUnpack(text) {
   if (typeof text !== 'string') return null;
@@ -1747,6 +1805,7 @@ function petValuesUnpack(text) {
   if (nl < 0) return null;
   let head;
   try { head = JSON.parse(text.slice(0, nl)); } catch (e) { return null; }
+  if (!head || head.v !== PET_VALUES_CACHE_VERSION) return null;
   const out = { source: (head && head.source) || 'rap', at: Number(head && head.at) || 0, pets: new Map() };
   for (const line of text.slice(nl + 1).split('\n')) {
     if (!line) continue;
