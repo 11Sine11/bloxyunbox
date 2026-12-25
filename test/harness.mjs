@@ -437,6 +437,16 @@ try {
   check('new account still gets the join-the-group ticket', r.status === 200 && r.json.ok === true && r.json.ticket === 'proxy-ticket-1' && !r.json.method, r.json);
   r = await call('/api/rbx/finish', { method: 'POST', body: { ticket: 'proxy-ticket-1' } });
   check('join-the-group finish still works', r.status === 200 && r.json.ok === true && r.json.name === 'NewPlayer', r.json);
+
+  /* On Cloudflare the verify helper is reached with the RBX_PROXY service binding (error 1042 workaround). */
+  let boundUrl = '';
+  env.RBX_PROXY = { fetch: async (input) => { boundUrl = String(typeof input === 'string' ? input : input.url); return jsonRes({ ticket: 'bound-ticket-1' }); } };
+  r = await call('/api/rbx/start', { method: 'POST', body: { id: '777' } });
+  check('verify start uses the RBX_PROXY service binding when bound', r.status === 200 && r.json.ok === true && r.json.ticket === 'bound-ticket-1' && /^https:\/\/[^/]+\/start\?id=777$/.test(boundUrl), { status: r.status, boundUrl, j: r.json });
+  env.RBX_PROXY = { fetch: async (input) => { boundUrl = String(typeof input === 'string' ? input : input.url); return jsonRes({ id: '777', name: 'BoundPlayer' }); } };
+  r = await call('/api/rbx/finish', { method: 'POST', body: { ticket: 'bound-ticket-1' } });
+  check('verify finish uses the RBX_PROXY service binding when bound', r.status === 200 && r.json.ok === true && r.json.name === 'BoundPlayer' && /^https:\/\/[^/]+\/finish\?ticket=bound-ticket-1$/.test(boundUrl), { status: r.status, boundUrl, j: r.json });
+  delete env.RBX_PROXY;
 } finally {
   globalThis.fetch = realFetch;
 }

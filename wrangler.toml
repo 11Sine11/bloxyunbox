@@ -15,3 +15,9 @@ not_found_handling = "single-page-application"
 binding = "DB"
 database_name = "bloxyturn"
 database_id = "dfa09cba-1494-44e1-949b-d7f9806def71"
+
+# A Worker on workers.dev cannot call another Worker on the same account
+# subdomain (Cloudflare error 1042). This binding reaches rbx-proxy directly.
+[[services]]
+binding = "RBX_PROXY"
+service = "rbx-proxy"

@@ -5,6 +5,7 @@ name: Deploy to Cloudflare
 # and repo variables RBX_API and VERIFY_PROXY.
 # Worker secrets (set once in Cloudflare, kept across deploys): BOT_API_KEY,
 # WALLET_SECRET, SESSION_SECRET. Shared features need the D1 binding in wrangler.toml.
+# The account must also have the rbx-proxy Worker; wrangler.toml binds it as RBX_PROXY.
 # While the secrets are missing, the run stops after the check and deploys nothing.
 
 on:

@@ -1042,6 +1042,16 @@ async function finishShoutTicket(env, ticket) {
   }
 }
 
+/* Call the Roblox verify helper Worker. On Cloudflare the main Worker cannot
+   fetch another Worker on the same workers.dev subdomain (error 1042), so use
+   the RBX_PROXY service binding when it exists and fall back to the public URL. */
+function verifyProxyFetch(env, path, init) {
+  if (env && env.RBX_PROXY && typeof env.RBX_PROXY.fetch === 'function') {
+    return env.RBX_PROXY.fetch((VERIFY_PROXY || 'https://rbx-proxy.invalid') + path, init);
+  }
+  return fetch(VERIFY_PROXY + path, init);
+}
+
 async function handleRbxStart(request, env, url) {
   if (request.method !== 'POST') return json({ ok: false, error: 'method_not_allowed', message: 'Method not allowed.' }, 405);
   if (!originOk(request, url)) return json({ ok: false, error: 'forbidden_origin', message: 'Verification must come from the site.' }, 403);
@@ -1054,16 +1064,18 @@ async function handleRbxStart(request, env, url) {
   const id = String((body && body.id) == null ? '' : body.id).trim();
   if (!/^\d{1,20}$/.test(id)) return json({ ok: false, error: 'bad_id', message: 'Invalid Roblox account.' }, 400);
   try {
-    const r = await fetch(VERIFY_PROXY + '/start?id=' + encodeURIComponent(id), { cache: 'no-store' });
+    const r = await verifyProxyFetch(env, '/start?id=' + encodeURIComponent(id), { cache: 'no-store' });
     const d = await r.json().catch(function () { return {}; });
     if (d && d.error === 'already_member') {
       return await startShoutTicket(env, id);
     }
     if (!r.ok || !d || !d.ticket) {
+      console.error('rbx verify start failed', r.status);
       return json({ ok: false, error: 'roblox_unreachable', message: 'Could not reach Roblox verification. Try again in a moment.' }, 502);
     }
     return json({ ok: true, ticket: String(d.ticket) });
   } catch (error) {
+    console.error('rbx verify start error', error && error.message);
     return json({ ok: false, error: 'roblox_unreachable', message: 'Could not reach Roblox verification. Try again in a moment.' }, 502);
   }
 }
@@ -1084,7 +1096,7 @@ async function handleRbxFinish(request, env, url) {
   }
   try {
     if (ticket.indexOf('shout.') === 0) return await finishShoutTicket(env, ticket);
-    const r = await fetch(VERIFY_PROXY + '/finish?ticket=' + encodeURIComponent(ticket), { cache: 'no-store' });
+    const r = await verifyProxyFetch(env, '/finish?ticket=' + encodeURIComponent(ticket), { cache: 'no-store' });
     const d = await r.json().catch(function () { return {}; });
     if (d && d.error === 'not_member') {
       return json({ ok: false, error: 'not_member', message: "We can't see you in the group yet. Make sure you pressed Join on this account (not just opened the page), wait a few seconds, then press Verify again." }, 403);
@@ -1093,6 +1105,7 @@ async function handleRbxFinish(request, env, url) {
       return json({ ok: false, error: 'ticket_expired', message: 'This attempt expired. Press "Use a different username", enter your name again and retry.' }, 400);
     }
     if (!r.ok || !d || !d.id || !d.name) {
+      console.error('rbx verify finish failed', r.status);
       return json({ ok: false, error: 'roblox_unreachable', message: 'Could not check Roblox right now. Try again in a moment.' }, 502);
     }
     const name = cleanOwnerName(d.name);
@@ -1100,6 +1113,7 @@ async function handleRbxFinish(request, env, url) {
     const session = await createSession(env, d.id, name);
     return json({ ok: true, id: String(d.id), name: name, token: session.token, exp: session.exp });
   } catch (error) {
+    console.error('rbx verify finish error', error && error.message);
     return json({ ok: false, error: 'verify_unavailable', message: 'Verification is not available right now. Try again in a moment.' }, 503);
   }
 }
