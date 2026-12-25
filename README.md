@@ -10,8 +10,8 @@ This repo mirrors the live site. A push to `main` deploys the Worker `bloxyturn`
 
 | File | What it is |
 | --- | --- |
-| `bloxyunbox.html` | The whole site page: UI, styles, games, wallet, chat, Roblox sign-in lock and changelog (v3.14) |
-| `bloxyunbox-site-src/worker.js` | Cloudflare Worker: shared chat, owner list, Roblox verification sessions, pins, giveaways, test gems, shared wallet and bot API (v3.14) |
+| `bloxyunbox.html` | The whole site page: UI, styles, games, wallet, chat, Roblox sign-in lock and changelog (v3.15) |
+| `bloxyunbox-site-src/worker.js` | Cloudflare Worker: shared chat, owner list, Roblox verification sessions, pins, giveaways, test gems, shared wallet, creator codes and bot API (v3.15) |
 | `bloxyunbox-site-src/build.mjs` | Checks that the page, the worker and the changelog show the same version, then copies the page to `bloxyunbox-site-src/assets/index.html` |
 | `bloxyunbox-site-src/manifest.json` | Freebuff Sites deploy manifest: Worker entrypoint plus static assets with single-page-app fallback |
 | `wrangler.toml` | Cloudflare Worker config for the GitHub Actions deploy: Worker `bloxyturn`, static assets, single-page-app fallback |
@@ -60,6 +60,10 @@ Every page needs a verified Roblox account. Gems and pets stay in the browser wa
 
 On Freebuff Sites, add the two secrets in Sites → Secrets. On the Cloudflare Worker, set them with `wrangler secret put BOT_API_KEY` and `wrangler secret put WALLET_SECRET`. See `bots/README.md` for the bot script.
 
+## Creator codes (affiliates)
+
+The page unlocks code creation after 5 games played. A player who creates a code gets a share link like `https://bloxyturn.freebuff.site/?code=CODE`. Players who open that link, or type the code on the Affiliates page, support the creator: 1% of each of their wagers goes to the creator, and they show on the creator's player count. Codes, supporters, the leaderboard and earnings live in the shared database (`DB`), so codes and share links work on any device; claiming moves earnings into the shared wallet. Without `DB` (or without a live verification session) the page keeps codes, the link and earnings in this browser only.
+
 ## Tests
 
 ```bash
@@ -69,7 +73,7 @@ node test/client-logic.mjs
 
 Both need Node 22.5 or newer (they use `node:sqlite`).
 
-Check after deploy: `GET /api/version` must answer `{"ok":true,"version":"3.14"}`.
+Check after deploy: `GET /api/version` must answer `{"ok":true,"version":"3.15"}`.
 
 ## Branches
 

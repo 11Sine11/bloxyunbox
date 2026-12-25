@@ -1,4 +1,4 @@
-const SITE_VERSION = '3.14';
+const SITE_VERSION = '3.15';
 const BUILTIN_OWNERS = ['PIZZABOT_123'];
 const OWNER_MAX = 100;
 const CHAT_MAX_TEXT = 300;
@@ -2265,6 +2265,172 @@ async function handleValues(request, env, url) {
   return json({ ok: true, count: rows.length, pets: rows });
 }
 
+/* ---- Affiliates: creator codes shared across devices ---- */
+const AFFILIATE_CODE_RE = /^[A-Z0-9_]{3,16}$/;
+const AFFILIATE_RESERVED = ['RELEASE'];
+const AFFILIATE_BOARD_MAX = 15;
+const AFFILIATE_EVENT_KEEP_MS = 14 * 24 * 60 * 60 * 1000;
+let affiliatesSchemaReady = false;
+
+async function ensureAffiliatesSchema(env) {
+  if (affiliatesSchemaReady) return;
+  const stmts = [
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS affiliates (code TEXT PRIMARY KEY COLLATE NOCASE, roblox_id TEXT NOT NULL UNIQUE, creator TEXT NOT NULL, lv INTEGER NOT NULL DEFAULT 1, players INTEGER NOT NULL DEFAULT 0, wagered INTEGER NOT NULL DEFAULT 0, earned INTEGER NOT NULL DEFAULT 0, claimed INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL)'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS affiliate_supporters (roblox_id TEXT PRIMARY KEY, code TEXT NOT NULL, updated_at INTEGER NOT NULL)'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS affiliate_players (code TEXT NOT NULL, roblox_id TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (code, roblox_id))'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS affiliate_events (id TEXT PRIMARY KEY, roblox_id TEXT NOT NULL, code TEXT NOT NULL, amount INTEGER NOT NULL DEFAULT 0, cut INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL)'),
+    env.DB.prepare('CREATE INDEX IF NOT EXISTS affiliate_supporters_code ON affiliate_supporters (code)'),
+  ];
+  if (typeof env.DB.batch === 'function') await env.DB.batch(stmts);
+  else for (const s of stmts) await s.run();
+  affiliatesSchemaReady = true;
+}
+
+function affNormCode(value) {
+  return String(value == null ? '' : value).trim().toUpperCase();
+}
+
+function affiliateRow(row, session) {
+  if (!row) return null;
+  const earned = walletInt(row.earned), claimed = walletInt(row.claimed);
+  return {
+    code: String(row.code || ''),
+    creator: String(row.creator || ''),
+    lv: walletInt(row.lv) || 1,
+    players: walletInt(row.players),
+    wagered: walletInt(row.wagered),
+    earned,
+    claimed,
+    ready: Math.max(0, earned - claimed),
+    mine: !!(session && String(row.roblox_id) === String(session.id)),
+  };
+}
+
+async function affiliateState(env, session) {
+  const rows = await env.DB.prepare('SELECT code, roblox_id, creator, lv, players, wagered, earned, claimed FROM affiliates ORDER BY earned DESC, wagered DESC, created_at ASC LIMIT ?').bind(AFFILIATE_BOARD_MAX).all();
+  const board = (rows.results || []).map((r) => affiliateRow(r, session));
+  let me = null, supported = null;
+  if (session) {
+    const own = await env.DB.prepare('SELECT code, roblox_id, creator, lv, players, wagered, earned, claimed FROM affiliates WHERE roblox_id = ?').bind(session.id).first();
+    me = affiliateRow(own, session);
+    const sup = await env.DB.prepare('SELECT a.code, a.creator FROM affiliate_supporters s JOIN affiliates a ON a.code = s.code WHERE s.roblox_id = ?').bind(session.id).first();
+    if (sup) supported = { code: String(sup.code), creator: String(sup.creator) };
+  }
+  return { ok: true, shared: true, verified: !!session, board, me, supported };
+}
+
+async function handleAffiliates(request, env, url) {
+  if (!env.DB) return json({ ok: false, error: 'affiliates_not_configured', message: 'Creator codes are not available right now.' }, 503);
+  try {
+    await ensureAffiliatesSchema(env);
+    const readOpt = async () => { try { return await readSession(env, request); } catch (error) { return null; } };
+    if (request.method === 'GET') {
+      const code = affNormCode(url.searchParams.get('code'));
+      if (code) {
+        const row = await env.DB.prepare('SELECT code, creator, lv, players, wagered, earned FROM affiliates WHERE code = ?').bind(code).first();
+        if (!row) return json({ ok: false, error: 'code_not_found', message: 'Affiliate code not found.' }, 404);
+        return json({ ok: true, shared: true, code: { code: String(row.code), creator: String(row.creator), lv: walletInt(row.lv) || 1, players: walletInt(row.players), wagered: walletInt(row.wagered), earned: walletInt(row.earned) } });
+      }
+      const session = request.headers.get('Authorization') ? await readOpt() : null;
+      return json(await affiliateState(env, session));
+    }
+    if (request.method !== 'POST') return json({ ok: false, error: 'method_not_allowed', message: 'Method not allowed.' }, 405);
+    if (!originOk(request, url)) return json({ ok: false, error: 'forbidden_origin', message: 'Affiliate changes must come from the site.' }, 403);
+    let body;
+    try { body = await request.json(); } catch (error) { return json({ ok: false, error: 'bad_request', message: 'Invalid request.' }, 400); }
+    const session = await readOpt();
+    if (!session) return json({ ok: false, error: 'verify_required', message: 'Verify your Roblox account to use creator codes.' }, 401);
+    const action = String((body && body.action) || '');
+    const now = Date.now();
+
+    if (action === 'create') {
+      const code = affNormCode(body && body.code);
+      if (!AFFILIATE_CODE_RE.test(code)) return json({ ok: false, error: 'bad_code', message: 'Pick 3 to 16 letters, numbers or _.' }, 400);
+      if (AFFILIATE_RESERVED.indexOf(code) !== -1) return json({ ok: false, error: 'code_reserved', message: 'That code is reserved for a promo. Pick another.' }, 400);
+      const mine = await env.DB.prepare('SELECT code FROM affiliates WHERE roblox_id = ?').bind(session.id).first();
+      if (mine) return json({ ok: false, error: 'already_has_code', message: 'Your creator code is ' + String(mine.code) + '. It lasts forever.' }, 409);
+      const taken = await env.DB.prepare('SELECT code FROM affiliates WHERE code = ?').bind(code).first();
+      if (taken) return json({ ok: false, error: 'code_taken', message: 'That code is already taken.' }, 409);
+      const lv = Math.min(200, Math.max(1, Math.floor(Number(body && body.lv) || 1)));
+      try {
+        await env.DB.prepare('INSERT INTO affiliates (code, roblox_id, creator, lv, players, wagered, earned, claimed, created_at) VALUES (?, ?, ?, ?, 0, 0, 0, 0, ?)').bind(code, String(session.id), session.name, lv, now).run();
+      } catch (error) {
+        const again = await env.DB.prepare('SELECT code, roblox_id FROM affiliates WHERE code = ? OR roblox_id = ?').bind(code, String(session.id)).first();
+        if (again && String(again.roblox_id) === String(session.id)) return json({ ok: false, error: 'already_has_code', message: 'Your creator code is ' + String(again.code) + '. It lasts forever.' }, 409);
+        if (again) return json({ ok: false, error: 'code_taken', message: 'That code is already taken.' }, 409);
+        throw error;
+      }
+      const state = await affiliateState(env, session);
+      return json({ ...state, created: code });
+    }
+
+    if (action === 'support') {
+      const code = affNormCode(body && body.code);
+      if (!code) return json({ ok: false, error: 'bad_code', message: 'Enter a creator code.' }, 400);
+      const owner = await env.DB.prepare('SELECT code, roblox_id, creator FROM affiliates WHERE code = ?').bind(code).first();
+      if (!owner) return json({ ok: false, error: 'code_not_found', message: 'Creator code not found.' }, 404);
+      if (String(owner.roblox_id) === String(session.id)) return json({ ok: false, error: 'self_support', message: 'You cannot support your own code.' }, 400);
+      const cur = await env.DB.prepare('SELECT code FROM affiliate_supporters WHERE roblox_id = ?').bind(session.id).first();
+      const already = !!(cur && String(cur.code) === String(owner.code));
+      if (!already) {
+        await env.DB.prepare('INSERT INTO affiliate_supporters (roblox_id, code, updated_at) VALUES (?, ?, ?) ON CONFLICT(roblox_id) DO UPDATE SET code = excluded.code, updated_at = excluded.updated_at').bind(session.id, String(owner.code), now).run();
+      }
+      const state = await affiliateState(env, session);
+      return json({ ...state, supported: { code: String(owner.code), creator: String(owner.creator) }, already });
+    }
+
+    if (action === 'wager') {
+      const amount = Math.max(0, Math.floor(Number(body && body.amount) || 0));
+      if (!amount) return json({ ok: false, error: 'bad_amount', message: 'Invalid wager amount.' }, 400);
+      const eventId = cleanWalletKey(body && body.event);
+      const sup = await env.DB.prepare('SELECT code FROM affiliate_supporters WHERE roblox_id = ?').bind(session.id).first();
+      if (!sup) return json({ ok: true, shared: true, credited: 0 });
+      const owner = await env.DB.prepare('SELECT code, roblox_id FROM affiliates WHERE code = ?').bind(String(sup.code)).first();
+      if (!owner || String(owner.roblox_id) === String(session.id)) return json({ ok: true, shared: true, credited: 0 });
+      if (eventId) {
+        const seen = await env.DB.prepare('SELECT id FROM affiliate_events WHERE id = ?').bind(eventId).first();
+        if (seen) return json({ ok: true, shared: true, duplicate: true, credited: 0 });
+      }
+      const cut = Math.floor(amount * 0.01);
+      const code = String(owner.code);
+      const played = await env.DB.prepare('SELECT 1 AS x FROM affiliate_players WHERE code = ? AND roblox_id = ?').bind(code, session.id).first();
+      const first = played ? 0 : 1;
+      if (first) await env.DB.prepare('INSERT OR IGNORE INTO affiliate_players (code, roblox_id, created_at) VALUES (?, ?, ?)').bind(code, session.id, now).run();
+      await env.DB.prepare('UPDATE affiliates SET wagered = wagered + ?, earned = earned + ?, players = players + ? WHERE code = ?').bind(amount, cut, first, code).run();
+      if (eventId) {
+        await env.DB.prepare('INSERT OR IGNORE INTO affiliate_events (id, roblox_id, code, amount, cut, created_at) VALUES (?, ?, ?, ?, ?, ?)').bind(eventId, String(session.id), code, amount, cut, now).run();
+        try { await env.DB.prepare('DELETE FROM affiliate_events WHERE created_at < ?').bind(now - AFFILIATE_EVENT_KEEP_MS).run(); } catch (error) {}
+      }
+      return json({ ok: true, shared: true, credited: cut, code });
+    }
+
+    if (action === 'claim') {
+      const own = await env.DB.prepare('SELECT code, earned, claimed FROM affiliates WHERE roblox_id = ?').bind(session.id).first();
+      if (!own) return json({ ok: false, error: 'no_code', message: 'Create your creator code first' }, 400);
+      const ready = Math.max(0, walletInt(own.earned) - walletInt(own.claimed));
+      if (ready <= 0) return json({ ok: false, error: 'nothing_to_claim', message: 'No affiliate earnings to claim yet' }, 400);
+      const upd = await env.DB.prepare('UPDATE affiliates SET claimed = claimed + ? WHERE roblox_id = ? AND earned - claimed >= ?').bind(ready, String(session.id), ready).run();
+      if (!(upd && upd.meta && Number(upd.meta.changes) > 0)) return json({ ok: false, error: 'nothing_to_claim', message: 'No affiliate earnings to claim yet' }, 400);
+      let gems = null;
+      if (walletConfigured(env)) {
+        try {
+          await ensureWalletSchema(env);
+          await walletEnsureUser(env, String(session.id), session.name);
+          await env.DB.prepare('UPDATE wallet_users SET gems = gems + ? WHERE roblox_id = ?').bind(ready, String(session.id)).run();
+          const u = await env.DB.prepare('SELECT gems FROM wallet_users WHERE roblox_id = ?').bind(String(session.id)).first();
+          gems = walletInt(u && u.gems);
+        } catch (error) { gems = null; }
+      }
+      const state = await affiliateState(env, session);
+      return json({ ...state, claimed: ready, gems });
+    }
+
+    return json({ ok: false, error: 'bad_action', message: 'Unknown action.' }, 400);
+  } catch (error) {
+    return json({ ok: false, error: 'affiliates_unavailable', message: 'Affiliate data is not available right now.' }, 503);
+  }
+}
+
 export default {
   async fetch(request, env) {
     env = withDb(env);
@@ -2302,6 +2468,9 @@ export default {
     }
     if (url.pathname === '/api/values') {
       return handleValues(request, env, url);
+    }
+    if (url.pathname === '/api/affiliates') {
+      return handleAffiliates(request, env, url);
     }
     const walletResponse = await handleWalletRoute(request, env, url);
     if (walletResponse) return walletResponse;

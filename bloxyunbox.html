@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.14"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.15"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -2457,7 +2457,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
     </div>
     <div class="aff-card aff-board" id="affBoard"></div>
   </div>
-  <p class="aff-footnote">Creator codes, earnings and the leaderboard are saved in this browser. Open another tab in this browser to simulate another player. Real cross-device codes need a shared backend.</p>
+  <p class="aff-footnote" id="affFootnote">Creator codes, your supporters and the leaderboard are shared across devices. Codes last forever, and 1% of every wager from your supporters goes to you.</p>
 </div>
 </section>
 <section id="giveaways" class="hidden"><div class="hero" style="text-align:center"><div class="eyebrow">GIVEAWAYS</div><h1>Giveaways</h1><p class="muted">Community prizes and free pet events.</p><button class="btn" id="gvHostBtn" onclick="gvHostOpen()"><svg class="ic " aria-hidden="true"><use href="#i-gift"/></svg> Host a giveaway</button><div class="gv-host-hint hidden" id="gvHostHint"></div></div><div class="statrow"><div class="stat"><i><svg class="ic " aria-hidden="true"><use href="#i-gift"/></svg></i><div><small>RUNNING NOW</small><strong id="gvStatNow">0</strong></div></div><div class="stat"><i><svg class="ic " aria-hidden="true"><use href="#i-gem"/></svg></i><div><small>PRIZE VALUE</small><strong id="gvStatVal">0</strong></div></div><div class="stat"><i><svg class="ic " aria-hidden="true"><use href="#i-user"/></svg></i><div><small>ENTRIES</small><strong id="gvStatEnt">0</strong></div></div></div>
@@ -2498,7 +2498,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.14</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.15</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -5265,7 +5265,7 @@ function rbxApply(){const u=rbxGet();
  document.querySelectorAll('.rbx-name').forEach(e=>{e.textContent=uname;if(!u){e.textContent='';const _lb=document.createElement('button');_lb.type='button';_lb.className='btn blue rbx-login';_lb.textContent='Log in';_lb.onclick=function(ev){ev.stopPropagation();rbxOpen(0)};e.appendChild(_lb)}if(u){if(uowner)e.appendChild(ownerTagEl());if(udev)e.appendChild(devTagEl());if(ustaff)e.appendChild(staffTagEl())}e.dataset.profile=uname;e.setAttribute('role','button');e.tabIndex=0;e.title='View your profile'});
  document.querySelectorAll('.me-av').forEach(e=>{if(e.dataset.orig===undefined)e.dataset.orig=e.innerHTML;e.dataset.profile=uname;e.setAttribute('role','button');e.tabIndex=0;e.title='View your profile';e.setAttribute('aria-label','View your profile');
   if(u&&u.avatar){const i=document.createElement('img');i.alt=u.name;i.src=u.avatar;e.innerHTML='';e.appendChild(i)}else e.innerHTML=e.dataset.orig});
- const b=document.getElementById('rbxBtn');if(b){const needRe=!!(u&&u.sessionDead===true);b.textContent=needRe?'Re-verify':(u?'Unlink':'Verify');b.classList.toggle('go',!u||needRe)}if(typeof cdRefreshIdentity==='function')cdRefreshIdentity();if(typeof renderAffiliates==='function')renderAffiliates();if(typeof renderFeed==='function')renderFeed();if(typeof renderLeaderboard==='function')renderLeaderboard();try{if(typeof shopCreditSelf==='function')shopCreditSelf();if(typeof renderMarketplace==='function'&&document.getElementById('marketplace')&&!document.getElementById('marketplace').classList.contains('hidden'))renderMarketplace()}catch(e){}try{if(typeof pfRefreshOpen==='function')pfRefreshOpen()}catch(e){}try{if(typeof admAccessSync==='function')admAccessSync()}catch(e){}try{if(typeof gvHostSync==='function')gvHostSync()}catch(e){}try{if(typeof gvSync==='function')gvSync()}catch(e){}try{chatVerifySync()}catch(e){}try{tmSyncMe()}catch(e){}}
+ const b=document.getElementById('rbxBtn');if(b){const needRe=!!(u&&u.sessionDead===true);b.textContent=needRe?'Re-verify':(u?'Unlink':'Verify');b.classList.toggle('go',!u||needRe)}if(typeof cdRefreshIdentity==='function')cdRefreshIdentity();if(typeof renderAffiliates==='function')renderAffiliates();try{if(typeof affOnLogin==='function')affOnLogin()}catch(e){}if(typeof renderFeed==='function')renderFeed();if(typeof renderLeaderboard==='function')renderLeaderboard();try{if(typeof shopCreditSelf==='function')shopCreditSelf();if(typeof renderMarketplace==='function'&&document.getElementById('marketplace')&&!document.getElementById('marketplace').classList.contains('hidden'))renderMarketplace()}catch(e){}try{if(typeof pfRefreshOpen==='function')pfRefreshOpen()}catch(e){}try{if(typeof admAccessSync==='function')admAccessSync()}catch(e){}try{if(typeof gvHostSync==='function')gvHostSync()}catch(e){}try{if(typeof gvSync==='function')gvSync()}catch(e){}try{chatVerifySync()}catch(e){}try{tmSyncMe()}catch(e){}}
 function rbxBtnClick(){const cur=rbxGet();if(cur&&cur.sessionDead===true){rbxPendingPage=null;rbxOpen();return}if(cur){if(confirm('Unlink your Roblox account? You will need to verify again to play.')){localStorage.removeItem('rbxUser');try{localStorage.removeItem(SESSION_KEY)}catch(e){}authUser=null;rbxApply();toast('Roblox account unlinked')}}else{rbxPendingPage=null;rbxOpen()}}
 async function rbxRefreshAvatar(){const u=rbxGet();if(!u)return;const avs=await Promise.all([rbxAvatar(u.id),rbxAvatarFull(u.id)]);const cur=rbxGet();if(!cur||String(cur.id)!==String(u.id)||(cur.token||'')!==(u.token||'')||String(cur.name||'')!==String(u.name||''))return;let changed=false;if(avs[0]&&avs[0]!==cur.avatar){cur.avatar=avs[0];changed=true}if(avs[1]&&avs[1]!==cur.avatarFull){cur.avatarFull=avs[1];changed=true}if(changed){rbxStore(cur);rbxApply()}}
 document.getElementById('rbxModal').addEventListener('click',e=>{if(e.target.id==='rbxModal')rbxClose()});
@@ -5288,6 +5288,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'3.15',date:'December 25, 2026',summary:'Creator codes and share links now work on every device'},
   {version:'3.14',date:'December 25, 2026',summary:'Chat Christmas lights sit higher and twinkle more smoothly'},
   {version:'3.13',date:'December 25, 2026',summary:'A new look for the Christmas lights on chat messages'},
   {version:'3.12',date:'December 25, 2026',summary:'Color Dice opens in a popout window like Coinflip'},
@@ -6014,7 +6015,8 @@ document.addEventListener('keydown',e=>{
 });
 
 /* ===== Creator codes / affiliates ===== */
-const AFF_KEY='bloxyAffiliateV1';
+const AFF_KEY='bloxyAffiliateV1',AFF_QUEUE_KEY='bloxyAffQueueV1',AFF_PENDING_KEY='bloxyAffPendingCode';
+let AFF_LIVE=false,AFF_STATE=null,AFF_REFRESHING=false,AFF_REFRESH_AT=0,AFF_FLUSHING=false,AFF_OFFLINE=false,AFF_APPLYING=false,AFF_MSG=null;
 function affNorm(c){return String(c||'').trim().toUpperCase()}
 function affRead(){
  let st=null;try{st=JSON.parse(localStorage.getItem(AFF_KEY)||'null')}catch(e){}
@@ -6038,26 +6040,78 @@ function affGames(){return Math.max(typeof gamesPlayed==='number'?gamesPlayed:0,
 function affSessionGet(){try{return sessionStorage.getItem('bloxyAffSupported')||''}catch(e){return''}}
 function affSessionSet(v){try{if(v)sessionStorage.setItem('bloxyAffSupported',v);else sessionStorage.removeItem('bloxyAffSupported')}catch(e){}}
 function affOwnerTab(){try{return sessionStorage.getItem('bloxyAffOwnerTab')||''}catch(e){return''}}
-function affSupportedCode(){
+function affSupportedCodeLocal(){
  const st=affRead(),code=affNorm(affSessionGet()||st.supported),owner=code?affFindOwner(code,st):null;
  if(!owner||(owner.mine&&affOwnerTab()===CD_TAB_ID)){if(affSessionGet())affSessionSet('');affCleanCounted(st);return''}
  return code;
 }
+function affSupportedCode(){if(AFF_LIVE&&AFF_STATE)return AFF_STATE.supported?String(AFF_STATE.supported.code||''):'';return affSupportedCodeLocal()}
 function affShareLink(code){const base=location.href.split(/[?#]/)[0];return base+'?code='+encodeURIComponent(code)}
-function affHandleUrlCode(){
- let code='';try{const q=new URLSearchParams(location.search);code=affNorm(q.get('code')||q.get('aff')||'')}catch(e){}
- if(!code)return;
- const st=affRead(),owner=affFindOwner(code,st);
- if(!owner){setTimeout(()=>toast('Affiliate code not found: '+code),350);return}
- if(owner.mine&&affOwnerTab()===CD_TAB_ID){setTimeout(()=>toast('You cannot support your own code from this tab.'),350);return}
- affSessionSet(code);
- setTimeout(()=>toast('You now support '+code+' by '+owner.creator),350);
- renderAffiliates();
+function affToken(){try{const u=rbxGet();return u&&u.id&&u.token&&u.sessionDead!==true?String(u.token):''}catch(e){return''}}
+function affApi(path,opts){
+ const o=opts||{},headers={'Accept':'application/json'};
+ if(o.body)headers['Content-Type']='application/json';
+ const tok=o.token!==undefined?o.token:affToken();
+ if(tok)headers['Authorization']='Bearer '+tok;
+ return fetch(path,{method:o.method||'GET',headers:headers,cache:'no-store',body:o.body?JSON.stringify(o.body):undefined})
+  .then(r=>r.json().catch(()=>({})).then(j=>{if(!r.ok||j.ok===false){const e=new Error(j.message||j.error||('HTTP '+r.status));e.code=j.error;throw e}return j}));
 }
-function affiliateOnGamesPlayed(){const sec=document.getElementById('affiliates');if(sec&&!sec.classList.contains('hidden'))renderAffiliates()}
-function affiliateOnWager(amount){
+function affStorePending(code){try{if(code)localStorage.setItem(AFF_PENDING_KEY,code);else localStorage.removeItem(AFF_PENDING_KEY)}catch(e){}}
+function affPendingCode(){try{return affNorm(localStorage.getItem(AFF_PENDING_KEY)||'')}catch(e){return''}}
+function affCleanUrl(){try{const u=new URL(location.href);if(u.searchParams.has('code')||u.searchParams.has('aff')){u.searchParams.delete('code');u.searchParams.delete('aff');history.replaceState(null,'',u.pathname+u.search+u.hash)}}catch(e){}}
+/* Shared affiliate state comes from the Worker; without it the cards fall back to this browser only. */
+function affApplyState(res){
+ if(!res||res.ok!==true)return;
+ AFF_LIVE=true;AFF_OFFLINE=false;
+ AFF_STATE={me:res.me||null,supported:res.supported||null,board:Array.isArray(res.board)?res.board:[]};
+}
+function affRefresh(force){
+ const tok=affToken();
+ if(!tok){if(AFF_LIVE||AFF_STATE){AFF_LIVE=false;AFF_STATE=null;paintAffiliates()}return Promise.resolve(false)}
+ const now=Date.now();
+ if(AFF_REFRESHING||(!force&&now-AFF_REFRESH_AT<1500))return Promise.resolve(false);
+ AFF_REFRESHING=true;AFF_REFRESH_AT=now;
+ return affApi('/api/affiliates').then(r=>{AFF_REFRESHING=false;if(r&&r.verified===false){AFF_OFFLINE=false;if(AFF_LIVE||AFF_STATE){AFF_LIVE=false;AFF_STATE=null}paintAffiliates();return false}affApplyState(r);affFlushWagers();paintAffiliates();return true})
+  .catch(e=>{AFF_REFRESHING=false;if(e&&e.code==='affiliates_not_configured'){AFF_OFFLINE=true;AFF_LIVE=false;AFF_STATE=null;paintAffiliates();affFlushWagers()}return false});
+}
+function affView(){
+ const u=rbxGet();
+ if(AFF_LIVE&&AFF_STATE){
+  const me=AFF_STATE.me||null,sup=AFF_STATE.supported||null;
+  const rows=(AFF_STATE.board||[]).map(r=>Object.assign({},r));
+  return {live:true,u,myCode:me?String(me.code||''):'',my:me,rows,supported:sup?String(sup.code||''):'',supOwner:sup?{code:String(sup.code||''),creator:String(sup.creator||'')}:null};
+ }
+ const st=affRead(),my=st.rows.find(r=>r&&r.mine)||null,sup=affSupportedCodeLocal();
+ return {live:false,u,myCode:st.myCode,my,rows:st.rows,supported:sup,supOwner:sup?affFindOwner(sup,st):null};
+}
+function renderAffiliates(){paintAffiliates();try{affRefresh()}catch(e){}}
+/* ---- wager queue: each wager is sent once with its own id so a retry cannot count twice ---- */
+function affReadQueue(){try{const q=JSON.parse(localStorage.getItem(AFF_QUEUE_KEY)||'[]');return Array.isArray(q)?q:[]}catch(e){return[]}}
+function affWriteQueue(q){try{if(q.length)localStorage.setItem(AFF_QUEUE_KEY,JSON.stringify(q.slice(-200)));else localStorage.removeItem(AFF_QUEUE_KEY)}catch(e){}}
+function affQueueWager(amount){const q=affReadQueue();q.push({e:'w'+Date.now().toString(36)+Math.random().toString(36).slice(2,8),a:amount});affWriteQueue(q);affFlushWagers()}
+function affFlushWagers(){
+ if(AFF_FLUSHING)return;
+ const tok=affToken();if(!tok||!affReadQueue().length)return;
+ AFF_FLUSHING=true;
+ const step=()=>{
+  const q=affReadQueue();if(!q.length){AFF_FLUSHING=false;return}
+  const ev=q[0];
+  affApi('/api/affiliates',{method:'POST',token:tok,body:{action:'wager',amount:ev.a,event:ev.e}}).then(()=>{
+    affWriteQueue(affReadQueue().filter(x=>x.e!==ev.e));step();
+  }).catch(e=>{
+    AFF_FLUSHING=false;
+    if(e&&e.code&&(e.code==='affiliates_not_configured'||e.code==='verify_required'||e.code==='bad_amount')){
+      affWriteQueue(affReadQueue().filter(x=>x.e!==ev.e));
+      if(e.code==='affiliates_not_configured'){AFF_OFFLINE=true;affLocalWager(ev.a)}else if(e.code==='verify_required'){affLocalWager(ev.a)}
+    }
+  });
+ };
+ step();
+}
+/* ---- local fallback: this browser only (backend not set up or player not verified) ---- */
+function affLocalWager(amount){
  amount=Math.max(0,Math.floor(+amount||0));if(!amount)return;
- const code=affSupportedCode();if(!code)return;
+ const code=affSupportedCodeLocal();if(!code)return;
  const st=affRead(),owner=affFindOwner(code,st);if(!owner)return;
  const cut=Math.floor(amount*.01);
  owner.wagered=Math.max(0,Math.floor(+owner.wagered||0))+amount;
@@ -6065,65 +6119,148 @@ function affiliateOnWager(amount){
  const counted=affCleanCounted(st);
  if(!counted.includes(code)){owner.players=Math.max(0,Math.floor(+owner.players||0))+1;counted.push(code);try{sessionStorage.setItem('bloxyAffCountedCodes',JSON.stringify(counted))}catch(e){}}
  affSave(st);
- const sec=document.getElementById('affiliates');if(sec&&!sec.classList.contains('hidden'))renderAffiliates();
+ const sec=document.getElementById('affiliates');if(sec&&!sec.classList.contains('hidden'))paintAffiliates();
 }
-function affCreateCode(){
- const msg=document.getElementById('affCreateMsg');
- const say=(t,ok)=>{if(msg){msg.textContent=t;msg.className='aff-msg '+(ok?'ok':'err')}};
- const st=affRead();if(st.myCode){say('Your creator code is '+st.myCode+'. It lasts forever.',true);return}
- const gp=affGames();
- if(gp<5){say('Play '+(5-gp)+' more game'+(5-gp===1?'':'s')+' to unlock your creator code.',false);SFX.error();return}
- const inp=document.getElementById('affCodeInput'),raw=inp?inp.value.trim():'';
- if(!/^[A-Za-z0-9_]{3,16}$/.test(raw)){say('Pick 3 to 16 letters, numbers or _.',false);SFX.error();return}
- const code=raw.toUpperCase();
- if(code==='RELEASE'){say('That code is reserved for a promo. Pick another.',false);SFX.error();return}
- if(affFindOwner(code,st)){say('That code is already taken.',false);SFX.error();return}
- const u=rbxGet();
- st.myCode=code;st.rows.push({code,creator:u?u.name:'You',lv:levelInfo().lv,players:0,wagered:0,earned:0,claimed:0,mine:true});
- affSave(st);try{sessionStorage.setItem('bloxyAffOwnerTab',CD_TAB_ID)}catch(e){}renderAffiliates();SFX.win();toast('Your creator code '+code+' is live! It lasts forever.');
+function affCopyLink(){const v=affView();if(!v.myCode)return toast('Create your creator code first');extCopyText(affShareLink(v.myCode),'Your affiliate link was copied');}
+function affCopyCode(){const v=affView();if(!v.myCode)return toast('Create your creator code first');extCopyText(v.myCode,'Creator code copied');}
+function openAffiliateSupport(){
+ page('affiliates');
+ setTimeout(()=>{const el=document.getElementById('affSupportInput');if(el){el.focus();el.scrollIntoView({behavior:'smooth',block:'center'})}},80);
+}
+function affLocalSetSupport(code,say){
+ const st=affRead(),owner=affFindOwner(code,st);
+ if(!owner){say('Creator code not found.',false);SFX.error();return}
+ if(owner.mine){say('You cannot support your own code from this tab.',false);SFX.error();return}
+ if(affSupportedCodeLocal()===code){say('You already support '+code+'.',true);return}
+ affSessionSet(code);st.supported=code;affSave(st);
+ paintAffiliates();SFX.join();toast('You now support '+code+' by '+owner.creator);
+ const m2=document.getElementById('affSupportMsg');if(m2){m2.textContent='You now support '+code+'. 1% of every wager you make goes to '+owner.creator+'.';m2.className='aff-msg ok'}
 }
 function affSetSupport(){
  const inp=document.getElementById('affSupportInput'),msg=document.getElementById('affSupportMsg');
  const say=(t,ok)=>{if(msg){msg.textContent=t;msg.className='aff-msg '+(ok?'ok':'err')}};
  const code=affNorm(inp?inp.value:'');
  if(!code){say('Enter a creator code.',false);SFX.error();return}
- const st=affRead(),owner=affFindOwner(code,st);
- if(!owner){say('Creator code not found.',false);SFX.error();return}
- if(owner.mine){say('You cannot support your own code from this tab.',false);SFX.error();return}
- if(affSupportedCode()===code){say('You already support '+code+'.',true);return}
- affSessionSet(code);st.supported=code;affSave(st);
- renderAffiliates();SFX.join();toast('You now support '+code+' by '+owner.creator);
- const m2=document.getElementById('affSupportMsg');if(m2){m2.textContent='You now support '+code+'. 1% of every wager you make goes to '+owner.creator+'.';m2.className='aff-msg ok'}
+ const v=affView();
+ if(v.supOwner&&affNorm(v.supOwner.code)===code){say('You already support '+code+'.',true);return}
+ const tok=affToken();
+ if(!tok){affLocalSetSupport(code,say);return}
+ affApi('/api/affiliates',{method:'POST',token:tok,body:{action:'support',code}}).then(r=>{
+  affApplyState(r);paintAffiliates();SFX.join();
+  const o=r.supported||{code,creator:''};toast('You now support '+o.code+' by '+o.creator);
+  const m2=document.getElementById('affSupportMsg');if(m2){m2.textContent='You now support '+o.code+'. 1% of every wager you make goes to '+o.creator+'.';m2.className='aff-msg ok'}
+ }).catch(e=>{
+  if(e&&e.code&&e.code!=='affiliates_not_configured'&&e.code!=='verify_required'){say(e.message||'Could not change support.',false);SFX.error();return}
+  affLocalSetSupport(code,say);
+ });
 }
-function affClaim(){
- const st=affRead(),row=st.rows.find(r=>r&&r.mine);if(!row)return toast('Create your creator code first');
+function affLocalCreate(code,say){
+ const st=affRead();if(st.myCode){say('Your creator code is '+st.myCode+'. It lasts forever.',true);return}
+ if(affFindOwner(code,st)){say('That code is already taken.',false);SFX.error();return}
+ const u=rbxGet();
+ st.myCode=code;st.rows.push({code,creator:u?u.name:'You',lv:levelInfo().lv,players:0,wagered:0,earned:0,claimed:0,mine:true});
+ affSave(st);try{sessionStorage.setItem('bloxyAffOwnerTab',CD_TAB_ID)}catch(e){}
+ paintAffiliates();SFX.win();toast('Your creator code '+code+' is live! It lasts forever.');
+}
+function affCreateCode(){
+ const msg=document.getElementById('affCreateMsg');
+ const say=(t,ok)=>{if(msg){msg.textContent=t;msg.className='aff-msg '+(ok?'ok':'err')}};
+ const v=affView();if(v.myCode){say('Your creator code is '+v.myCode+'. It lasts forever.',true);return}
+ const gp=affGames();
+ if(gp<5){say('Play '+(5-gp)+' more game'+(5-gp===1?'':'s')+' to unlock your creator code.',false);SFX.error();return}
+ const inp=document.getElementById('affCodeInput'),raw=inp?inp.value.trim():'';
+ if(!/^[A-Za-z0-9_]{3,16}$/.test(raw)){say('Pick 3 to 16 letters, numbers or _.',false);SFX.error();return}
+ const code=raw.toUpperCase();
+ if(code==='RELEASE'){say('That code is reserved for a promo. Pick another.',false);SFX.error();return}
+ const tok=affToken();
+ if(!tok){affLocalCreate(code,say);return}
+ affApi('/api/affiliates',{method:'POST',token:tok,body:{action:'create',code,lv:levelInfo().lv}}).then(r=>{
+  affApplyState(r);paintAffiliates();SFX.win();toast('Your creator code '+code+' is live! It lasts forever.');
+ }).catch(e=>{
+  if(e&&e.code&&e.code!=='affiliates_not_configured'&&e.code!=='verify_required'){
+   say(e.message||'Could not create that code.',false);SFX.error();
+   if(e.code==='already_has_code'||e.code==='code_taken')affRefresh(true);
+   return;
+  }
+  affLocalCreate(code,say);
+ });
+}
+function affLocalClaim(){
+ const st=affRead(),row=st.rows.find(r=>r&&r.mine);if(!row)return;
  const ready=Math.max(0,Math.floor(+row.earned||0)-Math.floor(+row.claimed||0));
  if(ready<=0)return toast('No affiliate earnings to claim yet');
  row.claimed=Math.floor(+row.claimed||0)+ready;
- affSave(st);wallet+=ready;persist();showWin(ready);SFX.cashout();renderAffiliates();
- const m=document.getElementById('affCreateMsg');if(m){m.textContent='Claimed '+extGemStr(ready)+' from affiliate earnings.';m.className='aff-msg ok'}
+ affSave(st);affClaimDone(ready,null);
+}
+function affClaimDone(ready,gems){
+ if(gems!=null&&WALLET_LIVE)wallet=Math.max(0,Math.floor(+gems||0));else wallet+=ready;
+ const v=affView();AFF_MSG={code:v.myCode,t:'Claimed '+short(ready)+' gems from affiliate earnings.',until:Date.now()+8000};
+ persist();showWin(ready);SFX.cashout();paintAffiliates();
  toast('Claimed '+short(ready)+' gems from affiliate earnings');
 }
-function extGemStr(n){return GEM+' '+extShort(n)}
-function affCopyLink(){const st=affRead();if(!st.myCode)return toast('Create your creator code first');extCopyText(affShareLink(st.myCode),'Your affiliate link was copied');}
-function affCopyCode(){const st=affRead();if(!st.myCode)return toast('Create your creator code first');extCopyText(st.myCode,'Creator code copied');}
-function openAffiliateSupport(){
- page('affiliates');
- setTimeout(()=>{const el=document.getElementById('affSupportInput');if(el){el.focus();el.scrollIntoView({behavior:'smooth',block:'center'})}},80);
+function affClaim(){
+ const v=affView();if(!v.myCode||!v.my)return toast('Create your creator code first');
+ const ready=Math.max(0,Math.floor(+v.my.earned||0)-Math.floor(+v.my.claimed||0));
+ if(ready<=0)return toast('No affiliate earnings to claim yet');
+ const tok=affToken();
+ if(!tok){affLocalClaim();return}
+ affApi('/api/affiliates',{method:'POST',token:tok,body:{action:'claim'}}).then(r=>{
+  affApplyState(r);affClaimDone(Math.max(0,Math.floor(+r.claimed||ready)),r.gems==null?null:r.gems);
+ }).catch(e=>{
+  if(e&&e.code&&e.code!=='affiliates_not_configured'&&e.code!=='verify_required'){toast(e.message||'Could not claim right now');return}
+  affLocalClaim();
+ });
 }
-function renderAffiliates(){
+function affHandleUrlCode(){let code='';try{const q=new URLSearchParams(location.search);code=affNorm(q.get('code')||q.get('aff')||'')}catch(e){}if(code)affStorePending(code);if(affPendingCode())affApplyPending()}
+function affOnLogin(){if(affPendingCode())affApplyPending()}
+function affApplyPending(){
+ const code=affPendingCode();if(!code||AFF_APPLYING)return;
+ const tok=affToken();if(!tok&&!rbxVerified())return; /* verified player whose server session is dead: apply in this browser */
+ AFF_APPLYING=true;
+ const done=()=>{AFF_APPLYING=false};
+ const localApply=()=>{
+  done();affStorePending('');
+  const st=affRead(),owner=affFindOwner(code,st);
+  if(!owner){affCleanUrl();setTimeout(()=>toast('Affiliate code not found: '+code),350);return}
+  if(owner.mine&&affOwnerTab()===CD_TAB_ID){setTimeout(()=>toast('You cannot support your own code from this tab.'),350);return}
+  affSessionSet(code);st.supported=code;affSave(st);
+  affCleanUrl();setTimeout(()=>toast('You now support '+code+' by '+owner.creator),350);
+  paintAffiliates();
+ };
+ if(!tok){localApply();return}
+ affApi('/api/affiliates',{method:'POST',token:tok,body:{action:'support',code}}).then(r=>{
+  done();affStorePending('');affApplyState(r);affCleanUrl();paintAffiliates();
+  if(!r.already){const o=r.supported||{code,creator:''};setTimeout(()=>toast('You now support '+o.code+' by '+o.creator),350)}
+  affRefresh(true);
+ }).catch(e=>{
+  if(e&&e.code==='code_not_found'){done();affStorePending('');affCleanUrl();setTimeout(()=>toast('Affiliate code not found: '+code),350);return}
+  if(e&&e.code==='self_support'){done();affStorePending('');affCleanUrl();setTimeout(()=>toast(e.message||'You cannot support your own code.'),350);return}
+  if(e&&e.code&&e.code!=='affiliates_not_configured'&&e.code!=='verify_required'){done();affStorePending('');setTimeout(()=>toast(e.message||'Could not support that code.'),350);return}
+  localApply();
+ });
+}
+function affiliateOnGamesPlayed(){const sec=document.getElementById('affiliates');if(sec&&!sec.classList.contains('hidden'))renderAffiliates()}
+function affiliateOnWager(amount){
+ amount=Math.max(0,Math.floor(+amount||0));if(!amount)return;
+ if(affToken()&&!AFF_OFFLINE){affQueueWager(amount);return}
+ affLocalWager(amount);
+}
+function paintAffiliates(){
  const sec=document.getElementById('affiliates');if(!sec)return;
- const st=affRead(),my=st.rows.find(r=>r&&r.mine),sup=affSupportedCode(),supOwner=sup?affFindOwner(sup,st):null,gp=affGames(),u=rbxGet();
- const cl=document.getElementById('affCopyLinkBtn');if(cl){cl.disabled=!st.myCode;cl.title=st.myCode?'Copy your affiliate link':'Create your code first'}
+ const v=affView(),my=v.my,gp=affGames(),u=v.u,supOwner=v.supOwner;
+ const fn=document.getElementById('affFootnote');
+ if(fn)fn.textContent=v.live?'Creator codes, your supporters and the leaderboard are shared across devices. Codes last forever, and 1% of every wager from your supporters goes to you.':'Creator codes, earnings and the leaderboard are saved in this browser. Cross-device codes need the site backend and a verified Roblox login.';
+ const cl=document.getElementById('affCopyLinkBtn');if(cl){cl.disabled=!v.myCode;cl.title=v.myCode?'Copy your affiliate link':'Create your code first'}
+ const flash=AFF_MSG&&AFF_MSG.until>Date.now()&&affNorm(AFF_MSG.code)===affNorm(v.myCode)?AFF_MSG:null;
  const myHost=document.getElementById('affMyCard');
  if(myHost){
-  if(st.myCode&&my){
-   const ready=Math.max(0,Math.floor(+my.earned||0)-Math.floor(+my.claimed||0)),link=affShareLink(st.myCode);
+  if(v.myCode&&my){
+   const ready=Math.max(0,Math.floor(+my.earned||0)-Math.floor(+my.claimed||0)),link=affShareLink(v.myCode);
    myHost.innerHTML='<div class="aff-card-head"><h3>'+IC('user')+' Your creator code</h3><span class="aff-badge">1% OF EVERY WAGER</span></div>'+
-    '<div class="aff-codebox"><small>CREATOR CODE</small><div class="aff-mycode">'+extEsc(st.myCode)+'</div><span class="aff-link" id="affMyLink">'+extEsc(link)+'</span><button class="aff-copy-mini" onclick="affCopyLink()">'+IC('check')+' COPY LINK</button></div>'+
+    '<div class="aff-codebox"><small>CREATOR CODE</small><div class="aff-mycode">'+extEsc(v.myCode)+'</div><span class="aff-link" id="affMyLink">'+extEsc(link)+'</span><button class="aff-copy-mini" onclick="affCopyLink()">'+IC('check')+' COPY LINK</button></div>'+
     '<div class="aff-stats"><div><small>'+IC('users')+' PLAYERS</small><b>'+Math.max(0,Math.floor(+my.players||0))+'</b></div><div><small>'+IC('gem','gem')+' WAGERED</small><b>'+extShort(my.wagered||0)+'</b></div><div><small>'+IC('gem','gem')+' EARNED</small><b>'+extShort(my.earned||0)+'</b></div></div>'+
     '<div class="aff-claimbox"><div><small>READY TO CLAIM</small><b>'+GEM+' '+extShort(ready)+'</b><em>Claimed so far '+extShort(my.claimed||0)+'</em></div><button class="aff-claim-btn" onclick="affClaim()" '+(ready>0?'':'disabled')+'>CLAIM</button></div>'+
-    '<p class="aff-msg" id="affCreateMsg" role="status" aria-live="polite">Your code lasts forever. Share your link to earn 1% of every wager made with it.</p>';
+    '<p class="aff-msg'+(flash?' ok':'')+'" id="affCreateMsg" role="status" aria-live="polite">'+(flash?extEsc(flash.t):'Your code lasts forever. Share your link to earn 1% of every wager made with it.')+'</p>';
   }else{
    const n=Math.min(5,gp),left=Math.max(0,5-gp),ok=gp>=5;
    myHost.innerHTML='<div class="aff-card-head"><h3>'+IC('user')+' Your creator code</h3><span class="aff-badge">'+(ok?'READY':'LOCKED')+'</span></div>'+
@@ -6144,7 +6281,7 @@ function renderAffiliates(){
  }
  const board=document.getElementById('affBoard');
  if(board){
-  const rows=st.rows.slice().sort((a,b)=>(+b.earned||0)-(+a.earned||0)||(+b.wagered||0)-(+a.wagered||0)).slice(0,15);
+  const rows=v.rows.slice().sort((a,b)=>(+b.earned||0)-(+a.earned||0)||(+b.wagered||0)-(+a.wagered||0)).slice(0,15);
   board.innerHTML='<div class="aff-board-head"><h3>'+IC('trophy')+' Top creator codes</h3><span>Ranked by gems earned via affiliate codes</span></div>'+
    '<div class="aff-table-head"><span>#</span><span>CODE</span><span>CREATOR</span><span>PLAYERS</span><span class="aff-col-wagered">WAGERED</span><span>EARNED</span></div>'+
    (rows.length?rows.map((r,i)=>'<div class="aff-row'+(r.mine?' mine':'')+'"><span class="aff-rank'+(i<3?' r'+(i+1):'')+'">'+(i+1)+'</span><span class="aff-row-code" title="'+extEsc(r.code)+'">'+extEsc(r.code)+'</span><span class="aff-row-creator">'+extAvatarHtml(r.creator,r.mine&&u&&u.avatar?u.avatar:'','aff-av')+'<span style="min-width:0"><b>'+extEsc(r.creator)+(r.mine?' <em>YOU</em>':'')+'</b><small>Level '+extEsc(r.lv||'—')+'</small></span></span><span class="aff-row-players">'+Math.max(0,Math.floor(+r.players||0))+'</span><span class="aff-row-wagered aff-col-wagered">'+GEM+' '+extShort(r.wagered||0)+'</span><span class="aff-row-earned">'+GEM+' '+extShort(r.earned||0)+'</span></div>').join(''):'<div class="aff-empty">No creator codes yet. Create your code to be the first on the board.</div>');
@@ -7092,6 +7229,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 setInterval(()=>{try{renderLevelRewardsTick()}catch(e){extLogErr(e)}},1000);
 setInterval(()=>{try{lbTick()}catch(e){extLogErr(e)}},1000);
 setInterval(()=>{try{cdHeartbeat()}catch(e){extLogErr(e)}},4000);
+setInterval(()=>{try{const sec=document.getElementById('affiliates');if(sec&&!sec.classList.contains('hidden')&&!document.hidden)affRefresh()}catch(e){extLogErr(e)}},7000);
+setTimeout(()=>{try{affFlushWagers()}catch(e){}},2500);
 let cdPollTick=0;
 setInterval(()=>{cdPollTick++;try{cdRenderWatch();cdHostPoll();cdGuestPoll();if(cdPollTick%4===0)cdSyncChatInvites();if(cdPollTick%3===0){const sec=document.getElementById('dice'),lobby=document.getElementById('cdLobby');if(sec&&!sec.classList.contains('hidden')&&lobby&&!lobby.classList.contains('hidden'))cdRenderLive()}}catch(e){extLogErr(e)}},500);
 window.addEventListener('pagehide',()=>{try{cdRemoveChatInvite(CD_TAB_ID)}catch(e){}});
