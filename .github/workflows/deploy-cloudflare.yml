@@ -1,8 +1,8 @@
 name: Deploy to Cloudflare
 
 # Every push to main builds the site and deploys the Worker bloxyturn.
-# Needs repo secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID,
-# and repo variables RBX_API and VERIFY_PROXY.
+# Needs repo secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID.
+# RBX_API and VERIFY_PROXY point at the rbx-proxy Worker on the bloxyturn.workers.dev subdomain.
 # Worker secrets (set once in Cloudflare, kept across deploys): BOT_API_KEY,
 # WALLET_SECRET, SESSION_SECRET. Shared features need the D1 binding in wrangler.toml.
 # The account must also have the rbx-proxy Worker; wrangler.toml binds it as RBX_PROXY.
@@ -23,24 +23,20 @@ permissions:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    env:
+      RBX_API: https://rbx-proxy.bloxyturn.workers.dev
+      VERIFY_PROXY: https://rbx-proxy.bloxyturn.workers.dev
     steps:
       - name: Check deploy settings
         id: cfg
         env:
           CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          RBX_API: ${{ vars.RBX_API }}
-          VERIFY_PROXY: ${{ vars.VERIFY_PROXY }}
         run: |
           if [ -z "$CF_API_TOKEN" ] || [ -z "$CF_ACCOUNT_ID" ]; then
             echo "ready=false" >> "$GITHUB_OUTPUT"
             echo "::warning::CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets are not set. Deploy skipped."
             exit 0
-          fi
-          if [ -z "$RBX_API" ] || [ -z "$VERIFY_PROXY" ]; then
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "::error::Set the repository variables RBX_API and VERIFY_PROXY before deploying."
-            exit 1
           fi
           echo "ready=true" >> "$GITHUB_OUTPUT"
 
@@ -56,9 +52,6 @@ jobs:
 
       - name: Build site
         if: steps.cfg.outputs.ready == 'true'
-        env:
-          RBX_API: ${{ vars.RBX_API }}
-          VERIFY_PROXY: ${{ vars.VERIFY_PROXY }}
         run: node bloxyunbox-site-src/cloudflare-build.mjs
 
       - name: Test

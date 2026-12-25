@@ -2,9 +2,9 @@
 
 Pet Simulator 99 wagering site: Mines, Blackjack, Color Dice Duels, Coinflip, Cases and Upgrader, plus shared chat, giveaways, live wallet, deposit bots and owner tools.
 
-**Live site:** https://bloxyturn.freebuff.site
+**Live site:** https://bloxyturn.bloxyturn.workers.dev
 
-This repo mirrors the live site. A push to `main` deploys the Worker `bloxyturn` to Cloudflare through GitHub Actions (see [Cloudflare deploy](#cloudflare-deploy-github-actions)). The main live site runs on Freebuff Sites: commit the change here, then deploy it there.
+This repo is the live site. A push to `main` deploys the Worker `bloxyturn` to Cloudflare through GitHub Actions (see [Cloudflare deploy](#cloudflare-deploy-github-actions)).
 
 ## Files
 
@@ -30,7 +30,7 @@ The build fails if the page meta version, the `SITE_CHANGELOG` top entry, the ch
 
 ## Run and deploy
 
-The live site runs on Freebuff Sites. Deploy with `bloxyunbox-site-src/manifest.json` (Worker `worker.js`, static folder `assets`, single-page-app fallback) from a Freebuff Sites project that has a D1 database bound as `DB`. The Worker creates its tables on first use.
+The live site runs on Cloudflare Workers. Deploy with `wrangler.toml` (Worker `bloxyturn`, static folder `assets`, single-page-app fallback, D1 database bound as `DB`). The Worker creates its tables on first use. `bloxyunbox-site-src/manifest.json` describes the same layout for Freebuff Sites.
 
 Before deploying your own copy, set the Roblox verify proxy URL in two places:
 
@@ -50,7 +50,7 @@ Every push to `main` runs `.github/workflows/deploy-cloudflare.yml`: it fills in
 GitHub repository settings:
 
 - Secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`. The token needs Account → Workers Scripts → Edit and, for the shared database, Account → D1 → Edit.
-- Variables: `RBX_API`, `VERIFY_PROXY` (the Roblox proxy URL).
+- Variables: none. The workflow uses `https://rbx-proxy.bloxyturn.workers.dev` for `RBX_API` and `VERIFY_PROXY`.
 
 Worker secrets (set in Cloudflare; they stay across deploys): `BOT_API_KEY` (same value as the bot `API_KEY`), `WALLET_SECRET` and `SESSION_SECRET`. Shared chat, wallet, giveaways and Roblox verification also need a D1 database bound as `DB`: put its id in the commented `[[d1_databases]]` block in `wrangler.toml`.
 
@@ -62,7 +62,7 @@ On Freebuff Sites, add the two secrets in Sites → Secrets. On the Cloudflare W
 
 ## Creator codes (affiliates)
 
-The page unlocks code creation after 5 games played. A player who creates a code gets a share link like `https://bloxyturn.freebuff.site/?code=CODE`. Players who open that link, or type the code on the Affiliates page, support the creator: 1% of each of their wagers goes to the creator, and they show on the creator's player count. Codes, supporters, the leaderboard and earnings live in the shared database (`DB`), so codes and share links work on any device; claiming moves earnings into the shared wallet. Without `DB` (or without a live verification session) the page keeps codes, the link and earnings in this browser only.
+The page unlocks code creation after 5 games played. A player who creates a code gets a share link like `https://bloxyturn.bloxyturn.workers.dev/?code=CODE`. Players who open that link, or type the code on the Affiliates page, support the creator: 1% of each of their wagers goes to the creator, and they show on the creator's player count. Codes, supporters, the leaderboard and earnings live in the shared database (`DB`), so codes and share links work on any device; claiming moves earnings into the shared wallet. Without `DB` (or without a live verification session) the page keeps codes, the link and earnings in this browser only.
 
 ## Tests
 
