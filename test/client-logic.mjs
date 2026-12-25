@@ -301,7 +301,7 @@ const gvCtx = {
   localStorage: {}, location: { hash: '' }, navigator: {},
   rbxGet: () => ({ id: '2899090777', name: 'Pizzabot_123', token: 'tok' }),
   authToken: () => 'sess', rbxSessionDead: () => false,
-  ownerAccess: () => true, ownerIs: () => false, devIs: () => false, staffIs: () => false,
+  ownerAccess: () => true, ownerIs: () => false, devIs: () => false, staffIs: () => false, testerIs: () => false,
   authHeaders: (h) => h || {},
   toast: (m) => gvToasts.push(m), SFX: { click() {}, error() {}, cashout() {} }, confirm: () => true,
   walletEsc: (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])),

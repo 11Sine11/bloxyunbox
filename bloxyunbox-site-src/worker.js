@@ -1,6 +1,7 @@
-const SITE_VERSION = '3.22';
+const SITE_VERSION = '3.23';
 const BUILTIN_OWNERS = ['PIZZABOT_123'];
 const OWNER_MAX = 100;
+const TESTER_MAX = 100;
 const CHAT_MAX_TEXT = 300;
 const CHAT_HISTORY = 60;
 const CHAT_POLL_LIMIT = 100;
@@ -46,16 +47,17 @@ function originOk(request, url) {
 /* ---- Database layer: Turso (SQL over HTTP) with a one-time copy from D1 ---- */
 const SCHEMA_SITE_META = 'CREATE TABLE IF NOT EXISTS site_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)';
 const SCHEMA_OWNERS = 'CREATE TABLE IF NOT EXISTS owners (name TEXT PRIMARY KEY COLLATE NOCASE, added_at INTEGER NOT NULL)';
+const SCHEMA_TESTERS = 'CREATE TABLE IF NOT EXISTS testers (name TEXT PRIMARY KEY COLLATE NOCASE, added_at INTEGER NOT NULL)';
 const SCHEMA_CHAT_MESSAGES = "CREATE TABLE IF NOT EXISTS chat_messages (id INTEGER PRIMARY KEY AUTOINCREMENT, author TEXT NOT NULL DEFAULT '', name TEXT NOT NULL, lv INTEGER NOT NULL DEFAULT 1, avatar TEXT NOT NULL DEFAULT '', text TEXT NOT NULL, reply_id TEXT NOT NULL DEFAULT '', reply_name TEXT NOT NULL DEFAULT '', reply_text TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL)";
 const SCHEMA_CHAT_TIMEOUTS = 'CREATE TABLE IF NOT EXISTS chat_timeouts (timeout_key TEXT PRIMARY KEY, ends_at INTEGER NOT NULL, created_at INTEGER NOT NULL)';
 const SCHEMA_SITE_PIN = "CREATE TABLE IF NOT EXISTS site_pin (id INTEGER PRIMARY KEY CHECK (id = 1), text TEXT NOT NULL, at INTEGER NOT NULL, by TEXT NOT NULL DEFAULT '')";
 const SCHEMA_GIVEAWAYS = "CREATE TABLE IF NOT EXISTS giveaways (id INTEGER PRIMARY KEY AUTOINCREMENT, host TEXT NOT NULL, title TEXT NOT NULL, value INTEGER NOT NULL DEFAULT 0, min_level INTEGER NOT NULL DEFAULT 1, ends_at INTEGER NOT NULL, created_at INTEGER NOT NULL, ended_at INTEGER)";
 const SCHEMA_GIVEAWAY_ENTRIES = "CREATE TABLE IF NOT EXISTS giveaway_entries (giveaway_id INTEGER NOT NULL, user_id TEXT NOT NULL, name TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, PRIMARY KEY (giveaway_id, user_id))";
 const SCHEMA_TESTMONEY = "CREATE TABLE IF NOT EXISTS test_money (name TEXT PRIMARY KEY COLLATE NOCASE, amount INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL, updated_by TEXT NOT NULL DEFAULT '', rev INTEGER NOT NULL DEFAULT 0)";
-const TURSO_SCHEMA = [SCHEMA_SITE_META, SCHEMA_OWNERS, SCHEMA_CHAT_MESSAGES, SCHEMA_CHAT_TIMEOUTS, SCHEMA_SITE_PIN, SCHEMA_GIVEAWAYS, SCHEMA_GIVEAWAY_ENTRIES, SCHEMA_TESTMONEY];
-let metaSchemaReady = false, ownersSchemaReady = false, pinSchemaReady = false, giveawaysSchemaReady = false, testmoneySchemaReady = false;
-function markSchemasReady() { metaSchemaReady = true; ownersSchemaReady = true; chatSchemaReady = true; pinSchemaReady = true; giveawaysSchemaReady = true; testmoneySchemaReady = true; }
-const MIGRATE_TABLES = ['site_meta', 'owners', 'chat_messages', 'chat_timeouts', 'site_pin', 'giveaways', 'giveaway_entries', 'test_money'];
+const TURSO_SCHEMA = [SCHEMA_SITE_META, SCHEMA_OWNERS, SCHEMA_TESTERS, SCHEMA_CHAT_MESSAGES, SCHEMA_CHAT_TIMEOUTS, SCHEMA_SITE_PIN, SCHEMA_GIVEAWAYS, SCHEMA_GIVEAWAY_ENTRIES, SCHEMA_TESTMONEY];
+let metaSchemaReady = false, ownersSchemaReady = false, testersSchemaReady = false, pinSchemaReady = false, giveawaysSchemaReady = false, testmoneySchemaReady = false;
+function markSchemasReady() { metaSchemaReady = true; ownersSchemaReady = true; testersSchemaReady = true; chatSchemaReady = true; pinSchemaReady = true; giveawaysSchemaReady = true; testmoneySchemaReady = true; }
+const MIGRATE_TABLES = ['site_meta', 'owners', 'testers', 'chat_messages', 'chat_timeouts', 'site_pin', 'giveaways', 'giveaway_entries', 'test_money'];
 const D1_MIGRATED_KEY = 'd1_migrated_at';
 const migrationJobs = new Map();
 
@@ -665,6 +667,89 @@ async function handleOwners(request, env, url) {
     return json({ ok: false, error: 'bad_action', message: 'Unknown owner action.' }, 400);
   } catch (error) {
     return json({ ok: false, error: 'owners_unavailable', message: 'The shared owner list is not available.' }, 503);
+  }
+}
+
+async function ensureTesterSchema(env) {
+  if (testersSchemaReady) return;
+  await env.DB.prepare(SCHEMA_TESTERS).run();
+  testersSchemaReady = true;
+}
+
+async function testersPayload(env) {
+  await ensureTesterSchema(env);
+  const result = await env.DB.prepare(
+    'SELECT name, added_at FROM testers ORDER BY added_at ASC, name COLLATE NOCASE ASC LIMIT 100'
+  ).all();
+  const rows = Array.isArray(result.results) ? result.results : [];
+  const testers = rows
+    .map((row) => ({ name: cleanOwnerName(row.name), at: Number(row.added_at) || 0 }))
+    .filter((row) => row.name);
+  return { ok: true, shared: true, testers };
+}
+
+async function handleTesters(request, env, url) {
+  if (!env.DB) {
+    return json({ ok: false, error: 'testers_unavailable', message: 'The shared tester list is not available.' }, 503);
+  }
+  try {
+    if (request.method === 'GET') {
+      return json(await testersPayload(env));
+    }
+    if (request.method !== 'POST') {
+      return json({ ok: false, error: 'method_not_allowed', message: 'Method not allowed.' }, 405);
+    }
+    if (!originOk(request, url)) {
+      return json({ ok: false, error: 'forbidden_origin', message: 'Tester changes must come from the site.' }, 403);
+    }
+    const session = await readSession(env, request);
+    if (!session) {
+      return json({ ok: false, error: 'verify_required', message: 'Verify your Roblox account as an owner before changing testers.' }, 401);
+    }
+    let body;
+    try {
+      body = await request.json();
+    } catch (error) {
+      return json({ ok: false, error: 'bad_request', message: 'Invalid request.' }, 400);
+    }
+    const actor = session.name;
+    const action = String((body && body.action) || '');
+    const name = cleanOwnerName(body && body.name);
+    const owners = await ownersPayload(env);
+    const isOwnerActor = !!actor && owners.owners.some((owner) => owner.name.toLowerCase() === actor.toLowerCase());
+    if (!isOwnerActor) {
+      return json({ ok: false, error: 'owner_only', message: 'Only verified owners can change testers.' }, 403);
+    }
+    const current = await testersPayload(env);
+    if (action === 'add') {
+      if (!name) {
+        return json({ ok: false, error: 'bad_name', message: 'Type a player name first.' }, 400);
+      }
+      if (current.testers.some((tester) => tester.name.toLowerCase() === name.toLowerCase())) {
+        return json({ ok: false, error: 'already_tester', message: name + ' already has the TESTER role.' }, 400);
+      }
+      if (current.testers.length >= TESTER_MAX) {
+        return json({ ok: false, error: 'tester_limit', message: 'The tester list is full.' }, 400);
+      }
+      await env.DB.prepare('INSERT OR IGNORE INTO testers (name, added_at) VALUES (?, ?)')
+        .bind(name, Date.now())
+        .run();
+      return json(await testersPayload(env));
+    }
+    if (action === 'remove') {
+      if (!name) {
+        return json({ ok: false, error: 'bad_name', message: 'Type a player name first.' }, 400);
+      }
+      const target = current.testers.find((tester) => tester.name.toLowerCase() === name.toLowerCase());
+      if (!target) {
+        return json({ ok: false, error: 'not_tester', message: 'That player is not a tester.' }, 400);
+      }
+      await env.DB.prepare('DELETE FROM testers WHERE lower(name) = lower(?)').bind(target.name).run();
+      return json(await testersPayload(env));
+    }
+    return json({ ok: false, error: 'bad_action', message: 'Unknown tester action.' }, 400);
+  } catch (error) {
+    return json({ ok: false, error: 'testers_unavailable', message: 'The shared tester list is not available.' }, 503);
   }
 }
 
@@ -2473,6 +2558,9 @@ export default {
     }
     if (url.pathname === '/api/owners') {
       return handleOwners(request, env, url);
+    }
+    if (url.pathname === '/api/testers') {
+      return handleTesters(request, env, url);
     }
     if (url.pathname === '/api/rbx/start') {
       return handleRbxStart(request, env, url);

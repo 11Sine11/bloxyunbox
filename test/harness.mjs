@@ -347,5 +347,39 @@ check('zero-value wallet pet is refused', r.status === 400 && r.json.error === '
 r = await call('/api/giveaways');
 check('public giveaway list shows the wallet pet giveaway', r.status === 200 && (r.json.giveaways || []).some((g) => g.title === 'Huge Bandana Shiba' && g.value === 20660000 && g.minLevel === 50), (r.json.giveaways || []).map((g) => g.title));
 
+// ── tester role: shared list, owners assign and remove it from the admin panel ──
+r = await call('/api/testers');
+check('tester list is public and starts empty', r.status === 200 && r.json.ok === true && r.json.shared === true && Array.isArray(r.json.testers) && r.json.testers.length === 0, r.json);
+
+r = await call('/api/testers', { method: 'POST', body: { action: 'add', name: 'TesterOne' } });
+check('tester add needs a verified owner session', r.status === 401 && r.json.error === 'verify_required', r.json);
+
+r = await call('/api/testers', { method: 'POST', headers: TEST_SESSION, body: { action: 'add', name: 'TesterOne' } });
+check('non-owner cannot add a tester', r.status === 403 && r.json.error === 'owner_only', r.json);
+
+r = await call('/api/testers', { method: 'POST', headers: OWNER_SESSION, body: { action: 'add', name: '  TesterOne  ' } });
+check('owner adds a tester', r.status === 200 && r.json.ok === true && (r.json.testers || []).some((t) => t.name === 'TesterOne'), r.json);
+
+r = await call('/api/testers', { method: 'POST', headers: OWNER_SESSION, body: { action: 'add', name: 'testerone' } });
+check('duplicate tester is refused', r.status === 400 && r.json.error === 'already_tester', r.json);
+
+r = await call('/api/testers', { method: 'POST', headers: OWNER_SESSION, body: { action: 'add', name: '   ' } });
+check('empty tester name is refused', r.status === 400 && r.json.error === 'bad_name', r.json);
+
+r = await call('/api/testers', { method: 'POST', headers: OWNER_SESSION, body: { action: 'nope', name: 'TesterOne' } });
+check('unknown tester action is refused', r.status === 400 && r.json.error === 'bad_action', r.json);
+
+r = await call('/api/testers');
+check('tester list is shared with every visitor', r.status === 200 && r.json.shared === true && (r.json.testers || []).some((t) => t.name === 'TesterOne'), r.json);
+
+r = await call('/api/testers', { method: 'POST', headers: TEST_SESSION, body: { action: 'remove', name: 'TesterOne' } });
+check('non-owner cannot remove a tester', r.status === 403 && r.json.error === 'owner_only', r.json);
+
+r = await call('/api/testers', { method: 'POST', headers: OWNER_SESSION, body: { action: 'remove', name: 'testerone' } });
+check('owner removes a tester', r.status === 200 && r.json.ok === true && (r.json.testers || []).length === 0, r.json);
+
+r = await call('/api/testers', { method: 'POST', headers: OWNER_SESSION, body: { action: 'remove', name: 'TesterOne' } });
+check('removing a missing tester is refused', r.status === 400 && r.json.error === 'not_tester', r.json);
+
 console.log(failures ? `\n${failures} FAILED` : '\nall checks passed');
 process.exit(failures ? 1 : 0);
