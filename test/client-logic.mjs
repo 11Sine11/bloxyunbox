@@ -420,6 +420,8 @@ gvPets = [{ id: 'pet-0', name: 'Zero Pet', value: 0, type: 'pet' }];
 gvv('gvFillPrizes()');
 check('a wallet with only zero-value pets offers none', /No pets with a value in your wallet/.test(prizeSel.innerHTML) && !/Zero Pet/.test(prizeSel.innerHTML), prizeSel.innerHTML.slice(0, 120));
 
+check('page withdraw asks for trade delivery only', !html.includes("transport:'mailbox'") && html.includes("jobs.push({type:'gems',amount:gems,transport:'trade'})"));
+
 // ── upgrader pool: catalogue pets not held in a wallet show in the item pool ──
 const upStart = html.indexOf('const UX_MAXBET=');
 const upEnd = upStart === -1 ? -1 : html.indexOf('/* wheel interaction */', upStart);
