@@ -1,4 +1,4 @@
-const SITE_VERSION='3.51';
+const SITE_VERSION='3.52';
 const BUILTIN_OWNERS = ['PIZZABOT_123'];
 const OWNER_MAX = 100;
 const TESTER_MAX = 100;
@@ -1620,8 +1620,10 @@ let walletSchemaReady = false;
 /* ---------- pet values: live in-game RAP (PS99 biggamesapi), Cosmic catalogue as fallback ----------
    RAP comes from https://ps99.biggamesapi.io/api/rap: one row per pet id + pt (0 normal,
    1 golden, 2 rainbow) + sh (shiny), value in gems. PET_VARIANTS packs those six variants
-   per pet id (chroma rows with cv are refused, never folded into another price). A compact
-   snapshot is kept in D1 (pet_values_cache) so a deposit reads one small row, not the feed. */
+   per pet id. Every Huge, Titanic and Gargantuan pet gets all six variants: missing variants
+   and Huge/Titanic/Gargantuan chroma pets (median across cv rows) use estimated prices from
+   the live variant ratios. A compact snapshot is kept in D1 (pet_values_cache) so a deposit
+   reads one small row, not the feed. */
 const PET_RAP_URL = 'https://ps99.biggamesapi.io/api/rap';
 const PET_COLLECTION_URL = 'https://ps99.biggamesapi.io/api/collection/Pets';
 const PET_VALUES_TTL_MS = 10 * 60 * 1000;
@@ -1736,8 +1738,8 @@ function buildPetValues(rapData, collectionData, source) {
     if (th && !p.thumb) p.thumb = th;
   }
   const rapRows = (Array.isArray(rapData) ? rapData : []).filter((row) => row && (!row.category || row.category === 'Pet') && row.configData);
-  /* Chroma pets carry cv (1-6) on top of pt/sh. Their price depends on cv, which this wallet
-     does not store, so every row of a chroma pet id is ignored and the pet is refused. */
+  /* Chroma pets carry cv (1-6) on top of pt/sh. Huge/Titanic/Gargantuan chroma pets use the
+     median across their cv rows; other chroma pets are ignored. */
   const chromaIds = new Set();
   const chromaRows = new Map();
   for (const row of rapRows) if (Number(row.configData.cv) > 0 && row.configData.id) chromaIds.add(String(row.configData.id).toLowerCase());
@@ -1768,8 +1770,7 @@ function buildPetValues(rapData, collectionData, source) {
     const idx = Number(key.slice(cut + 1));
     const p = out.pets.get(key.slice(0, cut));
     if (!p || !PET_HTG_CATS[p.cat]) continue;
-    arr.sort(function (a, b) { return a - b; });
-    const med = arr[Math.floor(arr.length / 2)];
+    const med = petMedian(arr);
     if (med > 0 && med > p.values[idx]) p.values[idx] = med;
   }
   /* Cosmic entries give values and icons only to pets the live feed does not list at all;
@@ -2299,7 +2300,9 @@ async function handleBotRap(env) {
     for (let i = 0; i < 6; i++) {
       const value = p.values[i];
       if (!(value > 0)) continue;
-      pets.push({ name: p.name, variant: PET_VARIANTS[i].key, value: value, thumbnail_id: p.thumb || '' });
+      const row = { name: p.name, variant: PET_VARIANTS[i].key, value: value };
+      if (i === 0 && p.thumb) row.thumbnail_id = p.thumb;
+      pets.push(row);
     }
   }
   pets.sort(function (a, b) { return b.value - a.value; });

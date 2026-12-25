@@ -382,7 +382,7 @@ check('values API lists all six variants for a Huge, Titanic or Gargantuan pet',
   r.json.pets.some((p) => p.variant === 'Shiny Rainbow' && p.value === 68860000000) && r.json.pets.some((p) => p.variant === 'Shiny Golden' && p.value > 0),
   r.json.pets);
 
-// ── RAP pricing for every variant, gems 1:1, unknown/zero-RAP/chroma refused, long names kept ──
+// ── RAP pricing for every variant, gems 1:1, missing/zero-RAP/chroma estimated, long names kept ──
 const VAR_SESSION = { Authorization: 'Bearer ' + sessionToken('7007007', 'VariantOwner') };
 const wait = (ms) => new Promise((res) => setTimeout(res, ms));
 r = await call('/api/wallet/session', { method: 'POST', headers: VAR_SESSION, body: { roblox_id: '7007007' } });
