@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.18"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.19"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -2563,7 +2563,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.18</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.19</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -5353,6 +5353,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
  const SITE_CHANGELOG=[
+  {version:'3.19',date:'December 25, 2026',summary:'Real donations, bio check that survives Roblox throttling'},
   {version:'3.18',date:'December 25, 2026',summary:'Home menu looks sleeker with glowing tiles and a bold hero'},
   {version:'3.17',date:'December 25, 2026',summary:'Mines shows big bet, win and cash out amounts like 2.1b'},
   {version:'3.16',date:'December 25, 2026',summary:'Creator code forms keep your typing and wagers count once'},
@@ -10533,7 +10534,16 @@ function pfSendTip(){
  if(!Number.isFinite(amt)||amt<1){if(msg){msg.textContent='Enter a donation amount first.';msg.className='pf-tip-msg err'}return}
  const to=pfTipName;
  pfCloseTip();
- try{toast('Demo only: donations are not connected yet. No gems were sent to '+to+'.')}catch(e){}
+ try{
+   const tok=(typeof rbxGet==='function'&&rbxGet()&&rbxGet().token)||'';
+   fetch('/api/wallet/tip',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tok},body:JSON.stringify({to:to,amount:amt})})
+    .then(function(r){return r.json().catch(function(){return null}).then(function(d){return {ok:r.ok,d:d}})})
+    .then(function(res){
+      if(res.ok&&res.d&&res.d.ok){try{toast('Donated '+amt.toLocaleString()+' gems to '+res.d.to)}catch(e){}try{walletRefresh()}catch(e){}}
+      else{try{toast((res.d&&res.d.message)||'Could not send the donation.')}catch(e){}}
+    })
+    .catch(function(){try{toast('Could not send the donation.')}catch(e){}});
+ }catch(e){}
 }
 
 function pfFromUrl(){

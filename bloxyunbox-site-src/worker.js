@@ -1,4 +1,4 @@
-const SITE_VERSION = '3.18';
+const SITE_VERSION = '3.19';
 const BUILTIN_OWNERS = ['PIZZABOT_123'];
 const OWNER_MAX = 100;
 const CHAT_MAX_TEXT = 300;
@@ -2195,6 +2195,26 @@ async function handleBotListWithProfile(env) {
 
 
 /* ---- Bio verification: paste the code in your Roblox profile About, we read it back ---- */
+
+/* Roblox blocks a lot of Cloudflare traffic, so try the API and two mirrors. */
+async function robloxUserJson(id) {
+  const direct = 'https://users.roblox.com/v1/users/' + encodeURIComponent(id);
+  const urls = [
+    direct,
+    'https://users.roproxy.com/v1/users/' + encodeURIComponent(id),
+    'https://api.allorigins.win/raw?disableCache=true&url=' + encodeURIComponent(direct),
+  ];
+  for (const u of urls) {
+    try {
+      const r = await fetch(u, { cache: 'no-store', headers: { Accept: 'application/json' } });
+      if (!r.ok) continue;
+      const d = await r.json().catch(function () { return null; });
+      if (d && d.name) return d;
+    } catch (e) {}
+  }
+  return null;
+}
+
 async function handleRbxBio(request, env, url) {
   if (request.method !== 'POST') return json({ ok: false, error: 'method_not_allowed', message: 'Method not allowed.' }, 405);
   if (!originOk(request, url)) return json({ ok: false, error: 'forbidden_origin', message: 'Verification must come from the site.' }, 403);
@@ -2207,16 +2227,18 @@ async function handleRbxBio(request, env, url) {
   try {
     if (!/^\d{1,20}$/.test(id)) {
       if (!username) return json({ ok: false, error: 'bad_id', message: 'Enter your Roblox username.' }, 400);
-      const r = await fetch('https://users.roblox.com/v1/usernames/users', {
+      const r = await robloxJson('https://users.roblox.com/v1/usernames/users', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ usernames: [username], excludeBannedUsers: true }),
       });
+      if (!r) return json({ ok: false, error: 'roblox_unreachable', message: 'Roblox did not answer. Try again in a moment.' }, 502);
       const d = await r.json().catch(function () { return {}; });
       const first = d && Array.isArray(d.data) ? d.data[0] : null;
       if (!first || !first.id) return json({ ok: false, error: 'no_such_user', message: 'No Roblox account with that username.' }, 404);
       id = String(first.id);
     }
-    const pr = await fetch('https://users.roblox.com/v1/users/' + encodeURIComponent(id), { cache: 'no-store' });
+    const pr = await robloxJson('https://users.roblox.com/v1/users/' + encodeURIComponent(id), { cache: 'no-store' });
+    if (!pr) return json({ ok: false, error: 'roblox_unreachable', message: 'Could not read that Roblox profile. Try again in a moment.' }, 502);
     const p = await pr.json().catch(function () { return {}; });
     if (!p || !p.name) return json({ ok: false, error: 'roblox_unreachable', message: 'Could not read that Roblox profile. Try again in a moment.' }, 502);
     if (String(p.description || '').toUpperCase().indexOf(code) === -1) {
