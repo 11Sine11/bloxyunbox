@@ -261,6 +261,12 @@ check('tip over balance is refused with a message', tipBad.ok === false && /not 
 const tipSelf = await sandbox.walletTipSend('Tester', 5);
 check('tip to yourself is refused', tipSelf.ok === false && /yourself/i.test(tipSelf.d.message || ''), tipSelf.d);
 
+// a tip right after a local win pushes the pending sync first, so the new balance is on the server
+sandbox.wallet = 11345678;
+sandbox.walletPush();
+const tipFlush = await sandbox.walletTipSend('Tippy', 11000000);
+check('tip flushes a pending sync first', tipFlush.ok === true && tipFlush.d && tipFlush.d.ok === true && tipFlush.d.gems === 345678, tipFlush.d);
+
 // ── level curve: runs the level block exactly as it sits inside bloxyunbox.html ──
 const lvlStart = html.indexOf('/* ---- level / xp:');
 const lvlEnd = html.indexOf('/* ---- dropdown menus ---- */', lvlStart);

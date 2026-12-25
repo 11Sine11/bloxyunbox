@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.25"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.26"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -2034,7 +2034,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
 </div><div class="garland"></div></header>
 <div class="layout">
 <main class="main">
-<div class="v3top" id="v3top"><div class="v3top-left"><button type="button" class="sb-toggle" onclick="sbOpen()" aria-label="Open menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg></button><div class="lvlcard" onclick="page('wallet')"><span class="me-av"><svg class="ic " aria-hidden="true"><use href="#i-user"/></svg></span><div class="lvtxt"><b class="rbx-name">Guest</b><div class="xp"><i id="topXp"></i></div></div><span class="lvbadge" id="topLv">1</span></div></div><div class="walletbox"><div id="winPop" aria-live="polite"></div><svg class="ic gem big" aria-hidden="true"><use href="#i-gem"/></svg><b id="topBal">0</b><button data-p="wallet" onclick="page('wallet')"><svg class="ic " aria-hidden="true"><use href="#i-wallet"/></svg><span>WALLET</span></button></div><div class="v3top-right"><div class="notif-wrap"><button class="navbtn sq" id="bellBtn" onclick="toggleNotifs(event)" aria-label="Notifications" aria-haspopup="true" aria-expanded="false" aria-controls="notifPanel"><span class="ib"><svg class="ic " aria-hidden="true"><use href="#i-bell"/></svg></span><span class="nbdg hidden" id="bellBadge" aria-hidden="true"></span></button><div class="notif-panel hidden" id="notifPanel" role="dialog" aria-label="Notifications"><div class="notif-head"><b>Notifications</b><span>Rain winnings</span></div><div class="notif-list" id="notifList"></div><div class="notif-empty hidden" id="notifEmpty"><svg class="ic " aria-hidden="true"><use href="#i-cloud"/></svg><b>No notifications yet</b><span>Rain winnings will show up here.</span></div></div></div></div></div>
+<div class="v3top" id="v3top"><div class="v3top-left"><button type="button" class="sb-toggle" onclick="sbOpen()" aria-label="Open menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg></button><div class="lvlcard" onclick="page('wallet')"><span class="me-av"><svg class="ic " aria-hidden="true"><use href="#i-user"/></svg></span><div class="lvtxt"><b class="rbx-name">Guest</b><div class="xp"><i id="topXp"></i></div></div><span class="lvbadge" id="topLv">1</span></div></div><div class="walletbox"><div id="winPop" aria-live="polite"></div><svg class="ic gem big" aria-hidden="true"><use href="#i-gem"/></svg><b id="topBal">0</b><button data-p="wallet" onclick="page('wallet')" aria-label="Wallet"><svg class="ic " aria-hidden="true"><use href="#i-wallet"/></svg><span>WALLET</span></button></div><div class="v3top-right"><div class="notif-wrap"><button class="navbtn sq" id="bellBtn" onclick="toggleNotifs(event)" aria-label="Notifications" aria-haspopup="true" aria-expanded="false" aria-controls="notifPanel"><span class="ib"><svg class="ic " aria-hidden="true"><use href="#i-bell"/></svg></span><span class="nbdg hidden" id="bellBadge" aria-hidden="true"></span></button><div class="notif-panel hidden" id="notifPanel" role="dialog" aria-label="Notifications"><div class="notif-head"><b>Notifications</b><span>Wallet alerts</span></div><div class="notif-list" id="notifList"></div><div class="notif-empty hidden" id="notifEmpty"><svg class="ic " aria-hidden="true"><use href="#i-cloud"/></svg><b>No notifications yet</b><span>New alerts will show up here.</span></div></div></div></div></div>
 <div id="mobPin" class="mobpin hidden" role="status" aria-live="polite" aria-label="Pinned message"></div>
 <section id="home">
 <div class="v3home">
@@ -2446,7 +2446,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
 <section id="leaderboard" class="hidden lb">
  <div class="lb-head">
   <div>
-   <div class="lb-eyebrow">LEADERBOARD</div> <h1><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg>Leaderboards</h1> <p class="lb-sub">Most wagered across all games this month. Standings and prizes are saved in this browser only. Top 3 win wallet prizes when the board resets on the 1st.</p>
+   <div class="lb-eyebrow">LEADERBOARD</div> <h1><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg>Leaderboards</h1> <p class="lb-sub">Most wagered across all games this month. Standings are saved in this browser only.</p>
   </div>
   <div class="lb-refresh" id="lbRefresh" title="The board refreshes every 30 seconds">
    <span class="lb-refresh-ring" aria-hidden="true"><svg class="ic"><use href="#i-clock"/></svg></span>
@@ -2493,9 +2493,9 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
   <div class="lb-board-head"><h3><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg>Top Wagerers</h3><span class="muted" id="lbBoardNote">This month · saved in this browser</span></div>
   <div class="lb-thead" id="lbThead"><span>RANK</span><span>PLAYER</span><span>WAGERED</span></div>
   <div class="lb-rows" id="lbRows"></div>
-  <div class="lb-empty" id="lbEmpty"><svg class="ic big" aria-hidden="true"><use href="#i-trophy"/></svg><h3>No wagers on the board yet</h3><p>Wager on any game to take the first spot. The board resets on the 1st of each month, and the top 3 win gems.</p><button class="btn" onclick="page('upgrader')"><svg class="ic" aria-hidden="true"><use href="#i-upgrade"/></svg>Play Upgrader</button></div>
+  <div class="lb-empty" id="lbEmpty"><svg class="ic big" aria-hidden="true"><use href="#i-trophy"/></svg><h3>No wagers on the board yet</h3><p>Wager on any game to take the first spot. The board resets on the 1st of each month.</p><button class="btn" onclick="page('upgrader')"><svg class="ic" aria-hidden="true"><use href="#i-upgrade"/></svg>Play Upgrader</button></div>
  </div>
- <p class="lb-note"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg><span>Saved in this browser and shared across tabs. Top 3 prizes are paid to your wallet when the board resets on the 1st.</span></p>
+ <p class="lb-note"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg><span>Saved in this browser and shared across tabs. The board resets on the 1st of each month.</span></p>
 </section>
 <section id="levelrewards" class="hidden">
 <div class="lr-wrap">
@@ -2554,7 +2554,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
 </div></section></main><button type="button" class="chat-fab" id="chatOpenBtn" onclick="chatSetOpen(true)" aria-controls="chatPanel" aria-expanded="false" aria-label="Open chat" title="Open chat"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg><span>Chat</span></button><aside class="chat" id="chatPanel" aria-label="Chat"><div class="chattop"><button type="button" class="chat-close" id="chatCloseBtn" onclick="chatSetOpen(false)" aria-label="Close chat" title="Close chat"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div>
 <div id="chatView"><div id="chatPin" class="chatpin hidden" role="status" aria-live="polite" aria-label="Pinned message"></div><div class="rain hidden" id="rainCard" role="region" aria-label="Rain"><div class="rain-top"><span class="rain-ring" id="rainRing" role="timer" aria-label="Time left"><svg viewBox="0 0 44 44" aria-hidden="true"><circle class="rain-ring-bg" cx="22" cy="22" r="19"/><circle class="rain-ring-fg" id="rainRingFg" cx="22" cy="22" r="19"/></svg><b id="rainSecs">60</b></span><div class="rain-main"><div class="rain-row1"><span class="rain-pool"><svg class="ic gem" aria-hidden="true"><use href="#i-gem"/></svg><b id="rainPool">0</b></span><span class="rain-in" title="Players who joined"><b id="rainN">0</b> in</span></div><div class="rain-who"><span class="rain-av" id="rainAv" aria-hidden="true"></span><b id="rainWho"></b></div><div class="rain-msg" id="rainMsg"></div></div><button type="button" class="rain-add" id="rainAddBtn" onclick="chatOpenRainAdd()" aria-label="Add gems to this rain"><span aria-hidden="true">+</span> Add</button></div><button class="btn rain-btn" id="rainBtn" onclick="joinRain()" disabled>Join rain</button></div>
 <div id="chatNet" class="chatnet hidden" role="status" aria-live="polite"></div>
-<div id="msgs" class="msgs" role="log" aria-label="Chat messages"></div><div class="chat-compose"><div class="chat-mentions hidden" id="chatMentions" role="listbox" aria-label="Mention a player"></div><div class="chat-reply-bar hidden" id="chatReplyBar"><span class="crb-ic" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M9.5 7 4.5 12l5 5M4.5 12h9.2a5.3 5.3 0 0 1 5.3 5.3V19" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div class="crb-main"><b id="chatReplyName"></b><span id="chatReplyText"></span></div><button type="button" class="crb-x" id="chatReplyCancel" onclick="chatCancelReply()" aria-label="Cancel reply" title="Cancel reply"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div><div class="chatinput"><button type="button" class="chat-at" id="chatMentionBtn" onmousedown="event.preventDefault()" onclick="chatMentionBtnClick()" aria-label="Mention someone" title="Mention someone"><svg class="ic" aria-hidden="true"><use href="#i-smile"/></svg></button><input id="chatText" type="text" placeholder="Send a message ..." autocomplete="off" maxlength="300" aria-label="Chat message" aria-autocomplete="list" aria-controls="chatMentions" aria-expanded="false" oninput="chatInputChange()" onkeydown="chatInputKey(event)" onclick="chatInputChange()"><button type="button" class="chat-send" onclick="sendChat()" aria-label="Send message" title="Send message"><svg class="ic" aria-hidden="true"><use href="#i-send"/></svg></button></div><div class="chat-actions"><button type="button" class="chat-act ca-tip" id="chatTipBtn" onclick="chatOpenTip()"><svg class="ic" aria-hidden="true"><use href="#i-tipgift"/></svg><span>Donate</span></button><button type="button" class="chat-act ca-rain" id="chatRainBtn" onclick="chatOpenRain()"><svg class="ic" aria-hidden="true"><use href="#i-rain"/></svg><span>Rain</span></button><button type="button" class="chat-act ca-rules" id="chatRulesBtn" onclick="chatTab('rules')"><svg class="ic" aria-hidden="true"><use href="#i-note"/></svg><span>Rules</span></button></div><div class="chat-timeout hidden" id="chatTimeoutNote" role="status" aria-live="polite"></div></div></div>
+<div id="msgs" class="msgs" role="log" aria-label="Chat messages"></div><div class="chat-compose"><div class="chat-mentions hidden" id="chatMentions" role="listbox" aria-label="Mention a player"></div><div class="chat-reply-bar hidden" id="chatReplyBar"><span class="crb-ic" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M9.5 7 4.5 12l5 5M4.5 12h9.2a5.3 5.3 0 0 1 5.3 5.3V19" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div class="crb-main"><b id="chatReplyName"></b><span id="chatReplyText"></span></div><button type="button" class="crb-x" id="chatReplyCancel" onclick="chatCancelReply()" aria-label="Cancel reply" title="Cancel reply"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div><div class="chatinput"><button type="button" class="chat-at" id="chatMentionBtn" onmousedown="event.preventDefault()" onclick="chatMentionBtnClick()" aria-label="Mention someone" title="Mention someone"><svg class="ic" aria-hidden="true"><use href="#i-smile"/></svg></button><input id="chatText" type="text" placeholder="Send a message ..." autocomplete="off" maxlength="300" aria-label="Chat message" aria-autocomplete="list" aria-controls="chatMentions" aria-expanded="false" oninput="chatInputChange()" onkeydown="chatInputKey(event)" onclick="chatInputChange()"><button type="button" class="chat-send" onclick="sendChat()" aria-label="Send message" title="Send message"><svg class="ic" aria-hidden="true"><use href="#i-send"/></svg></button></div><div class="chat-actions"><button type="button" class="chat-act ca-tip" id="chatTipBtn" onclick="chatOpenTip()"><svg class="ic" aria-hidden="true"><use href="#i-tipgift"/></svg><span>Donate</span></button><button type="button" class="chat-act ca-rules" id="chatRulesBtn" onclick="chatTab('rules')"><svg class="ic" aria-hidden="true"><use href="#i-note"/></svg><span>Rules</span></button></div><div class="chat-timeout hidden" id="chatTimeoutNote" role="status" aria-live="polite"></div></div></div>
 <div id="rulesView" class="rules hidden" tabindex="-1" role="region" aria-label="Chat rules"><h3>Chat rules</h3><div class="rules-list">
 <div class="rule-item"><span class="rule-num">1</span><div class="rule-copy"><strong>No begging</strong><span>Don't ask for gems, donations, rain, items or loans.</span></div></div>
 <div class="rule-item"><span class="rule-num">2</span><div class="rule-copy"><strong>No cuss words</strong><span>Swear words and slurs time you out of chat for 2 minutes.</span></div></div>
@@ -2571,7 +2571,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.25</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.26</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -3918,9 +3918,21 @@ function walletLiveUi(){
 /* Send a gem tip or profile donation from the shared wallet. Resolves to {ok, d}. */
 function walletTipSend(to, amount){
   function post(){
-    return walletApi('/api/wallet/tip', {method:'POST', body:{to:String(to||''), amount:Math.floor(+amount||0)}})
+    var flush = Promise.resolve();
+    try {
+      if (walletSyncTimer || walletSyncBusy || walletSyncQueued) {
+        walletPushNow();
+        flush = new Promise(function(res){ var n=0; (function wait(){ if (!walletSyncBusy || n++ > 40) return res(); setTimeout(wait, 25); })(); });
+      }
+    } catch(e) {}
+    return flush.catch(function(){}).then(function(){
+      return walletApi('/api/wallet/tip', {method:'POST', body:{to:String(to||''), amount:Math.floor(+amount||0)}});
+    })
       .then(function(d){ return {ok:true, d:d}; })
-      .catch(function(e){ return {ok:false, d:{message:(e&&e.message)||'Could not send the donation.'}}; });
+      .catch(function(e){
+        if (e && e.code === 'bad_token') { WALLET_LIVE = false; walletTokenSave(''); walletLiveUi(); }
+        return {ok:false, d:{message:(e&&e.message)||'Could not send the donation.'}};
+      });
   }
   var ready = (WALLET_LIVE && walletToken) ? Promise.resolve(true) : walletConnect();
   return Promise.resolve(ready).then(function(ok){
@@ -5375,6 +5387,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'3.26',date:'December 25, 2026',summary:'Chat rain and fake leaderboard prizes removed, small fixes'},
   {version:'3.25',date:'December 25, 2026',summary:'Demo buttons and labels removed, mobile layout fixed'},
   {version:'3.24',date:'December 25, 2026',summary:'TESTER panel: no double adds, stale lists fixed'},
   {version:'3.23',date:'December 25, 2026',summary:'New green TESTER role you can give from the admin panel'},
@@ -7085,7 +7098,7 @@ function cdExitJoinedRoom(){
 
 /* ===== Leaderboard: current month, live refresh every 30 seconds, top 3 prizes on reset ===== */
 const LB_KEY='bloxyLeaderboardV1',LB_SEED_KEY='bloxyLeaderboardSeededV1',LB_REFRESH_MS=30000,LB_PERIOD_KEY='bloxyLeaderboardPeriodV1';
-const LB_PRIZES=[1000000000,500000000,250000000];
+const LB_PRIZES=[0,0,0];
 let lbNextRefresh=Date.now()+LB_REFRESH_MS,lbSeenMonth=lbMonthKey(Date.now());
 function lbDayKey(ts){const d=new Date(ts);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function lbMonthKey(ts){const d=new Date(ts);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
@@ -7211,26 +7224,10 @@ function lbMonthWinners(raw,month){
  return rows.slice(0,3).map((r,i)=>({id:r.id,name:r.name,avatar:r.avatar,avatarFull:r.avatarFull,rbxId:r.rbxId,lv:r.lv,total:r.total,updatedAt:r.updatedAt,rank:i+1,prize:LB_PRIZES[i]}));
 }
 function lbSettleMonths(months,newMonth,now){
- const raw=lbRawPlayers(),self=lbSelf(),wins=[];
- for(const month of months){
-  for(const w of lbMonthWinners(raw,month))if(lbIsSelfEntry(w.id,w.name,self))wins.push({...w,month});
- }
- // Claim the new month first so another tab or a reload cannot settle the same months twice.
+ // The board is saved in this browser only, so it resets each month and pays no prizes.
  try{localStorage.setItem(LB_PERIOD_KEY,newMonth)}catch(e){}
- let paid=0,topRank=0,topPrize=0;
- for(const w of wins){paid+=w.prize;if(!topRank||w.rank<topRank||(w.rank===topRank&&w.prize>topPrize)){topRank=w.rank;topPrize=w.prize}}
- if(paid>0){
-  wallet+=paid;
-  for(const w of wins)walletLog('Monthly leaderboard · '+lbPlace(w.rank)+' place',w.prize,'Paid at monthly reset',true);
-  try{persist()}catch(e){extLogErr(e)}
- }
- // Clear the finished board only after the payout is saved.
  try{localStorage.removeItem(LB_KEY);for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&k.indexOf(LB_PREFIX)===0)localStorage.removeItem(k)}}catch(e){}
- if(paid>0){
-  const single=wins.length===1;
-  setTimeout(()=>{try{toast(single?('Monthly reset! You won '+short(paid)+' gems for '+lbPlace(topRank)+' place.'):('Monthly reset! You won '+short(paid)+' gems from monthly leaderboard prizes.'))}catch(e){}},60);
- }
- return {months,newMonth,paid,myRank:topRank,myPrize:topPrize};
+ return {months,newMonth,paid:0,myRank:0,myPrize:0};
 }
 function lbEnsurePeriod(now){
  now=now||Date.now();const month=lbMonthKey(now);let period='';
@@ -7283,14 +7280,12 @@ function lbBackfillFullAvatars(rows){
   }).catch(()=>{});
  }
 }
-function lbPrizeChip(rank){
- return '<span class="lb-prize-chip" title="'+lbPlace(rank)+' place prize, paid when the month resets">'+GEM+'<b>'+short(LB_PRIZES[rank-1]||0)+'</b></span>';
-}
+
 function lbPodHtml(row,rank){
  const place=lbPlace(rank);
- if(!row)return '<div class="lb-pod r'+rank+' is-empty" data-rank="'+rank+'"><div class="lb-pod-stage"><div class="lb-pod-pillar" aria-hidden="true"><span class="lb-pod-place">'+place+'</span><span class="lb-pod-placelbl">PLACE</span></div></div><div class="lb-pod-card"><span class="lb-pod-snowcap" aria-hidden="true"></span><div class="lb-pod-id"><span class="lb-pod-meta"><b class="lb-pod-name">Open slot</b><small class="lb-pod-lv">NO PLAYER</small></span></div><div class="lb-pod-wager">'+GEM+'<b>—</b><small>WAGERED</small></div><div class="lb-pod-prize"><span class="lb-prize-lbl">PRIZE</span>'+lbPrizeChip(rank)+'</div></div></div>';
+ if(!row)return '<div class="lb-pod r'+rank+' is-empty" data-rank="'+rank+'"><div class="lb-pod-stage"><div class="lb-pod-pillar" aria-hidden="true"><span class="lb-pod-place">'+place+'</span><span class="lb-pod-placelbl">PLACE</span></div></div><div class="lb-pod-card"><span class="lb-pod-snowcap" aria-hidden="true"></span><div class="lb-pod-id"><span class="lb-pod-meta"><b class="lb-pod-name">Open slot</b><small class="lb-pod-lv">NO PLAYER</small></span></div><div class="lb-pod-wager">'+GEM+'<b>—</b><small>WAGERED</small></div></div></div>';
  const nm=escapeMarket(row.name),prof='data-profile="'+nm+'" title="View '+nm+' profile" aria-label="View '+nm+' profile"';
- return '<div class="lb-pod r'+rank+(row.you?' is-you':'')+'" data-rank="'+rank+'"><div class="lb-pod-stage"><div class="lb-pod-pillar" aria-hidden="true"><span class="lb-pod-place">'+place+'</span><span class="lb-pod-placelbl">PLACE</span></div><button type="button" class="lb-pod-open" '+prof+'>'+lbAvatarHtml(row,'lb-av',true)+'</button></div><div class="lb-pod-card"><span class="lb-pod-snowcap" aria-hidden="true"></span><div class="lb-pod-id"><button type="button" class="lb-pod-mini" '+prof+'>'+lbAvatarHtml(row,'lb-av lb-av-sm')+'</button><span class="lb-pod-meta"><small class="lb-pod-lv">LV '+row.lv+'</small><span class="lb-pod-name-row"><b class="lb-pod-name" title="'+nm+'">'+nm+'</b>'+roleTagsHtml(row.name)+(row.you?'<em class="lb-you">YOU</em>':'')+'</span></span></div><div class="lb-pod-wager" title="'+fmt(row.total)+' gems wagered">'+GEM+'<b>'+bjF(row.total)+'</b><small>WAGERED</small></div><div class="lb-pod-prize"><span class="lb-prize-lbl">PRIZE</span>'+lbPrizeChip(rank)+'</div></div></div>';
+ return '<div class="lb-pod r'+rank+(row.you?' is-you':'')+'" data-rank="'+rank+'"><div class="lb-pod-stage"><div class="lb-pod-pillar" aria-hidden="true"><span class="lb-pod-place">'+place+'</span><span class="lb-pod-placelbl">PLACE</span></div><button type="button" class="lb-pod-open" '+prof+'>'+lbAvatarHtml(row,'lb-av',true)+'</button></div><div class="lb-pod-card"><span class="lb-pod-snowcap" aria-hidden="true"></span><div class="lb-pod-id"><button type="button" class="lb-pod-mini" '+prof+'>'+lbAvatarHtml(row,'lb-av lb-av-sm')+'</button><span class="lb-pod-meta"><small class="lb-pod-lv">LV '+row.lv+'</small><span class="lb-pod-name-row"><b class="lb-pod-name" title="'+nm+'">'+nm+'</b>'+roleTagsHtml(row.name)+(row.you?'<em class="lb-you">YOU</em>':'')+'</span></span></div><div class="lb-pod-wager" title="'+fmt(row.total)+' gems wagered">'+GEM+'<b>'+bjF(row.total)+'</b><small>WAGERED</small></div></div></div>';
 }
 function lbRowHtml(r){
  const nm=escapeMarket(r.name);
@@ -7302,7 +7297,7 @@ function renderLeaderboard(){
  const rows=lbRanking(now),top=[null,null,null,null];rows.slice(0,3).forEach(r=>{top[r.rank]=r});
  const podium=document.getElementById('lbPodium');if(podium)podium.innerHTML=lbPodHtml(top[1],1)+lbPodHtml(top[2],2)+lbPodHtml(top[3],3);
  try{lbBackfillFullAvatars(rows.slice(0,3))}catch(e){}
- const strip=document.getElementById('lbPrizeStrip');if(strip)strip.innerHTML='<small>MONTHLY PRIZES</small>'+LB_PRIZES.map((p,i)=>'<span class="lb-pstrip p'+(i+1)+'">'+GEM+'<b>'+lbPlace(i+1)+'</b><em>'+short(p)+'</em></span>').join('')+'<span class="lb-pstrip-note">Paid to your wallet when the board resets on the 1st</span>';
+ const strip=document.getElementById('lbPrizeStrip');if(strip)strip.innerHTML='';
  const list=document.getElementById('lbRows');if(list)list.innerHTML=rows.map(lbRowHtml).join('');
  const empty=document.getElementById('lbEmpty');if(empty)empty.classList.toggle('hidden',rows.length>0);
  const thead=document.getElementById('lbThead');if(thead)thead.classList.toggle('hidden',!rows.length);
@@ -10784,7 +10779,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 }
 @media(max-width:700px){
   .chat-fab{height:46px;padding:0 14px 0 12px;bottom:calc(12px + env(safe-area-inset-bottom));right:calc(12px + env(safe-area-inset-right));gap:6px;font-size:16px;border-radius:23px}
-  .main{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+  body.v3 .main{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
   .sb-foot button,.sb-foot a{min-height:40px}
   .adm-grid{grid-template-columns:minmax(0,1fr)}
   #affBoard .aff-table-head,#affBoard .aff-row{grid-template-columns:22px minmax(0,1fr) minmax(0,1fr) 34px minmax(52px,.8fr);gap:4px;padding-left:5px;padding-right:5px}
