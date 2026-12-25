@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.24"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.25"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -1254,7 +1254,6 @@ svg.spark{color:#fff;animation:twinkle 2.2s ease-in-out infinite;filter:drop-sha
 .wlt-foot .wlt-b{height:34px;padding:0 15px;border-radius:10px;font-size:12.5px}
 .wlt-foot .wlt-b .ic{width:15px;height:15px}
 .wallet-empty .wlt-b.red{height:40px;padding:0 24px;border-radius:12px;font-size:13.5px}
-.wlt-demo{display:none}
 #deposit{z-index:84}
 #deposit .deposit-head{padding-top:8px}
 .toast{z-index:70}
@@ -2028,7 +2027,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
 <div class="dd" id="ddGames"><button class="navbtn" onclick="toggleDD(event,'ddGames')"><span class="ib"><svg class="ic " aria-hidden="true"><use href="#i-gamepad"/></svg></span><span class="lbl">Games</span><svg class="ic caret" aria-hidden="true"><use href="#i-caret"/></svg></button><div class="ddmenu">
 <button data-p="blackjack" style="--c:#ff9a3c" onclick="page('blackjack')"><span class="mi"><svg class="ic " aria-hidden="true"><use href="#i-cards"/></svg></span><span class="mt"><b>Blackjack</b><small>Beat the dealer, 3:2</small></span></button><button data-p="dice" style="--c:#9b7bff" onclick="page('dice')"><span class="mi"><svg class="ic cd-mi-ic" aria-hidden="true"><use href="#i-colordice"/></svg></span><span class="mt"><b>Color Dice Duels</b><small>Duel real players 1v1</small></span></button><button data-p="mines" style="--c:#4a8dff" onclick="page('mines')"><span class="mi"><svg class="ic " aria-hidden="true"><use href="#i-mines"/></svg></span><span class="mt"><b>Mines</b><small>Find gems, dodge bombs</small></span></button><button data-p="upgrader" style="--c:#2ee6a8" onclick="page('upgrader')"><span class="mi"><svg class="ic " aria-hidden="true"><use href="#i-upgrade"/></svg></span><span class="mt"><b>Upgrader</b><small>Risk a stake, win bigger</small></span></button><button data-p="cases" style="--c:#ffc94d" onclick="page('cases')"><span class="mi"><svg class="ic " aria-hidden="true"><use href="#i-chest"/></svg></span><span class="mt"><b>Cases</b><small>Open cases for prizes</small></span></button></div></div>
 <div class="dd" id="ddRewards"><button class="navbtn" onclick="toggleDD(event,'ddRewards')"><span class="ib"><svg class="ic " aria-hidden="true"><use href="#i-gift"/></svg></span><span class="lbl">Rewards</span><svg class="ic caret" aria-hidden="true"><use href="#i-caret"/></svg></button><div class="ddmenu">
-<button data-p="leaderboard" style="--c:#ffc94d" onclick="page('leaderboard')"><span class="mi"><svg class="ic " aria-hidden="true"><use href="#i-trophy"/></svg></span><span class="mt"><b>Leaderboards</b><small>Climb the monthly ranks</small></span></button><button data-p="levelrewards" style="--c:#ff6a8a" onclick="page('levelrewards')"><span class="mi"><svg class="ic " aria-hidden="true"><use href="#i-chest"/></svg></span><span class="mt"><b>Level rewards</b><small>Free daily cases every 20 levels</small></span></button><button style="--c:#ffd25c" onclick="openPromo()"><span class="mi"><svg class="ic " aria-hidden="true"><use href="#i-ticket"/></svg></span><span class="mt"><b>Promo codes</b><small>Redeem RELEASE for 50M gems</small></span></button><button style="--c:#b8a6ff" onclick="page('affiliates')"><span class="mi"><svg class="ic " aria-hidden="true"><use href="#i-users"/></svg></span><span class="mt"><b>Creator codes</b><small>Share your code, earn 1%</small></span></button><button style="--c:#8fd4ff" onclick="openChangelog()"><span class="mi"><svg class="ic " aria-hidden="true"><use href="#i-info"/></svg></span><span class="mt"><b>Changelog</b><small id="changelogMenuSub">See what is new</small></span></button><button class="hidden" data-p="admin" style="--c:#a58bff" onclick="page('admin')" aria-hidden="true"><span class="mi"><svg class="ic " aria-hidden="true"><use href="#i-shield"/></svg></span><span class="mt"><b>Admin panel</b><small>Test tools (demo only)</small></span></button><button data-p="giveaways" style="--c:#ff6a8a" onclick="page('giveaways')"><span class="mi"><svg class="ic " aria-hidden="true"><use href="#i-party"/></svg></span><span class="mt"><b>Giveaways</b><small>Free community prizes</small></span></button></div></div></div>
+<button data-p="leaderboard" style="--c:#ffc94d" onclick="page('leaderboard')"><span class="mi"><svg class="ic " aria-hidden="true"><use href="#i-trophy"/></svg></span><span class="mt"><b>Leaderboards</b><small>Climb the monthly ranks</small></span></button><button data-p="levelrewards" style="--c:#ff6a8a" onclick="page('levelrewards')"><span class="mi"><svg class="ic " aria-hidden="true"><use href="#i-chest"/></svg></span><span class="mt"><b>Level rewards</b><small>Free daily cases every 20 levels</small></span></button><button style="--c:#ffd25c" onclick="openPromo()"><span class="mi"><svg class="ic " aria-hidden="true"><use href="#i-ticket"/></svg></span><span class="mt"><b>Promo codes</b><small>Redeem RELEASE for 50M gems</small></span></button><button style="--c:#b8a6ff" onclick="page('affiliates')"><span class="mi"><svg class="ic " aria-hidden="true"><use href="#i-users"/></svg></span><span class="mt"><b>Creator codes</b><small>Share your code, earn 1%</small></span></button><button style="--c:#8fd4ff" onclick="openChangelog()"><span class="mi"><svg class="ic " aria-hidden="true"><use href="#i-info"/></svg></span><span class="mt"><b>Changelog</b><small id="changelogMenuSub">See what is new</small></span></button><button class="hidden" data-p="admin" style="--c:#a58bff" onclick="page('admin')" aria-hidden="true"><span class="mi"><svg class="ic " aria-hidden="true"><use href="#i-shield"/></svg></span><span class="mt"><b>Admin panel</b><small>Owner tools</small></span></button><button data-p="giveaways" style="--c:#ff6a8a" onclick="page('giveaways')"><span class="mi"><svg class="ic " aria-hidden="true"><use href="#i-party"/></svg></span><span class="mt"><b>Giveaways</b><small>Free community prizes</small></span></button></div></div></div>
 
 <div class="topright">
 <button type="button" id="rbxBtn" class="rbx-head-btn go" onclick="rbxBtnClick()">Verify</button>
@@ -2371,7 +2370,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
    <div class="ux-center"><b id="uxChance">50.00%</b><small id="uxChanceLbl">WIN CHANCE</small><em id="uxMult">1.80x</em></div>
   </div>
   <p class="ux-zone" id="uxZone"></p>
-  <div class="ux-actions"><button type="button" id="uxGo" onclick="upgrade(false)">Upgrade</button><button type="button" id="uxDemo" onclick="upgrade(true)"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg>Demo</button></div>
+  <div class="ux-actions"><button type="button" id="uxGo" onclick="upgrade()">Upgrade</button></div>
   <div class="ux-dir"><button type="button" id="uxUnder" onclick="uxDir('under')">Roll under</button><button type="button" id="uxOver" onclick="uxDir('over')">Roll over</button></div>
   <p class="ux-result" id="uxResult"></p>
  </div>
@@ -2441,7 +2440,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
 <div id="csView" class="hidden"><button class="cs-back" onclick="csBack()"><svg class="ic " aria-hidden="true"><use href="#i-chev"/></svg> All cases</button>
 <div id="csHead"></div><div class="cs-reels n1" id="csReels"></div>
 <div class="cs-ctl"><div class="cs-multi" id="csMulti"><button data-n="1" onclick="csSetMulti(1)">1X</button><button data-n="2" onclick="csSetMulti(2)">2X</button><button data-n="3" onclick="csSetMulti(3)">3X</button><button data-n="4" onclick="csSetMulti(4)">4X</button></div><div class="cs-speed" id="csSpeed"><span>Speed</span><button data-s="normal" onclick="csSetSpeed('normal')">Normal</button><button data-s="fast" onclick="csSetSpeed('fast')">Fast</button></div></div>
-<button id="csOpenBtn" onclick="csOpen(false)">Open</button><button id="csDemoBtn" onclick="csOpen(true)">Demo Open</button>
+<button id="csOpenBtn" onclick="csOpen()">Open</button>
 <div class="cs-note" id="csNote"><svg class="ic " aria-hidden="true"><use href="#i-info"/></svg><span></span></div><div id="csResult"></div>
 <h3 class="cs-h3">Possible drops</h3><div class="cs-drops" id="csDrops"></div><div id="csOffNote">Offline pet list in use, so values are approximate.</div></div></section>
 <section id="leaderboard" class="hidden lb">
@@ -2449,7 +2448,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
   <div>
    <div class="lb-eyebrow">LEADERBOARD</div> <h1><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg>Leaderboards</h1> <p class="lb-sub">Most wagered across all games this month. Standings and prizes are saved in this browser only. Top 3 win wallet prizes when the board resets on the 1st.</p>
   </div>
-  <div class="lb-refresh" id="lbRefresh" title="The board refreshes from data saved in this browser every 30 seconds">
+  <div class="lb-refresh" id="lbRefresh" title="The board refreshes every 30 seconds">
    <span class="lb-refresh-ring" aria-hidden="true"><svg class="ic"><use href="#i-clock"/></svg></span>
    <span><small>THIS BROWSER · AUTO-REFRESH</small><b id="lbRefreshText">Refreshes in 30s</b></span>
   </div>
@@ -2496,7 +2495,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
   <div class="lb-rows" id="lbRows"></div>
   <div class="lb-empty" id="lbEmpty"><svg class="ic big" aria-hidden="true"><use href="#i-trophy"/></svg><h3>No wagers on the board yet</h3><p>Wager on any game to take the first spot. The board resets on the 1st of each month, and the top 3 win gems.</p><button class="btn" onclick="page('upgrader')"><svg class="ic" aria-hidden="true"><use href="#i-upgrade"/></svg>Play Upgrader</button></div>
  </div>
- <p class="lb-note"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg><span>Saved in this browser and shared across tabs. Top 3 prizes are paid to your wallet when the board resets on the 1st. Real global ranks need a shared backend.</span></p>
+ <p class="lb-note"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg><span>Saved in this browser and shared across tabs. Top 3 prizes are paid to your wallet when the board resets on the 1st.</span></p>
 </section>
 <section id="levelrewards" class="hidden">
 <div class="lr-wrap">
@@ -2538,12 +2537,11 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
 <div class="gv-form" id="gvForm"><h3><svg class="ic" aria-hidden="true"><use href="#i-gift"/></svg>Host a giveaway</h3><p class="muted">Choose a pet from your wallet: its value is checked for you. Then pick the time and the minimum level. Your giveaway shows on the Home banner and on the Giveaways page.</p><div class="gv-grid"><label class="gv-field"><span>Prize item (from your wallet)</span><select id="gvPrize" onchange="gvPrizeSync()"><option value="">Choose a wallet item...</option></select></label><label class="gv-field"><span>Value in gems (checked)</span><input id="gvValue" type="text" readonly placeholder="Pick an item to check its value" autocomplete="off"></label><label class="gv-field"><span>Hours (1 to 72)</span><input id="gvHours" type="number" min="1" max="72" step="1" value="24" inputmode="numeric"></label><label class="gv-field"><span>Min level (1 to 50)</span><input id="gvLevel" type="number" min="1" max="50" step="1" value="1" inputmode="numeric"></label></div><div class="gv-form-foot"><button type="button" class="btn sm" onclick="gvCreate()">Start giveaway</button><button type="button" class="btn sm dark" onclick="gvHostClose()">Cancel</button><small class="adm-msg" id="gvFormMsg" role="status" aria-live="polite"></small></div></div>
 <div class="gv-list" id="gvList"></div>
 <div class="notice" id="gvNote"><svg class="ic " aria-hidden="true"><use href="#i-gift"/></svg><h3>No giveaways right now</h3>Check back soon for new prizes.</div></section>
-<section id="wallet" class="hidden"><div class="wlt"><div class="wlt-lights" aria-hidden="true"></div><div class="wlt-top"><h2 class="wlt-title">Wallet</h2><div class="wlt-topbtns"><button type="button" class="wlt-b red" onclick="openDeposit()"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Deposit</button><button type="button" class="wlt-b dark" id="wltTradesBtn" onclick="toggleTrades()" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-up"/></svg>Withdrawals</button><button type="button" class="wlt-x" onclick="page('home')" aria-label="Close wallet"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div></div><div class="wlt-stats"><div class="wlt-stat"><small>Gems</small><b><svg class="ic gem" aria-hidden="true"><use href="#i-gem"/></svg><span id="walletGems">0</span></b></div><div class="wlt-stat"><small>Pets</small><b><span id="walletItems">0</span></b></div><div class="wlt-stat"><small>Selected</small><b><svg class="ic gem" aria-hidden="true"><use href="#i-gem"/></svg><span id="wltSelVal">0</span></b></div></div><div class="wlt-searchrow"><label class="wlt-search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><input id="itemSearch" type="text" placeholder="Search your pets" autocomplete="off" oninput="renderInventory()" aria-label="Search your pets"></label><button type="button" class="wlt-sort" id="walletSortBtn" onclick="toggleWalletSort()" title="Change sort order" aria-label="Change sort order"><svg class="ic" aria-hidden="true"><use href="#i-sort"/></svg><span id="walletSortLbl">High → Low</span></button></div><div class="wlt-trades hidden" id="walletTrades"><h4>My withdrawals</h4><div id="history">No withdrawals yet.</div></div><div class="wlt-body"><div id="inventory" class="wallet-inventory"></div></div><div id="botCardW" class="wlt-botcard hidden"></div><div class="wlt-foot"><span class="wlt-wdlbl">My withdrawals</span><div class="wlt-wdform"><label class="wlt-gemin"><input id="wltGemIn" type="text" inputmode="decimal" placeholder="+ Gems" autocomplete="off" oninput="walletSyncUI()" onkeydown="if(event.key==='Enter')walletWithdraw()" aria-label="Gems to withdraw"></label><button type="button" class="wlt-sbtn" id="wltMaxBtn" onclick="walletMaxGems()">Max</button><button type="button" class="wlt-sbtn" id="wltSelAllBtn" onclick="toggleSelectAll()" disabled>Select all</button><button type="button" class="wlt-b red" id="wltWithdrawBtn" onclick="walletWithdraw()" disabled><svg class="ic" aria-hidden="true"><use href="#i-up"/></svg>Withdraw</button></div><div class="wlt-wagernote hidden" id="wltWagerNote"></div><div class="wlt-wagernote wlt-testnote hidden" id="wltTestNote"></div></div><p class="wlt-demo">Demo wallet: gem and pet deposits, sales and withdrawals are simulated in this browser. No real Roblox trades or payouts are sent.</p></div></section>
-<section id="admin" class="hidden"><div class="sectionhead"><h2><svg class="ic " aria-hidden="true"><use href="#i-shield"/></svg>Admin panel</h2><span class="muted">Demo tools</span></div>
+<section id="wallet" class="hidden"><div class="wlt"><div class="wlt-lights" aria-hidden="true"></div><div class="wlt-top"><h2 class="wlt-title">Wallet</h2><div class="wlt-topbtns"><button type="button" class="wlt-b red" onclick="openDeposit()"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Deposit</button><button type="button" class="wlt-b dark" id="wltTradesBtn" onclick="toggleTrades()" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-up"/></svg>Withdrawals</button><button type="button" class="wlt-x" onclick="page('home')" aria-label="Close wallet"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div></div><div class="wlt-stats"><div class="wlt-stat"><small>Gems</small><b><svg class="ic gem" aria-hidden="true"><use href="#i-gem"/></svg><span id="walletGems">0</span></b></div><div class="wlt-stat"><small>Pets</small><b><span id="walletItems">0</span></b></div><div class="wlt-stat"><small>Selected</small><b><svg class="ic gem" aria-hidden="true"><use href="#i-gem"/></svg><span id="wltSelVal">0</span></b></div></div><div class="wlt-searchrow"><label class="wlt-search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><input id="itemSearch" type="text" placeholder="Search your pets" autocomplete="off" oninput="renderInventory()" aria-label="Search your pets"></label><button type="button" class="wlt-sort" id="walletSortBtn" onclick="toggleWalletSort()" title="Change sort order" aria-label="Change sort order"><svg class="ic" aria-hidden="true"><use href="#i-sort"/></svg><span id="walletSortLbl">High → Low</span></button></div><div class="wlt-trades hidden" id="walletTrades"><h4>My withdrawals</h4><div id="history">No withdrawals yet.</div></div><div class="wlt-body"><div id="inventory" class="wallet-inventory"></div></div><div id="botCardW" class="wlt-botcard hidden"></div><div class="wlt-foot"><span class="wlt-wdlbl">My withdrawals</span><div class="wlt-wdform"><label class="wlt-gemin"><input id="wltGemIn" type="text" inputmode="decimal" placeholder="+ Gems" autocomplete="off" oninput="walletSyncUI()" onkeydown="if(event.key==='Enter')walletWithdraw()" aria-label="Gems to withdraw"></label><button type="button" class="wlt-sbtn" id="wltMaxBtn" onclick="walletMaxGems()">Max</button><button type="button" class="wlt-sbtn" id="wltSelAllBtn" onclick="toggleSelectAll()" disabled>Select all</button><button type="button" class="wlt-b red" id="wltWithdrawBtn" onclick="walletWithdraw()" disabled><svg class="ic" aria-hidden="true"><use href="#i-up"/></svg>Withdraw</button></div><div class="wlt-wagernote hidden" id="wltWagerNote"></div><div class="wlt-wagernote wlt-testnote hidden" id="wltTestNote"></div></div></div></section>
+<section id="admin" class="hidden"><div class="sectionhead"><h2><svg class="ic " aria-hidden="true"><use href="#i-shield"/></svg>Admin panel</h2><span class="muted">Owner tools</span></div>
 <div class="adm-grid">
 <div class="card adm"><h3><svg class="ic " aria-hidden="true"><use href="#i-wallet"/></svg>Balance</h3><div class="adm-read"><svg class="ic gem" aria-hidden="true"><use href="#i-gem"/></svg><b id="admBal">0</b><small id="admBalRaw"></small></div><input id="admAmt" type="text" placeholder="Amount, e.g. 20m" autocomplete="off" spellcheck="false"><div class="adm-row"><button class="btn sm blue" onclick="admBal('add')">Add</button><button class="btn sm" onclick="admBal('set')">Set to</button><button class="btn sm dark" onclick="admBal('sub')">Remove</button></div><div class="adm-row"><button class="btn sm dark" onclick="admBal('add',1000000.0)">+1m</button><button class="btn sm dark" onclick="admBal('add',10000000.0)">+10m</button><button class="btn sm dark" onclick="admBal('add',100000000.0)">+100m</button><button class="btn sm dark" onclick="admBal('add',1000000000.0)">+1b</button></div></div>
 <div class="card adm hidden" id="admTmCard"><h3><svg class="ic " aria-hidden="true"><use href="#i-gem"/></svg>Test money</h3><p class="muted">Give gems that can't be withdrawn, so players can test games. Remove them to let the player withdraw normal gems again.</p><div class="adm-tm-form"><input id="admTmName" type="text" placeholder="Roblox username" maxlength="20" autocomplete="off" spellcheck="false" aria-label="Roblox username" onkeydown="if(event.key==='Enter')admTestMoneyGive()"><input id="admTmAmt" type="text" inputmode="decimal" placeholder="Gems, e.g. 10m" autocomplete="off" spellcheck="false" aria-label="Test gems amount" onkeydown="if(event.key==='Enter')admTestMoneyGive()"></div><div class="adm-row"><button class="btn sm blue" type="button" onclick="admTestMoneyGive()">Give test gems</button></div><small class="adm-msg" id="admTmMsg" role="status" aria-live="polite"></small><div class="adm-staff-list" id="admTmList"></div></div>
-<div class="card adm"><h3><svg class="ic " aria-hidden="true"><use href="#i-user"/></svg>Roblox verification</h3><p class="muted">Manually verify a Roblox username on this browser.</p><input id="admVerifyUser" placeholder="Roblox username" maxlength="20" autocomplete="off" onkeydown="if(event.key==='Enter')admVerifyUserNow()"><div class="adm-row"><button class="btn sm blue" onclick="admVerifyUserNow()">Verify user</button><button class="btn sm dark" onclick="admClearManualVerify()">Clear manual verify</button></div><small class="muted" id="admVerifyStatus">Manual verification is saved with your wallet and items in this browser.</small></div>
 <div class="card adm"><h3><svg class="ic " aria-hidden="true"><use href="#i-trophy"/></svg>Level and XP</h3><div class="adm-read"><span class="lvbadge" id="admLv">1</span><b id="admXp"></b></div><input id="admLvIn" type="text" placeholder="Level, e.g. 50" autocomplete="off" spellcheck="false"><div class="adm-row"><button class="btn sm" onclick="admSetLevel()">Set level</button><button class="btn sm dark" onclick="admAddXp()">Add XP</button><button class="btn sm dark" onclick="admResetXp()">Reset XP</button></div></div>
 <div class="card adm"><h3><svg class="ic " aria-hidden="true"><use href="#i-info"/></svg>Pinned message</h3><p class="muted">Pin one message at the top of the chat. Everyone sees it until you change or remove it.</p><input id="admPinIn" placeholder="Message to pin, e.g. Welcome to BloxyTurn!" maxlength="160" autocomplete="off" onkeydown="if(event.key==='Enter')admPinSave()"><div class="adm-row"><button class="btn sm" onclick="admPinSave()">Pin message</button><button class="btn sm dark" onclick="admPinClear()">Remove pin</button></div><small class="adm-msg" id="admPinMsg" role="status" aria-live="polite"></small><small class="muted" id="admPinState"></small></div>
 
@@ -2567,13 +2565,13 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
 <button type="button" class="chat-act rules-back" id="rulesBackBtn" onclick="chatTab('chat')"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg><span>Back to chat</span></button>
 </div></div></aside></div>
 <div class="modalback pk-back" id="petPicker" role="dialog" aria-modal="true" aria-labelledby="pkTitle" onclick="if(event.target===this)pkClose()"><div class="pk-panel"><div class="pk-head"><div><h2 id="pkTitle">Choose wallet items</h2><p>Pick pets from your wallet to use as your bet. Their RAP value sets the bet amount. Wins pay gems.</p></div><button type="button" class="pk-x" onclick="pkClose()" aria-label="Close item picker">✕</button></div><div class="pk-searchrow"><label class="pk-search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><input id="pkSearch" type="text" placeholder="Search wallet pets" autocomplete="off" oninput="pkRender()" aria-label="Search wallet pets"></label><button type="button" class="pk-mini" id="pkSelectAll" onclick="pkSelectShown()">Select shown</button><button type="button" class="pk-mini" onclick="pkClear()">Clear</button></div><div class="pk-list" id="pkList"></div><div class="pk-foot"><div class="pk-sum"><small>Selected value</small><b id="pkTotal">0</b><span id="pkCount">0 items selected</span></div><div class="pk-actions"><button type="button" class="pk-cancel" onclick="pkClose()">Cancel</button><button type="button" class="pk-apply" id="pkApply" onclick="pkApply()" disabled>Use items</button></div></div></div></div>
-<div class="modalback" id="deposit"><div class="deposit-panel"><div class="deposit-head"><h2><span class="dep-logo" role="img" aria-label="BloxyTurn"><span class="bt-word"><span class="bt-name"><span class="bt-a">Bloxy</span><span class="bt-b">Turn</span></span></span></span></h2><button class="close" onclick="closeModal('deposit')"><svg class="ic " aria-hidden="true"><use href="#i-x"/></svg></button></div><div class="value-notice"><strong>Check your pet values</strong><p>Only Huge, Titanic and Gargantuan pets are intended to be credited. Other pets may not have value and cannot be wagered. Always check an item's RAP before sending a trade.</p><button class="btn" onclick="valuesOpen()"><svg class="ic " aria-hidden="true"><use href="#i-search"/></svg> Check Pet Values</button></div><div class="deposit-steps"><div><b>1</b><span>Click Join to enter the deposit bot's server in Roblox.</span></div><div><b>2</b><span>Send a trade to the bot with eligible pets or gems, then confirm it in Roblox.</span></div><div><b>3</b><span>Your items appear in your inventory once the trade is confirmed and verified.</span></div></div><div class="deposit-warning"><svg class="ic " aria-hidden="true"><use href="#i-info"/></svg> <span><strong>Beware of bot impersonators.</strong> Only trade with verified deposit bots. Bots will never message you first.</span></div><div class="bots-placeholder"><small>ACTIVE BOTS</small><div class="bot-empty"><strong>Deposit bots aren't connected yet</strong><p>Roblox deposit bots will appear here when the trading system is ready.</p></div></div><p class="deposit-disclaimer">No Roblox trade is requested or accepted in this prototype. Never send pets to an unverified account.</p></div></div>
+<div class="modalback" id="deposit"><div class="deposit-panel"><div class="deposit-head"><h2><span class="dep-logo" role="img" aria-label="BloxyTurn"><span class="bt-word"><span class="bt-name"><span class="bt-a">Bloxy</span><span class="bt-b">Turn</span></span></span></span></h2><button class="close" onclick="closeModal('deposit')"><svg class="ic " aria-hidden="true"><use href="#i-x"/></svg></button></div><div class="value-notice"><strong>Check your pet values</strong><p>Only Huge, Titanic and Gargantuan pets are intended to be credited. Other pets may not have value and cannot be wagered. Always check an item's RAP before sending a trade.</p><button class="btn" onclick="valuesOpen()"><svg class="ic " aria-hidden="true"><use href="#i-search"/></svg> Check Pet Values</button></div><div class="deposit-steps"><div><b>1</b><span>Click Join to enter the deposit bot's server in Roblox.</span></div><div><b>2</b><span>Send a trade to the bot with eligible pets or gems, then confirm it in Roblox.</span></div><div><b>3</b><span>Your items appear in your inventory once the trade is confirmed and verified.</span></div></div><div class="deposit-warning"><svg class="ic " aria-hidden="true"><use href="#i-info"/></svg> <span><strong>Beware of bot impersonators.</strong> Only trade with verified deposit bots. Bots will never message you first.</span></div><div class="bots-placeholder"><small>ACTIVE BOTS</small><div class="bot-empty"><strong>Deposit bots show up here when one is online</strong><p>Open this panel again in a minute if no bot is listed.</p></div></div><p class="deposit-disclaimer">Only trade with the bots listed above. A deposit is credited the moment the bot confirms the trade or the gift.</p></div></div>
 <div class="modalback" id="changelogModal" role="dialog" aria-modal="true" aria-labelledby="changelogTitle" onclick="if(event.target===this)closeChangelog()">
   <div class="changelog-panel">
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.24</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.25</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -3000,13 +2998,9 @@ async function chatSendTip(){
  if(!Number.isFinite(amt)||amt<1){fail('Enter a tip amount first.');if(amtI)try{amtI.focus()}catch(e){}return}
  chatCloseModal('chatTipModal');
  try{
-   const _tk=(rbxGet()||{}).token||'';
-   const r=await fetch('/api/wallet/tip',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json','Authorization':'Bearer '+_tk},body:JSON.stringify({to:to,amount:amt})});
-   const d=await r.json().catch(()=>null);
-   if(!r.ok||!d||!d.ok){toast((d&&d.message)||'Could not send the tip.');return}
-   toast('Tipped '+Number(d.amount).toLocaleString()+' gems to '+d.to);
-   try{wallet=Number(d.gems);renderWallet();bjBal()}catch(e){}
-   try{walletRefresh()}catch(e){}
+   const res=await walletTipSend(to,amt),d=(res&&res.d)||{};
+   if(!res.ok||!d.ok){toast(d.message||'Could not send the tip.');return}
+   toast('Tipped '+Number(d.amount||amt).toLocaleString()+' gems to '+(d.to||to));
  }catch(e){toast('Could not send the tip.')}
 }
 function chatRainFormHtml(){
@@ -3354,7 +3348,7 @@ function joinRain(){
 }
 setInterval(rainTick,1000);
 
-/* ---- admin panel (demo tools, runs client-side) ---- */
+/* ---- admin panel (owner tools, runs client-side) ---- */
 const ADMIN_ENABLED=true;
 const admNumRe=/^(\d+\.?\d*|\.\d+)([kmbt])?$/,admNumMul={k:1e3,m:1e6,b:1e9,t:1e12};
 function admParseAmt(raw){const s=String(raw==null?'':raw).trim().toLowerCase().replace(/[,\s_]/g,'');const m=admNumRe.exec(s);if(!m)return NaN;const mult=admNumMul[m[2]]||1,v=parseFloat(m[1])*mult,n=mult>1?Math.round(v):Math.floor(v);return Number.isFinite(n)&&n>=0?n:NaN}
@@ -3497,8 +3491,6 @@ function renderAdminOwner(){
  if(!list.length){const e=document.createElement('small');e.className='adm-staff-empty';e.textContent='No owner yet. Type a player name above.';listEl.appendChild(e)}
  else list.forEach(o=>{const row=document.createElement('div');row.className='adm-staff-row';const b=document.createElement('b');const nm=document.createElement('span');nm.textContent=o.name;b.append(admAvEl(o.name),nm,ownerTagEl());if(ownerBuiltin(o.name)){const tag=document.createElement('small');tag.className='muted';tag.textContent='Site owner';row.append(b,tag)}else{const btn=document.createElement('button');btn.type='button';btn.className='btn sm dark';btn.textContent='Remove';btn.addEventListener('click',()=>admOwnerRemove(o.name));row.append(b,btn)}listEl.appendChild(row)});
 }
-async function admVerifyUserNow(){const input=document.getElementById('admVerifyUser'),status=document.getElementById('admVerifyStatus'),name=input.value.trim();if(!/^[A-Za-z0-9_]{3,20}$/.test(name)){status.textContent='Enter a valid Roblox username.';return}status.textContent='Looking up Roblox account...';try{const u=await rbxLookup(name);if(!u){status.textContent='No Roblox user found with that username.';return}const avs=await Promise.all([rbxAvatar(u.id),rbxAvatarFull(u.id)]);const verified={id:u.id,name:u.name,avatar:avs[0],avatarFull:avs[1],verified:true,adminVerified:true};rbxStore(verified);rbxApply();status.textContent='Manually verified '+u.name+' on this browser.';toast('Manually verified '+u.name)}catch(e){status.textContent='Could not look up that account. '+(e.message||'Try again.')}}
-function admClearManualVerify(){const u=rbxGet();if(!u||u.adminVerified!==true){toast('No manual verification is active');return}localStorage.removeItem('rbxUser');rbxApply();document.getElementById('admVerifyStatus').textContent='Manual verification cleared on this browser.';toast('Manual verification cleared')}
 function admResetAll(){if(!confirm('Reset your balance, items, history, XP and leaderboard?'))return;wallet=0;items.length=0;hist.length=0;wagered=0;localStorage.wagered=0;wagerNeed=0;wagerDone=0;try{localStorage.wagerNeed='0';localStorage.wagerDone='0'}catch(e){}walletSel.clear();notifClear();if(typeof lrWrite==='function')lrWrite({opened:{}});if(typeof lbClearAll==='function')lbClearAll();FEED.length=0;gamesPlayed=0;pendingBetClearAll();try{tmMe={name:tmMe.name,applied:0,held:0,rev:tmMe.rev};tmMeSave()}catch(e){}try{localStorage.removeItem('feed');localStorage.removeItem('gamesPlayed');localStorage.removeItem('bloxyProfileStatsV1')}catch(e){}try{renderFeed()}catch(e){}persist();try{if(typeof pfRefreshOpen==='function')pfRefreshOpen()}catch(e){}toast('Everything reset')}
 function admRender(){const el=id=>document.getElementById(id);if(!el('admBal'))return;const L=levelInfo();
  el('admBal').textContent=short(wallet);el('admBalRaw').textContent=fmt(wallet)+' RAP';el('admLv').textContent=L.lv;el('admXp').textContent=L.maxed?'MAX':(short(L.rest)+' / '+short(L.need)+' XP');
@@ -3550,7 +3542,7 @@ async function tmSyncMe(){
   }catch(e){}
   return;
  }
- /* No session: demo / offline mode uses the test-money list saved in this browser only. */
+ /* No session: offline mode uses the test-money list saved in this browser only. */
  tmShared=false;const o=tmReadLocal(),hit=o.users[String(u.name).toLowerCase()];
  tmApply(u.name,hit?Math.max(0,Math.floor(+hit.amount||0)):0,hit?Math.floor(+hit.rev||0):0);
 }
@@ -3920,21 +3912,31 @@ function walletPollStart(){
 
 function walletLiveUi(){
   document.body.classList.toggle('wallet-live', WALLET_LIVE);
-  var demo = document.querySelector('.wlt-demo');
-  if (demo) {
-    if (!demo.dataset.demoText) demo.dataset.demoText = demo.textContent;
-    demo.textContent = WALLET_LIVE
-      ? 'Your gems and pets are held by the site, so they follow you to any device.'
-      : demo.dataset.demoText;
-  }
-  var dis = document.querySelector('.deposit-disclaimer');
-  if (dis) {
-    if (!dis.dataset.demoText) dis.dataset.demoText = dis.textContent;
-    dis.textContent = WALLET_LIVE
-      ? 'Only trade with the bots listed above. A deposit is credited the moment the bot confirms the trade or the gift.'
-      : dis.dataset.demoText;
-  }
   try{walletBotsForWithdraw(true)}catch(e){}
+}
+
+/* Send a gem tip or profile donation from the shared wallet. Resolves to {ok, d}. */
+function walletTipSend(to, amount){
+  function post(){
+    return walletApi('/api/wallet/tip', {method:'POST', body:{to:String(to||''), amount:Math.floor(+amount||0)}})
+      .then(function(d){ return {ok:true, d:d}; })
+      .catch(function(e){ return {ok:false, d:{message:(e&&e.message)||'Could not send the donation.'}}; });
+  }
+  var ready = (WALLET_LIVE && walletToken) ? Promise.resolve(true) : walletConnect();
+  return Promise.resolve(ready).then(function(ok){
+    if (!ok || !walletToken) return {ok:false, d:{message:'Verify your Roblox account to use your wallet first.'}};
+    return post().then(function(res){
+      if (res.ok && res.d && res.d.ok !== false) {
+        var g = Math.floor(+res.d.gems);
+        if (isFinite(g) && g >= 0) wallet = g;
+        try { renderWallet(); } catch(e) {}
+        try { bjBal(); } catch(e) {}
+        try { persist(); } catch(e) {}
+        try { walletRefresh(); } catch(e) {}
+      }
+      return res;
+    });
+  });
 }
 
 function depositBotsRender(){
@@ -3993,10 +3995,7 @@ function walletWithdraw(){
   const gems=g;
   if(!gems&&!sel.length){ toast('Select pets or enter gems to withdraw.'); return; }
   if(!WALLET_LIVE){
-    const parts=[];
-    if(gems>0){ wallet-=gems; walletLog('Gems',gems,'Withdrawn',true); if(inp)inp.value=''; parts.push(short(gems)+' gems'); }
-    if(sel.length){ const total=sel.reduce((a,x)=>a+(+x.value||0),0),n=sel.length; walletDrop(sel); walletSel.clear(); walletLog(n+' pet'+(n>1?'s':''),total,'Withdrawn',false); parts.push(n+' pet'+(n>1?'s':'')); }
-    persist(); SFX.cashout(); toast('Withdrew '+parts.join(' and ')+' (demo)');
+    toast('The wallet is offline right now. Try again in a moment.');
     return;
   }
   const jobs=[];
@@ -4015,9 +4014,7 @@ function walletWithdraw(){
     if(firstErr) toast(firstErr);
   })();
 }
-function depositItem(){if(rbxNeedVerify())return;toast('Roblox deposits are not connected yet')}
 function openDeposit(){if(rbxNeedVerify())return;modal('deposit')}
-function removeItem(i){toast('Item removal is unavailable until verified inventory is connected')}
 
 /* ===== Shop: player pet listings, auto-priced from Cosmic Values ===== */
 const SHOP_COSMIC_CATALOG=[
@@ -4999,7 +4996,7 @@ function uxRefresh(typing){
  else if(c.mult<1.0527){label='Target too low';dis=true}
  else if(uxS==='gems'&&c.s>wallet){label='Not enough gems';dis=true}
  if(upgradeSpinning){label='Rolling…';dis=true}
- go.textContent=label;go.disabled=dis;uxEl('uxDemo').disabled=upgradeSpinning;
+ go.textContent=label;go.disabled=dis;
 }
 function uxPetAsset(p){
  let a=p&&p.asset?String(p.asset).replace(/\D/g,''):'';
@@ -5060,39 +5057,35 @@ function updateUpgradePreview(){uxRefresh()}
 function setMulti(){}function setMultiSlider(){}
 
 /* roll */
-function upgrade(demo){
+function upgrade(){
  if(rbxNeedVerify())return;if(upgradeSpinning)return;
  const c=uxCalc();
- if(!demo){
-  if(!(c.s>0)||!(c.t>0)||c.mult<1.0527||(uxS==='gems'&&c.s>wallet))return toast('Not enough gems');
-  if(uxT==='pets'&&!(uxTargetPet&&uxStash.some(x=>cdSlug(x.name)===uxTargetPet.id)))return toast('That pet is no longer in the pool');
- }
+ if(!(c.s>0)||!(c.t>0)||c.mult<1.0527||(uxS==='gems'&&c.s>wallet))return toast('Not enough gems');
+ if(uxT==='pets'&&!(uxTargetPet&&uxStash.some(x=>cdSlug(x.name)===uxTargetPet.id)))return toast('That pet is no longer in the pool');
  const z=uxZoneNow();
  const finalAngle=Math.random()*360,roll=finalAngle/3.6;
  const win=((roll-z.start)%100+100)%100<=z.size;
  const stakedPets=uxS==='pets'?uxMyPets().filter(x=>uxPetSel.has(x.id)):[];
  upgradeSpinning=true;clearTimeout(uxRollTimer);uxRollTimer=0;SFX.spin&&SFX.spin(3.2);
  let wpet=null,wpetValue=0;
- if(!demo){
-  if(uxS==='gems')wallet-=c.s;else walletDrop(stakedPets);addWager(c.s);uxPetSel.clear();
-  if(win){
+ if(uxS==='gems'){wallet-=c.s}else{walletDrop(stakedPets)}addWager(c.s);uxPetSel.clear();
+ if(win){
    if(uxT==='gems'){wallet+=c.t;wpetValue=c.t}
    else if(uxTargetPet){const k=uxStash.findIndex(x=>cdSlug(x.name)===uxTargetPet.id);const got=k>=0?uxStash.splice(k,1)[0]:{name:uxTargetPet.name,value:uxTargetPet.value,asset:uxTargetPet.asset};uxStashSave();items.push({id:'up-'+Date.now()+'-'+Math.random().toString(36).slice(2,6),name:got.name,value:got.value,asset:got.asset||'',type:'pet'});wpetValue=+got.value||0;wpet={n:got.name,a:got.asset||uxAssetFor(got.name)||''}}
-  }else if(stakedPets.length){stakedPets.forEach(x=>uxStash.push({name:x.name,value:+x.value||0,asset:x.asset||uxAssetFor(x.name)}));uxStashSave()}
-  persist();logBet('upgrader',c.s,win?c.t:0,wpet);
- }
- uxEl('uxResult').textContent=demo?'Demo roll, nothing is staked.':'Rolling…';uxEl('uxResult').className='ux-result';
+ }else if(stakedPets.length){stakedPets.forEach(x=>uxStash.push({name:x.name,value:+x.value||0,asset:x.asset||uxAssetFor(x.name)}));uxStashSave()}
+ persist();logBet('upgrader',c.s,win?c.t:0,wpet);
+ uxEl('uxResult').textContent='Rolling…';uxEl('uxResult').className='ux-result';
  uxEl('uxChance').textContent='…';uxEl('uxChanceLbl').textContent='ROLLING';uxEl('uxChance').className='';
  uxRefresh();
  const m=uxEl('uxMarker');m.style.transition='none';m.style.transform='rotate('+uxMarkDeg+'deg)';void m.offsetWidth;m.style.transition='transform 3.2s cubic-bezier(.12,.72,.12,1)';
  uxMarkTurns+=5;const target=uxMarkTurns*360+finalAngle;uxMarkDeg=target;requestAnimationFrame(()=>{m.style.transform='rotate('+target+'deg)'});
  setTimeout(()=>{
   try{(win?SFX.win:SFX.lose)&&(win?SFX.win():SFX.lose())}catch(e){}
-  if(!demo&&win&&wpetValue>0)try{showWin(wpetValue)}catch(e){}
+  if(win&&wpetValue>0)try{showWin(wpetValue)}catch(e){}
   upgradeSpinning=false;
   uxEl('uxChance').textContent=roll.toFixed(2);uxEl('uxChance').className=win?'win':'lose';uxEl('uxChanceLbl').textContent=win?'YOU WON':'YOU LOST';uxEl('uxMult').textContent='ROLL';
-  uxEl('uxResult').textContent=(demo?'Demo: ':'')+(win?'You hit the green zone!':'The pointer missed the green zone');uxEl('uxResult').className='ux-result '+(win?'win':'lose');
-  toast(win?(demo?'Demo win':'Upgrade success!'):(demo?'Demo miss':'Upgrade missed'));
+  uxEl('uxResult').textContent=win?'You hit the green zone!':'The pointer missed the green zone';uxEl('uxResult').className='ux-result '+(win?'win':'lose');
+  toast(win?'Upgrade success!':'Upgrade missed');
   uxRollTimer=setTimeout(()=>{uxRollTimer=0;uxRefresh()},3500);
   uxRefresh();uxRenderPool();
  },3300);
@@ -5208,16 +5201,13 @@ function csSetSpeed(s){if(csSpinning)return;csSpeed=s;document.querySelectorAll(
 function csSync(){const c=csCur;if(!c)return;const cost=c.price*csMulti,btn=document.getElementById('csOpenBtn'),note=document.getElementById('csNote');if(!btn)return;
  const lab='Open '+csMulti+' Case'+(csMulti>1?'s':'');
  btn.innerHTML=lab+' <span class="cs-obp">'+GEM+' '+short(cost)+'</span>';btn.disabled=csSpinning||wallet<cost;
- const demo=document.getElementById('csDemoBtn');if(demo)demo.disabled=csSpinning;
- if(wallet<cost){note.style.display='flex';note.querySelector('span').textContent='You need '+short(cost-wallet)+' more gems to open '+(csMulti>1?'these cases':'this case')+'. You can still try it with Demo Open.'}else note.style.display='none'}
+ if(wallet<cost){note.style.display='flex';note.querySelector('span').textContent='You need '+short(cost-wallet)+' more gems to open '+(csMulti>1?'these cases':'this case')+'.'}else note.style.display='none'}
 const csRoll=()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296;
 function csPick(pool){const r=csRoll();let a=0;for(const p of pool){a+=p.chance;if(r<a)return p}return pool[pool.length-1]}
-function csOpen(demo){
+function csOpen(){
   if(rbxNeedVerify())return;if(csSpinning||!csCur)return;const c=csCur,n=csMulti,cost=c.price*n,pool=csPool(c);
-  if(!demo){
-   if(wallet<cost)return toast('Not enough RAP');
-   wallet-=cost;pendingBetSet('cases',{stake:cost});persist();
-  }
+  if(wallet<cost)return toast('Not enough RAP');
+  wallet-=cost;pendingBetSet('cases',{stake:cost});persist();
  csSpinning=true;document.getElementById('csView').classList.add('busy');document.getElementById('csResult').innerHTML='';
  const picks=Array.from({length:n},()=>csPick(pool)),dur=csSpeed==='fast'?2400:5600,box=document.getElementById('csReels');
  const W=60,winAt=48;box.className='cs-reels n'+n;
@@ -5231,13 +5221,13 @@ function csOpen(demo){
  setTimeout(()=>{
   const total=picks.reduce((s,p)=>s+p.value,0);
   reels.forEach((r,i)=>r.querySelectorAll('.cs-pc')[winAt]?.classList.add('win'));
-  if(!demo){wallet+=total;showWin(total);const bp=picks.reduce((a,b)=>b.value>a.value?b:a,picks[0]);logBet('cases',cost,total,total>0?{n:bp.name,a:bp.asset||''}:null);addWager(cost);pendingBetClear('cases');persist()}
+  wallet+=total;showWin(total);const bp=picks.reduce((a,b)=>b.value>a.value?b:a,picks[0]);logBet('cases',cost,total,total>0?{n:bp.name,a:bp.asset||''}:null);addWager(cost);pendingBetClear('cases');persist()
   SFX.caseOpen(total>=cost);
   const diff=total-cost;
-  document.getElementById('csResult').innerHTML=`<div class="cs-res${total>=cost?' up':''}"><div class="cs-res-h">${demo?'Demo result':'You won'}</div><div class="cs-res-cards">${picks.map(p=>csCardHtml(p,c)).join('')}</div><div class="cs-res-t">${GEM} <b>+${fmt(total)}</b></div><small>${demo?'Demo open, nothing was added to your wallet':'Added to your wallet'}${demo?'':' · '+(diff>=0?'+':'-')+short(Math.abs(diff))+' vs the case price'}</small></div>`;
+  document.getElementById('csResult').innerHTML=`<div class="cs-res${total>=cost?' up':''}"><div class="cs-res-h">You won</div><div class="cs-res-cards">${picks.map(p=>csCardHtml(p,c)).join('')}</div><div class="cs-res-t">${GEM} <b>+${fmt(total)}</b></div><small>Added to your wallet · ${(diff>=0?'+':'-')+short(Math.abs(diff))} vs the case price</small></div>`;
   csSpinning=false;document.getElementById('csView').classList.remove('busy');csSync();
   if(csDirty){csDirty=false;renderCases();csImgs()}
-  toast(demo?'Demo: '+short(total)+' gems':'You won '+short(total)+' gems')
+  toast('You won '+short(total)+' gems')
  },dur+(n-1)*260+450)}
 {const _rw=renderWallet;renderWallet=function(){_rw.apply(this,arguments);try{csSync()}catch(e){}}}
 setTimeout(csLoadPets,700);
@@ -5385,6 +5375,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'3.25',date:'December 25, 2026',summary:'Demo buttons and labels removed, mobile layout fixed'},
   {version:'3.24',date:'December 25, 2026',summary:'TESTER panel: no double adds, stale lists fixed'},
   {version:'3.23',date:'December 25, 2026',summary:'New green TESTER role you can give from the admin panel'},
   {version:'3.22',date:'December 25, 2026',summary:'Mines win popup holds still and fades out on time'},
@@ -8412,8 +8403,6 @@ body.xmas .cl-title{color:#fff6e5}
 #csOpenBtn:disabled{filter:saturate(.35) brightness(.6);cursor:not-allowed}
 .cs-obp{display:inline-flex;align-items:center;gap:6px;background:#0006;color:#fff;border-radius:20px;padding:3px 13px;font-size:17px}
 .cs-obp .ic{width:18px;height:18px;margin:0}
-#csDemoBtn{display:block;margin:12px auto 0;padding:10px 28px;border-radius:14px;border:1px solid #38307f;background:#1e1a50;color:#fff;font-family:var(--hf);font-size:15px;box-shadow:0 4px #0e0b2e;cursor:pointer}
-#csDemoBtn:disabled{opacity:.5;cursor:not-allowed}
 .cs-note{display:none;align-items:center;gap:10px;margin:18px auto 0;max-width:900px;padding:12px 20px;border-radius:30px;background:#2a2108;border:1px solid #8a6d2a;color:#ffe3a0;font-weight:800;font-size:14px}
 .cs-note .ic{width:20px;height:20px;margin:0;color:#ffc94d;flex:none}
 .cs-res{margin:22px auto 0;max-width:900px;text-align:center;padding:18px;border-radius:20px;background:#13102f;border:1px solid #2d2766}
@@ -8492,9 +8481,6 @@ body.xmas .cl-title{color:#fff6e5}
 #upgrader #uxGo{background:#46b374;color:#fff;box-shadow:0 3px #2b7a4d}
 #upgrader #uxGo:hover:not(:disabled){filter:brightness(1.08)}
 #upgrader #uxGo:disabled{background:#2f4a3b;color:#7fa38d;box-shadow:none;cursor:not-allowed}
-#upgrader #uxDemo{background:#2e2e36;color:#fff;border:1px solid #3a3a44}
-#upgrader #uxDemo:disabled{opacity:.5}
-#upgrader #uxDemo .ic{width:14px;height:14px;margin:0}
 #upgrader .ux-dir{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;margin-top:10px}
 #upgrader .ux-dir button{height:38px;border-radius:9px;border:1px solid #33333c;background:#292930;color:#bdbacf;font-weight:900;font-size:13px;cursor:pointer}
 #upgrader .ux-dir button.on{border-color:var(--ux-green);color:#fff;background:#273a30}
@@ -9309,13 +9295,12 @@ body.xmas #upgrader .ux-tog button.on{background:linear-gradient(180deg,#c82033,
 body.xmas #upgrader .ux-input,body.xmas #upgrader .ux-select,body.xmas #upgrader .ux-search{background:#071c15!important;border:1px solid #2c5e49!important;color:#fff6e5!important;}
 body.xmas #upgrader .ux-input input{background:transparent!important;border:0!important;box-shadow:none!important;color:#fff6e5!important;outline:0!important;}
 body.xmas #upgrader .ux-input .ic{color:#ffd166!important;}
-body.xmas #upgrader .ux-chip,body.xmas #upgrader .ux-quick button,body.xmas #upgrader .ux-pbody button:not(#uxGo):not(#uxDemo):not(#uxUnder):not(#uxOver){background:linear-gradient(180deg,#1c4a38,#102d22)!important;border:1px solid rgba(255,209,102,.22)!important;color:#fff6e5!important;}
+body.xmas #upgrader .ux-chip,body.xmas #upgrader .ux-quick button,body.xmas #upgrader .ux-pbody button:not(#uxGo):not(#uxUnder):not(#uxOver){background:linear-gradient(180deg,#1c4a38,#102d22)!important;border:1px solid rgba(255,209,102,.22)!important;color:#fff6e5!important;}
 body.xmas #upgrader .ux-quick button:hover,body.xmas #upgrader .ux-chip:hover{filter:brightness(1.16);}
 body.xmas #upgrader .ux-range{accent-color:#c82033;}
 body.xmas #upgrader .ux-zone{color:#cfe3d8!important;}
 body.xmas #upgrader .ux-zone b{color:#ffd166!important;}
 body.xmas #upgrader #uxGo{background:linear-gradient(180deg,#ffe08a,#e0a233)!important;border:1px solid #fff1c4!important;color:#2a1c05!important;box-shadow:0 4px 0 #8a5a12!important;} body.xmas #upgrader #uxGo:disabled{background:linear-gradient(180deg,#244b3a,#173426)!important;border-color:#2f5d49!important;color:#8fb3a2!important;box-shadow:none!important;cursor:not-allowed!important;filter:none!important;}
-body.xmas #upgrader #uxDemo{background:linear-gradient(180deg,#1c4a38,#102d22)!important;border:1px solid #3a735c!important;color:#fff6e5!important;}
 body.xmas #upgrader #uxUnder,body.xmas #upgrader #uxOver{background:#071c15!important;border:1px solid #2c5e49!important;color:#fff6e5!important;}
 body.xmas #upgrader .ux-foot-l,body.xmas #upgrader .ux-foot-r{border-top-color:rgba(255,209,102,.16)!important;color:#a6c4b5!important;}
 body.xmas #upgrader .ux-foot-r b,body.xmas #upgrader .ux-total b{color:#ffd166!important;}
@@ -9760,7 +9745,7 @@ body.xmas .cdx-countdown b{color:#ff7f90!important;text-shadow:0 4px 0 #6b1420,0
 .pk-apply:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
 .mz-bet input:disabled{opacity:.9;-webkit-text-fill-color:#fff;cursor:not-allowed}
 .mz-side .mzb:disabled{opacity:.5;cursor:not-allowed}
-#csOpenBtn:disabled,#csDemoBtn:disabled{opacity:.5;cursor:not-allowed}
+#csOpenBtn:disabled{opacity:.5;cursor:not-allowed}
 .cd-petbox{margin:-2px 0 10px}
 .cd-stake-input:disabled{opacity:.9;-webkit-text-fill-color:#f3efff;cursor:not-allowed}
 .cd-quick-bets button:disabled{opacity:.45;cursor:not-allowed}
@@ -10555,7 +10540,7 @@ function pfOpenTip(name){
  const card=document.getElementById('pfTipCard'),modal=document.getElementById('pfTipModal');if(!card||!modal)return;
  const ae=document.activeElement;if(ae&&ae!==document.body)pfTipFocus=ae;
  card.innerHTML=pfDecor()+'<button type="button" class="pf-x" onclick="pfCloseTip()" aria-label="Close donation">✕</button>'+
-  '<div class="pf-tip-h"><span class="pf-tip-ico">'+IC('gift')+'</span><div><h3>Send a donation</h3><p>This is a demo. Donations to <b>'+pfEsc(n)+'</b> are not connected yet, so no gems are sent.</p></div></div>'+
+  '<div class="pf-tip-h"><span class="pf-tip-ico">'+IC('gift')+'</span><div><h3>Send a donation</h3><p>Send gems from your wallet to <b>'+pfEsc(n)+'</b>. The gems arrive right away.</p></div></div>'+
   '<label class="pf-tip-l" for="pfTipAmt">Donation amount</label><div class="pf-tip-field">'+GEM+'<input id="pfTipAmt" type="text" inputmode="decimal" placeholder="Amount, e.g. 10m" autocomplete="off" spellcheck="false" onkeydown="if(event.key===&#39;Enter&#39;)pfSendTip()" aria-describedby="pfTipMsg"></div>'+
   '<div class="pf-tip-chips"><button type="button" data-pf-amt="1m">1m</button><button type="button" data-pf-amt="10m">10m</button><button type="button" data-pf-amt="100m">100m</button><button type="button" data-pf-amt="1b">1b</button></div>'+
   '<div class="pf-tip-actions"><button type="button" class="pf-btn dark" onclick="pfCloseTip()">CANCEL</button><button type="button" class="pf-btn tip" data-pf-tipsend="1">'+IC('gift')+' DONATE</button></div>'+
@@ -10575,14 +10560,10 @@ function pfSendTip(){
  const to=pfTipName;
  pfCloseTip();
  try{
-   const tok=(typeof rbxGet==='function'&&rbxGet()&&rbxGet().token)||'';
-   fetch('/api/wallet/tip',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tok},body:JSON.stringify({to:to,amount:amt})})
-    .then(function(r){return r.json().catch(function(){return null}).then(function(d){return {ok:r.ok,d:d}})})
-    .then(function(res){
-      if(res.ok&&res.d&&res.d.ok){try{toast('Donated '+amt.toLocaleString()+' gems to '+res.d.to)}catch(e){}try{walletRefresh()}catch(e){}}
+   walletTipSend(to,amt).then(function(res){
+      if(res.ok&&res.d&&res.d.ok){try{toast('Donated '+Number(res.d.amount||amt).toLocaleString()+' gems to '+(res.d.to||to))}catch(e){}}
       else{try{toast((res.d&&res.d.message)||'Could not send the donation.')}catch(e){}}
-    })
-    .catch(function(){try{toast('Could not send the donation.')}catch(e){}});
+    }).catch(function(){try{toast('Could not send the donation.')}catch(e){}});
  }catch(e){}
 }
 
@@ -10794,3 +10775,42 @@ function gvBoot(){
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',gvBoot);else gvBoot();
 </script>
+
+<style id="mobfix">
+/* Mobile fixes: full-screen chat, narrow-phone fit, finger-friendly controls */
+@media(max-width:1100px){
+  body.chat-open .chat,body.v3.chat-open .chat{inset:0!important;left:0!important;right:0!important;top:0!important;bottom:0!important;width:100%!important;max-width:none!important;height:100vh;height:100dvh;border:0!important;border-radius:0!important}
+  body.chat-open .chat .msgs,body.v3.chat-open .chat .msgs{min-height:0;flex:1 1 auto}
+}
+@media(max-width:700px){
+  .chat-fab{height:46px;padding:0 14px 0 12px;bottom:calc(12px + env(safe-area-inset-bottom));right:calc(12px + env(safe-area-inset-right));gap:6px;font-size:16px;border-radius:23px}
+  .main{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+  .sb-foot button,.sb-foot a{min-height:40px}
+  .adm-grid{grid-template-columns:minmax(0,1fr)}
+  #affBoard .aff-table-head,#affBoard .aff-row{grid-template-columns:22px minmax(0,1fr) minmax(0,1fr) 34px minmax(52px,.8fr);gap:4px;padding-left:5px;padding-right:5px}
+  input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{font-size:16px!important}
+}
+@media(max-width:420px){
+  #mines .mines-game.mz{grid-template-columns:minmax(0,1fr)}
+  .mz-side,.mz-main{min-width:0;max-width:100%}
+}
+@media(max-width:400px){
+  body.v3 .v3top{gap:4px;padding-left:8px;padding-right:8px;margin-left:-8px;margin-right:-8px}
+  body.v3 .v3top .v3top-left{gap:5px}
+  body.v3 .v3top .sb-toggle{width:38px;height:38px}
+  body.v3 .v3top .v3top-left .lvlcard{flex:none;padding:0 4px 0 3px;gap:4px;height:42px;border-radius:12px}
+  body.v3 .v3top .lvlcard .me-av{width:32px;height:32px;border-radius:9px;font-size:18px}
+  body.v3 .v3top .lvlcard .lvbadge{min-width:22px;height:22px;padding:0 4px;font-size:12.5px;border-radius:7px}
+  body.v3 .v3top .walletbox{gap:3px;padding:3px 4px 3px 6px;min-width:0;flex:0 1 auto;height:42px;border-radius:12px}
+  body.v3 .v3top .walletbox .gem,body.v3 .v3top .walletbox .gem.big{font-size:16px;width:16px;height:16px}
+  body.v3 .v3top .walletbox #topBal{font-size:15px;margin:0 2px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  body.v3 .v3top .walletbox button{height:32px;width:32px;min-width:32px;padding:0;justify-content:center;flex:none;font-size:0}
+  body.v3 .v3top .walletbox button span{display:none}
+  body.v3 .v3top .walletbox button svg{width:18px;height:18px}
+  body.v3 .v3top .v3top-right{flex:none;gap:6px}
+  body.v3 .v3top .notif-wrap{flex:none}
+  .wlt-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .wlt-stat:first-child{grid-column:1/-1}
+  .wlt-stat b{font-size:15px}
+}
+</style>

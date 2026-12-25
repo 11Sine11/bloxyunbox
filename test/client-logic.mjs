@@ -237,11 +237,29 @@ const after = await (await workerFetch('/api/wallet', { headers: { Authorization
 check('debounced sync reaches D1', after.wallet.gems === 12345678 && after.wallet.wagered === 999999, { gems: after.wallet.gems, wagered: after.wallet.wagered });
 check('sync keeps the page pet list', after.wallet.pets.length === 1 && after.wallet.pets[0].name === 'Huge Cat', after.wallet.pets);
 
-// live wording swap
-const demoEl = { textContent: 'Demo wallet', dataset: {} };
-sandbox.document.querySelector = (sel) => (sel === '.wlt-demo' ? demoEl : null);
+// live wallet UI toggle
+let liveClass = null;
+sandbox.document.body.classList.toggle = (c, on) => { if (c === 'wallet-live') liveClass = !!on; };
 sandbox.walletLiveUi();
-check('demo wording replaced when live', /held by the site/.test(demoEl.textContent), demoEl.textContent.slice(0, 70));
+check('wallet-live class set when live', liveClass === true, liveClass);
+sandbox.document.body.classList.toggle = () => {};
+
+// tips and donations send with the wallet token, not the Roblox session token
+await workerFetch('/api/bot/deposit', {
+  method: 'POST', headers: { 'X-Bot-Key': 'test-bot-key', 'Content-Type': 'application/json' },
+  body: { deposits: [{ uuid: 'c-tip-seed', roblox_id: '222222222', username: 'Tippy', qty: 1000000, source: 'trade' }] },
+});
+sandbox.wallet = 12345678;
+const tipRes = await sandbox.walletTipSend('tippy', 2000000);
+check('tip sends with the wallet token', tipRes.ok === true && tipRes.d && tipRes.d.ok === true && tipRes.d.to === 'Tippy', tipRes.d);
+await wait(300);
+check('tip lowers the sender balance', sandbox.wallet === 10345678, sandbox.wallet);
+const tipAfter = db.prepare('SELECT gems FROM wallet_users WHERE roblox_id = ?').get('222222222');
+check('tip reaches the other player', tipAfter && tipAfter.gems === 3000000, tipAfter && tipAfter.gems);
+const tipBad = await sandbox.walletTipSend('tippy', 999999999);
+check('tip over balance is refused with a message', tipBad.ok === false && /not have that many gems/i.test(tipBad.d.message || ''), tipBad.d);
+const tipSelf = await sandbox.walletTipSend('Tester', 5);
+check('tip to yourself is refused', tipSelf.ok === false && /yourself/i.test(tipSelf.d.message || ''), tipSelf.d);
 
 // ── level curve: runs the level block exactly as it sits inside bloxyunbox.html ──
 const lvlStart = html.indexOf('/* ---- level / xp:');
