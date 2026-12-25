@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.10"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.11"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -2316,7 +2316,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
 <div class="shop-wrap">
  <div class="shop-snow" aria-hidden="true"></div>
  <div class="shop-lights" aria-hidden="true"></div>
- <div class="shop-xmas-row"><span class="shop-xmas"><svg class="shop-flake" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5v19M3.8 7.25l16.4 9.5M20.2 7.25L3.8 16.75M12 5.6L9.8 7.8M12 5.6l2.2 2.2M12 18.4l-2.2-2.2M12 18.4l2.2-2.2M5.9 9.1l2.8.75M5.9 9.1l.75-2.8M18.1 14.9l-2.8-.75M18.1 14.9l-.75 2.8M18.1 9.1l-2.8.75M18.1 9.1l-.75-2.8M5.9 14.9l2.8-.75M5.9 14.9l.75 2.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>Merry Christmas</span><svg class="shop-flake" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5v19M3.8 7.25l16.4 9.5M20.2 7.25L3.8 16.75M12 5.6L9.8 7.8M12 5.6l2.2 2.2M12 18.4l-2.2-2.2M12 18.4l2.2-2.2M5.9 9.1l2.8.75M5.9 9.1l.75-2.8M18.1 14.9l-2.8-.75M18.1 14.9l-.75 2.8M18.1 9.1l-2.8.75M18.1 9.1l-.75-2.8M5.9 14.9l2.8-.75M5.9 14.9l.75 2.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><span class="shop-xmas-note">Buy and sell pets for gems this Christmas.</span></div>
+ <div class="shop-xmas-row"><span class="shop-xmas"><svg class="shop-flake" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5v19M3.8 7.25l16.4 9.5M20.2 7.25L3.8 16.75M12 5.6L9.8 7.8M12 5.6l2.2 2.2M12 18.4l-2.2-2.2M12 18.4l2.2-2.2M5.9 9.1l2.8.75M5.9 9.1l.75-2.8M18.1 14.9l-2.8-.75M18.1 14.9l-.75 2.8M18.1 9.1l-2.8.75M18.1 9.1l-.75-2.8M5.9 14.9l2.8-.75M5.9 14.9l.75 2.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>Merry Christmas</span><svg class="shop-flake" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5v19M3.8 7.25l16.4 9.5M20.2 7.25L3.8 16.75M12 5.6L9.8 7.8M12 5.6l2.2 2.2M12 18.4l-2.2-2.2M12 18.4l2.2-2.2M5.9 9.1l2.8.75M5.9 9.1l.75-2.8M18.1 14.9l-2.8-.75M18.1 14.9l-.75 2.8M18.1 9.1l-2.8.75M18.1 9.1l-.75-2.8M5.9 14.9l2.8-.75M5.9 14.9l.75 2.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><span class="shop-xmas-note">Buy and sell pets for gems.</span></div>
  <div class="shop-stats" aria-label="Shop statistics">
   <div class="shop-stat"><small>LISTED NOW</small><b id="shopStatListed">0</b></div>
   <div class="shop-stat"><small>CHEAPEST</small><b><svg class="ic gem" aria-hidden="true"><use href="#i-gem"/></svg><span id="shopStatCheap">—</span></b></div>
@@ -2488,7 +2488,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.10</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.11</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -5277,6 +5277,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'3.11',date:'December 25, 2026',summary:'Removed "this Christmas" from the marketplace note'},
   {version:'3.10',date:'December 25, 2026',summary:'Leaderboard full width; Color Dice stats art removed'},
   {version:'3.09',date:'December 25, 2026',summary:'Real pet value checker and real gem tips'},
   {version:'3.08',date:'December 25, 2026',summary:'Level rewards: new case art in the Cases style'},
