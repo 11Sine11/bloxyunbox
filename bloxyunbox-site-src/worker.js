@@ -1,4 +1,4 @@
-const SITE_VERSION = '3.15';
+const SITE_VERSION = '3.16';
 const BUILTIN_OWNERS = ['PIZZABOT_123'];
 const OWNER_MAX = 100;
 const CHAT_MAX_TEXT = 300;
@@ -2270,6 +2270,7 @@ const AFFILIATE_CODE_RE = /^[A-Z0-9_]{3,16}$/;
 const AFFILIATE_RESERVED = ['RELEASE'];
 const AFFILIATE_BOARD_MAX = 15;
 const AFFILIATE_EVENT_KEEP_MS = 14 * 24 * 60 * 60 * 1000;
+const AFFILIATE_MAX_WAGER = 1e15;
 let affiliatesSchemaReady = false;
 
 async function ensureAffiliatesSchema(env) {
@@ -2380,27 +2381,27 @@ async function handleAffiliates(request, env, url) {
     }
 
     if (action === 'wager') {
-      const amount = Math.max(0, Math.floor(Number(body && body.amount) || 0));
+      const rawAmount = Number(body && body.amount);
+      if (!Number.isFinite(rawAmount) || rawAmount <= 0) return json({ ok: false, error: 'bad_amount', message: 'Invalid wager amount.' }, 400);
+      const amount = Math.min(Math.floor(rawAmount), AFFILIATE_MAX_WAGER);
       if (!amount) return json({ ok: false, error: 'bad_amount', message: 'Invalid wager amount.' }, 400);
       const eventId = cleanWalletKey(body && body.event);
       const sup = await env.DB.prepare('SELECT code FROM affiliate_supporters WHERE roblox_id = ?').bind(session.id).first();
       if (!sup) return json({ ok: true, shared: true, credited: 0 });
       const owner = await env.DB.prepare('SELECT code, roblox_id FROM affiliates WHERE code = ?').bind(String(sup.code)).first();
       if (!owner || String(owner.roblox_id) === String(session.id)) return json({ ok: true, shared: true, credited: 0 });
-      if (eventId) {
-        const seen = await env.DB.prepare('SELECT id FROM affiliate_events WHERE id = ?').bind(eventId).first();
-        if (seen) return json({ ok: true, shared: true, duplicate: true, credited: 0 });
-      }
       const cut = Math.floor(amount * 0.01);
       const code = String(owner.code);
-      const played = await env.DB.prepare('SELECT 1 AS x FROM affiliate_players WHERE code = ? AND roblox_id = ?').bind(code, session.id).first();
-      const first = played ? 0 : 1;
-      if (first) await env.DB.prepare('INSERT OR IGNORE INTO affiliate_players (code, roblox_id, created_at) VALUES (?, ?, ?)').bind(code, session.id, now).run();
-      await env.DB.prepare('UPDATE affiliates SET wagered = wagered + ?, earned = earned + ?, players = players + ? WHERE code = ?').bind(amount, cut, first, code).run();
       if (eventId) {
-        await env.DB.prepare('INSERT OR IGNORE INTO affiliate_events (id, roblox_id, code, amount, cut, created_at) VALUES (?, ?, ?, ?, ?, ?)').bind(eventId, String(session.id), code, amount, cut, now).run();
+        // Claim the event id before any credit: two parallel flushes of the same wager cannot both pass.
+        const ins = await env.DB.prepare('INSERT OR IGNORE INTO affiliate_events (id, roblox_id, code, amount, cut, created_at) VALUES (?, ?, ?, ?, ?, ?)').bind(eventId, String(session.id), code, amount, cut, now).run();
+        if (!ins || !ins.meta || !ins.meta.changes) return json({ ok: true, shared: true, duplicate: true, credited: 0 });
         try { await env.DB.prepare('DELETE FROM affiliate_events WHERE created_at < ?').bind(now - AFFILIATE_EVENT_KEEP_MS).run(); } catch (error) {}
       }
+      // Count a player only when their row is actually inserted, so parallel events cannot add the same player twice.
+      const pi = await env.DB.prepare('INSERT OR IGNORE INTO affiliate_players (code, roblox_id, created_at) VALUES (?, ?, ?)').bind(code, session.id, now).run();
+      const first = pi && pi.meta && pi.meta.changes ? 1 : 0;
+      await env.DB.prepare('UPDATE affiliates SET wagered = wagered + ?, earned = earned + ?, players = players + ? WHERE code = ?').bind(amount, cut, first, code).run();
       return json({ ok: true, shared: true, credited: cut, code });
     }
 
