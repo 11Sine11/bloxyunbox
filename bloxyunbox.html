@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.02"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.03"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -953,7 +953,6 @@ svg.spark{color:#fff;animation:twinkle 2.2s ease-in-out infinite;filter:drop-sha
 .walletbox button:hover{filter:brightness(1.18);transform:translateY(-1px)}
 .topright{gap:12px}
 .topright .navbtn.sq{height:44px;width:46px;border-radius:14px}
-.topright .lvlcard{background:linear-gradient(145deg,#1b174b,#100d30);border:1px solid #342b7a;border-radius:14px;padding:6px 9px;box-shadow:0 4px 0 #08061e,inset 0 1px rgba(255,255,255,.05)}
 
 .rain{
   overflow:hidden;
@@ -1286,7 +1285,7 @@ svg.spark{color:#fff;animation:twinkle 2.2s ease-in-out infinite;filter:drop-sha
 .notif-empty span{display:block;font-size:12px;font-weight:800;line-height:1.45}
 @media(max-width:900px){.topright .navbtn.sq{display:inline-flex}}
 @media(min-width:901px) and (max-width:1100px){:root{--hh:64px}.topstrip{display:none}.topmain{height:64px;grid-template-columns:auto 1fr auto;padding:0 10px;gap:8px}.brand{font-size:0;margin:0}.top .brand .logo{font-size:24px}.brand:before{content:none}.navbtn .lbl,.navbtn .caret{display:none}.navbtn{padding:0 11px}.topleft{gap:7px}.lvtxt{display:none}.lvlcard{padding:0 6px 0 4px;gap:6px}.walletbox{justify-self:center;padding-left:12px;height:46px}#topBal{font-size:20px;margin-right:4px}.walletbox button{padding:0 10px;font-size:12px;height:36px}.topright .navbtn.sq{display:inline-flex}}
-@media(max-width:640px){.topright{display:flex;gap:4px}.topright .lvlcard{display:none}.topright .navbtn.sq{display:inline-flex;width:38px;height:38px;padding:0 3px}.topmain{grid-template-columns:auto minmax(0,1fr) auto;gap:6px;padding:0 8px}.topleft{gap:4px}.topleft .navbtn{padding:0 4px}.walletbox{justify-self:end;gap:6px;padding:0 5px 0 8px}.walletbox .ic.big{width:24px;height:24px}.walletbox #topBal{font-size:17px}}
+@media(max-width:640px){.topright{display:flex;gap:4px}.topright .navbtn.sq{display:inline-flex;width:38px;height:38px;padding:0 3px}.topmain{grid-template-columns:auto minmax(0,1fr) auto;gap:6px;padding:0 8px}.topleft{gap:4px}.topleft .navbtn{padding:0 4px}.walletbox{justify-self:end;gap:6px;padding:0 5px 0 8px}.walletbox .ic.big{width:24px;height:24px}.walletbox #topBal{font-size:17px}}
 @media(max-width:760px){
 #wallet{padding:2px 0 8px}
 .wlt{margin:8px auto 16px;padding:16px 12px 12px;border-radius:20px}
@@ -1368,16 +1367,16 @@ body.v3 .main{grid-column:1;width:100%;max-width:none;margin:0;padding:0 20px 46
 .v3 .v3top .v3top-left .rbx-name{white-space:nowrap}
 .v3 .v3top .v3top-right{display:flex;align-items:center;gap:10px;min-width:0}
 /* Wallet in the middle: menu + profile card on the left, wallet centered, bell on the right.
-   The 3-column grid is used from 560px up, and on desktop from 1221px (chat closed) or
-   1565px (chat open). Narrower bars keep the flex row with the profile card on the left. */
+   The 3-column grid is used from 560px up; with the chat open on desktop it starts at
+   1330px, where the left column fits the full profile card. Narrower bars keep the flex
+   row with the profile card on the left. */
 @media(min-width:560px){
  .v3 .v3top{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
  .v3 .v3top .v3top-left{grid-column:1;justify-self:start;margin-right:0}
  .v3 .v3top .walletbox{grid-column:2;justify-self:center}
  .v3 .v3top .v3top-right{grid-column:3;justify-self:end}
 }
-@media(min-width:1101px) and (max-width:1564px){body.v3.chat-open .v3top{display:flex;justify-content:flex-end}body.v3.chat-open .v3top .v3top-left{margin-right:auto}}
-@media(min-width:1101px) and (max-width:1220px){body.v3.chat-closed .v3top{display:flex;justify-content:flex-end}body.v3.chat-closed .v3top .v3top-left{margin-right:auto}}
+@media(min-width:1101px) and (max-width:1329px){body.v3.chat-open .v3top{display:flex;justify-content:flex-end}body.v3.chat-open .v3top .v3top-left{margin-right:auto}}
 body.v3 .chat{top:0;width:320px;height:100vh;height:100dvh}
 body.v3 .chat-fab{display:none}
 body.v3.chat-closed .chat-fab{display:inline-flex}
@@ -2495,7 +2494,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.02</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.03</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -5234,6 +5233,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'3.03',date:'December 25, 2026',summary:'Top bar: wallet stays centered, drop old profile CSS'},
   {version:'3.02',date:'December 25, 2026',summary:'Bio verification: prove your account with your profile About'},
   {version:'3.01',date:'December 25, 2026',summary:'Profile card on the top-left: avatar, name, tag, level'},
   {version:'3.00',date:'December 25, 2026',summary:'Mines icon is a 5x5 grid like the game board'},
