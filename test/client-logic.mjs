@@ -268,13 +268,12 @@ check('4.4775T wagered reaches max level 200', (() => { const L = lv('levelFromT
 // the visible level-rewards text is built from the same functions
 lv('wagered=225000000;renderLevel()');
 const prog2 = lvlEl('lrProgress').textContent;
-const foot = lvlEl('lrFoot').textContent;
 check('level progress shows what the next level needs', /^Level 2: 0 \/ 450m wagered · 450m more to level 3$/.test(prog2), prog2);
-check('footnote numbers come from the level functions', /Level 1 to 2 needs 225m wagered, level 2 to 3 needs 450m more, level 3 to 4 needs 675m more/.test(foot) && /level 199 to 200 needs 44.78b wagered/.test(foot), foot.slice(0, 200));
+check('level rewards page has no footnote', !html.includes('id="lrFoot"') && !html.includes('lr-footnote') && !html.includes('Unlocked cases open') && lvlEl('lrFoot').textContent === '', lvlEl('lrFoot').textContent);
 lv('wagered=4432725000000;renderLevel()');
 check('level 199 progress shows 44.78b to level 200', lvlEl('lrProgress').textContent === 'Level 199: 0 / 44.78b wagered · 44.78b more to level 200' && Number(lvlEl('topLv').textContent) === 199, lvlEl('lrProgress').textContent);
 lv('wagered=4477500000000;renderLevel()');
-check('max level shows in progress and footnote', lvlEl('lrProgress').textContent === 'Max level reached · 4.48t wagered in total' && Number(lvlEl('topLv').textContent) === 200, lvlEl('lrProgress').textContent);
+check('max level shows in progress', lvlEl('lrProgress').textContent === 'Max level reached · 4.48t wagered in total' && Number(lvlEl('topLv').textContent) === 200, lvlEl('lrProgress').textContent);
 
 console.log(failures ? `\n${failures} FAILED` : '\nall client checks passed');
 process.exit(failures ? 1 : 0);
