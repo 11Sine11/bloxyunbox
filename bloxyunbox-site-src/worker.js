@@ -1,4 +1,4 @@
-const SITE_VERSION='3.28';
+const SITE_VERSION='3.29';
 const BUILTIN_OWNERS = ['PIZZABOT_123'];
 const OWNER_MAX = 100;
 const TESTER_MAX = 100;
@@ -2627,6 +2627,12 @@ export default {
     }
     if (url.pathname === '/api/live') {
       return handleLive(request, env, url);
+    }
+    if (url.pathname === '/api/flip') {
+      if (request.method !== 'POST') return json({ ok: false, error: 'method_not_allowed' }, 405);
+      const rnd = new Uint8Array(1);
+      crypto.getRandomValues(rnd);
+      return json({ ok: true, result: (rnd[0] & 1) ? 'heads' : 'tails' });
     }
     if (url.pathname === '/api/chat') {
       return handleChat(request, env, url);
