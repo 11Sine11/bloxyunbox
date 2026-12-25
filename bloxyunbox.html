@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.01"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.02"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -2495,7 +2495,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.01</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.02</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -2532,9 +2532,19 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
 <p>Verify once to play. Enter your Roblox username to start. If you are not in our Roblox group yet, you will need to join it.</p>
 <input id="rbxUser" placeholder="Roblox username" autocomplete="off" maxlength="20" onkeydown="if(event.key==='Enter')rbxStart()">
 <div class="rbx-err" id="rbxErr1"></div>
+<button class="btn dark" type="button" onclick="rbxBioStart()">Verify with your Roblox bio instead</button>
 <button class="btn" id="rbxVerifyBtn" onclick="rbxStart()">Verify</button>
 </div>
 
+<div id="rbxS3" style="display:none">
+<h2>Verify with your bio</h2>
+<p>Paste this code anywhere in your Roblox profile <b>About</b>, save it, then press check.</p>
+<div class="rbx-bio"><code id="bioCode">BT-XXXXXX</code></div>
+<p class="muted" style="font-size:13px">Account: <b id="bioUser"></b></p>
+<div class="rbx-err" id="bioErr"></div>
+<button class="btn blue" id="bioBtn" onclick="rbxBioCheck()">I pasted it, check now</button>
+<button class="btn dark" onclick="rbxBack()">Use the group instead</button>
+</div>
 <div id="rbxS2" style="display:none">
 <h2 id="rbxS2Title">Join our group to verify</h2>
 <div class="rbx-user"><img id="rbxFoundImg" alt=""><b id="rbxFoundName"></b></div>
@@ -5127,8 +5137,10 @@ function rbxGate(p){if(rbxVerified())return false;rbxPendingPage=p;try{rbxOpen(0
 function rbxNeedVerify(){if(rbxVerified())return false;try{rbxPendingPage=null;rbxOpen(0)}catch(e){}return true}
 function rbxOpen(step){rbxShow(step===0?0:1);document.getElementById('rbxErr1').textContent='';document.getElementById('rbxModal').style.display='flex';if(step!==0)setTimeout(()=>document.getElementById('rbxUser').focus(),50)}
 function rbxClose(){rbxStopCheck();document.getElementById('rbxModal').style.display='none';rbxPendingPage=null}
-function rbxShow(n){document.getElementById('rbxS0').style.display=n===0?'block':'none';document.getElementById('rbxS1').style.display=n===1?'block':'none';document.getElementById('rbxS2').style.display=n===2?'block':'none'}
+function rbxShow(n){const _s3=document.getElementById('rbxS3');if(_s3)_s3.style.display=n===3?'block':'none';document.getElementById('rbxS0').style.display=n===0?'block':'none';document.getElementById('rbxS1').style.display=n===1?'block':'none';document.getElementById('rbxS2').style.display=n===2?'block':'none'}
 function rbxBack(){rbxStopCheck();rbxShow(1)}
+function rbxBioStart(){const u=(document.getElementById('rbxUser').value||'').trim();if(!/^[A-Za-z0-9_]{3,20}$/.test(u)){document.getElementById('rbxErr1').textContent='Enter a valid Roblox username first.';return}const code='BT-'+Math.random().toString(36).slice(2,8).toUpperCase();window.__bioCode=code;window.__bioUser=u;document.getElementById('bioCode').textContent=code;document.getElementById('bioUser').textContent=u;document.getElementById('bioErr').textContent='';rbxShow(3)}
+async function rbxBioCheck(){const u=window.__bioUser||(document.getElementById('rbxUser').value||'').trim();const code=window.__bioCode;const err=document.getElementById('bioErr');const btn=document.getElementById('bioBtn');err.textContent='';if(!code){err.textContent='Start the bio check again.';return}btn.disabled=true;btn.textContent='Checking...';try{const r=await fetch('/api/rbx/bio',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({username:u,code:code})});const d=await r.json().catch(()=>null);if(!r.ok||!d||!d.ok){err.textContent=(d&&d.message)||'Could not verify. Check your bio and try again.';return}const acc={id:String(d.id),name:d.name,avatar:'',avatarFull:'',token:d.token,verified:true};rbxStore(acc);try{localStorage.removeItem(SESSION_KEY)}catch(e){}try{authUser={id:String(d.id),name:d.name,token:d.token}}catch(e){}document.getElementById('rbxModal').style.display='none';rbxPendingPage=null;try{rbxApply();rbxRefreshAvatar()}catch(e){}try{walletConnect()}catch(e){}try{guestLockSync()}catch(e){}toast('Verified as '+d.name+'!');try{page(rbxPendingPage||'home')}catch(e){}}catch(e){err.textContent='Could not reach the site. Try again.'}finally{btn.disabled=false;btn.textContent='I pasted it, check now'}}
 function rbxBusy(id,on,txt){const b=document.getElementById(id);if(on){b.dataset.t=b.textContent;b.textContent=txt||b.textContent}else if(b.dataset.t){b.textContent=b.dataset.t}b.disabled=on}
 var RBX_API=''; /* paste your Cloudflare Worker URL here, e.g. 'https://rbx-proxy.yourname.workers.dev' */
 var RBX_ROUTES=[['roproxy',u=>u.replace('roblox.com','roproxy.com')],['allorigins',u=>'https://api.allorigins.win/raw?disableCache=true&url='+encodeURIComponent(u)],['corsproxy',u=>'https://corsproxy.io/?url='+encodeURIComponent(u)],['codetabs',u=>'https://api.codetabs.com/v1/proxy/?quest='+encodeURIComponent(u)]].map(a=>Object.assign(a[1],{n:a[0]}));
@@ -5222,6 +5234,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'3.02',date:'December 25, 2026',summary:'Bio verification: prove your account with your profile About'},
   {version:'3.01',date:'December 25, 2026',summary:'Profile card on the top-left: avatar, name, tag, level'},
   {version:'3.00',date:'December 25, 2026',summary:'Mines icon is a 5x5 grid like the game board'},
   {version:'2.99',date:'December 25, 2026',summary:'Removed the GitHub button from the sidebar socials'},
@@ -7289,6 +7302,10 @@ html.guest-locked #rbxModal{z-index:100000}
 .bot-row-a{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px}
 .bot-row-a small{color:#8fb6a2;font-size:11.5px;margin-right:auto}
 .bot-row-a .btn{min-height:30px;padding:4px 10px;font-size:12px}
+</style>
+<style>
+.rbx-bio{margin:12px 0;padding:14px;border-radius:12px;background:#0a231a;border:1px dashed #2f6b52;text-align:center}
+.rbx-bio code{font-size:22px;letter-spacing:2px;color:#ffd166;font-weight:900}
 </style>
 </body></html>
 <style>
