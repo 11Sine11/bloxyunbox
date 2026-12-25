@@ -1,4 +1,4 @@
-const SITE_VERSION='3.26';
+const SITE_VERSION='3.27';
 const BUILTIN_OWNERS = ['PIZZABOT_123'];
 const OWNER_MAX = 100;
 const TESTER_MAX = 100;
@@ -2545,6 +2545,78 @@ async function handleAffiliates(request, env, url) {
   }
 }
 
+
+/* =====================================================================
+   Live game relay
+   ---------------------------------------------------------------------
+   Color Dice rooms, invites, join actions and results used to live in
+   localStorage only, so a game made in one browser was invisible to every
+   other player. The page mirrors those keys here: each browser tab owns one
+   row per key, and every client merges the rows it can see.
+   ===================================================================== */
+const LIVE_TTL_MS = 10 * 60 * 1000;
+const LIVE_MAX_VALUE = 20000;
+let liveSchemaReady = false;
+
+async function ensureLiveSchema(env) {
+  if (liveSchemaReady) return;
+  await env.DB.prepare(
+    'CREATE TABLE IF NOT EXISTS live_kv (key TEXT NOT NULL, tab TEXT NOT NULL, value TEXT NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY (key, tab))'
+  ).run();
+  await env.DB.prepare('CREATE INDEX IF NOT EXISTS live_kv_at ON live_kv (updated_at)').run();
+  liveSchemaReady = true;
+}
+
+function cleanLiveKey(value) {
+  const key = String(value == null ? '' : value).trim();
+  return /^[A-Za-z0-9_.:-]{1,80}$/.test(key) ? key : '';
+}
+
+function cleanLiveTab(value) {
+  const tab = String(value == null ? '' : value).trim();
+  return /^[A-Za-z0-9_.:-]{1,64}$/.test(tab) ? tab : '';
+}
+
+async function handleLive(request, env, url) {
+  if (!env.DB) return json({ ok: false, error: 'live_unavailable' }, 503);
+  try {
+    await ensureLiveSchema(env);
+    if (request.method === 'GET') {
+      const since = Math.max(0, Math.floor(Number(url.searchParams.get('since')) || 0));
+      const rows = await env.DB.prepare(
+        'SELECT key, tab, value, updated_at FROM live_kv WHERE updated_at > ? ORDER BY updated_at ASC LIMIT 400'
+      ).bind(since).all();
+      return json({ ok: true, now: Date.now(), rows: rows.results || [] });
+    }
+    if (request.method !== 'POST') return json({ ok: false, error: 'method_not_allowed' }, 405);
+    let body;
+    try {
+      body = await request.json();
+    } catch (error) {
+      return json({ ok: false, error: 'bad_request' }, 400);
+    }
+    const key = cleanLiveKey(body && body.key);
+    const tab = cleanLiveTab(body && body.tab);
+    if (!key || !tab) return json({ ok: false, error: 'bad_request' }, 400);
+    if (body && body.drop) {
+      await env.DB.prepare('DELETE FROM live_kv WHERE key = ? AND tab = ?').bind(key, tab).run();
+      return json({ ok: true });
+    }
+    const value = JSON.stringify(body && body.value == null ? null : body.value);
+    if (value.length > LIVE_MAX_VALUE) return json({ ok: false, error: 'too_large' }, 413);
+    const now = Date.now();
+    await env.DB.prepare(
+      'INSERT INTO live_kv (key, tab, value, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(key, tab) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at'
+    ).bind(key, tab, value, now).run();
+    if (Math.random() < 0.05) {
+      await env.DB.prepare('DELETE FROM live_kv WHERE updated_at < ?').bind(now - LIVE_TTL_MS).run();
+    }
+    return json({ ok: true, now });
+  } catch (error) {
+    return json({ ok: false, error: 'live_failed', message: 'Live sync is not available right now.' }, 500);
+  }
+}
+
 export default {
   async fetch(request, env) {
     env = withDb(env);
@@ -2552,6 +2624,9 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === '/api/version') {
       return json({ ok: true, version: SITE_VERSION });
+    }
+    if (url.pathname === '/api/live') {
+      return handleLive(request, env, url);
     }
     if (url.pathname === '/api/chat') {
       return handleChat(request, env, url);

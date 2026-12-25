@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.26"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.27"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -2571,7 +2571,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.26</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.27</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -5387,6 +5387,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'3.27',date:'December 25, 2026',summary:'Color Dice rooms, invites and results now reach every player'},
   {version:'3.26',date:'December 25, 2026',summary:'Chat rain and fake leaderboard prizes removed, small fixes'},
   {version:'3.25',date:'December 25, 2026',summary:'Demo buttons and labels removed, mobile layout fixed'},
   {version:'3.24',date:'December 25, 2026',summary:'TESTER panel: no double adds, stale lists fixed'},
@@ -7760,6 +7761,140 @@ html.guest-locked #rbxModal{z-index:100000}
 .val-empty{padding:16px;text-align:center;color:#8fb6a2;font-size:13px}
 .val-note{margin:10px 0 0;font-size:11.5px;color:#7fa593;line-height:1.45}
 </style>
+
+<script>
+/* ===== cross-device live sync (v3.27) =====
+   Color Dice rooms, invites, join actions, matches and results are stored under
+   localStorage keys that start with "colorDice". That made them visible only to
+   other tabs of the same browser. This mirrors each of those keys through
+   /api/live, one row per browser tab, and merges what comes back. Every existing
+   reader keeps working because the merge lands back in localStorage and fires the
+   same "storage" event the page already listens for. */
+(function () {
+  var LIVE_KEY_RE = /^colorDice/;
+  var API = '/api/live';
+  var POLL_MS = 1800;
+  var MAX_ROWS = 400;
+  var tab = 'tab-' + Math.random().toString(36).slice(2, 10);
+  try { if (typeof CD_TAB_ID === 'string' && CD_TAB_ID) tab = CD_TAB_ID; } catch (e) {}
+  var rawSet = Storage.prototype.setItem;
+  var rows = {};
+  var lastSeen = 0;
+  var busy = false;
+  var queue = {};
+
+  function parse(value) { try { return JSON.parse(value); } catch (e) { return null; } }
+
+  function post(key, value) {
+    queue[key] = value;
+    flush();
+  }
+
+  function flush() {
+    if (busy) return;
+    var keys = Object.keys(queue);
+    if (!keys.length) return;
+    var batch = queue;
+    queue = {};
+    busy = true;
+    var jobs = keys.map(function (key) {
+      var value = batch[key];
+      var body = value === null ? { key: key, tab: tab, drop: true } : { key: key, tab: tab, value: value };
+      return fetch(API, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        cache: 'no-store',
+        body: JSON.stringify(body)
+      }).catch(function () {});
+    });
+    Promise.all(jobs).then(function () {
+      busy = false;
+      if (Object.keys(queue).length) flush();
+    });
+  }
+
+  function mergedFor(key) {
+    var per = rows[key];
+    if (!per) return null;
+    var tabs = Object.keys(per).sort(function (a, b) { return (per[a].at || 0) - (per[b].at || 0); });
+    var out = {};
+    for (var i = 0; i < tabs.length; i++) {
+      var value = parse(per[tabs[i]].value);
+      if (value && typeof value === 'object' && !Array.isArray(value)) {
+        for (var k in value) out[k] = value[k];
+      }
+    }
+    return out;
+  }
+
+  function apply(key) {
+    var merged = mergedFor(key) || {};
+    var cur = null;
+    try { cur = localStorage.getItem(key); } catch (e) {}
+    var curObj = parse(cur);
+    // never drop what this browser already has; only add or refresh from others
+    if (curObj && typeof curObj === 'object' && !Array.isArray(curObj)) {
+      for (var k in curObj) if (!(k in merged)) merged[k] = curObj[k];
+    }
+    var next = JSON.stringify(merged);
+    if (cur === next) return;
+    try { rawSet.call(localStorage, key, next); } catch (e) { return; }
+    try {
+      window.dispatchEvent(new StorageEvent('storage', { key: key, newValue: next, oldValue: cur, storageArea: localStorage }));
+    } catch (e) {
+      try { cdRenderLive(); cdRenderWatch(); cdHostPoll(); cdGuestPoll(); cdSyncChatInvites(); } catch (x) {}
+    }
+  }
+
+  function poll() {
+    fetch(API + '?since=' + lastSeen, { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (!data || !data.ok) return;
+        lastSeen = Math.max(lastSeen, Math.floor(+data.now || 0) - 3000);
+        var touched = {};
+        var list = (data.rows || []).slice(0, MAX_ROWS);
+        for (var i = 0; i < list.length; i++) {
+          var row = list[i];
+          if (!row || !LIVE_KEY_RE.test(String(row.key || ''))) continue;
+          var key = String(row.key);
+          var at = Math.floor(+row.updated_at || 0);
+          rows[key] = rows[key] || {};
+          var prev = rows[key][row.tab];
+          if (prev && at < prev.at) continue;
+          rows[key][row.tab] = { value: row.value, at: at };
+          if (row.tab !== tab) touched[key] = true;
+        }
+        for (var k in touched) apply(k);
+      })
+      .catch(function () {});
+  }
+
+  function seed() {
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var key = localStorage.key(i);
+        if (key && LIVE_KEY_RE.test(key)) {
+          var value = parse(localStorage.getItem(key));
+          if (value) post(key, value);
+        }
+      }
+    } catch (e) {}
+  }
+
+  try {
+    Storage.prototype.setItem = function (key, value) {
+      rawSet.call(this, key, value);
+      if (this === localStorage && LIVE_KEY_RE.test(String(key))) {
+        try { post(String(key), JSON.parse(value)); } catch (e) {}
+      }
+    };
+  } catch (e) {}
+
+  setTimeout(function () { seed(); poll(); }, 1200);
+  setInterval(poll, POLL_MS);
+})();
+</script>
 </body></html>
 <style>
 .rain-emoji{width:40px;height:44px;object-fit:contain;display:block;filter:drop-shadow(0 3px 5px rgba(12,8,48,.35))}
