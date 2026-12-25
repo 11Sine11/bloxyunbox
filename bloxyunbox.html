@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.20"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.21"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -2346,7 +2346,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
 </div></aside>
 <div class="mz-main">
 <div class="mz-stats"><div class="mz-s"><small>Bet</small><b id="mzBet">0</b></div><div class="mz-s"><small id="mzWinLbl">Win if 1 safe</small><b id="minePayout">0</b></div><div class="mz-s"><small>Next tile</small><b id="nextMult">1.02x</b><i id="mzSafe">88.0% safe</i></div><div class="mz-s"><small>Safe tiles left</small><b id="found">22 / 25</b></div></div>
-<div class="mz-boardwrap"><div id="board" class="board"></div></div>
+<div class="mz-boardwrap"><div id="board" class="board"></div><div id="mineWin" class="mz-win" aria-hidden="true"></div></div>
 <div class="mz-mults" id="mineMultiplierTabs"></div>
 </div></div></section>
 <section id="upgrader" class="hidden"><div class="ux">
@@ -2571,7 +2571,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.20</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.21</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -3651,7 +3651,7 @@ function pendingBetTick(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',pendingBetBoot);else pendingBetBoot();
 setInterval(pendingBetTick,PENDING_BET_BEAT_MS);
 window.addEventListener('pageshow',e=>{if(e.persisted&&Object.keys(pendingBets).length&&!pendingBetRead(pendingTabId()))try{location.reload()}catch(x){}});
-function page(p){try{document.body.classList.remove('sb-open')}catch(e){}if(rbxGate(p))return;if(p==='coinflip'&&typeof cfOpenPop==='function'){cfOpenPop();return}if(p==='dice'&&typeof cdOpenPop==='function'){cdOpenPop();return}if(p==='admin'&&ADMIN_ENABLED&&!ownerAccess()){const a=document.getElementById('admin'),viewing=!!(a&&!a.classList.contains('hidden'));try{admAccessSync()}catch(e){}if(!viewing)toast('Only owners can open the admin panel.');return}document.querySelectorAll('main > section').forEach(s=>s.classList.add('hidden'));document.getElementById(p).classList.remove('hidden');document.querySelectorAll('[data-p]').forEach(b=>b.classList.toggle('active',b.dataset.p===p));closeDD();placeFeed(p);if(p==='blackjack')bjRender();if(p==='mines'){if(!active)buildBoard();renderMineTabs();updateMinePanel();mzSyncSetup()}if(p==='wallet'){renderWallet();try{tmSyncMe()}catch(e){}}if(p==='cases')renderCases();if(p==='marketplace')renderMarketplace();if(p==='admin'){admRender();try{tmAdmSync()}catch(e){}}if(p==='levelrewards'&&typeof renderLevelRewards==='function')renderLevelRewards();if(p==='affiliates'&&typeof renderAffiliates==='function')renderAffiliates();if(p==='dice'&&typeof cdRenderMenu==='function'){cdRenderMenu();cdRenderWatch()}if(p==='leaderboard'&&typeof renderLeaderboard==='function')renderLeaderboard();if(p==='giveaways'&&typeof gvEnter==='function')gvEnter();scrollTo(0,0)}
+function page(p){try{if(typeof mzWinHide==='function')mzWinHide()}catch(e){}try{document.body.classList.remove('sb-open')}catch(e){}if(rbxGate(p))return;if(p==='coinflip'&&typeof cfOpenPop==='function'){cfOpenPop();return}if(p==='dice'&&typeof cdOpenPop==='function'){cdOpenPop();return}if(p==='admin'&&ADMIN_ENABLED&&!ownerAccess()){const a=document.getElementById('admin'),viewing=!!(a&&!a.classList.contains('hidden'));try{admAccessSync()}catch(e){}if(!viewing)toast('Only owners can open the admin panel.');return}document.querySelectorAll('main > section').forEach(s=>s.classList.add('hidden'));document.getElementById(p).classList.remove('hidden');document.querySelectorAll('[data-p]').forEach(b=>b.classList.toggle('active',b.dataset.p===p));closeDD();placeFeed(p);if(p==='blackjack')bjRender();if(p==='mines'){if(!active)buildBoard();renderMineTabs();updateMinePanel();mzSyncSetup()}if(p==='wallet'){renderWallet();try{tmSyncMe()}catch(e){}}if(p==='cases')renderCases();if(p==='marketplace')renderMarketplace();if(p==='admin'){admRender();try{tmAdmSync()}catch(e){}}if(p==='levelrewards'&&typeof renderLevelRewards==='function')renderLevelRewards();if(p==='affiliates'&&typeof renderAffiliates==='function')renderAffiliates();if(p==='dice'&&typeof cdRenderMenu==='function'){cdRenderMenu();cdRenderWatch()}if(p==='leaderboard'&&typeof renderLeaderboard==='function')renderLeaderboard();if(p==='giveaways'&&typeof gvEnter==='function')gvEnter();scrollTo(0,0)}
 function val(id,n){document.getElementById(id).value=n}
 /* ---- wallet: filters, sorting, selection, deposits/withdrawals and the gem wager requirement ---- */
 let walletSort='high',walletSel=new Set();
@@ -4896,7 +4896,7 @@ function updateMinePanel(){const el=id=>document.getElementById(id);if(!el('mzBe
  const st=el('mineStart');if(st)st.classList.toggle('idle',!active&&(bet<=0||bet>wallet));
  const co=el('mineCashout');if(co){const cp=Math.floor(mineStake*minesMultiplier(found));co.innerHTML='Cash out '+GEM+' '+short(cp);co.title='Cash out '+fmt(cp)+' gems'}}
 function buildBoard(){const b=document.getElementById('board');b.style.setProperty('--n',mineSize);b.innerHTML=Array.from({length:mzT()},(_,i)=>`<button class="tile" aria-label="Tile ${i+1}" onclick="reveal(${i},this)"></button>`).join('');updateMinePanel()}
-function startMines(){if(rbxNeedVerify())return;if(active)return;
+function startMines(){if(rbxNeedVerify())return;if(active)return;mzWinHide();
  const s=mzBet();if(!s||s>wallet)return toast('Enter a bet within your wallet');
  wallet-=s;pendingBetSet('mines',{stake:s});persist();
  mineStake=s;active=true;found=0;SFX.start();const T=mzT();mines=[];while(mines.length<mineN){const r=mzRand(T);if(!mines.includes(r))mines.push(r)}
@@ -4906,7 +4906,9 @@ function reveal(i,b){if(!active){if(!b.disabled)toast('Place a bet to start');re
  if(mines.includes(i)){b.classList.add('bad');b.setAttribute('aria-label','Mine');b.innerHTML=BOMB;SFX.bomb();logBet('mines',mineStake,0);addWager(mineStake);document.querySelectorAll('#board .tile').forEach((x,j)=>{x.disabled=true;if(mines.includes(j)&&j!==i){x.classList.add('bad','dim');x.setAttribute('aria-label','Mine');x.innerHTML=BOMB}});mzEnd();return toast('You hit a mine!')}
  b.classList.add('good');b.setAttribute('aria-label','Diamond');b.innerHTML=GEM;found++;SFX.gem(found);updateMinePanel();renderMineTabs();if(found===mzT()-mineN){mzLock(true);document.querySelectorAll('#board .tile').forEach(x=>{x.disabled=true});if(mineAuto)clearTimeout(mineAuto);mineAuto=setTimeout(()=>{mineAuto=null;cashout()},400)}}
 function revealMines(){document.querySelectorAll('#board .tile').forEach((tile,i)=>{tile.disabled=true;if(mines.includes(i)){tile.classList.remove('good');tile.classList.add('bad','dim');tile.setAttribute('aria-label','Mine');tile.innerHTML=BOMB}else if(!tile.classList.contains('good')){tile.classList.add('safe-reveal');tile.setAttribute('aria-label','Safe tile');tile.innerHTML=MARK}})}
-function cashout(){if(mineAuto){clearTimeout(mineAuto);mineAuto=null}if(!active||!found)return toast('Find a gem first');const payout=Math.floor(mineStake*minesMultiplier(found));wallet+=payout;showWin(payout);SFX.cashout();logBet('mines',mineStake,payout);addWager(mineStake);revealMines();persist();mzEnd();toast('Cashed out at '+minesMultiplier(found)+'x for '+short(payout)+' gems')}
+function mzWinPop(mult,payout){const e=document.getElementById('mineWin');if(!e)return;e.innerHTML='<b>'+mult+'x</b><span>'+GEM+short(payout)+'</span>';e.classList.remove('show');void e.offsetWidth;e.classList.add('show')}
+function mzWinHide(){const e=document.getElementById('mineWin');if(e){e.classList.remove('show');e.innerHTML=''}}
+function cashout(){if(mineAuto){clearTimeout(mineAuto);mineAuto=null}if(!active||!found)return toast('Find a gem first');const mult=minesMultiplier(found);const payout=Math.floor(mineStake*mult);wallet+=payout;showWin(payout);mzWinPop(mult,payout);SFX.cashout();logBet('mines',mineStake,payout);addWager(mineStake);revealMines();persist();mzEnd();toast('Cashed out at '+minesMultiplier(found)+'x for '+short(payout)+' gems')}
 function mzFair(){toast('Mine positions are set the moment you place a bet. Verifiable fairness arrives with the live server.')}
 function mzRandomPick(){if(!active)return toast('Place a bet to start');const t=[...document.querySelectorAll('#board .tile')].filter(x=>!x.disabled&&!x.classList.contains('good')&&!x.classList.contains('bad'));if(t.length)t[mzRand(t.length)].click()}
 
@@ -5361,6 +5363,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'3.21',date:'December 25, 2026',summary:'Mines cash-out popup shows the multiplier and total win'},
   {version:'3.20',date:'December 25, 2026',summary:'Home hero, tags and feed tabs look right on every screen'},
   {version:'3.19',date:'December 25, 2026',summary:'Real donations, bio check that survives Roblox throttling'},
   {version:'3.18',date:'December 25, 2026',summary:'Home menu looks sleeker with glowing tiles and a bold hero'},
@@ -8286,8 +8289,16 @@ body.xmas .cl-title{color:#fff6e5}
 .mz-s b .ic{width:22px;height:22px;margin:0}
 .mz-s i{font-style:normal;font-size:11px;font-weight:900;color:#a39ed8}
 /* Mines board: dark rounded frame with glossy purple tiles (reference board look); safe picks show the wallet diamond */
-.mz-boardwrap{width:100%;max-width:640px;margin:0 auto;padding:clamp(10px,1.5vw,16px);border-radius:clamp(18px,2.4vw,26px);background:linear-gradient(180deg,#26243c 0%,#1a192c 52%,#131221 100%);border:1px solid #3d3b66;box-shadow:0 10px 0 #090817,0 18px 30px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.12),inset 0 -2px 0 rgba(0,0,0,.35)}
+.mz-boardwrap{position:relative;width:100%;max-width:640px;margin:0 auto;padding:clamp(10px,1.5vw,16px);border-radius:clamp(18px,2.4vw,26px);background:linear-gradient(180deg,#26243c 0%,#1a192c 52%,#131221 100%);border:1px solid #3d3b66;box-shadow:0 10px 0 #090817,0 18px 30px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.12),inset 0 -2px 0 rgba(0,0,0,.35)}
 #mines #board.board{display:grid;grid-template-columns:repeat(var(--n,5),minmax(0,1fr));gap:clamp(5px,.9vw,9px);padding:0;background:none;border-radius:0;height:auto}
+.mz-win{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:20;pointer-events:none;flex-direction:column;align-items:center;gap:1px;padding:10px 18px 12px;border-radius:18px;background:linear-gradient(180deg,rgba(14,52,40,.97),rgba(6,28,21,.97));border:2px solid #3ee68a;box-shadow:0 14px 30px rgba(0,0,0,.55),0 0 26px -6px #3ee68a,inset 0 0 22px rgba(62,230,138,.2);text-align:center;font-family:var(--hf);line-height:1}
+.mz-win.show{display:flex;animation:mzWin 2.8s ease-out forwards}
+.mz-win b{font-size:clamp(30px,4.2vw,44px);font-weight:900;letter-spacing:.5px;color:#6dffb0;text-shadow:0 2px 0 rgba(0,0,0,.45),0 0 18px rgba(62,230,138,.55)}
+.mz-win span{display:inline-flex;align-items:center;gap:5px;font-weight:900;font-size:clamp(15px,1.9vw,20px);color:#f2fff8;text-shadow:0 1px 0 rgba(0,0,0,.4)}
+.mz-win .ic.gem{width:1.05em;height:1.05em;margin:0}
+@keyframes mzWin{0%{opacity:0;transform:translate(-50%,-50%) scale(.86)}8%{opacity:1;transform:translate(-50%,-50%) scale(1.03)}14%{transform:translate(-50%,-50%) scale(1)}72%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(.98)}}
+@keyframes mzWinFade{0%{opacity:0}8%{opacity:1}72%{opacity:1}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.mz-win.show{animation:mzWinFade 2.8s linear forwards}}
 #mines #board .tile{aspect-ratio:1/1;width:100%;height:auto;padding:0;border:0;border-radius:min(calc(66px / var(--n,5)),22%);background:linear-gradient(180deg,#6453cb 0%,#5344b3 46%,#45389a 100%);box-shadow:0 calc(30px / var(--n,5)) 0 #2a2263,inset 0 2px 0 rgba(255,255,255,.22),inset 0 -3px 0 rgba(0,0,0,.2);display:grid;place-items:center;overflow:hidden;transition:transform .1s,filter .12s}
 #mines #board .tile:not(:disabled):hover{filter:brightness(1.13);transform:translateY(-2px)}
 #mines #board .tile:not(:disabled):active{transform:translateY(2px);box-shadow:0 calc(12px / var(--n,5)) 0 #2a2263,inset 0 2px 0 rgba(255,255,255,.18)}
