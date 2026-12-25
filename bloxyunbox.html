@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.41"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.42"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -2567,13 +2567,13 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
 <button type="button" class="chat-act rules-back" id="rulesBackBtn" onclick="chatTab('chat')"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg><span>Back to chat</span></button>
 </div></div></aside></div>
 <div class="modalback pk-back" id="petPicker" role="dialog" aria-modal="true" aria-labelledby="pkTitle" onclick="if(event.target===this)pkClose()"><div class="pk-panel"><div class="pk-head"><div><h2 id="pkTitle">Choose wallet items</h2><p>Pick pets from your wallet to use as your bet. Their RAP value sets the bet amount. Wins pay gems.</p></div><button type="button" class="pk-x" onclick="pkClose()" aria-label="Close item picker">✕</button></div><div class="pk-searchrow"><label class="pk-search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><input id="pkSearch" type="text" placeholder="Search wallet pets" autocomplete="off" oninput="pkRender()" aria-label="Search wallet pets"></label><button type="button" class="pk-mini" id="pkSelectAll" onclick="pkSelectShown()">Select shown</button><button type="button" class="pk-mini" onclick="pkClear()">Clear</button></div><div class="pk-list" id="pkList"></div><div class="pk-foot"><div class="pk-sum"><small>Selected value</small><b id="pkTotal">0</b><span id="pkCount">0 items selected</span></div><div class="pk-actions"><button type="button" class="pk-cancel" onclick="pkClose()">Cancel</button><button type="button" class="pk-apply" id="pkApply" onclick="pkApply()" disabled>Use items</button></div></div></div></div>
-<div class="modalback" id="deposit"><div class="deposit-panel"><div class="deposit-head"><h2><span class="dep-logo" role="img" aria-label="BloxyTurn"><span class="bt-word"><span class="bt-name"><span class="bt-a">Bloxy</span><span class="bt-b">Turn</span></span></span></span></h2><button class="close" onclick="closeModal('deposit')"><svg class="ic " aria-hidden="true"><use href="#i-x"/></svg></button></div><div class="value-notice"><strong>Check your pet values</strong><p>Every pet you deposit is credited at its live in-game RAP value (gems) for that exact pet and variant. Gems are credited 1:1. Pets without a RAP value are not credited and cannot be wagered. Always check an item's RAP before sending a trade.</p><button class="btn" onclick="valuesOpen()"><svg class="ic " aria-hidden="true"><use href="#i-search"/></svg> Check Pet Values</button></div><div class="bots-placeholder"><div class="bot-empty"><strong>Loading the deposit bot…</strong></div></div><p class="deposit-disclaimer">Only trade with the bots listed above. A deposit is credited the moment the bot confirms the trade or the gift.</p></div></div>
+<div class="modalback" id="deposit"><div class="deposit-panel"><div class="deposit-head"><h2><span class="dep-logo" role="img" aria-label="BloxyTurn"><span class="bt-word"><span class="bt-name"><span class="bt-a">Bloxy</span><span class="bt-b">Turn</span></span></span></span></h2><button class="close" onclick="closeModal('deposit')"><svg class="ic " aria-hidden="true"><use href="#i-x"/></svg></button></div><div class="bots-placeholder"><div class="bot-empty"><strong>Loading the deposit bot…</strong></div></div><p class="deposit-disclaimer">Only trade with the bots listed above. A deposit is credited the moment the bot confirms the trade or the gift.</p></div></div>
 <div class="modalback" id="changelogModal" role="dialog" aria-modal="true" aria-labelledby="changelogTitle" onclick="if(event.target===this)closeChangelog()">
   <div class="changelog-panel">
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.41</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.42</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -5413,6 +5413,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'3.42',date:'December 25, 2026',summary:'Remove the pet values notice from the deposit window'},
   {version:'3.41',date:'December 25, 2026',summary:'Deposit bot card matches withdrawals and shows live status'},
   {version:'3.40',date:'December 25, 2026',summary:'Fit coinflip avatars inside their square frame'},
   {version:'3.39',date:'December 25, 2026',summary:'Reset changelog'}
