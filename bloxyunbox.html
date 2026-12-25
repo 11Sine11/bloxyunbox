@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.09"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.10"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -730,7 +730,7 @@ svg.spark{color:#fff;animation:twinkle 2.2s ease-in-out infinite;filter:drop-sha
 .livedot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#ff4d5e;box-shadow:0 0 10px #ff4d5e;vertical-align:1px;animation:twinkle 1.6s infinite}
 
 /* leaderboard */
-.lb{max-width:1080px}
+.lb{max-width:1500px;margin:0 auto}
 .lb-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:16px}
 .lb-eyebrow{display:inline-flex;align-items:center;gap:7px;color:#69e6ae;font-family:var(--hf);font-size:12px;letter-spacing:1.3px}
 .lb-live{background:#35d98a!important;box-shadow:0 0 10px #35d98a!important}
@@ -752,7 +752,7 @@ svg.spark{color:#fff;animation:twinkle 2.2s ease-in-out infinite;filter:drop-sha
 .lb-stat-ic.y{background:linear-gradient(145deg,#5c4614,#3b2a0f);color:#ffd45f;border-color:#7d5c17}
 .lb-stat small{display:block;color:#8f88c6;font-size:9px;font-weight:1000;letter-spacing:.9px;line-height:1.25}
 .lb-stat b{display:block;color:#fff;font-family:var(--hf);font-weight:400;font-size:21px;line-height:1.15;letter-spacing:.3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.lb-podium{display:grid;grid-template-columns:1fr 1.16fr 1fr;grid-template-areas:"second first third";gap:12px;align-items:end;margin-bottom:14px}
+.lb-podium{display:grid;grid-template-columns:1fr 1.16fr 1fr;grid-template-areas:"second first third";gap:12px;align-items:end;margin:0 auto 14px;max-width:1080px}
 .lb-pod{--tier:#cfc8ff;--glow:#8f73ff33;--rim:linear-gradient(90deg,#8f73ff,#6b4ee6);position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;min-width:0;padding:16px 12px 15px;border-radius:20px;border:1px solid #39327f;background:linear-gradient(180deg,#1c174a,#120e33);box-shadow:0 8px 20px #0005;text-align:center}
 .lb-pod>*{position:relative;z-index:1}
 .lb-pod:before{content:"";position:absolute;z-index:0;left:8%;right:8%;top:-48px;height:130px;background:radial-gradient(closest-side,var(--glow),transparent);pointer-events:none}
@@ -1009,10 +1009,6 @@ svg.spark{color:#fff;animation:twinkle 2.2s ease-in-out infinite;filter:drop-sha
 .cd-stat-value .cd-stat-txt small{color:#58cbd8}
 .cd-stat-open .cd-stat-txt small{color:#63e6a6}
 .cd-stat-items .cd-stat-txt small{color:#ff7b86}
-.cd-stat-art{position:absolute;z-index:1;right:8px;top:50%;transform:translateY(-50%);width:128px;height:84px;pointer-events:none;opacity:.3;filter:saturate(.9)}
-.cd-stat-art .cd-stat-svg{width:100%;height:100%;display:block}
-.cd-stat-value .cd-stat-art{opacity:.42}.cd-stat-value .cd-stat-art .cd-stat-svg{width:56px;height:56px;margin:0 auto}
-.cd-stat-items .cd-stat-art{opacity:.36}
 /* toolbar */
 .cd-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}
 .cd-tools-l,.cd-tools-r{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -1644,7 +1640,6 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
  .cf-lobby .cd-stat-txt b{font-size:16px}
  .cf-lobby .cd-stat-txt small{font-size:7.5px;letter-spacing:.1px}
  .cf-lobby .cd-stat-txt small i{display:none}
- .cf-lobby .cd-stat-art{display:none}
  .cf-lobby .cd-toolbar{margin-bottom:10px;gap:7px}
  .cfp-body .cd-empty{min-height:220px;padding:20px 10px 24px}
  .cfc-body{grid-template-columns:1fr}
@@ -2000,9 +1995,9 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
 <div class="cd-bg" aria-hidden="true"></div>
 <div id="cdLobby" class="cd-lobby">
   <div class="cd-stats">
-    <div class="cd-stat cd-stat-value" title="Gems at stake in live games right now: open rooms count the host's stake, games with an opponent count both stakes"><span class="cd-stat-ico"><svg class="ic gem" aria-hidden="true"><use href="#i-gem"/></svg></span><div class="cd-stat-txt"><b id="cdStatValue">0</b><small><i></i>TOTAL VALUE</small></div><span class="cd-stat-art" aria-hidden="true"><svg class="cd-stat-svg" viewBox="0 0 24 24"><use href="#i-gem"/></svg></span></div>
-    <div class="cd-stat cd-stat-open"><span class="cd-stat-ico"><svg class="colordice-ic" viewBox="0 0 64 64" aria-hidden="true"><use href="#i-colordice"/></svg></span><div class="cd-stat-txt"><b id="cdStatOpen">0</b><small><i></i>OPEN MATCHES</small></div><span class="cd-stat-art" aria-hidden="true"><svg class="cd-stat-svg" viewBox="0 0 120 100"><g transform="rotate(-12 44 52)"><rect x="18" y="22" width="52" height="56" rx="12" fill="#d84a58"/><rect x="26" y="30" width="36" height="40" rx="8" fill="#e8636f"/></g><g transform="rotate(14 78 48)"><rect x="52" y="18" width="52" height="56" rx="12" fill="#3a6fc4"/><rect x="60" y="26" width="36" height="40" rx="8" fill="#5b8de0"/></g></svg></span></div>
-    <div class="cd-stat cd-stat-items"><span class="cd-stat-ico"><svg class="ic" aria-hidden="true"><use href="#i-chest"/></svg></span><div class="cd-stat-txt"><b id="cdStatItems">0</b><small>ITEMS IN PLAY</small></div><span class="cd-stat-art" aria-hidden="true"><svg class="cd-stat-svg" viewBox="0 0 120 100"><rect x="18" y="36" width="84" height="46" rx="10" fill="#5a3f2b"/><rect x="26" y="24" width="68" height="22" rx="8" fill="#6f4c33"/><rect x="52" y="24" width="16" height="58" fill="#b58145"/><rect x="47" y="43" width="26" height="17" rx="5" fill="#e0b265"/><circle cx="60" cy="51.5" r="3" fill="#3a2515"/></svg></span></div>
+    <div class="cd-stat cd-stat-value" title="Gems at stake in live games right now: open rooms count the host's stake, games with an opponent count both stakes"><span class="cd-stat-ico"><svg class="ic gem" aria-hidden="true"><use href="#i-gem"/></svg></span><div class="cd-stat-txt"><b id="cdStatValue">0</b><small><i></i>TOTAL VALUE</small></div></div>
+    <div class="cd-stat cd-stat-open"><span class="cd-stat-ico"><svg class="colordice-ic" viewBox="0 0 64 64" aria-hidden="true"><use href="#i-colordice"/></svg></span><div class="cd-stat-txt"><b id="cdStatOpen">0</b><small><i></i>OPEN MATCHES</small></div></div>
+    <div class="cd-stat cd-stat-items"><span class="cd-stat-ico"><svg class="ic" aria-hidden="true"><use href="#i-chest"/></svg></span><div class="cd-stat-txt"><b id="cdStatItems">0</b><small>ITEMS IN PLAY</small></div></div>
   </div>
   <div class="cd-toolbar">
     <div class="cd-tools-l">
@@ -2152,9 +2147,9 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
  <div class="cfp-body">
   <div id="cfLobby" class="cd-lobby cf-lobby">
   <div class="cd-stats">
-    <div class="cd-stat cd-stat-value" title="Gems at stake in open coinflip rooms right now"><span class="cd-stat-ico"><svg class="ic gem" aria-hidden="true"><use href="#i-gem"/></svg></span><div class="cd-stat-txt"><b id="cfStatValue">0</b><small><i></i>TOTAL VALUE</small></div><span class="cd-stat-art" aria-hidden="true"><svg class="cd-stat-svg" viewBox="0 0 24 24"><use href="#i-gem"/></svg></span></div>
-    <div class="cd-stat cd-stat-open"><span class="cd-stat-ico"><svg class="cf-coin-ic" viewBox="0 0 64 64" aria-hidden="true"><use href="#i-coin"/></svg></span><div class="cd-stat-txt"><b id="cfStatOpen">0</b><small><i></i>OPEN MATCHES</small></div><span class="cd-stat-art" aria-hidden="true"><svg class="cd-stat-svg" viewBox="0 0 64 64"><use href="#i-coin"/></svg></span></div>
-    <div class="cd-stat cd-stat-items"><span class="cd-stat-ico"><svg class="ic" aria-hidden="true"><use href="#i-chest"/></svg></span><div class="cd-stat-txt"><b id="cfStatItems">0</b><small>ITEMS IN PLAY</small></div><span class="cd-stat-art" aria-hidden="true"><svg class="cd-stat-svg" viewBox="0 0 120 100"><rect x="18" y="36" width="84" height="46" rx="10" fill="#5a3f2b"/><rect x="26" y="24" width="68" height="22" rx="8" fill="#6f4c33"/><rect x="52" y="24" width="16" height="58" fill="#b58145"/><rect x="47" y="43" width="26" height="17" rx="5" fill="#e0b265"/><circle cx="60" cy="51.5" r="3" fill="#3a2515"/></svg></span></div>
+    <div class="cd-stat cd-stat-value" title="Gems at stake in open coinflip rooms right now"><span class="cd-stat-ico"><svg class="ic gem" aria-hidden="true"><use href="#i-gem"/></svg></span><div class="cd-stat-txt"><b id="cfStatValue">0</b><small><i></i>TOTAL VALUE</small></div></div>
+    <div class="cd-stat cd-stat-open"><span class="cd-stat-ico"><svg class="cf-coin-ic" viewBox="0 0 64 64" aria-hidden="true"><use href="#i-coin"/></svg></span><div class="cd-stat-txt"><b id="cfStatOpen">0</b><small><i></i>OPEN MATCHES</small></div></div>
+    <div class="cd-stat cd-stat-items"><span class="cd-stat-ico"><svg class="ic" aria-hidden="true"><use href="#i-chest"/></svg></span><div class="cd-stat-txt"><b id="cfStatItems">0</b><small>ITEMS IN PLAY</small></div></div>
   </div>
   <div class="cd-toolbar">
     <div class="cd-tools-l">
@@ -2493,7 +2488,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.09</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.10</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -2908,7 +2903,7 @@ function chatOpenTip(){
   '<small class="pf-tip-msg" id="chatTipMsg" role="status" aria-live="polite"></small>';
  chatModalOpen('chatTipModal');chatTipSync();setTimeout(function(){const i=document.getElementById(pref?'chatTipAmt':'chatTipTo');if(i)try{i.focus()}catch(e){}},30);
 }
-function chatSendTip(){
+async function chatSendTip(){
  if(rbxNeedVerify())return;
  const toI=document.getElementById('chatTipTo'),amtI=document.getElementById('chatTipAmt'),msg=document.getElementById('chatTipMsg');
  const to=String(toI&&toI.value||'').trim();
@@ -5282,6 +5277,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'3.10',date:'December 25, 2026',summary:'Leaderboard full width; Color Dice stats art removed'},
   {version:'3.09',date:'December 25, 2026',summary:'Real pet value checker and real gem tips'},
   {version:'3.08',date:'December 25, 2026',summary:'Level rewards: new case art in the Cases style'},
   {version:'3.07',date:'December 25, 2026',summary:'Giveaways: pick a wallet pet, 1-72 hours, min level 1-50'},
@@ -9260,7 +9256,7 @@ body.xmas #leaderboard .lb-pstrip.p1{border-color:rgba(255,209,102,.55);backgrou
 body.xmas #leaderboard .lb-pstrip.p2{border-color:rgba(190,214,255,.5);background:rgba(190,214,255,.12);color:#e2edff;}
 body.xmas #leaderboard .lb-pstrip.p3{border-color:rgba(255,176,148,.45);background:rgba(255,176,148,.12);color:#ffd2bd;}
 body.xmas #leaderboard .lb-pstrip-note{font-size:10px;font-weight:800;color:#c3d0f2;letter-spacing:.2px;}
-body.xmas #leaderboard .lb-podium{position:relative;z-index:2;display:grid;grid-template-columns:1fr 1.18fr 1fr;grid-template-areas:"second first third";gap:16px;align-items:end;margin:0 auto;padding:0 4px;max-width:960px;}
+body.xmas #leaderboard .lb-podium{position:relative;z-index:2;display:grid;grid-template-columns:1fr 1.18fr 1fr;grid-template-areas:"second first third";gap:16px;align-items:end;margin:0 auto;padding:0 4px;max-width:1040px;}
 body.xmas #leaderboard .lb-pod{--tier:#e4ecff;--tier-deep:#8ba3cf;--pillar-a:rgba(190,216,255,.86);--pillar-b:rgba(108,142,198,.78);--card-a:#1b2350;--card-b:#10142f;position:relative!important;display:flex!important;flex-direction:column;align-items:stretch;min-width:0;overflow:visible!important;padding:0!important;margin-bottom:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;text-align:center;}
 body.xmas #leaderboard .lb-pod:before,body.xmas #leaderboard .lb-pod:after{display:none!important;}
 body.xmas #leaderboard .lb-pod.r1{--tier:#ffe08a;--tier-deep:#c98a14;--pillar-a:rgba(255,231,160,.9);--pillar-b:rgba(219,157,47,.82);--card-a:#2c2458;--card-b:#14122f;}
