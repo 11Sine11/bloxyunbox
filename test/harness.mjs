@@ -314,6 +314,7 @@ r = await call('/api/bot/deposit', {
 check('owner pet deposit credited for giveaway test', r.json.results['gv-pet-1'] === 'credited', r.json);
 const OWNER_SESSION = { Authorization: 'Bearer ' + ownerToken };
 r = await call('/api/wallet/session', { method: 'POST', headers: OWNER_SESSION, body: { roblox_id: '2899090777' } });
+const OWNER_AUTH = { Authorization: 'Bearer ' + r.json.token };
 const ownerPet = r.json.wallet && r.json.wallet.pets[0];
 check('owner wallet has a pet with a checked value', !!(ownerPet && ownerPet.uid && ownerPet.value === 20660000), ownerPet);
 
@@ -323,8 +324,14 @@ check('non-owner cannot host a giveaway', r.status === 403 && r.json.error === '
 r = await call('/api/giveaways', { method: 'POST', headers: OWNER_SESSION, body: { action: 'create', pet: ownerPet.uid, hours: 73, level: 1 } });
 check('giveaway over 72 hours is refused', r.status === 400 && r.json.error === 'bad_hours' && /1 and 72/.test(r.json.message || ''), r.json);
 
-r = await call('/api/giveaways', { method: 'POST', headers: OWNER_SESSION, body: { action: 'create', title: 'Zero hours', hours: 0, value: 1000 } });
+r = await call('/api/giveaways', { method: 'POST', headers: OWNER_SESSION, body: { action: 'create', pet: ownerPet.uid, hours: 0 } });
 check('giveaway under 1 hour is refused', r.status === 400 && r.json.error === 'bad_hours', r.json);
+
+r = await call('/api/giveaways', { method: 'POST', headers: OWNER_SESSION, body: { action: 'create', title: 'No pet', value: 5000000, hours: 1, level: 1 } });
+check('giveaway without a wallet item is refused', r.status === 400 && r.json.error === 'pet_required', r.json);
+
+r = await call('/api/giveaways', { method: 'POST', headers: OWNER_SESSION, body: { action: 'create', pet: 'bad uid!', title: 'Spoofed', value: 777, hours: 1, level: 1 } });
+check('giveaway with a malformed wallet item id is refused', r.status === 400 && r.json.error === 'pet_required', r.json);
 
 r = await call('/api/giveaways', { method: 'POST', headers: OWNER_SESSION, body: { action: 'create', pet: petUid, hours: 24, level: 1 } });
 check('giveaway refuses a pet from another wallet', r.status === 400 && r.json.error === 'pet_not_in_wallet', r.json);
@@ -333,8 +340,9 @@ r = await call('/api/giveaways', { method: 'POST', headers: OWNER_SESSION, body:
 const gvPet = ((r.json && r.json.giveaways) || []).find((g) => g.role === 'owner' && g.value === 20660000);
 check('giveaway uses the wallet pet name and value and caps the min level at 50', r.status === 200 && r.json.ok === true && !!gvPet && gvPet.title === 'Huge Bandana Shiba' && gvPet.minLevel === 50 && gvPet.endsAt > Date.now() + 23 * 3600000, gvPet || r.json);
 
-r = await call('/api/giveaways', { method: 'POST', headers: OWNER_SESSION, body: { action: 'create', title: 'Manual prize', value: 5000000, hours: 1, level: 50 } });
-check('old-style create still works within the new limits', r.status === 200 && r.json.ok === true && ((r.json.giveaways || []).some((g) => g.title === 'Manual prize' && g.minLevel === 50 && g.value === 5000000)), (r.json.giveaways || []).map((g) => g.title + ':' + g.minLevel));
+r = await call('/api/wallet/sync', { method: 'POST', headers: OWNER_AUTH, body: { gems: 0, wagered: 0, username: 'Pizzabot_123', pets: [{ uid: ownerPet.uid, name: ownerPet.name, variant: ownerPet.variant, value: 0 }] } });
+r = await call('/api/giveaways', { method: 'POST', headers: OWNER_SESSION, body: { action: 'create', pet: ownerPet.uid, hours: 2, level: 1 } });
+check('zero-value wallet pet is refused', r.status === 400 && r.json.error === 'pet_no_value', r.json);
 
 r = await call('/api/giveaways');
 check('public giveaway list shows the wallet pet giveaway', r.status === 200 && (r.json.giveaways || []).some((g) => g.title === 'Huge Bandana Shiba' && g.value === 20660000 && g.minLevel === 50), (r.json.giveaways || []).map((g) => g.title));

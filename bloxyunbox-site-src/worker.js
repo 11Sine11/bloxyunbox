@@ -1155,23 +1155,17 @@ async function handleGiveaways(request, env, url) {
       if (!isOwner) {
         return json({ ok: false, error: 'role_required', message: 'Only owners can host giveaways. Ask an owner to add your Roblox name.' }, 403);
       }
-      let title = cleanChatText(body && body.title, GIVEAWAY_TITLE_MAX + 1);
-      let value = Math.floor(Number(body && body.value) || 0);
-      if (!Number.isFinite(value) || value < 0) value = 0;
-      value = Math.min(value, GIVEAWAY_VALUE_MAX);
+      /* Hosts pick a pet from their wallet: the Worker checks it is still owned and reads its name and value. */
       const petUid = cleanWalletKey(body && body.pet);
-      if (petUid) {
-        /* Hosts pick a pet from their wallet: the Worker checks it is still owned and reads its value. */
-        await ensureWalletSchema(env);
-        const pet = await env.DB.prepare("SELECT uid, name, value FROM wallet_pets WHERE uid = ? AND roblox_id = ? AND status = 'owned'")
-          .bind(petUid, String(session.id)).first();
-        if (!pet) return json({ ok: false, error: 'pet_not_in_wallet', message: 'That item is no longer in your wallet. Pick it again.' }, 400);
-        title = cleanChatText(pet.name, GIVEAWAY_TITLE_MAX + 1).slice(0, GIVEAWAY_TITLE_MAX) || 'Prize';
-        value = Math.max(0, Math.min(walletInt(pet.value), GIVEAWAY_VALUE_MAX));
-      } else {
-        if (!title) return json({ ok: false, error: 'bad_title', message: 'Type a prize name first.' }, 400);
-        if (title.length > GIVEAWAY_TITLE_MAX) return json({ ok: false, error: 'title_too_long', message: 'Prize names can be up to 60 characters.' }, 400);
-      }
+      if (!petUid) return json({ ok: false, error: 'pet_required', message: 'Choose a prize item from your wallet first.' }, 400);
+      await ensureWalletSchema(env);
+      const pet = await env.DB.prepare("SELECT uid, name, value FROM wallet_pets WHERE uid = ? AND roblox_id = ? AND status = 'owned'")
+        .bind(petUid, String(session.id)).first();
+      if (!pet) return json({ ok: false, error: 'pet_not_in_wallet', message: 'That item is no longer in your wallet. Pick it again.' }, 400);
+      const petValue = walletInt(pet.value);
+      if (petValue <= 0) return json({ ok: false, error: 'pet_no_value', message: 'That item has no value in your wallet. Pick another item.' }, 400);
+      const title = cleanChatText(pet.name, GIVEAWAY_TITLE_MAX + 1).slice(0, GIVEAWAY_TITLE_MAX) || 'Prize';
+      const value = Math.min(petValue, GIVEAWAY_VALUE_MAX);
       const hours = Math.floor(Number(body && body.hours) || 0);
       if (!Number.isFinite(hours) || hours < GIVEAWAY_HOURS_MIN || hours > GIVEAWAY_HOURS_MAX) {
         return json({ ok: false, error: 'bad_hours', message: 'Pick a time between 1 and 72 hours.' }, 400);

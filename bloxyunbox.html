@@ -10288,10 +10288,10 @@ async function gvEnd(id){
 }
 function gvHostMsg(text,ok){const el=document.getElementById('gvFormMsg');if(!el)return;el.textContent=text||'';el.classList.toggle('ok',!!ok);el.classList.toggle('err',!ok&&!!text)}
 /* Host form prize: the host picks a pet from their wallet and the value is read from that pet. */
-function gvPrizeList(){try{return (typeof pkPets==='function'?pkPets():[]).filter(x=>x&&x.id&&x.name).slice().sort((a,b)=>Math.max(0,+b.value||0)-Math.max(0,+a.value||0))}catch(e){return[]}}
+function gvPrizeList(){try{return (typeof pkPets==='function'?pkPets():[]).filter(x=>x&&x.id&&x.name&&Math.max(0,Math.floor(+x.value||0))>0).slice().sort((a,b)=>Math.max(0,+b.value||0)-Math.max(0,+a.value||0))}catch(e){return[]}}
 function gvPrizeItem(){const sel=document.getElementById('gvPrize'),id=sel?String(sel.value||''):'';if(!id)return null;return gvPrizeList().find(x=>String(x.id)===id)||null}
 function gvPrizeSync(){const it=gvPrizeItem(),el=document.getElementById('gvValue');if(el)el.value=it?fmt(Math.max(0,Math.floor(+it.value||0)))+' gems':''}
-function gvFillPrizes(){const sel=document.getElementById('gvPrize');if(!sel)return;const cur=String(sel.value||''),pets=gvPrizeList();sel.innerHTML='<option value="">'+(pets.length?'Choose a wallet item...':'No pets in your wallet')+'</option>'+pets.map(x=>'<option value="'+walletEsc(String(x.id))+'">'+walletEsc(String(x.name))+' · '+fmt(Math.max(0,Math.floor(+x.value||0)))+' gems</option>').join('');sel.value=pets.some(x=>String(x.id)===cur)?cur:'';gvPrizeSync()}
+function gvFillPrizes(){const sel=document.getElementById('gvPrize');if(!sel)return;const cur=String(sel.value||''),pets=gvPrizeList();sel.innerHTML='<option value="">'+(pets.length?'Choose a wallet item...':'No pets with a value in your wallet')+'</option>'+pets.map(x=>'<option value="'+walletEsc(String(x.id))+'">'+walletEsc(String(x.name))+' · '+fmt(Math.max(0,Math.floor(+x.value||0)))+' gems</option>').join('');sel.value=pets.some(x=>String(x.id)===cur)?cur:'';gvPrizeSync()}
 function gvHostOpen(silent){
  const need=gvHostState();
  if(need){
@@ -10311,16 +10311,14 @@ async function gvCreate(){
  gvFillPrizes();
  const item=gvPrizeItem();
  if(!item){gvHostMsg('Choose a prize item from your wallet first.',false);try{document.getElementById('gvPrize').focus()}catch(e){}return}
- const title=String(item.name||'').replace(/\s+/g,' ').trim().slice(0,60)||'Prize';
- const value=Math.max(0,Math.floor(+item.value||0));
  const hours=Math.floor(Number(document.getElementById('gvHours')?.value||0));
  if(!Number.isFinite(hours)||hours<1||hours>72){gvHostMsg('Hours must be between 1 and 72.',false);return}
  const level=Math.floor(Number(document.getElementById('gvLevel')?.value||1));
  if(!Number.isFinite(level)||level<1||level>50){gvHostMsg('Level must be between 1 and 50.',false);return}
  const role=gvRoleOf(gvMe());if(role!=='owner'){gvHostMsg('Only owners can host giveaways. Ask an owner to add your Roblox name.',false);return}
  GV.busy=true;gvHostMsg('Checking item value and starting giveaway...',true);
- const d=await gvPost({action:'create',pet:String(item.id),title,value,hours,level,role});GV.busy=false;
- if(!d.ok){if(d.error==='pet_not_in_wallet')gvFillPrizes();gvHostMsg(d.message||'Could not start the giveaway.',false);return}
+ const d=await gvPost({action:'create',pet:String(item.id),hours,level,role});GV.busy=false;
+ if(!d.ok){if(d.error==='pet_not_in_wallet'){try{if(typeof walletRefresh==='function')walletRefresh()}catch(e){}gvFillPrizes()}gvHostMsg(d.message||'Could not start the giveaway.',false);return}
  try{SFX.cashout()}catch(e){}
  gvHostClose();
  const sel=document.getElementById('gvPrize');if(sel)sel.value='';gvPrizeSync();
