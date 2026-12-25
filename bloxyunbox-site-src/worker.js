@@ -1,4 +1,4 @@
-const SITE_VERSION='3.29';
+const SITE_VERSION='3.30';
 const BUILTIN_OWNERS = ['PIZZABOT_123'];
 const OWNER_MAX = 100;
 const TESTER_MAX = 100;
@@ -1903,6 +1903,48 @@ async function handleBotFailed(request, env) {
   return json({ ok: true, failed_count: done });
 }
 
+/* ---------- live PS99 RAP pricing ---------- */
+const RAP_API='https://ps99.biggamesapi.io/api/rap';
+const RAP_TTL_MS=30*60*1000;
+let rapIndex=null, rapAt=0;
+function rapVariantOf(cd){const base=Number(cd&&cd.pt)===1?'Golden':Number(cd&&cd.pt)===2?'Rainbow':'Normal';if(!(cd&&cd.sh))return base;return base==='Normal'?'Shiny':'Shiny '+base;}
+async function ensureRap(env){
+  const now=Date.now();
+  if(rapIndex&&now-rapAt<RAP_TTL_MS)return rapIndex;
+  try{
+    const res=await fetch(RAP_API,{headers:{accept:'application/json'}});
+    const data=await res.json();
+    const map=new Map();
+    for(const row of (data&&data.data)||[]){
+      const cd=row&&row.configData; if(!cd) continue;
+      if(row.category&&row.category!=='Pet') continue;
+      const name=String(cd.id||'').trim(); if(!name) continue;
+      const value=Math.max(0,Math.round(Number(row.value)||0)); if(!value) continue;
+      const variant=rapVariantOf(cd);
+      const entry={name,variant,value,thumb:cd.thumbnail?String(cd.thumbnail):''};
+      const key=(name+'|'+variant).toLowerCase();
+      if(!map.has(key)) map.set(key,entry);
+      const bare=name.replace(/^(shiny|golden|rainbow)\s+/i,'').trim();
+      if(bare&&bare.toLowerCase()!==name.toLowerCase()){
+        const bk=(bare+'|'+variant).toLowerCase();
+        if(!map.has(bk)) map.set(bk,entry);
+      }
+    }
+    if(map.size){rapIndex=map;rapAt=now;}
+  }catch(e){}
+  return rapIndex;
+}
+function rapPrice(name,variant){
+  if(!rapIndex) return null;
+  const n=String(name||'').trim(), v=String(variant||'Normal').trim()||'Normal';
+  return rapIndex.get((n+'|'+v).toLowerCase())||rapIndex.get((n+'|Normal').toLowerCase())||null;
+}
+async function handleBotRap(env){
+  const map=await ensureRap(env);
+  const pets=[];
+  if(map) for(const e of map.values()) pets.push({name:e.name,variant:e.variant,value:e.value,thumbnail_id:e.thumb});
+  return json({ok:true,count:pets.length,pets});
+}
 async function handleBotDeposit(request, env) {
   let body;
   try {
@@ -1910,6 +1952,7 @@ async function handleBotDeposit(request, env) {
   } catch (error) {
     return json({ ok: false, error: 'bad_request' }, 400);
   }
+  await ensureRap(env);
   const rows = Array.isArray(body && body.deposits) ? body.deposits.slice(0, 200) : [];
   const results = {};
   const now = Date.now();
@@ -1931,7 +1974,7 @@ async function handleBotDeposit(request, env) {
     const source = String(row.source || 'bot').slice(0, 16);
     if (row.pet) {
       const variant = cleanWalletName(row.variant) || cosmicVariantOf(row.pt, row.sh);
-      const price = cosmicPrice(row.pet, variant);
+      const price = rapPrice(row.pet, variant) || cosmicPrice(row.pet, variant);
       if (!price) {
         await env.DB.prepare(
           "INSERT INTO wallet_deposits (uuid, roblox_id, kind, pet, variant, qty, value, status, source, created_at) VALUES (?, ?, 'pet', ?, ?, 0, 0, 'unknown_pet', ?, ?)"
@@ -2186,7 +2229,8 @@ async function handleWalletRoute(request, env, url) {
     path === '/api/bot/processed' ||
     path === '/api/bot/failed' ||
     path === '/api/bot/deposit' ||
-    path === '/api/bot/pets';
+    path === '/api/bot/pets' ||
+    path === '/api/bot/rap';
   const isWalletRoute = path === '/api/wallet' || path.startsWith('/api/wallet/') || path === '/api/bots';
   if (!isBotRoute && !isWalletRoute) return null;
   if (!walletConfigured(env)) return walletNotConfigured();
@@ -2197,6 +2241,7 @@ async function handleWalletRoute(request, env, url) {
   try {
     await ensureWalletSchema(env);
     if (path === '/api/bot/pets') return handleBotCatalog(env);
+    if (path === '/api/bot/rap') return await handleBotRap(env);
     if (path === '/api/bots') return handleBotListWithProfile(env);
     if (request.method === 'POST') {
       if (path === '/api/bot/heartbeat') return await handleBotHeartbeat(request, env);

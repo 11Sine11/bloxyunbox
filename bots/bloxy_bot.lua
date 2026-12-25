@@ -284,7 +284,8 @@ end
 local knownPets, iconToPet, petsAt = {}, {}, 0
 local function loadPets()
 	if os.clock() - petsAt < 300 and next(knownPets) ~= nil then return end
-	local d = api("GET", "/api/bot/pets", nil, 2)
+	local d = api("GET", "/api/bot/rap", nil, 2)
+	if not (d and type(d.pets) == "table" and #d.pets > 0) then d = api("GET", "/api/bot/pets", nil, 2) end
 	if d and type(d.pets) == "table" then
 		knownPets, iconToPet = {}, {}
 		for _, p in ipairs(d.pets) do
