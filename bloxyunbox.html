@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.37"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.38"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -2571,7 +2571,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.37</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.38</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -3628,7 +3628,7 @@ const fmt=n=>Number(n).toLocaleString('en-US');const short=n=>new Intl.NumberFor
 function showWin(n){const e=document.getElementById('winPop');e.innerHTML='+ '+GEM+' '+short(n);e.getAnimations().forEach(a=>a.cancel());e.animate([{opacity:1},{opacity:0}],{duration:2000,easing:'ease-in'})}
 function persist(){try{if(typeof tmHeldClamp==='function')tmHeldClamp()}catch(e){}try{const u=rbxGet();if(u)rbxStore(u)}catch(e){}try{localStorage.wallet=wallet;localStorage.items=JSON.stringify(items);localStorage.hist=JSON.stringify(hist)}catch(e){}wagerSave();renderWallet();bjBal();try{walletPush()}catch(e){}}
 function toast(s){if(/^(Enter|Insufficient|Not enough|Wallet must|Find a gem|Finish|Item removal|Roblox deposits)/.test(s))SFX.error();let t=document.getElementById('toast');t.textContent=s;t.style.display='block';setTimeout(()=>t.style.display='none',2200)}
-function modal(id){document.getElementById(id).style.display='flex';if(id==='deposit')try{depositBotsRender()}catch(e){}}function closeModal(id){document.getElementById(id).style.display='none'}
+function modal(id){document.getElementById(id).style.display='flex';if(id==='deposit')try{depositBotsRender(true)}catch(e){}}function closeModal(id){document.getElementById(id).style.display='none'}
 /* ===== Unsettled game bets: refund mid-game wagers after a refresh ===== */
 const PENDING_BET_KEY='bloxyPendingBetV1',PENDING_BET_ALIVE_MS=180000,PENDING_BET_BEAT_MS=15000;
 let pendingBets={};
@@ -3984,15 +3984,14 @@ function depositBotsRender(force){
     return;
   }
   fetch('/api/bots', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(d){
-    var all = (d.bots || []).filter(function(b){ return b && String(b.role || 'both') !== 'withdraw'; });
-    var bots = all.filter(function(b){ return b.online; });
+    var bots = (d.bots || []).filter(function(b){ return b && String(b.role || 'both') !== 'withdraw'; }).sort(function(a, b){ return (b.online ? 1 : 0) - (a.online ? 1 : 0); });
     if (!bots.length) {
-      var off = all.length > 0;
-      paint(off ? 'offline' : 'none', '<small>ACTIVE BOTS</small><div class="bot-empty"><strong>' + (off ? 'Deposit bot is offline right now' : 'No deposit bot is online right now') + '</strong><p>' + (off ? 'The bot shows up here the moment it reconnects. Nothing is lost, check again in a minute.' : 'Bots show up here the moment they connect. Nothing is lost, reopen this panel in a minute.') + '</p></div>');
+      paint('none', '<small>ACTIVE BOTS</small><div class="bot-empty"><strong>No deposit bot is online right now</strong><p>Bots show up here the moment they connect. Nothing is lost, reopen this panel in a minute.</p></div>');
       return;
     }
+    var noneOnline = !bots.some(function(b){ return b.online; });
     var botAv = (d && d.avatar) || '';
-    var botKey = JSON.stringify([botAv, d.bot || null, d.bot_id || '', bots.map(function(b){ return [b.name, b.status, b.status_label, b.gems, b.transport, b.join_link]; })]);
+    var botKey = JSON.stringify([botAv, d.bot || null, d.bot_id || '', noneOnline, bots.map(function(b){ return [b.name, b.online, b.status, b.status_label, b.gems, b.transport, b.join_link]; })]);
     paint(botKey, '<small>ACTIVE BOTS</small>' + bots.map(function(b){
       var stock = (b.gems == null) ? '' : (' · ' + short(b.gems) + ' gems');
       var how = b.transport === 'mailbox' ? 'trade or mailbox' : 'trade';
@@ -4011,6 +4010,7 @@ function depositBotsRender(force){
         '<a class="btn" target="_blank" rel="noopener" href="https://www.roblox.com/users/' + pid + '/profile">Profile</a>' +
         '<button type="button" class="btn blue" onclick="window.open(\'' + escapeMarket(b.join_link || '') + '\',\'_blank\',\'noopener\')">Join</button></div></div>';
     }).join('') +
+    (noneOnline ? '<div class="bot-empty bot-offline-note"><strong>Deposit bot is offline right now</strong><p>It shows Online here the moment it reconnects. Do not trade until it is Online. Nothing is lost, check again in a minute.</p></div>' : '') +
     '<button type="button" class="btn bot-refresh" onclick="depositBotsRender(true);walletRefresh().then(function(ok){toast(ok?\'Wallet refreshed\':\'Could not refresh the wallet\')})">Refresh my balance</button>');
   }).catch(function(){
     paint('error', '<small>ACTIVE BOTS</small><div class="bot-empty"><strong>Bots are unavailable right now</strong><p>Try again in a moment.</p></div>');
@@ -5413,6 +5413,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'3.38',date:'December 25, 2026',summary:'Deposit panel lists its bot even when the bot is offline'},
   {version:'3.37',date:'December 25, 2026',summary:'Deposit bot list auto-refreshes and shows when offline'},
   {version:'3.36',date:'December 25, 2026',summary:'Keep real gems safe while test gems are held'},
   {version:'3.35',date:'December 25, 2026',summary:'Admin Balance card gives non-withdrawable test gems'},

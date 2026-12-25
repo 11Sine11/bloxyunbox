@@ -195,6 +195,31 @@ sandbox.depositBotsRender();
 await wait(400);
 check('deposit panel renders the online bot', /Bloxyturn_1/.test(botsBox.innerHTML) && /@Bloxyturn_1/.test(botsBox.innerHTML) && /roblox\.com\/users\/12285083656\/profile/.test(botsBox.innerHTML), botsBox.innerHTML.slice(0, 220));
 
+// the deposit bot is still listed when it is offline, with its Offline badge and a note
+db.prepare("UPDATE wallet_bots SET last_seen = ? WHERE name = 'BloxyDep1'").run(Date.now() - 200000);
+sandbox.depositBotsRender(true);
+await wait(400);
+check('deposit panel lists the offline bot with its Offline badge', /Bloxyturn_1/.test(botsBox.innerHTML) && /Offline/.test(botsBox.innerHTML) && /Deposit bot is offline right now/.test(botsBox.innerHTML), botsBox.innerHTML.slice(0, 220));
+
+// a withdraw-only bot is not listed as a deposit bot
+await workerFetch('/api/bot/heartbeat', {
+  method: 'POST', headers: { 'X-Bot-Key': 'test-bot-key', 'Content-Type': 'application/json' },
+  body: { bot: 'WithdrawOnly', gems: 1000, role: 'withdraw', transport: 'both' },
+});
+sandbox.depositBotsRender(true);
+await wait(400);
+check('deposit panel hides a withdraw-only bot', !/WithdrawOnly/.test(botsBox.innerHTML), botsBox.innerHTML.slice(0, 220));
+db.prepare("DELETE FROM wallet_bots WHERE name = 'WithdrawOnly'").run();
+
+// the bot comes back online on the next heartbeat
+await workerFetch('/api/bot/heartbeat', {
+  method: 'POST', headers: { 'X-Bot-Key': 'test-bot-key', 'Content-Type': 'application/json' },
+  body: { bot: 'BloxyDep1', gems: 90000000, role: 'both', transport: 'both' },
+});
+sandbox.depositBotsRender(true);
+await wait(400);
+check('deposit panel shows the bot online again after the next heartbeat', /Online/.test(botsBox.innerHTML) && !/offline right now/.test(botsBox.innerHTML), botsBox.innerHTML.slice(0, 220));
+
 // wager, then withdraw gems through the page function
 sandbox.wagered = 25000000;
 sandbox.wagerNeed = 25000000;
