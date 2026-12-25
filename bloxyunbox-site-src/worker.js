@@ -1,4 +1,4 @@
-const SITE_VERSION='3.55';
+const SITE_VERSION='3.56';
 const BUILTIN_OWNERS = ['PIZZABOT_123'];
 const OWNER_MAX = 100;
 const TESTER_MAX = 100;
@@ -2428,46 +2428,50 @@ async function handleBotInventory(request, env) {
 function upgraderSlug(value) {
   return String(value == null ? '' : value).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 }
+async function upgraderStockTotals(env, values) {
+  const stockRows = await env.DB.prepare('SELECT pet, pt, sh, SUM(qty) AS qty FROM wallet_bot_stock GROUP BY pet, pt, sh').all();
+  const totals = new Map();
+  for (const row of stockRows.results || []) {
+    const qty = walletInt(row && row.qty);
+    if (!(qty > 0)) continue;
+    const base = String((row && row.pet) || '').trim();
+    if (!base) continue;
+    let p = values.pets.get(base.toLowerCase());
+    let idx = petVariantIndex(row.pt, petShTruthy(row.sh));
+    if (!p) {
+      const stripped = petStripPrefix(base);
+      if (stripped && stripped.toLowerCase() !== base.toLowerCase()) {
+        p = values.pets.get(stripped.toLowerCase());
+        if (p && petPrefixVariant(base) !== 0) idx = petPrefixVariant(base);
+      }
+    }
+    if (!p) continue;
+    const value = Math.max(0, Math.floor(Number(p.values[idx]) || 0));
+    if (!(value > 0)) continue;
+    const name = petDisplayName(p.name, idx);
+    const id = upgraderSlug(name);
+    if (!id) continue;
+    const cur = totals.get(id);
+    if (cur) cur.qty += qty;
+    else {
+      const asset = ((idx === 1 || idx === 4) && p.gold) ? p.gold : p.thumb;
+      totals.set(id, { id: id, name: name, value: value, asset: asset || '', qty: qty });
+    }
+  }
+  return totals;
+}
 async function handleUpgraderPets(env) {
   if (!walletConfigured(env)) return json({ ok: false, error: 'wallet_not_configured', message: 'The shared wallet is not set up yet.' }, 503);
   try {
     await ensureWalletSchema(env);
     const values = await getPetValues(env);
     if (!values || !values.pets) throw new Error('values_unavailable');
-    const stockRows = await env.DB.prepare('SELECT pet, pt, sh, SUM(qty) AS qty FROM wallet_bot_stock GROUP BY pet, pt, sh').all();
+    const totals = await upgraderStockTotals(env, values);
     const walletRows = await env.DB.prepare("SELECT name, COUNT(*) AS n FROM wallet_pets WHERE status IN ('owned', 'withdrawing') GROUP BY name").all();
     const held = new Map();
     for (const row of walletRows.results || []) {
       const slug = upgraderSlug(row && row.name);
       if (slug) held.set(slug, (held.get(slug) || 0) + walletInt(row.n));
-    }
-    const totals = new Map();
-    for (const row of stockRows.results || []) {
-      const qty = walletInt(row && row.qty);
-      if (!(qty > 0)) continue;
-      const base = String((row && row.pet) || '').trim();
-      if (!base) continue;
-      let p = values.pets.get(base.toLowerCase());
-      let idx = petVariantIndex(row.pt, petShTruthy(row.sh));
-      if (!p) {
-        const stripped = petStripPrefix(base);
-        if (stripped && stripped.toLowerCase() !== base.toLowerCase()) {
-          p = values.pets.get(stripped.toLowerCase());
-          if (p && petPrefixVariant(base) !== 0) idx = petPrefixVariant(base);
-        }
-      }
-      if (!p) continue;
-      const value = Math.max(0, Math.floor(Number(p.values[idx]) || 0));
-      if (!(value > 0)) continue;
-      const name = petDisplayName(p.name, idx);
-      const id = upgraderSlug(name);
-      if (!id) continue;
-      const cur = totals.get(id);
-      if (cur) cur.qty += qty;
-      else {
-        const asset = ((idx === 1 || idx === 4) && p.gold) ? p.gold : p.thumb;
-        totals.set(id, { id: id, name: name, value: value, asset: asset || '', qty: qty });
-      }
     }
     const pets = [];
     for (const item of totals.values()) {
@@ -2479,6 +2483,40 @@ async function handleUpgraderPets(env) {
   } catch (e) {
     return json({ ok: false, error: 'upgrader_pool_unavailable', message: 'The item pool is not available right now.' }, 503);
   }
+}
+/* A lost upgrader stake leaves the player's wallet for good, even for deposited (dep-) pets.
+   The bot still holds that pet, so it becomes an unowned copy in the item pool on the next read.
+   Pets the bot does not hold are returned in local for the browser pool. */
+async function handleUpgraderLose(request, env) {
+  const robloxId = await walletReadToken(env, request);
+  if (!robloxId) return json({ ok: false, error: 'bad_token' }, 401);
+  let body;
+  try {
+    body = await request.json();
+  } catch (error) {
+    return json({ ok: false, error: 'bad_request' }, 400);
+  }
+  const list = Array.isArray(body && body.pets) ? body.pets.slice(0, 20) : [];
+  await ensureWalletSchema(env);
+  let totals = null;
+  try {
+    const values = await getPetValues(env);
+    if (values && values.pets) totals = await upgraderStockTotals(env, values);
+  } catch (e) {}
+  let removed = 0;
+  const local = [];
+  for (const item of list) {
+    const uid = cleanWalletKey(item && item.uid);
+    if (!uid) continue;
+    const row = await env.DB.prepare("SELECT uid, name, value FROM wallet_pets WHERE uid = ? AND roblox_id = ? AND status = 'owned'").bind(uid, robloxId).first();
+    if (!row) continue;
+    await env.DB.prepare("DELETE FROM wallet_pets WHERE uid = ? AND roblox_id = ? AND status = 'owned'").bind(uid, robloxId).run();
+    removed += 1;
+    const name = String(row.name || '');
+    const id = upgraderSlug(name);
+    if (!(totals && totals.has(id))) local.push({ name: name, value: Math.max(0, walletInt(row.value)) });
+  }
+  return json({ ok: true, removed: removed, local: local });
 }
 
 /* ---------- site wallet routes ---------- */
@@ -2749,7 +2787,7 @@ async function handleWalletRoute(request, env, url) {
     path === '/api/bot/inventory' ||
     path === '/api/bot/pets' ||
     path === '/api/bot/rap';
-  const isWalletRoute = path === '/api/wallet' || path.startsWith('/api/wallet/') || path === '/api/bots';
+  const isWalletRoute = path === '/api/wallet' || path.startsWith('/api/wallet/') || path === '/api/bots' || path === '/api/upgrader/lose';
   if (!isBotRoute && !isWalletRoute) return null;
   if (!walletConfigured(env)) return walletNotConfigured();
 
@@ -2775,6 +2813,7 @@ async function handleWalletRoute(request, env, url) {
       if (path === '/api/wallet/tip') return await handleWalletTip(request, env);
       if (path === '/api/wallet/queue/cancel') return await handleWalletQueueCancel(request, env);
       if (path === '/api/wallet/queue') return await handleWalletQueue(request, env);
+      if (path === '/api/upgrader/lose') return await handleUpgraderLose(request, env);
       return json({ ok: false, error: 'method_not_allowed' }, 405);
     }
     if (request.method === 'GET') {

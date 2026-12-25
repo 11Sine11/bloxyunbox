@@ -455,6 +455,19 @@ check('upgrader pool shows bot inventory copies minus wallet copies',
   !upFind('Rainbow Huge Cat') && !upFind('Huge Chroma Swan') && !upFind('Shiny Golden Titanic Hippomint'),
   { count: upPets.length, names: upPets.map((p) => p.name + ' x' + p.count), gold: upFind('Golden Huge Cat') });
 
+// losing a staked wallet pet removes the wallet row and frees one bot inventory copy for the pool
+const varWallet = (await call('/api/wallet', { headers: VAR_AUTH })).json.wallet;
+const loseGold = (varWallet.pets || []).find((p) => p.name === 'Golden Huge Cat');
+r = await call('/api/upgrader/lose', { method: 'POST', headers: VAR_AUTH, body: { pets: [{ uid: loseGold.uid, name: 'Golden Huge Cat' }] } });
+check('lost upgrader stake leaves the wallet and is stock-backed', r.status === 200 && r.json.ok === true && r.json.removed === 1 && (r.json.local || []).length === 0, r.json);
+r = await call('/api/upgrader/pets');
+const goldAfterLose = (r.json.pets || []).find((p) => p.name === 'Golden Huge Cat');
+check('the lost pet is now one more unowned copy in the pool', !!goldAfterLose && goldAfterLose.count === 2, goldAfterLose);
+r = await call('/api/upgrader/lose', { method: 'POST', body: { pets: [{ uid: loseGold.uid, name: 'Golden Huge Cat' }] } });
+check('upgrader loss needs a wallet token', r.status === 401 && r.json.ok === false, r.status);
+r = await call('/api/wallet', { headers: VAR_AUTH });
+check('lost pet copy is gone from the wallet', (r.json.wallet.pets || []).filter((p) => p.name === 'Golden Huge Cat').length === 1 && (r.json.wallet.pets || []).length === 10, (r.json.wallet.pets || []).length);
+
 // the withdrawal job carries the exact variant and the display name
 const rainbowPet = petNamed('Rainbow Huge Cat');
 r = await call('/api/wallet/withdraw', { method: 'POST', headers: VAR_AUTH, body: { type: 'pet', pet_uid: rainbowPet.uid, transport: 'trade' } });
