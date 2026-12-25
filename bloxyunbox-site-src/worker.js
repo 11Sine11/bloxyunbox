@@ -2197,6 +2197,17 @@ async function handleBotListWithProfile(env) {
 /* ---- Bio verification: paste the code in your Roblox profile About, we read it back ---- */
 
 /* Roblox blocks a lot of Cloudflare traffic, so try the API and two mirrors. */
+async function robloxPostJson(url, payload) {
+  const c = new AbortController();
+  const t = setTimeout(function () { c.abort(); }, 8000);
+  try {
+    const r = await fetch(url, { method: 'POST', cache: 'no-store', signal: c.signal,
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(payload) });
+    if (!r.ok) return null;
+    return await r.json().catch(function () { return null; });
+  } catch (e) { return null; } finally { clearTimeout(t); }
+}
+
 async function robloxUserJson(id) {
   const direct = 'https://users.roblox.com/v1/users/' + encodeURIComponent(id);
   const urls = [
@@ -2227,19 +2238,14 @@ async function handleRbxBio(request, env, url) {
   try {
     if (!/^\d{1,20}$/.test(id)) {
       if (!username) return json({ ok: false, error: 'bad_id', message: 'Enter your Roblox username.' }, 400);
-      const r = await robloxJson('https://users.roblox.com/v1/usernames/users', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ usernames: [username], excludeBannedUsers: true }),
-      });
-      if (!r) return json({ ok: false, error: 'roblox_unreachable', message: 'Roblox did not answer. Try again in a moment.' }, 502);
-      const d = await r.json().catch(function () { return {}; });
+      const d = await robloxPostJson('https://users.roblox.com/v1/usernames/users', { usernames: [username], excludeBannedUsers: true });
+      if (!d) return json({ ok: false, error: 'roblox_unreachable', message: 'Roblox did not answer. Try again in a moment.' }, 502);
       const first = d && Array.isArray(d.data) ? d.data[0] : null;
       if (!first || !first.id) return json({ ok: false, error: 'no_such_user', message: 'No Roblox account with that username.' }, 404);
       id = String(first.id);
     }
-    const pr = await robloxJson('https://users.roblox.com/v1/users/' + encodeURIComponent(id), { cache: 'no-store' });
-    if (!pr) return json({ ok: false, error: 'roblox_unreachable', message: 'Could not read that Roblox profile. Try again in a moment.' }, 502);
-    const p = await pr.json().catch(function () { return {}; });
+    const p = (await robloxUserJson(id)) || {};
+    if (!p || !p.name) return json({ ok: false, error: 'roblox_unreachable', message: 'Could not read that Roblox profile. Try again in a moment.' }, 502);
     if (!p || !p.name) return json({ ok: false, error: 'roblox_unreachable', message: 'Could not read that Roblox profile. Try again in a moment.' }, 502);
     if (String(p.description || '').toUpperCase().indexOf(code) === -1) {
       return json({ ok: false, error: 'code_missing', message: 'We could not find ' + code + ' in your profile About. Paste it, save, then check again.' }, 400);
@@ -2249,7 +2255,7 @@ async function handleRbxBio(request, env, url) {
     const session = await createSession(env, id, name);
     return json({ ok: true, id: String(id), name: name, display: String(p.displayName || p.name), token: session.token, exp: session.exp });
   } catch (error) {
-    return json({ ok: false, error: 'verify_unavailable', message: 'Verification is not available right now. Try again in a moment.' }, 503);
+    return json({ ok: false, error: 'verify_failed', message: 'Verification failed: ' + String((error && error.message) || error).slice(0, 160), detail: String((error && error.stack) || '').slice(0, 400) }, 503);
   }
 }
 
