@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.30"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.31"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -2065,7 +2065,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
 <button type="button" class="v3-tile" data-p="blackjack" onclick="page('blackjack')"><span class="v3-tag">BEAT THE DEALER</span><span class="v3-art"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cards"/></svg></span><span class="v3-pill">Blackjack</span></button>
 </div>
 </div>
-<div id="feed" class="feed"><h2 class="fd-title">Recent winners</h2><div class="fd-tabs"><button class="fd-tab on" onclick="feedTab('all',this)">All wins</button><button class="fd-tab" onclick="feedTab('high',this)">High rollers</button><button class="fd-tab" onclick="feedTab('lucky',this)">Lucky wins</button></div><div class="fd-head"><span>Game</span><span>Winner</span><span>Bet</span><span>Won</span><span>When</span></div><div id="feedRows"></div></div>
+<div id="feed" class="feed"><h2 class="fd-title">Recent games</h2><div class="fd-tabs"><button class="fd-tab on" onclick="feedTab('all',this)">All games</button><button class="fd-tab" onclick="feedTab('high',this)">High rollers</button><button class="fd-tab" onclick="feedTab('lucky',this)">Lucky wins</button></div><div class="fd-head"><span>Game</span><span>Winner</span><span>Bet</span><span>Won</span><span>When</span></div><div id="feedRows"></div></div>
 </div>
 </section>
 <section id="blackjack" class="hidden"><div class="bj"><div class="bj-table"><div class="bj-shoe"><svg class="ic" aria-hidden="true"><use href="#i-chest"/></svg><small>BLOXY<span>TURN</span></small></div><div id="bjDealer" class="bj-dealer"></div><div class="bj-logo"><span class="bt-word"><span class="bt-a">Bloxy</span><span class="bt-b">Turn</span></span></div><div id="bjMsg" class="bj-msg" role="status" aria-live="polite"></div><div id="bjPlayer" class="bj-player"></div></div><div class="bj-panel"><div class="bj-head"><span>Bet Amount</span><span id="bjBal"></span></div><div class="bj-row"><div class="bj-input"><svg class="ic gem" aria-hidden="true"><use href="#i-gem"/></svg><input id="bjBetIn" value="1m" autocomplete="off"><button class="bj-mini" onclick="bjBetMul(.5)">½</button><button class="bj-mini" onclick="bjBetMul(2)">2x</button><button class="bj-mini" onclick="bjBetMax()">MAX</button></div><div id="bjActions"></div></div></div></div></section>
@@ -2571,7 +2571,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.30</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.31</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -2774,7 +2774,7 @@ function feedGameIcon(g){g=String(g||'').toLowerCase();if(g==='dice'||g==='color
 function feedAvatar(x){let av=x.av||'';if(x.you){const u=rbxGet();if(u&&u.avatar)av=u.avatar}if(av)return '<img class="fd-av" src="'+String(av).replace(/"/g,'&quot;')+'" alt="Roblox avatar">';return '<i style="background:'+fdHue(x.name)+'">'+(x.name||'?')[0].toUpperCase()+'</i>'}
 function logBet(g,bet,pay,w){const u=rbxGet();try{if(typeof pfRecordBet==='function')pfRecordBet(g,bet,pay)}catch(e){}FEED.unshift({g,bet,pay,m:bet?pay/bet:0,name:'You',lv:levelInfo().lv,you:true,av:u&&u.avatar?u.avatar:'',t:Date.now(),w:w&&w.n?{n:String(w.n).slice(0,40),a:String(w.a||'').slice(0,24)}:null});if(FEED.length>40)FEED.pop();try{localStorage.feed=JSON.stringify(FEED)}catch(e){}gamesPlayed=Math.max(gamesPlayed||0,+(localStorage.gamesPlayed||0))+1;try{localStorage.gamesPlayed=gamesPlayed}catch(e){}renderFeed();if(typeof affiliateOnGamesPlayed==='function')affiliateOnGamesPlayed()}
 function fdAgo(t){const d=Math.max(0,Math.floor((Date.now()-t)/1000));if(d<60)return'just now';if(d<3600)return Math.floor(d/60)+'m ago';if(d<86400)return Math.floor(d/3600)+'h ago';return Math.floor(d/86400)+'d ago'}
-function renderFeed(){const el=document.getElementById('feedRows');if(!el)return;let l=FEED.filter(x=>x&&x.you);if(feedMode==='high')l.sort((a,b)=>b.bet-a.bet);else if(feedMode==='lucky')l=l.filter(x=>x.m>=1.5).sort((a,b)=>b.m-a.m);
+function renderFeed(){const el=document.getElementById('feedRows');if(!el)return;let l=FEED.slice();if(feedMode==='high')l.sort((a,b)=>b.bet-a.bet);else if(feedMode==='lucky')l=l.filter(x=>x.m>=1.5).sort((a,b)=>b.m-a.m);
  el.innerHTML=l.slice(0,8).map(x=>{const pn=x.you?((rbxGet()||{}).name||'Guest'):String(x.name||'Guest');return '<div class="fd-row'+(x.you?' you':'')+'"><span class="fd-g">'+feedGameIcon(x.g)+(FEED_NAME[x.g]||String(x.g||'').toUpperCase())+'</span><span class="fd-p"><button type="button" class="fd-avbtn" data-profile="'+escapeMarket(pn)+'" title="View '+escapeMarket(pn)+' profile" aria-label="View '+escapeMarket(pn)+' profile">'+feedAvatar(x)+'</button><em>'+x.lv+'</em><button type="button" class="fd-prof" data-profile="'+escapeMarket(pn)+'" title="View '+escapeMarket(pn)+' profile">'+escapeMarket(x.name)+'</button></span><span class="fd-b">'+GEM+bjF(x.bet)+'</span><span class="fd-y '+(x.pay>0?'win':'')+'">'+GEM+bjF(x.pay)+'</span><span class="fd-now">'+fdAgo(x.t)+'</span></div>'}).join('')||'<div class="notice">No games yet. Play something and your wins and losses will show up here.</div>'}
 function feedTab(m,b){feedMode=m;document.querySelectorAll('.fd-tab').forEach(x=>x.classList.toggle('on',x===b));SFX.click();renderFeed()}
 function placeFeed(p){const f=document.getElementById('feed'),h=document.getElementById(p);if(!f||!h)return;if(p==='home'){const w=h.querySelector('.v3home')||h;w.appendChild(f);f.style.display=''}else if(FEED_ICON[p]&&p!=='dice'&&p!=='coinflip'){h.appendChild(f);f.style.display=''}else f.style.display='none'}
@@ -5387,6 +5387,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'3.31',date:'December 25, 2026',summary:'Recent games shows every player, not just yours'},
   {version:'3.30',date:'December 25, 2026',summary:'Deposits priced from live PS99 RAP, gems credited 1:1'},
   {version:'3.29',date:'December 25, 2026',summary:'Coinflip is player vs player, rains and avatars fixed'},
   {version:'3.28',date:'December 25, 2026',summary:'Chat rain is back with the Rain button in chat'},
@@ -7774,7 +7775,7 @@ html.guest-locked #rbxModal{z-index:100000}
    reader keeps working because the merge lands back in localStorage and fires the
    same "storage" event the page already listens for. */
 (function () {
-  var LIVE_KEY_RE = /^(colorDice|bloxyRainV1|coinflip)/;
+  var LIVE_KEY_RE = /^(colorDice|bloxyRainV1|coinflip|bloxyFeedV1)/;
   var API = '/api/live';
   var POLL_MS = 1800;
   var MAX_ROWS = 400;
@@ -8081,6 +8082,43 @@ html.guest-locked #rbxModal{z-index:100000}
     }
   });
   setTimeout(function () { try { cfRenderLobby(); } catch (e) {} }, 1500);
+})();
+</script>
+<script>
+/* ===== shared recent-games feed: every player's bets, not just your own ===== */
+(function () {
+  var KEY = 'bloxyFeedV1';
+  var TAB = (typeof rainTabId === 'function') ? rainTabId() : ('tab-' + Math.random().toString(36).slice(2, 10));
+  function read() { try { var o = JSON.parse(localStorage.getItem(KEY) || '{}'); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; } }
+  function write(o) { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} }
+  function stamp(r) { return r ? [r.t, r.g, r.bet].join('|') : ''; }
+  function myName() { try { var u = rbxGet(); return (u && u.name) || 'Player'; } catch (e) { return 'Player'; } }
+  function merged() {
+    var out = [], seen = {}, all = read();
+    function add(r) { var k = stamp(r); if (!r || !k || seen[k]) return; seen[k] = 1; out.push(r); }
+    ((typeof FEED !== 'undefined' && FEED) || []).forEach(add);
+    for (var tab in all) { if (tab === TAB) continue; (all[tab] || []).forEach(add); }
+    out.sort(function (a, b) { return (+b.t || 0) - (+a.t || 0); });
+    return out.slice(0, 40);
+  }
+  function publish() {
+    try {
+      var row = ((typeof FEED !== 'undefined' && FEED) || [])[0];
+      if (!row) return;
+      var out = {}; for (var k in row) out[k] = row[k];
+      out.you = false; out.name = myName();
+      var all = read(), mine = (all[TAB] || []).filter(function (r) { return stamp(r) !== stamp(out); });
+      mine.unshift(out); all[TAB] = mine.slice(0, 12); write(all);
+    } catch (e) {}
+  }
+  function refresh() {
+    try { if (typeof FEED === 'undefined') return; FEED = merged(); if (typeof renderFeed === 'function') renderFeed(); } catch (e) {}
+  }
+  var origLog = window.logBet;
+  if (typeof origLog === 'function') window.logBet = function (g, bet, pay, w) { origLog(g, bet, pay, w); publish(); refresh(); };
+  window.addEventListener('storage', function (e) { if (e.key === KEY) refresh(); });
+  setTimeout(refresh, 1200);
+  setInterval(refresh, 4000);
 })();
 </script>
 </body></html>
