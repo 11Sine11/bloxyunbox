@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.03"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.04"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -2494,7 +2494,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.03</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.04</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -3711,7 +3711,8 @@ function walletApply(w){
 }
 
 function botCardHtml(b,av,extra){
-    const st=(b&&b.online)?'Online':'Offline'; const cls=(b&&b.online)?'on':'off';
+    const lbl=(b&&b.status_label)?b.status_label:((b&&b.online)?'Online':'Offline');
+    const st=lbl; const cls=(b&&b.status)?b.status:((b&&b.online)?'online':'offline');
     const user=(b&&b.profile&&b.profile.username)?'@'+b.profile.username:(b?'@'+b.name:'');
     const disp=(b&&b.profile&&b.profile.display)?b.profile.display:(b?b.name:'');
     const gems=(b&&b.gems)?(typeof fmtGems==='function'?fmtGems(b.gems):b.gems):null;
@@ -3817,7 +3818,7 @@ function depositBotsRender(){
       var pid = (prof && prof.id) ? prof.id : ((d && d.bot_id) || '12285083656');
       var head = '<div class="bot-row-head"><img class="wlt-botav" src="' + botAv + '" alt="">'
         + '<div class="wlt-botinfo"><b>' + shown + '</b><small>' + handle + stock + '</small>'
-        + '<span class="wlt-botst on">Online</span></div></div>';
+        + '<span class="wlt-botst ' + ((b.status)||'online') + '">' + ((b.status_label)||'Online') + '</span></div></div>';
       return '<div class="bot-row">' + head + '<div class="bot-row-a"><small>' + how + '</small>' +
         '<a class="btn" target="_blank" rel="noopener" href="https://www.roblox.com/users/' + pid + '/profile">Profile</a>' +
         '<button type="button" class="btn blue" onclick="window.open(\'' + escapeMarket(b.join_link || '') + '\',\'_blank\',\'noopener\')">Join</button></div></div>';
@@ -5233,6 +5234,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'3.04',date:'December 25, 2026',summary:'Bot card shows online, offline, full or starting'},
   {version:'3.03',date:'December 25, 2026',summary:'Top bar: wallet stays centered, drop old profile CSS'},
   {version:'3.02',date:'December 25, 2026',summary:'Bio verification: prove your account with your profile About'},
   {version:'3.01',date:'December 25, 2026',summary:'Profile card on the top-left: avatar, name, tag, level'},
@@ -7292,7 +7294,7 @@ html.guest-locked #rbxModal{z-index:100000}
 .wlt-botinfo b{font-size:14px;color:#fff6e5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wlt-botinfo small{font-size:11.5px;color:#8fb6a2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wlt-botst{font-size:10.5px;font-weight:800;letter-spacing:.4px;text-transform:uppercase}
-.wlt-botst.on{color:#57e39b}.wlt-botst.off{color:#e3775a}
+.wlt-botst.online{color:#57e39b}.wlt-botst.offline{color:#e3775a}.wlt-botst.full,.wlt-botst.starting,.wlt-botst.low{color:#ffd166}.wlt-botst.error{color:#e3775a}
 .wlt-botnote{margin-top:8px;font-size:11.5px;color:#7fa593;line-height:1.45}
 .wlt-botact .btn{min-height:32px;padding:5px 12px;font-size:12px}
 @media(max-width:360px){.wlt-botav{width:34px;height:34px;flex-basis:34px}}

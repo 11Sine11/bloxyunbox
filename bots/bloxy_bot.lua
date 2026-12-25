@@ -36,6 +36,7 @@ local DEPOSIT_EVERY    = 30
 local CLAIM_DELAY      = 2
 local WITHDRAWAL_DELAY = 2.5
 local STATE_FILE       = "bloxy_bot_state.json"
+local GEM_CAP          = 1000000000000  -- 1T: from here the bot reports "inventory full"
 local DEBUG_TRADE      = false    -- log every item the trade state exposes
 local DEBUG_MAIL       = false    -- log every text label found in each mail
 
@@ -1265,11 +1266,12 @@ local lastHeartbeatOk = nil
 task.spawn(function()
 	while true do
 		local okT, errT = pcall(function()
+			local full = type(gemsCache) == "number" and gemsCache >= GEM_CAP
 			local resp, err = api("POST", "/api/bot/heartbeat", {
 				bot = BOT_NAME,
 				gems = gemsCache,
 				version = VERSION,
-				stage = STAGE,
+				stage = full and "inventory-full" or STAGE,
 				role = ROLE,
 				transport = WITHDRAW_VIA,
 				pending_paid = countKeys(State.paid),

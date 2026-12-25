@@ -1,4 +1,4 @@
-const SITE_VERSION = '3.03';
+const SITE_VERSION = '3.04';
 const BUILTIN_OWNERS = ['PIZZABOT_123'];
 const OWNER_MAX = 100;
 const CHAT_MAX_TEXT = 300;
@@ -2044,16 +2044,33 @@ async function handleWalletWithdrawalList(request, env) {
 async function handleBotList(env) {
   const now = Date.now();
   const rows = await env.DB.prepare('SELECT * FROM wallet_bots ORDER BY name ASC LIMIT 50').all();
-  const bots = (rows.results || []).map((bot) => ({
-    name: String(bot.name),
-    online: now - walletInt(bot.last_seen) < WALLET_BOT_OFFLINE_MS,
-    gems: bot.gems == null ? null : walletInt(bot.gems),
-    stage: String(bot.stage || ''),
-    role: String(bot.role || 'both'),
-    transport: String(bot.transport || 'both'),
-    join_link: WALLET_JOIN_LINK,
-  }));
-  return json({ ok: true, bots, online: bots.filter((b) => b.online).length, join_link: WALLET_JOIN_LINK, catalog: COSMIC_CATALOG.length });
+  const want = String(BOT_ACCOUNT_NAME).toLowerCase();
+  const blocked = ['bloxturn_99'];
+  const mapped = (rows.results || []).map((bot) => {
+    const stage = String(bot.stage || '').toLowerCase();
+    const online = now - walletInt(bot.last_seen) < WALLET_BOT_OFFLINE_MS;
+    const gems = bot.gems == null ? null : walletInt(bot.gems);
+    let status = 'online', label = 'Online';
+    if (!online) { status = 'offline'; label = 'Offline'; }
+    else if (stage.indexOf('full') !== -1 || stage.indexOf('inventory') !== -1) { status = 'full'; label = 'Inventory full'; }
+    else if (stage.indexOf('crash') !== -1 || stage.indexOf('error') !== -1) { status = 'error'; label = 'Crashed'; }
+    else if (stage.indexOf('stock') !== -1) { status = 'low'; label = 'Out of stock'; }
+    else if (stage.indexOf('start') !== -1 || stage.indexOf('load') !== -1 || stage.indexOf('wait') !== -1 || stage.indexOf('self') !== -1) { status = 'starting'; label = 'Starting up'; }
+    return {
+      name: String(bot.name),
+      online,
+      status,
+      status_label: label,
+      stage: String(bot.stage || ''),
+      gems,
+      role: String(bot.role || 'both'),
+      transport: String(bot.transport || 'both'),
+      join_link: WALLET_JOIN_LINK,
+    };
+  });
+  const mine = mapped.filter((b) => b.name.toLowerCase() === want);
+  const bots = mine.length ? mine : mapped.filter((b) => blocked.indexOf(b.name.toLowerCase()) === -1);
+  return json({ ok: true, bots, online: bots.filter((b) => b.online).length, bot_status: bots.length ? bots[0].status : 'offline', bot_status_label: bots.length ? bots[0].status_label : 'Offline', join_link: WALLET_JOIN_LINK, catalog: COSMIC_CATALOG.length });
 }
 
 async function handleBotCatalog(env) {
@@ -2116,6 +2133,8 @@ async function handleWalletRoute(request, env, url) {
 
 /* ---- Roblox profile for the deposit bot (12285083656) ---- */
 const BOT_ROBLOX_ID = '12285083656';
+/* Only this account is used. Anything else that ever heartbeated is ignored. */
+const BOT_ACCOUNT_NAME = 'BloxyTurn_1';
 let botProfileCache = { at: 0, data: null };
 let botAvatarCache = { at: 0, url: null };
 
