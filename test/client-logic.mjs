@@ -307,7 +307,9 @@ check('tip flushes a pending sync first', tipFlush.ok === true && tipFlush.d && 
 const notifStart = html.indexOf('/* ---- notifications:');
 const notifEnd = html.indexOf('function notifRefreshTimes(){', notifStart);
 if (notifStart < 0 || notifEnd < 0) throw new Error('notification block not found in bloxyunbox.html');
-vm.runInContext(html.slice(notifStart, notifEnd), sandbox, { filename: 'notif-block.js' });
+const notifBlockSrc = html.slice(notifStart, notifEnd);
+check('notification panel has no Rain winnings text and uses a bell icon for items', !html.includes('>Rain winnings<') && !html.includes('Rain winnings will show up here') && /IC\('bell'\)/.test(notifBlockSrc) && !/IC\('cloud'\)/.test(notifBlockSrc) && /id="notifEmpty"><svg class="ic " aria-hidden="true"><use href="#i-bell"\/><\/svg>/.test(html), { rain: html.includes('>Rain winnings<') || html.includes('Rain winnings will show up here'), bell: /IC\('bell'\)/.test(notifBlockSrc) });
+vm.runInContext(notifBlockSrc, sandbox, { filename: 'notif-block.js' });
 vm.runInContext("notifQueue('deposit', 2, 1)", sandbox);
 const notifHtml = el('notifList').innerHTML;
 check('deposit queue notification shows a Cancel button under the text', /class="notif-cancel" data-kind="deposit"/.test(notifHtml) && notifHtml.indexOf('You are #2 in the deposit queue.') < notifHtml.indexOf('notif-cancel') && /notif-txt/.test(notifHtml), notifHtml.slice(0, 320));
