@@ -32,8 +32,8 @@ if (html.includes("var RBX_API=''")) {
   process.exit(1);
 }
 
-if (worker.includes("const VERIFY_PROXY = ''")) {
-  worker = worker.replace("const VERIFY_PROXY = ''", `const VERIFY_PROXY = '${verifyProxy}';`);
+if (worker.includes("const VERIFY_PROXY = '';")) {
+  worker = worker.replace("const VERIFY_PROXY = '';", `const VERIFY_PROXY = '${verifyProxy}';`);
 } else if (!worker.includes(`const VERIFY_PROXY = '${verifyProxy}';`)) {
   console.error('worker.js has no empty VERIFY_PROXY slot and does not already use this VERIFY_PROXY');
   process.exit(1);
