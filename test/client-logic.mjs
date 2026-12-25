@@ -431,8 +431,12 @@ const upCtx = {
 };
 vm.createContext(upCtx);
 vm.runInContext(html.slice(upStart, upEnd), upCtx, { filename: 'upgrader-pool.js' });
-const upPoolTest = vm.runInContext("items=[{id:'mine',name:'Golden Huge Cat',type:'pet'}]; uxHeld=new Set(['huge-cat']); uxStash=[{name:'Titanic Hippomint',value:7,asset:'9'}]; uxPool=[{id:'huge-cat',name:'Huge Cat',value:10,asset:'1'},{id:'golden-huge-cat',name:'Golden Huge Cat',value:20,asset:'2'},{id:'titanic-hippomint',name:'Titanic Hippomint',value:30,asset:'3'},{id:'gargantuan-super-cat',name:'Gargantuan Super Cat',value:40,asset:'4'}]; uxGroups().map(p=>p.id+':'+p.count+':'+p.value).sort().join(',')", upCtx);
+const upPoolTest = vm.runInContext("items=[{id:'mine',name:'Golden Huge Cat',type:'pet'}]; uxHeld=new Set(['huge-cat']); uxHeldOk=true; uxStash=[{name:'Titanic Hippomint',value:7,asset:'9'}]; uxPool=[{id:'huge-cat',name:'Huge Cat',value:10,asset:'1'},{id:'golden-huge-cat',name:'Golden Huge Cat',value:20,asset:'2'},{id:'titanic-hippomint',name:'Titanic Hippomint',value:30,asset:'3'},{id:'gargantuan-super-cat',name:'Gargantuan Super Cat',value:40,asset:'4'}]; uxGroups().map(p=>p.id+':'+p.count+':'+p.value).sort().join(',')", upCtx);
 check('upgrader pool lists unowned catalogue pets, keeps lost stakes and hides wallet pets', upPoolTest === 'gargantuan-super-cat:1:40,titanic-hippomint:1:7', upPoolTest);
+const upGuard = vm.runInContext("uxHeldOk=false;uxHeld=new Set();uxStash=[];items=[];uxGroups().length", upCtx);
+check('upgrader pool hides catalogue pets until the held list is confirmed', upGuard === 0, upGuard);
+const upFair = vm.runInContext("uxS='gems';uxT='gems';uxStakeAmt=1;uxTargetAmt=1e12;const c=uxCalc();[c.ch,(c.ch/100)*c.t/c.s]", upCtx);
+check('upgrader win chance has no floor that pays more than the stake', upFair[0] > 0 && upFair[0] < 0.001 && Math.abs(upFair[1] - 0.9) < 1e-6, upFair);
 
 console.log(failures ? `\n${failures} FAILED` : '\nall client checks passed');
 process.exit(failures ? 1 : 0);

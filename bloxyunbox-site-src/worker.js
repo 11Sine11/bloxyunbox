@@ -1,4 +1,4 @@
-const SITE_VERSION='3.53';
+const SITE_VERSION='3.54';
 const BUILTIN_OWNERS = ['PIZZABOT_123'];
 const OWNER_MAX = 100;
 const TESTER_MAX = 100;
@@ -2416,16 +2416,17 @@ async function handleUpgraderPets(env) {
 }
 async function handleUpgraderHeld(env) {
   const held = new Set();
+  if (!walletConfigured(env)) return json({ ok: true, held: [] });
   try {
-    if (walletConfigured(env)) {
-      await ensureWalletSchema(env);
-      const rows = await env.DB.prepare("SELECT DISTINCT name FROM wallet_pets WHERE status IN ('owned', 'withdrawing')").all();
-      for (const row of rows.results || []) {
-        const slug = upgraderSlug(row && row.name);
-        if (slug) held.add(slug);
-      }
+    await ensureWalletSchema(env);
+    const rows = await env.DB.prepare("SELECT DISTINCT name FROM wallet_pets WHERE status IN ('owned', 'withdrawing')").all();
+    for (const row of rows.results || []) {
+      const slug = upgraderSlug(row && row.name);
+      if (slug) held.add(slug);
     }
-  } catch (e) {}
+  } catch (e) {
+    return json({ ok: false, error: 'upgrader_held_unavailable', message: 'Wallet pet list is not available right now.' }, 503);
+  }
   return json({ ok: true, held: [...held] });
 }
 

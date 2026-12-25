@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.53"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.54"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -2577,7 +2577,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.53</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.54</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -5012,13 +5012,14 @@ let uxS='gems',uxT='gems',uxStakeAmt=0,uxTargetAmt=0,uxPetSel=new Set(),uxTarget
 let upgradeSpinning=false;
 let uxStash=[];try{uxStash=JSON.parse(localStorage.upStash||'[]')||[]}catch(e){}
 const uxStashSave=()=>{try{localStorage.upStash=JSON.stringify(uxStash)}catch(e){}};
-let uxHeld=new Set(),uxHeldAt=0,uxHeldBusy=false;
+let uxHeld=new Set(),uxHeldAt=0,uxHeldBusy=false,uxHeldOk=false;
+const uxChanceTxt=ch=>ch==null?'50.00%':(ch>0&&ch<0.01?'<0.01':ch.toFixed(2))+'%';
 function uxAssetFor(name){const n=String(name||'').toLowerCase(),m=uxPool.find(p=>p.name.toLowerCase()===n);return m?m.asset:''}
 function uxLocalHeld(){const s=new Set(uxHeld);items.forEach(x=>{if(x&&x.type!=='gem')s.add(cdSlug(x.name))});return s}
 function uxGroups(){
  const g=new Map(),held=uxLocalHeld();
  uxStash.forEach(x=>{const id=cdSlug(x.name);if(!id)return;let o=g.get(id);if(!o){o={id,name:x.name,value:+x.value||0,asset:x.asset||uxAssetFor(x.name),count:0};g.set(id,o)}o.count++;if(!o.asset&&x.asset)o.asset=x.asset});
- uxPool.forEach(p=>{const id=p.id||cdSlug(p.name);if(!id||g.has(id)||held.has(id))return;g.set(id,{id,name:p.name,value:+p.value||0,asset:p.asset||'',count:1})});
+ if(uxHeldOk)uxPool.forEach(p=>{const id=p.id||cdSlug(p.name);if(!id||g.has(id)||held.has(id))return;g.set(id,{id,name:p.name,value:+p.value||0,asset:p.asset||'',count:1})});
  return[...g.values()]
 }
 const uxEl=id=>document.getElementById(id);
@@ -5028,7 +5029,7 @@ function uxParse(s){s=String(s||'').toLowerCase().replace(/[,\s]/g,'');const m=s
 function uxMyPets(){return items.filter(x=>x&&x.type!=='gem')}
 function uxStakeVal(){return uxS==='gems'?uxStakeAmt:uxMyPets().filter(x=>uxPetSel.has(x.id)).reduce((a,x)=>a+(+x.value||0),0)}
 function uxTargetVal(){return uxT==='gems'?uxTargetAmt:(uxTargetPet?+uxTargetPet.value||0:0)}
-function uxCalc(){const s=uxStakeVal(),t=uxTargetVal();let ch=null,mult=null;if(s>0&&t>0){mult=t/s;ch=Math.min(95,Math.max(.01,UX_EDGE/mult))}return{s,t,ch,mult}}
+function uxCalc(){const s=uxStakeVal(),t=uxTargetVal();let ch=null,mult=null;if(s>0&&t>0){mult=t/s;ch=Math.min(95,UX_EDGE/mult)}return{s,t,ch,mult}}
 function uxZoneNow(){const c=uxCalc(),size=c.ch==null?50:c.ch;let start=uxStart;if(uxDirMode==='under')start=0;else if(uxDirMode==='over')start=100-size;return{size,start:((start%100)+100)%100,c}}
 
 function uxMode(side,m){if(upgradeSpinning)return;if(side==='s'){uxS=m;if(m==='gems')uxPetSel.clear()}else{uxT=m;if(m==='gems')uxTargetPet=null}SFX.click&&SFX.click();uxRefresh()}
@@ -5047,9 +5048,10 @@ function uxPickPool(id){if(upgradeSpinning)return;const p=uxGroups().find(x=>x.i
 
 function uxPaintRing(){const z=uxZoneNow(),arc=uxEl('uxArc');arc.setAttribute('stroke-dasharray',z.size+' '+(100-z.size));arc.setAttribute('transform','rotate('+(-90+z.start*3.6)+' 200 200)');
  const end=(z.start+z.size)%100;uxEl('uxZone').innerHTML='Win zone <b>'+z.start.toFixed(2)+'</b> → <b>'+end.toFixed(2)+'</b> · drag the green zone to move it';
- const c=z.c;if(!upgradeSpinning&&!uxRollTimer){uxEl('uxChance').textContent=(c.ch==null?50:c.ch).toFixed(2)+'%';uxEl('uxChanceLbl').textContent='WIN CHANCE';uxEl('uxChance').className='';uxEl('uxMult').textContent=c.mult?c.mult.toFixed(2)+'x':'—'}}
+ const c=z.c;if(!upgradeSpinning&&!uxRollTimer){uxEl('uxChance').textContent=uxChanceTxt(c.ch);uxEl('uxChanceLbl').textContent='WIN CHANCE';uxEl('uxChance').className='';uxEl('uxMult').textContent=c.mult?c.mult.toFixed(2)+'x':'—'}}
 function uxRefresh(typing){
  const c=uxCalc(),pets=uxMyPets();
+ uxLoadHeld();
  uxPetSel=new Set([...uxPetSel].filter(id=>pets.some(p=>p.id===id)));
  if(uxTargetPet)uxTargetPet=uxGroups().find(x=>x.id===uxTargetPet.id)||null;
  /* panels / toggles */
@@ -5114,11 +5116,12 @@ async function uxLoadPool(){
  uxPoolLoading=false;uxRenderPool();
 }
 function uxLoadHeld(){
+ const up=uxEl('upgrader');if(!up||up.classList.contains('hidden'))return;
  const now=Date.now();
  if(uxHeldAt&&now-uxHeldAt<10000)return;
  if(uxHeldBusy)return;
  uxHeldBusy=true;
- walletApi('/api/upgrader/held').then(r=>{uxHeld=new Set(((r&&r.held)||[]).map(String));uxHeldAt=Date.now();uxHeldBusy=false;const up=uxEl('upgrader');if(up&&!up.classList.contains('hidden'))uxRenderPool()}).catch(()=>{uxHeldAt=Date.now()-5000;uxHeldBusy=false});
+ walletApi('/api/upgrader/held').then(r=>{uxHeld=new Set(((r&&r.held)||[]).map(String));uxHeldOk=true;uxHeldAt=Date.now();uxHeldBusy=false;const p=uxEl('upgrader');if(p&&!p.classList.contains('hidden')){uxRefresh();uxRenderPool()}}).catch(()=>{uxHeldAt=Date.now()-5000;uxHeldBusy=false;const p=uxEl('upgrader');if(p&&!p.classList.contains('hidden')){uxRefresh();uxRenderPool()}});
 }
 function uxPoolList(groups){let l=(groups||uxGroups()).filter(p=>!uxQuery||p.name.toLowerCase().includes(uxQuery));return l.sort((a,b)=>uxSort==='high'?b.value-a.value:uxSort==='low'?a.value-b.value:a.name.localeCompare(b.name))}
 function uxRenderPool(){
@@ -5128,7 +5131,8 @@ function uxRenderPool(){
  const groups=uxGroups(),all=uxPoolList(groups),vis=all.slice(0,uxShown);uxEl('uxPoolCount').textContent='· '+groups.length+' pets';
  if(!groups.length){
   if(uxQuery)body.innerHTML='<div class="ux-locked"><p>No pets match your search.</p></div>';
-  else if(uxPoolLoading)body.innerHTML='<div class="ux-locked"><p>Loading the item pool…</p></div>';
+  else if(uxPoolLoading||uxHeldBusy)body.innerHTML='<div class="ux-locked"><p>Loading the item pool…</p></div>';
+  else if(!uxHeldOk)body.innerHTML='<div class="ux-locked"><p>The item pool is not available right now. Try again in a moment.</p></div>';
   else body.innerHTML='<div class="ux-locked"><div class="ux-lockico"><svg class="ic" aria-hidden="true"><use href="#i-chest"/></svg></div><h4>No pets in the pool yet</h4><p>Every Huge, Titanic and Gargantuan pet not in a wallet is here. Pet stakes that lose an upgrade are added too.</p></div>';
   return
  }
@@ -5185,7 +5189,7 @@ function upgrade(){
   uxRefresh();uxRenderPool();
  },3300);
 }
-(function(){const rw=renderWallet;renderWallet=function(){const r=rw.apply(this,arguments);try{uxRefresh()}catch(e){}return r};const pg=page;page=function(p){const r=pg.apply(this,arguments);if(p==='upgrader'){try{uxRefresh();uxRenderPool()}catch(e){}}return r}})();
+(function(){const rw=renderWallet;renderWallet=function(){const r=rw.apply(this,arguments);try{uxRefresh();const up=uxEl('upgrader');if(up&&!up.classList.contains('hidden'))uxRenderPool()}catch(e){}return r};const pg=page;page=function(p){const r=pg.apply(this,arguments);if(p==='upgrader'){try{uxRefresh();uxRenderPool()}catch(e){}}return r}})();
 
 
 /* ===== Cases: 4 themed chests, pet reel, winnings paid in gems ===== */
@@ -5470,6 +5474,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'3.54',date:'December 25, 2026',summary:'Fix upgrader odds for high-value pets and refresh pool'},
   {version:'3.53',date:'December 25, 2026',summary:'Put every unowned Huge, Titanic and Gargantuan in the pool'},
   {version:'3.52',date:'December 25, 2026',summary:'Trim the RAP catalogue payload sent to the bot'},
   {version:'3.51',date:'December 25, 2026',summary:'List every Huge, Titanic and Gargantuan with all variants'},
