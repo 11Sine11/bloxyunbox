@@ -1,4 +1,4 @@
-const SITE_VERSION = '3.06';
+const SITE_VERSION = '3.07';
 const BUILTIN_OWNERS = ['PIZZABOT_123'];
 const OWNER_MAX = 100;
 const CHAT_MAX_TEXT = 300;
@@ -18,8 +18,9 @@ const SHOUT_TICKET_TTL_MS = 15 * 60 * 1000;
 const PIN_MAX = 160;
 const GIVEAWAY_TITLE_MAX = 60;
 const GIVEAWAY_HOURS_MIN = 1;
-const GIVEAWAY_HOURS_MAX = 720;
-const GIVEAWAY_LEVEL_MAX = 200;
+const GIVEAWAY_HOURS_MAX = 72;
+const GIVEAWAY_LEVEL_MAX = 50; /* highest min level a new giveaway can ask for */
+const GIVEAWAY_LEVEL_READ_MAX = 200; /* clamp for stored rows and entries */
 const GIVEAWAY_VALUE_MAX = 1e15;
 const GIVEAWAY_LIVE_MAX = 40;
 const GIVEAWAY_HOST_LIVE_MAX = 3;
@@ -1114,7 +1115,7 @@ async function giveawaysPayload(env, session) {
       host: cleanOwnerName(row.host),
       role: ownerSet.has(String(row.host || '').toLowerCase()) ? 'owner' : 'host',
       value: Math.max(0, Math.floor(Number(row.value) || 0)),
-      minLevel: Math.max(1, Math.min(GIVEAWAY_LEVEL_MAX, Math.floor(Number(row.min_level) || 1))),
+      minLevel: Math.max(1, Math.min(GIVEAWAY_LEVEL_READ_MAX, Math.floor(Number(row.min_level) || 1))),
       endsAt: Number(row.ends_at) || 0,
       createdAt: Number(row.created_at) || 0,
       entries: counts.get(id) || 0,
@@ -1151,20 +1152,31 @@ async function handleGiveaways(request, env, url) {
     const isOwner = owners.owners.some(function (o) { return o.name.toLowerCase() === session.name.toLowerCase(); });
     const now = Date.now();
     if (action === 'create') {
-      const title = cleanChatText(body && body.title, GIVEAWAY_TITLE_MAX + 1);
-      if (!title) return json({ ok: false, error: 'bad_title', message: 'Type a prize name first.' }, 400);
-      if (title.length > GIVEAWAY_TITLE_MAX) return json({ ok: false, error: 'title_too_long', message: 'Prize names can be up to 60 characters.' }, 400);
-      let value = Math.floor(Number(body && body.value) || 0);
-      if (!Number.isFinite(value) || value < 0) value = 0;
-      value = Math.min(value, GIVEAWAY_VALUE_MAX);
-      const hours = Math.floor(Number(body && body.hours) || 0);
-      if (!Number.isFinite(hours) || hours < GIVEAWAY_HOURS_MIN || hours > GIVEAWAY_HOURS_MAX) {
-        return json({ ok: false, error: 'bad_hours', message: 'Pick a time between 1 and 720 hours.' }, 400);
-      }
-      const minLevel = Math.max(1, Math.min(GIVEAWAY_LEVEL_MAX, Math.floor(Number(body && body.level) || 1)));
       if (!isOwner) {
         return json({ ok: false, error: 'role_required', message: 'Only owners can host giveaways. Ask an owner to add your Roblox name.' }, 403);
       }
+      let title = cleanChatText(body && body.title, GIVEAWAY_TITLE_MAX + 1);
+      let value = Math.floor(Number(body && body.value) || 0);
+      if (!Number.isFinite(value) || value < 0) value = 0;
+      value = Math.min(value, GIVEAWAY_VALUE_MAX);
+      const petUid = cleanWalletKey(body && body.pet);
+      if (petUid) {
+        /* Hosts pick a pet from their wallet: the Worker checks it is still owned and reads its value. */
+        await ensureWalletSchema(env);
+        const pet = await env.DB.prepare("SELECT uid, name, value FROM wallet_pets WHERE uid = ? AND roblox_id = ? AND status = 'owned'")
+          .bind(petUid, String(session.id)).first();
+        if (!pet) return json({ ok: false, error: 'pet_not_in_wallet', message: 'That item is no longer in your wallet. Pick it again.' }, 400);
+        title = cleanChatText(pet.name, GIVEAWAY_TITLE_MAX + 1).slice(0, GIVEAWAY_TITLE_MAX) || 'Prize';
+        value = Math.max(0, Math.min(walletInt(pet.value), GIVEAWAY_VALUE_MAX));
+      } else {
+        if (!title) return json({ ok: false, error: 'bad_title', message: 'Type a prize name first.' }, 400);
+        if (title.length > GIVEAWAY_TITLE_MAX) return json({ ok: false, error: 'title_too_long', message: 'Prize names can be up to 60 characters.' }, 400);
+      }
+      const hours = Math.floor(Number(body && body.hours) || 0);
+      if (!Number.isFinite(hours) || hours < GIVEAWAY_HOURS_MIN || hours > GIVEAWAY_HOURS_MAX) {
+        return json({ ok: false, error: 'bad_hours', message: 'Pick a time between 1 and 72 hours.' }, 400);
+      }
+      const minLevel = Math.max(1, Math.min(GIVEAWAY_LEVEL_MAX, Math.floor(Number(body && body.level) || 1)));
       const live = await env.DB.prepare('SELECT COUNT(*) AS n FROM giveaways WHERE ended_at IS NULL AND ends_at > ?').bind(now).first();
       if (Number(live && live.n) >= GIVEAWAY_LIVE_MAX) {
         return json({ ok: false, error: 'giveaway_limit', message: 'There are too many live giveaways right now. Try again later.' }, 400);
@@ -1194,8 +1206,8 @@ async function handleGiveaways(request, env, url) {
         return json({ ok: false, error: 'not_live', message: 'That giveaway has ended.' }, 400);
       }
       if (action === 'join') {
-        const lv = Math.max(1, Math.min(GIVEAWAY_LEVEL_MAX, Math.floor(Number(body && body.lv) || 1)));
-        const need = Math.max(1, Math.min(GIVEAWAY_LEVEL_MAX, Math.floor(Number(row.min_level) || 1)));
+        const lv = Math.max(1, Math.min(GIVEAWAY_LEVEL_READ_MAX, Math.floor(Number(body && body.lv) || 1)));
+        const need = Math.max(1, Math.min(GIVEAWAY_LEVEL_READ_MAX, Math.floor(Number(row.min_level) || 1)));
         if (lv < need) {
           return json({ ok: false, error: 'level_required', message: 'Level ' + need + '+ is required to enter this giveaway.' }, 400);
         }

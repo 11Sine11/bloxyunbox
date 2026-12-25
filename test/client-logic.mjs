@@ -275,5 +275,59 @@ check('level 199 progress shows 44.78b to level 200', lvlEl('lrProgress').textCo
 lv('wagered=4477500000000;renderLevel()');
 check('max level shows in progress', lvlEl('lrProgress').textContent === 'Max level reached · 4.48t wagered in total' && Number(lvlEl('topLv').textContent) === 200, lvlEl('lrProgress').textContent);
 
+// ── giveaway host form: pick a wallet pet, checked value, 1-72 hours, level 1-50 ──
+const gvStart = html.indexOf('/* ===== Giveaways: shared live list');
+const gvEnd = gvStart === -1 ? -1 : html.indexOf('</script>', gvStart);
+check('giveaway script block found', gvStart !== -1 && gvEnd > gvStart);
+const gvEls = new Map();
+const gvEl = (id) => {
+  if (!gvEls.has(id)) {
+    const cls = new Set();
+    gvEls.set(id, { id, value: '', innerHTML: '', textContent: '', dataset: {}, style: {}, setAttribute() {}, focus() {}, classList: { add: (c) => cls.add(c), remove: (c) => cls.delete(c), contains: (c) => cls.has(c), toggle: (c, f) => { const on = f === undefined ? !cls.has(c) : !!f; if (on) cls.add(c); else cls.delete(c); return on; } } });
+  }
+  return gvEls.get(id);
+};
+const gvToasts = [], gvPosts = [];
+let gvPets = [{ id: 'pet-1', name: 'Huge Cat', value: 30000000, type: 'pet' }, { id: 'pet-2', name: 'Titanic Dog', value: 120000000, type: 'pet' }];
+const gvCtx = {
+  console, Math, Number, String, Array, Object, JSON, Date, Promise, Intl, setTimeout: () => 0, setInterval: () => 0,
+  document: { readyState: 'loading', addEventListener() {}, getElementById: gvEl, querySelector: () => null, querySelectorAll: () => [] },
+  localStorage: {}, location: { hash: '' }, navigator: {},
+  rbxGet: () => ({ id: '2899090777', name: 'Pizzabot_123', token: 'tok' }),
+  authToken: () => 'sess', rbxSessionDead: () => false,
+  ownerAccess: () => true, ownerIs: () => false, devIs: () => false, staffIs: () => false,
+  authHeaders: (h) => h || {},
+  toast: (m) => gvToasts.push(m), SFX: { click() {}, error() {}, cashout() {} }, confirm: () => true,
+  walletEsc: (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])),
+  fmt: (n) => Number(n).toLocaleString('en-US'), IC: () => '', GEM: '', extEsc: (s) => String(s == null ? '' : s), roleTagsHtml: () => '',
+  pkPets: () => gvPets,
+  fetch: async (url, opts) => { if (opts && opts.method === 'POST') gvPosts.push(JSON.parse(opts.body)); return { ok: true, json: async () => ({ ok: true, giveaways: [], viewer: { verified: true, name: 'Pizzabot_123', owner: true }, message: 'Giveaway is live on the Home banner!' }) }; },
+};
+vm.createContext(gvCtx);
+vm.runInContext(html.slice(gvStart, gvEnd), gvCtx, { filename: 'giveaways.js' });
+const gvv = (expr) => vm.runInContext(expr, gvCtx);
+await gvv('gvHostOpen()');
+const prizeSel = gvEl('gvPrize');
+check('giveaway form lists wallet pets with their value, highest first', /value="pet-2"/.test(prizeSel.innerHTML) && /value="pet-1"/.test(prizeSel.innerHTML) && prizeSel.innerHTML.indexOf('pet-2') < prizeSel.innerHTML.indexOf('pet-1') && /120,000,000 gems/.test(prizeSel.innerHTML) && gvEl('gvValue').value === '', prizeSel.innerHTML.slice(0, 200));
+prizeSel.value = 'pet-1'; gvv('gvPrizeSync()');
+check('picking a wallet item fills its checked value', gvEl('gvValue').value === '30,000,000 gems', gvEl('gvValue').value);
+gvEl('gvFormMsg').textContent = ''; gvEl('gvHours').value = '73'; gvEl('gvLevel').value = '1';
+await gvv('gvCreate()');
+check('giveaway over 72 hours is blocked on the page', gvEl('gvFormMsg').textContent === 'Hours must be between 1 and 72.' && gvPosts.length === 0, gvEl('gvFormMsg').textContent);
+gvEl('gvHours').value = '24'; gvEl('gvLevel').value = '51';
+await gvv('gvCreate()');
+check('giveaway min level over 50 is blocked on the page', gvEl('gvFormMsg').textContent === 'Level must be between 1 and 50.' && gvPosts.length === 0, gvEl('gvFormMsg').textContent);
+gvEl('gvHours').value = '12'; gvEl('gvLevel').value = '10';
+await gvv('gvCreate()');
+const gvSent = gvPosts[0] || {};
+check('giveaway start sends the wallet pet, its checked value, 12 hours and level 10', gvPosts.length === 1 && gvSent.action === 'create' && gvSent.pet === 'pet-1' && gvSent.title === 'Huge Cat' && gvSent.value === 30000000 && gvSent.hours === 12 && gvSent.level === 10 && gvSent.role === 'owner', gvSent);
+check('giveaway form resets the item and value after start', prizeSel.value === '' && gvEl('gvValue').value === '' && gvToasts.some((t) => /Giveaway is live/.test(t)), { sel: prizeSel.value, val: gvEl('gvValue').value, toasts: gvToasts });
+gvEl('gvFormMsg').textContent = '';
+await gvv('gvCreate()');
+check('giveaway needs a wallet item first', gvEl('gvFormMsg').textContent === 'Choose a prize item from your wallet first.' && gvPosts.length === 1, gvEl('gvFormMsg').textContent);
+prizeSel.value = 'pet-2'; gvPets = [];
+await gvv('gvCreate()');
+check('giveaway item removed from the wallet is caught on start', gvEl('gvFormMsg').textContent === 'Choose a prize item from your wallet first.' && prizeSel.value === '' && gvPosts.length === 1 && /No pets in your wallet/.test(prizeSel.innerHTML), { msg: gvEl('gvFormMsg').textContent, opts: prizeSel.innerHTML.slice(0, 120) });
+
 console.log(failures ? `\n${failures} FAILED` : '\nall client checks passed');
 process.exit(failures ? 1 : 0);

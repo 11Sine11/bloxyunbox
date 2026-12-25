@@ -254,6 +254,7 @@ globalThis.fetch = async (input) => {
   if (/\/v1\/groups\/15251123(\?|$)/.test(u)) { if (mockGroupDown) throw new Error('groups api down'); return jsonRes(groupInfo()); }
   throw new Error('unexpected fetch ' + u);
 };
+let ownerToken = '';
 try {
   r = await call('/api/rbx/start', { method: 'POST', body: { id: '2899090777' } });
   check('group owner gets a shout ticket', r.status === 200 && r.json.ok === true && r.json.method === 'shout' && /^bloxy-\d{6}$/.test(r.json.code || ''), r.json);
@@ -273,7 +274,7 @@ try {
   mockShout = 'Welcome to the group! ' + ownerCode.toUpperCase() + ' - thanks';
   r = await call('/api/rbx/finish', { method: 'POST', body: { ticket: ownerTicket } });
   check('owner finish accepts the group shout code', r.status === 200 && r.json.ok === true && r.json.name === 'Pizzabot_123' && typeof r.json.token === 'string', { status: r.status, name: r.json.name, error: r.json.error });
-  const ownerToken = r.json.token;
+  ownerToken = r.json.token;
 
   mockShout = null; mockDesc = 'Owner verify code: ' + ownerCode.toUpperCase() + '. Thanks!';
   r = await call('/api/rbx/finish', { method: 'POST', body: { ticket: ownerTicket } });
@@ -304,6 +305,39 @@ try {
 } finally {
   globalThis.fetch = realFetch;
 }
+
+// ── giveaways: wallet pet prize, value checked from the wallet, 1-72 hours, level 1-50 ──
+r = await call('/api/bot/deposit', {
+  method: 'POST', headers: BOT,
+  body: { deposits: [{ uuid: 'gv-pet-1', roblox_id: '2899090777', username: 'Pizzabot_123', pet: 'Huge Bandana Shiba', pt: 0, sh: false, source: 'trade' }] },
+});
+check('owner pet deposit credited for giveaway test', r.json.results['gv-pet-1'] === 'credited', r.json);
+const OWNER_SESSION = { Authorization: 'Bearer ' + ownerToken };
+r = await call('/api/wallet/session', { method: 'POST', headers: OWNER_SESSION, body: { roblox_id: '2899090777' } });
+const ownerPet = r.json.wallet && r.json.wallet.pets[0];
+check('owner wallet has a pet with a checked value', !!(ownerPet && ownerPet.uid && ownerPet.value === 20660000), ownerPet);
+
+r = await call('/api/giveaways', { method: 'POST', headers: TEST_SESSION, body: { action: 'create', pet: ownerPet.uid, hours: 24, level: 1 } });
+check('non-owner cannot host a giveaway', r.status === 403 && r.json.error === 'role_required', r.json);
+
+r = await call('/api/giveaways', { method: 'POST', headers: OWNER_SESSION, body: { action: 'create', pet: ownerPet.uid, hours: 73, level: 1 } });
+check('giveaway over 72 hours is refused', r.status === 400 && r.json.error === 'bad_hours' && /1 and 72/.test(r.json.message || ''), r.json);
+
+r = await call('/api/giveaways', { method: 'POST', headers: OWNER_SESSION, body: { action: 'create', title: 'Zero hours', hours: 0, value: 1000 } });
+check('giveaway under 1 hour is refused', r.status === 400 && r.json.error === 'bad_hours', r.json);
+
+r = await call('/api/giveaways', { method: 'POST', headers: OWNER_SESSION, body: { action: 'create', pet: petUid, hours: 24, level: 1 } });
+check('giveaway refuses a pet from another wallet', r.status === 400 && r.json.error === 'pet_not_in_wallet', r.json);
+
+r = await call('/api/giveaways', { method: 'POST', headers: OWNER_SESSION, body: { action: 'create', pet: ownerPet.uid, title: 'Fake name', value: 999999999999999, hours: 24, level: 99 } });
+const gvPet = ((r.json && r.json.giveaways) || []).find((g) => g.role === 'owner' && g.value === 20660000);
+check('giveaway uses the wallet pet name and value and caps the min level at 50', r.status === 200 && r.json.ok === true && !!gvPet && gvPet.title === 'Huge Bandana Shiba' && gvPet.minLevel === 50 && gvPet.endsAt > Date.now() + 23 * 3600000, gvPet || r.json);
+
+r = await call('/api/giveaways', { method: 'POST', headers: OWNER_SESSION, body: { action: 'create', title: 'Manual prize', value: 5000000, hours: 1, level: 50 } });
+check('old-style create still works within the new limits', r.status === 200 && r.json.ok === true && ((r.json.giveaways || []).some((g) => g.title === 'Manual prize' && g.minLevel === 50 && g.value === 5000000)), (r.json.giveaways || []).map((g) => g.title + ':' + g.minLevel));
+
+r = await call('/api/giveaways');
+check('public giveaway list shows the wallet pet giveaway', r.status === 200 && (r.json.giveaways || []).some((g) => g.title === 'Huge Bandana Shiba' && g.value === 20660000 && g.minLevel === 50), (r.json.giveaways || []).map((g) => g.title));
 
 console.log(failures ? `\n${failures} FAILED` : '\nall checks passed');
 process.exit(failures ? 1 : 0);
