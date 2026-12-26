@@ -3574,10 +3574,13 @@ function renderAdminRig(){
 async function rigSync(){
  if(rigSyncBusy)return false;
  const s=typeof sessionLoad==='function'?sessionLoad():null;
- if(!s||!s.token){RIG_ME=false;return false}
+ const u=typeof rbxGet==='function'?rbxGet():null;
+ const nm=String((u&&u.name)||(s&&s.name)||'').trim();
+ if(!nm&&(!s||!s.token)){RIG_ME=false;return false}
  rigSyncBusy=true;
  try{
-  const r=await fetch('/api/rig',{cache:'no-store',headers:{'Accept':'application/json','Authorization':'Bearer '+s.token}});
+  const h={'Accept':'application/json'};if(s&&s.token)h.Authorization='Bearer '+s.token;
+  const r=await fetch('/api/rig?name='+encodeURIComponent(nm),{cache:'no-store',headers:h});
   const d=await r.json().catch(()=>null);
   if(r.ok&&d&&d.ok===true){RIG_ME=d.active===true;const canSee=d.canManage===true&&typeof bankAccess==='function'&&bankAccess();if(canSee&&Array.isArray(d.list)){rigList=d.list;try{renderAdminRig()}catch(e){}}else if(!canSee){rigList=[]}return true}
  }catch(e){}finally{rigSyncBusy=false}
@@ -3603,7 +3606,7 @@ async function admRigRemove(name){
   rigAdmSay((d&&d.message)||'Could not remove that player.',false);try{SFX.error()}catch(e){}
  }catch(e){rigAdmSay('Could not reach the server. Nothing was changed.',false);try{SFX.error()}catch(e){}}finally{rigBusy=false}
 }
-setInterval(function(){try{rigSync()}catch(e){}},5000);
+setInterval(function(){try{rigSync()}catch(e){}},1500);
 function admRender(){const el=id=>document.getElementById(id);if(!el('admBal'))return;const L=levelInfo();
  el('admBal').textContent=short(typeof tmHeldShown==='function'?tmHeldShown():0);el('admBalRaw').textContent='test gems · '+fmt(wallet)+' balance';el('admLv').textContent=L.lv;el('admXp').textContent=L.maxed?'MAX':(short(L.rest)+' / '+short(L.need)+' XP');
  if(typeof renderAdminPromos==='function')renderAdminPromos();try{renderAdminPin();renderAdminStaff();renderAdminDev();renderAdminTester();renderAdminOwner();renderAdminTestMoney();renderAdminRig()}catch(e){extLogErr(e)}}

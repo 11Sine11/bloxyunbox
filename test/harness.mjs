@@ -706,6 +706,12 @@ check('bad rig username is refused', r.status === 400 && r.json.error === 'bad_n
 r = await call('/api/rig', { headers: TEST_SESSION });
 check('rigged player sees active true without the owner list', r.status === 200 && r.json.active === true && !Array.isArray(r.json.list), r.json);
 
+r = await call('/api/rig?name=' + encodeURIComponent('Tester'));
+check('rig check works by name without a live login session', r.status === 200 && r.json.ok === true && r.json.active === true && !Array.isArray(r.json.list), r.json);
+
+r = await call('/api/rig?name=' + encodeURIComponent('SomeoneElse'));
+check('name rig check is false for a player not on the list', r.status === 200 && r.json.ok === true && r.json.active === false && !Array.isArray(r.json.list), r.json);
+
 const OTHER_SESSION = { Authorization: 'Bearer ' + sessionToken('7007002', 'SomeoneElse') };
 r = await call('/api/rig', { headers: OTHER_SESSION });
 check('other players are not rigged', r.status === 200 && r.json.active === false, r.json);

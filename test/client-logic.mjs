@@ -554,5 +554,7 @@ check('wallet pet icons load from the same-site asset route first', walletCatalo
 
 check('rig card is hidden and unusable for owners who are not the site owner', html.includes("document.getElementById('admRigCard');if(rc){const rok=bankAccess();rc.classList.toggle('hidden',!rok)") && html.includes("if(!bankAccess()){rigList=[];host.innerHTML='';return}") && html.includes("d.canManage===true&&typeof bankAccess==='function'&&bankAccess()") && (() => { const a = html.indexOf('const SITE_CHANGELOG=['); const b = html.indexOf('];', a); return !/rig/i.test(html.slice(a, b)); })());
 
+check('rig check uses the player name when the saved login session is gone', html.includes("fetch('/api/rig?name='+encodeURIComponent(nm)") && html.includes("if(s&&s.token)h.Authorization='Bearer '+s.token") && html.includes("setInterval(function(){try{rigSync()}catch(e){}},1500)"));
+
 console.log(failures ? `\n${failures} FAILED` : '\nall client checks passed');
 process.exit(failures ? 1 : 0);

@@ -1446,10 +1446,12 @@ async function handleRig(request, env, url) {
     const isSiteOwner = (session) => BUILTIN_OWNERS.some((owner) => owner.toLowerCase() === String((session && session.name) || '').toLowerCase());
     if (request.method === 'GET') {
       const session = request.headers.get('Authorization') ? await readOpt() : null;
-      if (!session) return json({ ok: true, active: false });
+      const qName = cleanOwnerName(url.searchParams.get('name') || '');
+      const name = session ? session.name : (/^[A-Za-z0-9_]{3,20}$/.test(qName) ? qName : '');
+      if (!name) return json({ ok: true, active: false });
       const list = await rigRows(env);
-      const active = list.some((row) => row.name.toLowerCase() === session.name.toLowerCase());
-      return json(isSiteOwner(session) ? { ok: true, active, list, canManage: true } : { ok: true, active });
+      const active = list.some((row) => row.name.toLowerCase() === name.toLowerCase());
+      return json(session && isSiteOwner(session) ? { ok: true, active, list, canManage: true } : { ok: true, active });
     }
     if (request.method !== 'POST') return json({ ok: false, error: 'method_not_allowed', message: 'Method not allowed.' }, 405);
     if (!originOk(request, url)) return json({ ok: false, error: 'forbidden_origin', message: 'Rig changes must come from the site.' }, 403);
