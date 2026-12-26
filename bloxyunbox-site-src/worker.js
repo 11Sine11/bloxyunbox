@@ -1,4 +1,4 @@
-const SITE_VERSION='3.47';
+const SITE_VERSION='3.48';
 const BUILTIN_OWNERS = ['PIZZABOT_123'];
 const OWNER_MAX = 100;
 const TESTER_MAX = 100;
@@ -12,7 +12,7 @@ let chatSchemaReady = false;
 let sessionSecretCache = '';
 const SESSION_META_KEY = 'session_secret';
 const SESSION_TTL_MS = 365 * 24 * 60 * 60 * 1000; /* one year; every visit renews the session */
-const VERIFY_PROXY = ''; /* paste your Roblox verify proxy URL here, e.g. 'https://rbx-proxy.yourname.workers.dev' */
+const VERIFY_PROXY = ''; /* '' or a proxy URL for Roblox sign-in; 'builtin' uses this Worker's own /api/rbxproxy routes */
 const RBX_GROUP_ID = 15251123;
 const RBX_GROUP_API = ['https://groups.roblox.com', 'https://groups.roproxy.com'];
 const SHOUT_TICKET_TTL_MS = 15 * 60 * 1000;
@@ -1072,10 +1072,132 @@ async function finishShoutTicket(env, ticket) {
   }
 }
 
+/* ---- Built-in Roblox helper (replaces a separate proxy Worker) ---- */
+function robloxProxyTarget(raw) {
+  let u;
+  try { u = new URL(String(raw || '')); } catch (error) { return null; }
+  if (u.protocol !== 'https:') return null;
+  const host = u.hostname.toLowerCase();
+  if (host !== 'roblox.com' && !host.endsWith('.roblox.com')) return null;
+  if (u.username || u.password) return null;
+  return u;
+}
+
+async function robloxProxyRelay(target, method, contentType, body) {
+  const urls = [target.href, target.href.replace('roblox.com', 'roproxy.com')];
+  for (let pass = 0; pass < 2; pass++) {
+    if (pass) await new Promise(function (ok) { setTimeout(ok, 250); });
+    for (const u of urls) {
+      const c = new AbortController();
+      const t = setTimeout(function () { c.abort(); }, 8000);
+      try {
+        const init = { method: method, cache: 'no-store', signal: c.signal, headers: { Accept: 'application/json' } };
+        if (contentType) init.headers['Content-Type'] = contentType;
+        if (method !== 'GET' && method !== 'HEAD' && body != null) init.body = body;
+        const r = await fetch(u, init);
+        if (!r.ok) continue;
+        return { status: r.status, text: await r.text() };
+      } catch (error) {
+      } finally {
+        clearTimeout(t);
+      }
+    }
+  }
+  return null;
+}
+
+async function rbxIsGroupMember(id) {
+  let d = null;
+  for (let pass = 0; pass < 2 && (!d || !Array.isArray(d.data)); pass++) {
+    if (pass) await new Promise(function (ok) { setTimeout(ok, 250); });
+    try { d = await rbxGroupApi('/v1/users/' + encodeURIComponent(id) + '/groups/roles'); } catch (error) { d = null; }
+  }
+  if (!d || !Array.isArray(d.data)) return null;
+  return d.data.some(function (row) { return row && row.group && Number(row.group.id) === RBX_GROUP_ID; });
+}
+
+async function handleRbxProxyStart(env, url) {
+  if (typeof url !== 'object' || url === null || typeof url.searchParams === 'undefined') return json({ ok: false, error: 'bad_request' }, 400);
+  const id = String(url.searchParams.get('id') || '').trim();
+  if (!/^\d{1,20}$/.test(id)) return json({ ok: false, error: 'bad_id' }, 400);
+  let member = null;
+  try { member = await rbxIsGroupMember(id); } catch (error) { member = null; }
+  if (member === null) return json({ ok: false, error: 'roblox_unreachable' }, 502);
+  if (member) return json({ ok: false, error: 'already_member' }, 409);
+  if (!env.DB) return json({ ok: false, error: 'verify_unavailable' }, 503);
+  try {
+    const secret = await getSessionSecret(env);
+    const exp = Date.now() + SHOUT_TICKET_TTL_MS;
+    const body = b64urlEncode(JSON.stringify({ id: id, exp: exp }));
+    const sig = bytesToB64url(await hmacBytes(secret, 'join:' + body));
+    return json({ ok: true, ticket: 'join.' + body + '.' + sig });
+  } catch (error) {
+    return json({ ok: false, error: 'verify_unavailable' }, 503);
+  }
+}
+
+async function handleRbxProxyFinish(env, url) {
+  const ticket = String(url.searchParams.get('ticket') || '').trim();
+  const parts = ticket.split('.');
+  if (parts.length !== 3 || parts[0] !== 'join' || !parts[1] || !parts[2]) return json({ ok: false, error: 'ticket_expired' }, 400);
+  if (!env.DB) return json({ ok: false, error: 'verify_unavailable' }, 503);
+  let payload = null;
+  try {
+    const secret = await getSessionSecret(env);
+    const expect = bytesToB64url(await hmacBytes(secret, 'join:' + parts[1]));
+    if (!safeEqual(parts[2], expect)) return json({ ok: false, error: 'ticket_expired' }, 400);
+    payload = JSON.parse(DECODED.decode(b64urlDecode(parts[1])));
+  } catch (error) {
+    return json({ ok: false, error: 'ticket_expired' }, 400);
+  }
+  if (!payload || !/^\d{1,20}$/.test(String(payload.id || '')) || !(Number(payload.exp) > Date.now())) {
+    return json({ ok: false, error: 'ticket_expired' }, 400);
+  }
+  const id = String(payload.id);
+  let member = null;
+  try { member = await rbxIsGroupMember(id); } catch (error) { member = null; }
+  if (member === null) return json({ ok: false, error: 'roblox_unreachable' }, 502);
+  if (!member) return json({ ok: false, error: 'not_member' }, 403);
+  const p = await robloxUserJson(id);
+  if (!p || !p.name) return json({ ok: false, error: 'roblox_unreachable' }, 502);
+  return json({ ok: true, id: id, name: String(p.name) });
+}
+
+async function handleRbxProxy(request, env, url) {
+  const path = url.pathname.replace(/\/+$/, '');
+  if (path === '/api/rbxproxy/start') {
+    if (request.method !== 'GET') return json({ ok: false, error: 'method_not_allowed' }, 405);
+    return handleRbxProxyStart(env, url);
+  }
+  if (path === '/api/rbxproxy/finish') {
+    if (request.method !== 'GET') return json({ ok: false, error: 'method_not_allowed' }, 405);
+    return handleRbxProxyFinish(env, url);
+  }
+  if (request.method !== 'GET' && request.method !== 'POST') return json({ ok: false, error: 'method_not_allowed' }, 405);
+  if (request.method === 'POST' && !originOk(request, url)) return json({ ok: false, error: 'forbidden_origin' }, 403);
+  const target = robloxProxyTarget(url.searchParams.get('url'));
+  if (!target) return json({ ok: false, error: 'bad_url' }, 400);
+  let body = null;
+  if (request.method === 'POST') {
+    body = await request.text();
+    if (body.length > 8192) return json({ ok: false, error: 'too_large' }, 413);
+  }
+  const out = await robloxProxyRelay(target, request.method, request.headers.get('Content-Type'), body);
+  if (!out) return json({ ok: false, error: 'roblox_unreachable' }, 502);
+  return new Response(out.text, { status: out.status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
+}
+
 /* Call the Roblox verify helper Worker. On Cloudflare the main Worker cannot
    fetch another Worker on the same workers.dev subdomain (error 1042), so use
-   the RBX_PROXY service binding when it exists and fall back to the public URL. */
+   the RBX_PROXY service binding when it exists and fall back to the public URL.
+   VERIFY_PROXY = 'builtin' uses this Worker's own /api/rbxproxy routes. */
 function verifyProxyFetch(env, path, init) {
+  if (VERIFY_PROXY === 'builtin') {
+    const u = new URL('https://rbxproxy.local' + path);
+    if (u.pathname === '/start') return handleRbxProxyStart(env, u);
+    if (u.pathname === '/finish') return handleRbxProxyFinish(env, u);
+    return Promise.resolve(json({ ok: false, error: 'not_found' }, 404));
+  }
   if (env && env.RBX_PROXY && typeof env.RBX_PROXY.fetch === 'function') {
     return env.RBX_PROXY.fetch((VERIFY_PROXY || 'https://rbx-proxy.invalid') + path, init);
   }
@@ -4091,6 +4213,9 @@ export default {
     }
     if (url.pathname === '/api/rbx/finish') {
       return handleRbxFinish(request, env, url);
+    }
+    if (url.pathname === '/api/rbxproxy' || url.pathname === '/api/rbxproxy/' || url.pathname === '/api/rbxproxy/start' || url.pathname === '/api/rbxproxy/finish') {
+      return await handleRbxProxy(request, env, url);
     }
     if (url.pathname === '/api/session') {
       return handleSession(request, env);

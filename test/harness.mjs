@@ -522,6 +522,7 @@ const realFetch = globalThis.fetch;
 let mockShout = null;
 let mockDesc = '';
 let mockGroupDown = false;
+let mockJoinMember = false;
 let mockMembers = [
   { username: 'Pizzabot_123', role: { rank: 255, name: 'Owner' } },
   { username: 'Member1', role: { rank: 1, name: 'Member' } },
@@ -538,6 +539,10 @@ globalThis.fetch = async (input) => {
   if (/\/start\?id=629615608$/.test(u)) return jsonRes({ error: 'already_member' }, 409);
   if (/\/start\?id=555$/.test(u)) return jsonRes({ ticket: 'proxy-ticket-1' });
   if (/\/finish\?ticket=proxy-ticket-1$/.test(u)) return jsonRes({ id: '555', name: 'NewPlayer' });
+  if (/\/v1\/users\/556\/groups\/roles$/.test(u)) return jsonRes({ data: mockJoinMember ? [{ group: { id: 15251123, name: 'BLOXYUNBOX' }, role: { rank: 1 } }] : [] });
+  if (/\/v1\/users\/556$/.test(u)) return jsonRes({ id: 556, name: 'JoinPlayer' });
+  if (/\/v1\/users\/2899090777\/groups\/roles$/.test(u)) return jsonRes({ data: [{ group: { id: 15251123 }, role: { rank: 255 } }] });
+  if (/\/v1\/users\/[^/]+\/groups\/roles$/.test(u)) return jsonRes({ data: [] });
   if (/\/v1\/groups\/15251123\/users\?/.test(u)) { if (mockGroupDown) throw new Error('groups api down'); return jsonRes({ data: mockMembers, nextPageCursor: null }); }
   if (/\/v1\/groups\/15251123(\?|$)/.test(u)) { if (mockGroupDown) throw new Error('groups api down'); return jsonRes(groupInfo()); }
   throw new Error('unexpected fetch ' + u);
@@ -600,6 +605,27 @@ try {
   r = await call('/api/rbx/finish', { method: 'POST', body: { ticket: 'bound-ticket-1' } });
   check('verify finish uses the RBX_PROXY service binding when bound', r.status === 200 && r.json.ok === true && r.json.name === 'BoundPlayer' && /^https:\/\/[^/]+\/finish\?ticket=bound-ticket-1$/.test(boundUrl), { status: r.status, boundUrl, j: r.json });
   delete env.RBX_PROXY;
+
+  /* Built-in Roblox proxy routes: the live host uses these with VERIFY_PROXY='builtin' and RBX_API='/api/rbxproxy'. */
+  r = await call('/api/rbxproxy/start?id=556');
+  check('built-in proxy starts a join ticket for a new account', r.status === 200 && r.json.ok === true && /^join\./.test(String(r.json.ticket || '')), r.json);
+  const joinTicket = r.json.ticket;
+  r = await call('/api/rbxproxy/finish?ticket=' + encodeURIComponent(joinTicket));
+  check('built-in proxy reports not_member before the account joins', r.status === 403 && r.json.error === 'not_member', r.json);
+  mockJoinMember = true;
+  r = await call('/api/rbxproxy/finish?ticket=' + encodeURIComponent(joinTicket));
+  check('built-in proxy verifies the member after joining', r.status === 200 && r.json.ok === true && r.json.id === '556' && r.json.name === 'JoinPlayer', r.json);
+  r = await call('/api/rbxproxy/start?id=2899090777');
+  check('built-in proxy reports an account already in the group', r.status === 409 && r.json.error === 'already_member', r.json);
+  mockJoinMember = false;
+  r = await call('/api/rbxproxy/start?id=nope');
+  check('built-in proxy rejects a bad Roblox id', r.status === 400, r.status);
+  r = await call('/api/rbxproxy/finish?ticket=join.bad.sig');
+  check('built-in proxy rejects a tampered join ticket', r.status === 400 && r.json.error === 'ticket_expired', r.json);
+  r = await call('/api/rbxproxy/?url=' + encodeURIComponent('https://users.roblox.com/v1/users/556'));
+  check('built-in proxy relays Roblox JSON', r.status === 200 && r.json.id === 556 && r.json.name === 'JoinPlayer', r.json);
+  r = await call('/api/rbxproxy/?url=' + encodeURIComponent('https://example.com/v1/users/1'));
+  check('built-in proxy refuses non-Roblox hosts', r.status === 400 && r.json.error === 'bad_url', r.json);
 } finally {
   globalThis.fetch = realFetch;
 }

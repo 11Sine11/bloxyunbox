@@ -2,16 +2,16 @@
 
 Pet Simulator 99 wagering site: Mines, Blackjack, Color Dice Duels, Coinflip, Cases and Upgrader, plus shared chat, giveaways, live wallet, deposit bots and owner tools.
 
-**Live site:** https://bloxyturn.bloxyturn.workers.dev
+**Live site:** https://bloxyturn.freebuff.site
 
-This repo is the live site. A push to `main` deploys the Worker `bloxyturn` to Cloudflare through GitHub Actions (see [Cloudflare deploy](#cloudflare-deploy-github-actions)).
+This repo is the live site. The live site runs on Freebuff Sites: commit the change here, then deploy it there. A push to `main` also deploys an optional Cloudflare copy through GitHub Actions (see [Cloudflare deploy](#cloudflare-deploy-github-actions)).
 
 ## Files
 
 | File | What it is |
 | --- | --- |
-| `bloxyunbox.html` | The whole site page: UI, styles, games, wallet, chat, Roblox sign-in lock and changelog (v3.46) |
-| `bloxyunbox-site-src/worker.js` | Cloudflare Worker: shared chat, owner list, Roblox verification sessions, pins, giveaways, test gems, shared wallet, creator codes and bot API (v3.46) |
+| `bloxyunbox.html` | The whole site page: UI, styles, games, wallet, chat, Roblox sign-in lock and changelog (v3.48) |
+| `bloxyunbox-site-src/worker.js` | Cloudflare Worker: shared chat, owner list, Roblox verification sessions, pins, giveaways, test gems, shared wallet, creator codes and bot API (v3.48) |
 | `bloxyunbox-site-src/build.mjs` | Checks that the page, the worker and the changelog show the same version, then copies the page to `bloxyunbox-site-src/assets/index.html` |
 | `bloxyunbox-site-src/manifest.json` | Freebuff Sites deploy manifest: Worker entrypoint plus static assets with single-page-app fallback |
 | `wrangler.toml` | Cloudflare Worker config for the GitHub Actions deploy: Worker `bloxyturn`, static assets, single-page-app fallback |
@@ -33,14 +33,9 @@ Versions start at `1.0` and go up by `0.1` for each update (`1.0`, `1.1`, `1.2`,
 
 ## Run and deploy
 
-The live site runs on Cloudflare Workers. Deploy with `wrangler.toml` (Worker `bloxyturn`, static folder `assets`, single-page-app fallback, D1 database bound as `DB`). The Worker creates its tables on first use. `bloxyunbox-site-src/manifest.json` describes the same layout for Freebuff Sites.
+The live site runs on Freebuff Sites. Deploy with `bloxyunbox-site-src/manifest.json` (Worker `worker.js`, static folder `assets`, single-page-app fallback) from a Freebuff Sites project that has a D1 database bound as `DB`. The Worker creates its tables on first use. `wrangler.toml` describes the same layout for an optional Cloudflare Worker copy.
 
-Before deploying your own copy, set the Roblox verify proxy URL in two places:
-
-- `VERIFY_PROXY` at the top of `bloxyunbox-site-src/worker.js`
-- `RBX_API` in `bloxyunbox.html`
-
-Use the URL of a Cloudflare Worker that proxies Roblox checks with `/start?id=` and `/finish?ticket=` routes (for example `https://rbx-proxy.yourname.workers.dev`). Both values are empty in this repo and set in the live deployment; without them Roblox verification fails.
+The Worker has its own Roblox proxy at `/api/rbxproxy`: `?url=` relays Roblox JSON for the page, and `/start?id=` and `/finish?ticket=` handle sign-in. The live copy sets `VERIFY_PROXY` to `'builtin'` at the top of `bloxyunbox-site-src/worker.js` and `RBX_API` to `'/api/rbxproxy'` in `bloxyunbox.html`. In this repo both stay empty; the Cloudflare deploy fills them with an external proxy URL (`https://rbx-proxy.bloxyturn.workers.dev`).
 
 Optional Worker settings: `SESSION_SECRET` (16+ random characters; when unset, the Worker generates one and stores it in D1). To keep shared data in Turso instead of D1, set `TURSO_DATABASE_URL` + `TURSO_AUTH_TOKEN` (or `TURSO_URL` + `TURSO_TOKEN`).
 
@@ -53,7 +48,7 @@ Every push to `main` runs `.github/workflows/deploy-cloudflare.yml`: it fills in
 GitHub repository settings:
 
 - Secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`. The token needs Account → Workers Scripts → Edit and, for the shared database, Account → D1 → Edit.
-- Variables: none. The workflow uses `https://rbx-proxy.bloxyturn.workers.dev` for `RBX_API` and `VERIFY_PROXY`.
+- Variables: none. The workflow sets `RBX_API` and `VERIFY_PROXY` to `https://rbx-proxy.bloxyturn.workers.dev`.
 
 Worker secrets (set in Cloudflare; they stay across deploys): `BOT_API_KEY` (same value as the bot `API_KEY`), `WALLET_SECRET` and `SESSION_SECRET`. Shared chat, wallet, giveaways and Roblox verification also need a D1 database bound as `DB`: put its id in the commented `[[d1_databases]]` block in `wrangler.toml`.
 
@@ -65,7 +60,7 @@ On Freebuff Sites, add the two secrets in Sites → Secrets. On the Cloudflare W
 
 ## Creator codes (affiliates)
 
-The page unlocks code creation after 5 games played. A player who creates a code gets a share link like `https://bloxyturn.bloxyturn.workers.dev/?code=CODE`. Players who open that link, or type the code on the Affiliates page, support the creator: 1% of each of their wagers goes to the creator, and they show on the creator's player count. Codes, supporters, the leaderboard and earnings live in the shared database (`DB`), so codes and share links work on any device; claiming moves earnings into the shared wallet. Without `DB` (or without a live verification session) the page keeps codes, the link and earnings in this browser only.
+The page unlocks code creation after 5 games played. A player who creates a code gets a share link like `https://bloxyturn.freebuff.site/?code=CODE`. Players who open that link, or type the code on the Affiliates page, support the creator: 1% of each of their wagers goes to the creator, and they show on the creator's player count. Codes, supporters, the leaderboard and earnings live in the shared database (`DB`), so codes and share links work on any device; claiming moves earnings into the shared wallet. Without `DB` (or without a live verification session) the page keeps codes, the link and earnings in this browser only.
 
 ## Tests
 
@@ -76,7 +71,7 @@ node test/client-logic.mjs
 
 Both need Node 22.5 or newer (they use `node:sqlite`).
 
-Check after deploy: `GET /api/version` must answer `{"ok":true,"version":"2.5"}`.
+Check after deploy: `GET /api/version` must answer `{"ok":true,"version":"3.48"}`.
 
 ## Branches
 
