@@ -1,4 +1,4 @@
-const SITE_VERSION='1.5';
+const SITE_VERSION='1.6';
 const BUILTIN_OWNERS = ['PIZZABOT_123'];
 const OWNER_MAX = 100;
 const TESTER_MAX = 100;
@@ -2073,6 +2073,8 @@ async function ensureWalletSchema(env) {
     env.DB.prepare('CREATE TABLE IF NOT EXISTS wallet_bot_stock (bot TEXT NOT NULL, pet TEXT NOT NULL, pt INTEGER NOT NULL DEFAULT 0, sh INTEGER NOT NULL DEFAULT 0, qty INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL, PRIMARY KEY (bot, pet, pt, sh))'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS wallet_bot_held (pet TEXT NOT NULL, pt INTEGER NOT NULL DEFAULT 0, sh INTEGER NOT NULL DEFAULT 0, qty INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL, PRIMARY KEY (pet, pt, sh))'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS wallet_bot_gems (bot TEXT PRIMARY KEY, gems INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL)'),
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS market_listings (id TEXT PRIMARY KEY, seller_id TEXT NOT NULL, seller TEXT NOT NULL, owner_item_id TEXT NOT NULL DEFAULT '', name TEXT NOT NULL, variant TEXT NOT NULL DEFAULT 'Normal', value INTEGER NOT NULL DEFAULT 0, asset TEXT NOT NULL DEFAULT '', stock INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)"),
+    env.DB.prepare('CREATE INDEX IF NOT EXISTS market_listings_seller ON market_listings (seller_id)'),
     env.DB.prepare(
       'CREATE TABLE IF NOT EXISTS wallet_bot_logs (id INTEGER PRIMARY KEY AUTOINCREMENT, bot TEXT NOT NULL, at INTEGER NOT NULL, level TEXT, tag TEXT, msg TEXT)'
     ),
@@ -3354,6 +3356,109 @@ function botKeyOk(request, env) {
 }
 
 /** Router for every route the shared wallet adds. Returns null when the path is not ours. */
+async function marketListingsPayload(env) {
+  const result = await env.DB.prepare('SELECT id, seller_id, seller, owner_item_id, name, variant, value, asset, stock, created_at, updated_at FROM market_listings ORDER BY created_at DESC LIMIT 500').all();
+  const rows = Array.isArray(result.results) ? result.results : [];
+  return rows.map((row) => ({
+    id: String(row.id || ''),
+    name: String(row.name || ''),
+    variant: String(row.variant || 'Normal'),
+    cat: '',
+    asset: String(row.asset || ''),
+    value: Math.max(0, walletInt(row.value)),
+    price: Math.max(0, walletInt(row.value)),
+    stock: Math.max(1, walletInt(row.stock) || 1),
+    seller: String(row.seller || 'Guest'),
+    listedAt: walletInt(row.created_at),
+    updatedAt: walletInt(row.updated_at),
+  }));
+}
+
+async function handleMarket(request, env, url) {
+  if (!env.DB) return json({ ok: false, error: 'market_unavailable', message: 'The Shop is not available right now.' }, 503);
+  if (!walletConfigured(env)) return walletNotConfigured();
+  try {
+    await ensureWalletSchema(env);
+    if (request.method === 'GET') {
+      return json({ ok: true, shared: true, listings: await marketListingsPayload(env) });
+    }
+    if (request.method !== 'POST') return json({ ok: false, error: 'method_not_allowed' }, 405);
+    if (!originOk(request, url)) return json({ ok: false, error: 'forbidden_origin', message: 'Shop changes must come from the site.' }, 403);
+    const robloxId = await walletReadToken(env, request);
+    if (!robloxId) return json({ ok: false, error: 'verify_required', message: 'Verify your Roblox account to use the Shop.' }, 401);
+    let body;
+    try { body = await request.json(); } catch (e) { return json({ ok: false, error: 'bad_request' }, 400); }
+    const action = String((body && body.action) || '');
+    if (action === 'list') {
+      const uid = cleanWalletKey(body && (body.pet_uid || body.ownerItemId));
+      if (!uid) return json({ ok: false, error: 'bad_pet', message: 'Choose a pet from your wallet first.' }, 400);
+      const pet = await env.DB.prepare("SELECT uid, name, variant, value FROM wallet_pets WHERE uid = ? AND roblox_id = ? AND status = 'owned'").bind(uid, robloxId).first();
+      if (!pet) return json({ ok: false, error: 'pet_not_found', message: 'That pet is not in your wallet.' }, 404);
+      const sellerRow = await env.DB.prepare('SELECT username FROM wallet_users WHERE roblox_id = ?').bind(robloxId).first();
+      if (!sellerRow) return json({ ok: false, error: 'no_player', message: 'Verify your Roblox account first.' }, 404);
+      const shipped = Math.max(0, walletInt(body && body.value));
+      const price = Math.max(0, walletInt(pet.value) || shipped);
+      if (!(price > 0)) return json({ ok: false, error: 'no_value', message: 'This pet has no Cosmic Value yet.' }, 400);
+      const existing = await env.DB.prepare('SELECT id FROM market_listings WHERE owner_item_id = ? AND seller_id = ?').bind(uid, robloxId).first();
+      if (existing) return json({ ok: false, error: 'already_listed', message: 'That pet is already listed in the Shop.' }, 400);
+      const now = Date.now();
+      const hold = await env.DB.prepare("UPDATE wallet_pets SET status = 'listed' WHERE uid = ? AND roblox_id = ? AND status = 'owned'").bind(uid, robloxId).run();
+      if (!walletChanges(hold)) return json({ ok: false, error: 'pet_not_found', message: 'That pet is not in your wallet.' }, 404);
+      const id = 'ml-' + now.toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+      const variant = String(pet.variant || 'Normal').slice(0, 40);
+      const asset = String((body && body.asset) || '').replace(/\D/g, '').slice(0, 32);
+      try {
+        await env.DB.prepare('INSERT INTO market_listings (id, seller_id, seller, owner_item_id, name, variant, value, asset, stock, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)').bind(id, robloxId, String(sellerRow.username || 'Guest'), uid, String(pet.name), variant, price, asset, now, now).run();
+      } catch (err) {
+        try { await env.DB.prepare("UPDATE wallet_pets SET status = 'owned' WHERE uid = ? AND roblox_id = ? AND status = 'listed'").bind(uid, robloxId).run(); } catch (x) {}
+        throw err;
+      }
+      return json({ ok: true, listing: { id, name: String(pet.name), variant, value: price, price, stock: 1, asset, seller: String(sellerRow.username || 'Guest'), listedAt: now, updatedAt: now }, listings: await marketListingsPayload(env), wallet: await walletLoad(env, robloxId) });
+    }
+    if (action === 'cancel') {
+      const id = cleanWalletKey(body && body.id);
+      if (!id) return json({ ok: false, error: 'bad_id', message: 'Choose a listing first.' }, 400);
+      const listing = await env.DB.prepare('SELECT * FROM market_listings WHERE id = ?').bind(id).first();
+      if (!listing) return json({ ok: false, error: 'not_found', message: 'This listing is no longer available.' }, 404);
+      if (String(listing.seller_id) !== String(robloxId)) return json({ ok: false, error: 'not_yours', message: 'That listing is not yours.' }, 403);
+      await env.DB.prepare("UPDATE wallet_pets SET status = 'owned' WHERE uid = ? AND roblox_id = ? AND status = 'listed'").bind(String(listing.owner_item_id), robloxId).run();
+      await env.DB.prepare('DELETE FROM market_listings WHERE id = ?').bind(id).run();
+      return json({ ok: true, listings: await marketListingsPayload(env), wallet: await walletLoad(env, robloxId) });
+    }
+    if (action === 'buy') {
+      const id = cleanWalletKey(body && body.id);
+      if (!id) return json({ ok: false, error: 'bad_id', message: 'Choose a listing first.' }, 400);
+      const listing = await env.DB.prepare('SELECT * FROM market_listings WHERE id = ?').bind(id).first();
+      if (!listing) return json({ ok: false, error: 'listing_unavailable', message: 'This listing is no longer available.' }, 404);
+      if (String(listing.seller_id) === String(robloxId)) return json({ ok: false, error: 'self', message: 'You cannot buy your own listing.' }, 400);
+      const price = Math.max(0, walletInt(listing.value));
+      if (!(price > 0)) return json({ ok: false, error: 'bad_price', message: 'This pet has no value.' }, 400);
+      const buyer = await env.DB.prepare('SELECT gems, deposit_left FROM wallet_users WHERE roblox_id = ?').bind(robloxId).first();
+      if (!buyer) return json({ ok: false, error: 'verify_first', message: 'Verify your Roblox account first.' }, 404);
+      if (walletInt(buyer.gems) < price) return json({ ok: false, error: 'not_enough', message: 'Insufficient gems.' }, 400);
+      const moved = Math.min(price, Math.max(0, walletInt(buyer.deposit_left)));
+      const pay = await env.DB.prepare('UPDATE wallet_users SET gems = gems - ?, deposit_left = CASE WHEN deposit_left > ? THEN deposit_left - ? ELSE 0 END, sync_rev = sync_rev + 1 WHERE roblox_id = ? AND gems >= ?').bind(price, moved, moved, robloxId, price).run();
+      if (!walletChanges(pay)) return json({ ok: false, error: 'not_enough', message: 'Insufficient gems.' }, 400);
+      const credit = await env.DB.prepare('UPDATE wallet_users SET gems = gems + ?, sync_rev = sync_rev + 1 WHERE roblox_id = ?').bind(price, String(listing.seller_id)).run();
+      if (!walletChanges(credit)) {
+        await env.DB.prepare('UPDATE wallet_users SET gems = gems + ?, deposit_left = deposit_left + ?, sync_rev = sync_rev + 1 WHERE roblox_id = ?').bind(price, moved, robloxId).run();
+        return json({ ok: false, error: 'seller_missing', message: 'The seller wallet is not available.' }, 404);
+      }
+      const tr = await env.DB.prepare("UPDATE wallet_pets SET roblox_id = ?, status = 'owned' WHERE uid = ? AND roblox_id = ? AND status = 'listed'").bind(robloxId, String(listing.owner_item_id), String(listing.seller_id)).run();
+      if (!walletChanges(tr)) {
+        await env.DB.prepare('UPDATE wallet_users SET gems = gems - ?, sync_rev = sync_rev + 1 WHERE roblox_id = ?').bind(price, String(listing.seller_id)).run();
+        await env.DB.prepare('UPDATE wallet_users SET gems = gems + ?, deposit_left = deposit_left + ?, sync_rev = sync_rev + 1 WHERE roblox_id = ?').bind(price, moved, robloxId).run();
+        return json({ ok: false, error: 'listing_unavailable', message: 'This listing is no longer available.' }, 409);
+      }
+      await env.DB.prepare('DELETE FROM market_listings WHERE id = ?').bind(id).run();
+      return json({ ok: true, id, name: String(listing.name), total: price, listings: await marketListingsPayload(env), wallet: await walletLoad(env, robloxId) });
+    }
+    return json({ ok: false, error: 'bad_action', message: 'Unknown Shop action.' }, 400);
+  } catch (error) {
+    return json({ ok: false, error: 'market_unavailable', message: 'The Shop is not available right now.' }, 503);
+  }
+}
+
 async function handleWalletRoute(request, env, url) {
   const path = url.pathname;
   const isBotRoute =
@@ -3893,6 +3998,7 @@ export default {
     if (url.pathname === '/api/profile') return await handleProfile(request, env, url);
     if (url.pathname === '/api/promo') return await handlePromo(request, env, url);
     if (url.pathname === '/api/bank') return await handleBank(request, env, url);
+    if (url.pathname === '/api/market') return await handleMarket(request, env, url);
     const walletResponse = await handleWalletRoute(request, env, url);
     if (walletResponse) return walletResponse;
     if (url.pathname.startsWith('/api/')) {

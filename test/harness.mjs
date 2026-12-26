@@ -836,6 +836,38 @@ async function mkWallet(id, name) {
   const r = await call('/api/wallet/session', { method: 'POST', headers: session, body: { roblox_id: id } });
   return { session, auth: { Authorization: 'Bearer ' + r.json.token } };
 }
+// ── shared Shop listings ──
+const MS = await mkWallet('7007401', 'MarketSeller');
+const MB = await mkWallet('7007402', 'MarketBuyer');
+await call('/api/bot/deposit', { method: 'POST', headers: BOT, body: { deposits: [
+  { uuid: 'mkt-pet-1', roblox_id: '7007401', username: 'MarketSeller', pet: 'Huge Bandana Shiba', pt: 0, sh: false, source: 'trade' },
+  { uuid: 'mkt-pet-2', roblox_id: '7007401', username: 'MarketSeller', pet: 'Huge Bandana Shiba', pt: 0, sh: false, source: 'trade' },
+  { uuid: 'mkt-gems-1', roblox_id: '7007402', username: 'MarketBuyer', qty: 30000000, source: 'trade' },
+] } });
+r = await call('/api/market');
+check('shared shop listings start empty', r.status === 200 && r.json.ok === true && Array.isArray(r.json.listings) && r.json.listings.length === 0, r.json);
+r = await call('/api/market', { method: 'POST', body: { action: 'list', pet_uid: 'dep-mkt-pet-1', name: 'Huge Bandana Shiba', value: 24767558, asset: '555' } });
+check('shop listing needs a verified wallet', r.status === 401 && r.json.error === 'verify_required', r.json);
+r = await call('/api/market', { method: 'POST', headers: MS.auth, body: { action: 'list', pet_uid: 'dep-mkt-pet-1', name: 'Huge Bandana Shiba', value: 24767558, asset: '555' } });
+check('seller lists a wallet pet in the shared shop', r.status === 200 && r.json.ok === true && r.json.listing && r.json.listing.seller === 'MarketSeller' && r.json.listing.value === 24767558 && r.json.listings.length === 1 && (r.json.wallet.pets || []).length === 1, r.json);
+const shopListingId = r.json.listing && r.json.listing.id;
+r = await call('/api/market');
+check('other players see the seller listing', r.status === 200 && r.json.listings.length === 1 && r.json.listings[0].id === shopListingId && r.json.listings[0].name === 'Huge Bandana Shiba' && r.json.listings[0].seller === 'MarketSeller', r.json.listings);
+r = await call('/api/market', { method: 'POST', headers: MB.auth, body: { action: 'cancel', id: shopListingId } });
+check('another player cannot cancel the listing', r.status === 403 && r.json.error === 'not_yours', r.json);
+r = await call('/api/market', { method: 'POST', headers: MB.auth, body: { action: 'buy', id: shopListingId } });
+check('buyer buys a shared listing and gets the pet', r.status === 200 && r.json.ok === true && r.json.total === 24767558 && r.json.wallet.gems === 30000000 - 24767558 && (r.json.wallet.pets || []).some((p) => p.name === 'Huge Bandana Shiba') && r.json.listings.length === 0, r.json.wallet);
+r = await call('/api/wallet', { headers: MS.auth });
+check('seller receives the gems from the sale', r.json.wallet.gems === 24767558 && (r.json.wallet.pets || []).length === 1, r.json.wallet);
+r = await call('/api/market', { method: 'POST', headers: MS.auth, body: { action: 'list', pet_uid: 'dep-mkt-pet-2', name: 'Huge Bandana Shiba', value: 24767558, asset: '555' } });
+const shopListing2 = r.json.listing && r.json.listing.id;
+r = await call('/api/market', { method: 'POST', headers: MS.auth, body: { action: 'buy', id: shopListing2 } });
+check('seller cannot buy their own listing', r.status === 400 && r.json.error === 'self', r.json);
+r = await call('/api/market', { method: 'POST', headers: MS.auth, body: { action: 'cancel', id: shopListing2 } });
+check('seller cancels the listing and gets the pet back', r.status === 200 && r.json.ok === true && r.json.listings.length === 0 && (r.json.wallet.pets || []).some((p) => p.uid === 'dep-mkt-pet-2'), r.json);
+r = await call('/api/market', { method: 'POST', headers: MB.auth, body: { action: 'buy', id: shopListing2 } });
+check('buying a removed listing is refused', r.status === 404 && r.json.error === 'listing_unavailable', r.json);
+
 const DEL = await mkWallet('7007301', 'DeleteTarget');
 r = await call('/api/bot/deposit', { method: 'POST', headers: BOT, body: { deposits: [{ uuid: 'del-gems-1', roblox_id: '7007301', username: 'DeleteTarget', qty: 9000000, source: 'trade' }] } });
 r = await call('/api/chat', { method: 'POST', headers: TEST_SESSION, body: { text: '/delete @DeleteTarget', name: 'Tester' } });
