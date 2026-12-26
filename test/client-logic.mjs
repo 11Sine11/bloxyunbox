@@ -13,6 +13,8 @@ globalThis.fetch = async (input, init) => {
   const u = String(typeof input === 'string' ? input : input.url);
   if (u.startsWith('https://users.roblox.com/v1/users/')) return new Response(JSON.stringify({ id: 12285083656, name: 'Bloxyturn_1', displayName: 'Bloxyturn_1' }), { headers: { 'Content-Type': 'application/json' } });
   if (u.startsWith('https://thumbnails.roblox.com/')) return new Response(JSON.stringify({ data: [{ state: 'Completed', imageUrl: 'https://example.test/avatar.png' }] }), { headers: { 'Content-Type': 'application/json' } });
+  /* Pet RAP feed is offline in this test: the worker must fall back to its built-in Cosmic catalogue. */
+  if (u.startsWith('https://ps99.biggamesapi.io/')) return new Response('{}', { status: 503 });
   return realFetch(input, init);
 };
 
@@ -31,7 +33,7 @@ class Stmt {
   bind(...params) { const s = new Stmt(this.sql); s.params = params; return s; }
   async first() { const row = db.prepare(this.sql).get(...this.params); return row === undefined ? null : row; }
   async all() { return { results: db.prepare(this.sql).all(...this.params) }; }
-  async run() { const info = db.prepare(this.sql).run(...this.params); return { meta: { last_row_id: Number(info.lastInsertRowid) } }; }
+  async run() { const info = db.prepare(this.sql).run(...this.params); return { meta: { last_row_id: Number(info.lastInsertRowid), changes: Number(info.changes) } }; }
 }
 const env = {
   DB: { prepare: (s) => new Stmt(s), batch: async (list) => Promise.all(list.map((s) => s.run())) },
@@ -58,7 +60,7 @@ async function workerFetch(path, opts = {}) {
 // ── page stubs ────────────────────────────────────────────────────────────
 const els = new Map();
 function el(id, props = {}) {
-  if (!els.has(id)) els.set(id, { id, textContent: '', innerHTML: '', value: '', disabled: false, style: {}, dataset: {}, classList: { contains: () => false, toggle() {} }, ...props });
+  if (!els.has(id)) els.set(id, { id, textContent: '', innerHTML: '', value: '', disabled: false, style: {}, dataset: {}, classList: { contains: () => false, add() {}, remove() {}, toggle() {} }, setAttribute() {}, focus() {}, ...props });
   return els.get(id);
 }
 const store = new Map();
@@ -139,6 +141,8 @@ const check = (name, ok, extra) => {
   console.log((ok ? 'PASS  ' : 'FAIL  ') + name + (extra !== undefined ? '  ' + JSON.stringify(extra).slice(0, 220) : ''));
 };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const queueNotes = [];
+sandbox.notifQueue = (kind, position, ahead) => queueNotes.push({ kind, position, ahead });
 
 // every inline page script must compile: one stray await outside an async function breaks the whole page
 const pageScripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].filter((m) => !/\bsrc\s*=/.test(m[1]) && m[2].trim());
@@ -149,6 +153,11 @@ check('every inline page script compiles', pageScripts.length > 0 && !badScript,
 // ── checks ────────────────────────────────────────────────────────────────
 check('block defines the client', typeof sandbox.walletConnect === 'function' && typeof sandbox.walletApply === 'function');
 check('token starts empty', sandbox.walletToken === '');
+const consumeQ = vm.runInContext("localStorage.removeItem('bloxyConsumePetsV1:123456789');petConsumeAdd([{id:'cp-1',name:'Huge Cat',value:5},{id:'cp-2',name:'Huge Dog',value:2}]);petConsumeAdd([{id:'cp-1',name:'Huge Cat',value:5}]);walletConsumeRead().map(function(x){return x.uid}).join(',')", sandbox);
+check('staked pets queue for consume sync without duplicates', consumeQ === 'cp-1,cp-2', consumeQ);
+const consumeR = vm.runInContext("petConsumeRemove(['cp-1']);walletConsumeRead().map(function(x){return x.uid}).join(',')", sandbox);
+check('unlisted pet can be removed from the consume queue', consumeR === 'cp-2', consumeR);
+vm.runInContext("walletConsumeWrite([])", sandbox);
 
 // a saved verification whose session died cannot open the shared wallet
 const liveRbxGet = sandbox.rbxGet;
@@ -193,6 +202,36 @@ sandbox.depositBotsRender();
 await wait(400);
 check('deposit panel renders the online bot', /Bloxyturn_1/.test(botsBox.innerHTML) && /@Bloxyturn_1/.test(botsBox.innerHTML) && /roblox\.com\/users\/12285083656\/profile/.test(botsBox.innerHTML), botsBox.innerHTML.slice(0, 220));
 
+// the deposit bot is still listed when it is offline, with its Offline badge and a note
+db.prepare("UPDATE wallet_bots SET last_seen = ? WHERE name = 'BloxyDep1'").run(Date.now() - 70000);
+sandbox.depositBotsRender(true);
+await wait(400);
+check('deposit panel shows the offline bot in the withdrawal card style', /Bloxyturn_1/.test(botsBox.innerHTML) && /wlt-botcard/.test(botsBox.innerHTML) && /Deposits are handled by this bot/.test(botsBox.innerHTML) && /wlt-botst offline/.test(botsBox.innerHTML) && />Offline</.test(botsBox.innerHTML) && /wlt-steps/.test(botsBox.innerHTML) && /wlt-warn/.test(botsBox.innerHTML) && /Profile/.test(botsBox.innerHTML), botsBox.innerHTML.slice(0, 220));
+
+// a withdraw-only bot is not listed as a deposit bot
+await workerFetch('/api/bot/heartbeat', {
+  method: 'POST', headers: { 'X-Bot-Key': 'test-bot-key', 'Content-Type': 'application/json' },
+  body: { bot: 'WithdrawOnly', gems: 1000, role: 'withdraw', transport: 'both' },
+});
+sandbox.depositBotsRender(true);
+await wait(400);
+check('deposit panel hides a withdraw-only bot', !/WithdrawOnly/.test(botsBox.innerHTML), botsBox.innerHTML.slice(0, 220));
+db.prepare("DELETE FROM wallet_bots WHERE name = 'WithdrawOnly'").run();
+
+// the bot comes back online on the next heartbeat
+await workerFetch('/api/bot/heartbeat', {
+  method: 'POST', headers: { 'X-Bot-Key': 'test-bot-key', 'Content-Type': 'application/json' },
+  body: { bot: 'BloxyDep1', gems: 90000000, role: 'both', transport: 'both' },
+});
+sandbox.depositBotsRender(true);
+await wait(400);
+check('deposit panel shows the bot online again after the next heartbeat', /wlt-botst online/.test(botsBox.innerHTML) && />Online</.test(botsBox.innerHTML) && !/wlt-botst offline/.test(botsBox.innerHTML), botsBox.innerHTML.slice(0, 220));
+
+// pressing deposit joins the deposit queue and sends a notification
+queueNotes.length = 0;
+const qDeposit = await sandbox.walletQueueJoin('deposit');
+check('deposit queue join sends the position notification', qDeposit && qDeposit.ok === true && qDeposit.queue && qDeposit.queue.position >= 1 && queueNotes.length === 1 && queueNotes[0].kind === 'deposit' && queueNotes[0].position === qDeposit.queue.position, { queue: qDeposit && qDeposit.queue, queueNotes });
+
 // wager, then withdraw gems through the page function
 sandbox.wagered = 25000000;
 sandbox.wagerNeed = 25000000;
@@ -202,8 +241,10 @@ sandbox.walletPushNow();          // the page always syncs before a withdrawal
 await wait(400);
 sandbox.document.querySelector = () => null;
 sandbox.__gemRaw = '5m'; sandbox.__gemG = 5000000;
+queueNotes.length = 0;
 sandbox.walletWithdraw();
 await wait(600);
+check('withdrawing sends the withdraw queue notification', queueNotes.some((n) => n.kind === 'withdraw' && n.position >= 1), queueNotes);
 const hist = await (await workerFetch('/api/wallet/withdrawals', { headers: { Authorization: 'Bearer ' + sandbox.walletToken } })).json();
 check('UI queues a gem withdrawal', hist.withdrawals.length === 1 && hist.withdrawals[0].status === 'queued', hist.withdrawals);
 check('balance dropped after the withdrawal', sandbox.wallet === 20000000, sandbox.wallet);
@@ -229,13 +270,43 @@ check('bot queue holds both jobs', queue.count === 2, queue.withdrawals.map((w) 
 
 // sync pushes local play back up
 sandbox.wallet = 12345678;
-sandbox.wagered = 999999;
+sandbox.wagered = 25000000 + 999999;
 sandbox.items = [{ id: 'witem-x', name: 'Huge Cat', value: 30000000, type: 'pet' }];
 sandbox.walletPush();
 await wait(2000);
 const after = await (await workerFetch('/api/wallet', { headers: { Authorization: 'Bearer ' + sandbox.walletToken } })).json();
-check('debounced sync reaches D1', after.wallet.gems === 12345678 && after.wallet.wagered === 999999, { gems: after.wallet.gems, wagered: after.wallet.wagered });
+check('debounced sync reaches D1 without lowering wagered', after.wallet.gems === 12345678 && after.wallet.wagered === 25999999, { gems: after.wallet.gems, wagered: after.wallet.wagered });
 check('sync keeps the page pet list', after.wallet.pets.length === 1 && after.wallet.pets[0].name === 'Huge Cat', after.wallet.pets);
+
+// a local loss that has not synced yet survives a refresh instead of reverting to the old server balance
+sandbox.wallet = 12000000;
+vm.runInContext('walletDirtyMark()', sandbox);
+sandbox.WALLET_LIVE = false; sandbox.walletToken = ''; sandbox.walletRev = 0;
+const reconnected = await sandbox.walletConnect();
+await wait(400);
+const afterReload = await (await workerFetch('/api/wallet', { headers: { Authorization: 'Bearer ' + sandbox.walletToken } })).json();
+check('unsynced wallet loss is pushed before a refresh loads the server wallet', reconnected === true && afterReload.wallet.gems === 12000000 && sandbox.wallet === 12000000, { connected: reconnected, server: afterReload.wallet.gems, local: sandbox.wallet });
+check('dirty wallet flag clears after the sync', vm.runInContext('walletDirtySeq()', sandbox) === 0, vm.runInContext('walletDirtySeq()', sandbox));
+sandbox.wallet = 12345678;
+vm.runInContext('walletDirtyMark()', sandbox);
+sandbox.walletPushNow();
+await wait(400);
+check('dice stake and page hide flush the wallet sync with keepalive', html.includes("wallet-=amount;persist();try{walletPushNow()}catch(e){}return amount") && html.includes("walletApi('/api/wallet/sync', {method:'POST', keepalive:true") && html.includes('function walletFlushNow()') && html.includes("window.addEventListener('pagehide'") && html.includes('var dirty = walletDirtySeq() > 0;'));
+
+// a server rev change while local is dirty wins instead of being overwritten
+sandbox.wallet = 12000000;
+vm.runInContext('walletDirtyMark()', sandbox);
+const conflictRev = vm.runInContext('walletRev', sandbox);
+await workerFetch('/api/wallet/sync', { method: 'POST', headers: { Authorization: 'Bearer ' + sandbox.walletToken, 'Content-Type': 'application/json' }, body: { gems: 15000000, wagered: sandbox.wagered, rev: conflictRev } });
+sandbox.WALLET_LIVE = false; sandbox.walletToken = ''; sandbox.walletRev = 0;
+const conflictConnected = await sandbox.walletConnect();
+await wait(400);
+const afterConflict = await (await workerFetch('/api/wallet', { headers: { Authorization: 'Bearer ' + sandbox.walletToken } })).json();
+check('a dirty push is rejected when the server rev moved', conflictConnected === true && afterConflict.wallet.gems === 15000000 && sandbox.wallet === 15000000 && vm.runInContext('walletDirtySeq()', sandbox) === 0, { connected: conflictConnected, server: afterConflict.wallet.gems, local: sandbox.wallet });
+sandbox.wallet = 12345678;
+vm.runInContext('walletDirtyMark()', sandbox);
+sandbox.walletPushNow();
+await wait(400);
 
 // live wallet UI toggle
 let liveClass = null;
@@ -267,6 +338,28 @@ sandbox.walletPush();
 const tipFlush = await sandbox.walletTipSend('Tippy', 11000000);
 check('tip flushes a pending sync first', tipFlush.ok === true && tipFlush.d && tipFlush.d.ok === true && tipFlush.d.gems === 345678, tipFlush.d);
 
+// ── cancel buttons on queue notifications ────────────────────────────────
+const notifStart = html.indexOf('/* ---- notifications:');
+const notifEnd = html.indexOf('function notifRefreshTimes(){', notifStart);
+if (notifStart < 0 || notifEnd < 0) throw new Error('notification block not found in bloxyunbox.html');
+const notifBlockSrc = html.slice(notifStart, notifEnd);
+check('notification panel has no Rain winnings text and uses a bell icon for items', !html.includes('>Rain winnings<') && !html.includes('Rain winnings will show up here') && /IC\('bell'\)/.test(notifBlockSrc) && !/IC\('cloud'\)/.test(notifBlockSrc) && /id="notifEmpty"><svg class="ic " aria-hidden="true"><use href="#i-bell"\/><\/svg>/.test(html), { rain: html.includes('>Rain winnings<') || html.includes('Rain winnings will show up here'), bell: /IC\('bell'\)/.test(notifBlockSrc) });
+vm.runInContext(notifBlockSrc, sandbox, { filename: 'notif-block.js' });
+vm.runInContext("notifQueue('deposit', 2, 1)", sandbox);
+const notifHtml = el('notifList').innerHTML;
+check('deposit queue notification shows a Cancel button under the text', /class="notif-cancel" data-kind="deposit"/.test(notifHtml) && notifHtml.indexOf('You are #2 in the deposit queue.') < notifHtml.indexOf('notif-cancel') && /notif-txt/.test(notifHtml), notifHtml.slice(0, 320));
+await sandbox.walletQueueJoin('deposit');
+const notifIds = () => vm.runInContext("notifs.map(function(n){return n.id}).join(',')", sandbox);
+const depCancel = await sandbox.notifCancelQueue({ dataset: { kind: 'deposit' }, disabled: false, textContent: 'Cancel' });
+check('Cancel on the deposit notification removes it and leaves the deposit queue', depCancel && depCancel.ok === true && depCancel.queue && depCancel.queue.in_queue === false && !/queue-deposit/.test(notifIds()) && /Deposit cancelled\./.test(lastToast), { ids: notifIds(), toast: lastToast, q: depCancel && depCancel.queue });
+vm.runInContext("notifQueue('withdraw', 1, 0)", sandbox);
+const notifHtmlW = el('notifList').innerHTML;
+check('withdraw queue notification shows a Cancel button', /class="notif-cancel" data-kind="withdraw"/.test(notifHtmlW), notifHtmlW.slice(0, 320));
+const wdCancel = await sandbox.notifCancelQueue({ dataset: { kind: 'withdraw' }, disabled: false, textContent: 'Cancel' });
+await wait(300);
+const histAfterCancel = await (await workerFetch('/api/wallet/withdrawals', { headers: { Authorization: 'Bearer ' + sandbox.walletToken } })).json();
+check('Cancel on the withdraw notification cancels queued withdrawals and removes it', wdCancel && wdCancel.ok === true && wdCancel.cancelled >= 1 && !/queue-withdraw/.test(notifIds()) && /Withdrawal cancelled\./.test(lastToast) && histAfterCancel.withdrawals.length >= 1 && histAfterCancel.withdrawals.every((w) => w.status === 'cancelled'), { cancelled: wdCancel && wdCancel.cancelled, ids: notifIds(), toast: lastToast, statuses: histAfterCancel.withdrawals.map((w) => w.status) });
+
 // ── level curve: runs the level block exactly as it sits inside bloxyunbox.html ──
 const lvlStart = html.indexOf('/* ---- level / xp:');
 const lvlEnd = html.indexOf('/* ---- dropdown menus ---- */', lvlStart);
@@ -283,27 +376,27 @@ const lvlCtx = {
 vm.createContext(lvlCtx);
 vm.runInContext(html.slice(lvlStart, lvlEnd), lvlCtx, { filename: 'level-block.js' });
 const lv = (expr) => vm.runInContext(expr, lvlCtx);
-check('level 1 to 2 needs 225M wagered', lv('levelNeed(1)') === 225000000 && lv('levelTotal(2)') === 225000000, { need1: lv('levelNeed(1)'), total2: lv('levelTotal(2)') });
-check('level 2 to 3 needs 450M more (675M total)', lv('levelNeed(2)') === 450000000 && lv('levelTotal(3)') === 675000000, { need2: lv('levelNeed(2)'), total3: lv('levelTotal(3)') });
-check('level 3 to 4 needs 675M more (1.35B total)', lv('levelNeed(3)') === 675000000 && lv('levelTotal(4)') === 1350000000, { need3: lv('levelNeed(3)'), total4: lv('levelTotal(4)') });
-check('each level needs 225M more than the level before', lv('levelNeed(50) - levelNeed(49)') === 225000000 && lv('levelNeed(100) - levelNeed(99)') === 225000000, { d50: lv('levelNeed(50) - levelNeed(49)') });
-check('level 199 to 200 needs 44.775B (about 45B)', lv('levelNeed(199)') === 44775000000 && lv('levelTotal(200) - levelTotal(199)') === 44775000000, { need199: lv('levelNeed(199)'), diff: lv('levelTotal(200) - levelTotal(199)') });
-check('level 200 needs 4.4775T wagered in total', lv('levelTotal(200)') === 4477500000000, lv('levelTotal(200)'));
-check('225M wagered is level 2 with 450M to go', (() => { const L = lv('levelFromTotal(225000000)'); return L.lv === 2 && L.rest === 0 && L.need === 450000000 && L.pct === 0 && !L.maxed; })(), lv('JSON.stringify(levelFromTotal(225000000))'));
-check('just under 675M is level 2 at 99%', (() => { const L = lv('levelFromTotal(674999999)'); return L.lv === 2 && L.rest === 449999999 && L.need === 450000000 && L.pct === 99; })(), lv('JSON.stringify(levelFromTotal(674999999))'));
-check('675M wagered is level 3', (() => { const L = lv('levelFromTotal(675000000)'); return L.lv === 3 && L.rest === 0 && L.need === 675000000; })(), lv('JSON.stringify(levelFromTotal(675000000))'));
-check('just under 4.4775T is level 199 at 99%', (() => { const L = lv('levelFromTotal(4477499999999)'); return L.lv === 199 && L.rest === 44774999999 && L.need === 44775000000 && L.pct === 99; })(), lv('JSON.stringify(levelFromTotal(4477499999999))'));
-check('4.4775T wagered reaches max level 200', (() => { const L = lv('levelFromTotal(4477500000000)'); return L.lv === 200 && L.maxed === true && L.pct === 100 && L.need === 0; })(), lv('JSON.stringify(levelFromTotal(4477500000000))'));
+check('level 1 to 2 needs 425M wagered', lv('levelNeed(1)') === 425000000 && lv('levelTotal(2)') === 425000000, { need1: lv('levelNeed(1)'), total2: lv('levelTotal(2)') });
+check('level 2 to 3 needs 850M more (1.275B total)', lv('levelNeed(2)') === 850000000 && lv('levelTotal(3)') === 1275000000, { need2: lv('levelNeed(2)'), total3: lv('levelTotal(3)') });
+check('level 3 to 4 needs 1.275B more (2.55B total)', lv('levelNeed(3)') === 1275000000 && lv('levelTotal(4)') === 2550000000, { need3: lv('levelNeed(3)'), total4: lv('levelTotal(4)') });
+check('each level needs 425M more than the level before', lv('levelNeed(50) - levelNeed(49)') === 425000000 && lv('levelNeed(100) - levelNeed(99)') === 425000000, { d50: lv('levelNeed(50) - levelNeed(49)') });
+check('level 199 to 200 needs 84.575B', lv('levelNeed(199)') === 84575000000 && lv('levelTotal(200) - levelTotal(199)') === 84575000000, { need199: lv('levelNeed(199)'), diff: lv('levelTotal(200) - levelTotal(199)') });
+check('level 200 needs 8.4575T wagered in total', lv('levelTotal(200)') === 8457500000000, lv('levelTotal(200)'));
+check('425M wagered is level 2 with 850M to go', (() => { const L = lv('levelFromTotal(425000000)'); return L.lv === 2 && L.rest === 0 && L.need === 850000000 && L.pct === 0 && !L.maxed; })(), lv('JSON.stringify(levelFromTotal(425000000))'));
+check('just under 1.275B is level 2 at 99%', (() => { const L = lv('levelFromTotal(1274999999)'); return L.lv === 2 && L.rest === 849999999 && L.need === 850000000 && L.pct === 99; })(), lv('JSON.stringify(levelFromTotal(1274999999))'));
+check('1.275B wagered is level 3', (() => { const L = lv('levelFromTotal(1275000000)'); return L.lv === 3 && L.rest === 0 && L.need === 1275000000; })(), lv('JSON.stringify(levelFromTotal(1275000000))'));
+check('just under 8.4575T is level 199 at 99%', (() => { const L = lv('levelFromTotal(8457499999999)'); return L.lv === 199 && L.rest === 84574999999 && L.need === 84575000000 && L.pct === 99; })(), lv('JSON.stringify(levelFromTotal(8457499999999))'));
+check('8.4575T wagered reaches max level 200', (() => { const L = lv('levelFromTotal(8457500000000)'); return L.lv === 200 && L.maxed === true && L.pct === 100 && L.need === 0; })(), lv('JSON.stringify(levelFromTotal(8457500000000))'));
 
 // the visible level-rewards text is built from the same functions
-lv('wagered=225000000;renderLevel()');
+lv('wagered=425000000;renderLevel()');
 const prog2 = lvlEl('lrProgress').textContent;
-check('level progress shows what the next level needs', /^Level 2: 0 \/ 450m wagered · 450m more to level 3$/.test(prog2), prog2);
+check('level progress shows what the next level needs', /^Level 2: 0 \/ 850m wagered · 850m more to level 3$/.test(prog2), prog2);
 check('level rewards page has no footnote', !html.includes('id="lrFoot"') && !html.includes('lr-footnote') && !html.includes('Unlocked cases open') && lvlEl('lrFoot').textContent === '', lvlEl('lrFoot').textContent);
-lv('wagered=4432725000000;renderLevel()');
-check('level 199 progress shows 44.78b to level 200', lvlEl('lrProgress').textContent === 'Level 199: 0 / 44.78b wagered · 44.78b more to level 200' && Number(lvlEl('topLv').textContent) === 199, lvlEl('lrProgress').textContent);
-lv('wagered=4477500000000;renderLevel()');
-check('max level shows in progress', lvlEl('lrProgress').textContent === 'Max level reached · 4.48t wagered in total' && Number(lvlEl('topLv').textContent) === 200, lvlEl('lrProgress').textContent);
+lv('wagered=8372925000000;renderLevel()');
+check('level 199 progress shows 84.58b to level 200', lvlEl('lrProgress').textContent === 'Level 199: 0 / 84.58b wagered · 84.58b more to level 200' && Number(lvlEl('topLv').textContent) === 199, lvlEl('lrProgress').textContent);
+lv('wagered=8457500000000;renderLevel()');
+check('max level shows in progress', lvlEl('lrProgress').textContent === 'Max level reached · 8.46t wagered in total' && Number(lvlEl('topLv').textContent) === 200, lvlEl('lrProgress').textContent);
 
 // ── giveaway host form: pick a wallet pet, checked value, 1-72 hours, level 1-50 ──
 const gvStart = html.indexOf('/* ===== Giveaways: shared live list');
@@ -361,6 +454,108 @@ check('giveaway item removed from the wallet is caught on start', gvEl('gvFormMs
 gvPets = [{ id: 'pet-0', name: 'Zero Pet', value: 0, type: 'pet' }];
 gvv('gvFillPrizes()');
 check('a wallet with only zero-value pets offers none', /No pets with a value in your wallet/.test(prizeSel.innerHTML) && !/Zero Pet/.test(prizeSel.innerHTML), prizeSel.innerHTML.slice(0, 120));
+
+check('page withdraw asks for trade delivery only', !html.includes("transport:'mailbox'") && html.includes("jobs.push({type:'gems',amount:gems,transport:'trade'})"));
+check('withdraw notes show the 2 minute 30 second trade timeout', html.includes('If the trade is not readied in 2 minutes 30 seconds') && !html.includes('not readied in 60 seconds'));
+check('upgrader results keep a durable pending sync and flush it after refresh', html.includes("bloxyUpPendingSyncV1") && html.includes('async function uxFlushPending()') && html.includes('keepalive:true') && html.includes('keepalive: !!opts.keepalive') && html.includes("walletApi('/api/upgrader/lose',{method:'POST',keepalive:true") && html.includes("uxFlushPending().then(function(ok)"));
+check('private bank is a separate page with held gems, pet icons, and no collect button', !html.includes('admBank') && html.includes('id="bank"') && html.includes('id="bankHeld"') && html.includes('id="bankMeta"') && html.includes('id="bankPetsList"') && html.includes('data-p="bank"') && html.includes('function bankAccess(){return !!(authUser&&authUser.name&&ownerBuiltin(authUser.name))}') && html.includes('pricingUnavailable') && !html.includes('function bankCollect()') && !/Collect to wallet/i.test(html) && html.includes('bank-pet-main') && html.includes('#bankPetsList .wlt-pimg') && html.includes('Only gems from deposits count when a player loses them') && html.includes("if(p==='bank'&&!bankAccess())") && html.includes('bankPetsTotal'));
+check('admin panel has no Danger Zone reset card', !html.includes('Danger zone') && !html.includes('admResetAll') && !html.includes('admStats'));
+check('game results report to the shared pool and bank', html.includes("walletApi('/api/wallet/game'") && html.includes("{stakeType:stakedPets.length?'pets':'gems'}") && html.includes("gameReport('dice',stake,win?gross:0") && html.includes("gameReport('dice',Math.max(0,+j.stake||0),res.hostWin?0:rawPot"));
+check('profile modal loads shared stats for every player', html.includes('function pfFetchProfile(name)') && html.includes("fetch('/api/profile?name='") && html.includes('PF_REMOTE'));
+const pfStart = html.indexOf("const PF_STATS_KEY=");
+const pfEnd = pfStart === -1 ? -1 : html.indexOf('function pfAvaHtml', pfStart);
+const pfCtx = {
+  console, localStorage: { getItem: () => JSON.stringify({ arcx_83: { played: 142, wins: 52, losses: 90, totalWon: 4950000000000, best: 1640000000000 } }), setItem() {} },
+  rbxGet: () => ({ name: 'Arcx_83', avatar: '' }), wagered: 9999999999,
+  lbRanking: () => [{ name: 'Arcx_83', you: true, total: 3389591791 }],
+  levelFromTotal: (n) => ({ lv: 4, rest: 1, need: 2, pct: 0, maxed: false }),
+  short: (n) => String(n), staffIs: () => false, devIs: () => false, ownerIs: () => false, testerIs: () => false,
+};
+check('profile stats block found', pfStart !== -1 && pfEnd > pfStart);
+vm.createContext(pfCtx);
+vm.runInContext(html.slice(pfStart, pfEnd), pfCtx, { filename: 'profile-stats.js' });
+const pfServer = vm.runInContext("PF_REMOTE['arcx_83']={name:'Arcx_83',played:97,wins:36,losses:60,totalWon:1599462540,best:177578208,wagered:3389591791};var p=pfBuild('Arcx_83','');JSON.stringify([p.stats.played,p.wins===undefined,p.totalWon,p.bestWin,p.wagered,p.profit])", pfCtx);
+const pfServerVals = JSON.parse(pfServer);
+check('profile shows server stats even when local stats have more games and wagered', pfServerVals[0] === 97 && pfServerVals[2] === 1599462540 && pfServerVals[3] === 177578208 && pfServerVals[4] === 3389591791 && pfServerVals[5] === 1599462540 - 3389591791, pfServer);
+check('color dice forfeits report stats for host and guest', html.includes("gameReport('dice',stake,0,{mode:cdMatchPetStake?'pets':'gems'})") && html.includes("gameReport('dice',gst,0,{mode:'gems'})"));
+check('promo codes load and redeem through the shared server', html.includes("fetch('/api/promo'") && html.includes("promoPost({action:'redeem',code})") && html.includes("promoPost({action:'create',code,reward,limit})"));
+
+check('upgrader win records staked pets for the consume sync', html.includes("uxPendingAdd(uxS==='pets'?stakedPets:[])") && !html.includes('uxPendingAdd(!win&&'));
+check('staked pets in games are queued for consume sync', html.includes('petConsumeAdd(cdMatchPetItems)') && html.includes('petConsumeAdd(r.pets)') && html.includes('petConsumeAdd(room.pets)') && html.includes('bloxyConsumePetsV1'));
+check('Color Dice forfeit consumes staked pets and Shop listings use the shared server', html.includes("cdMatchPetStake&&cdMatchPetItems.length&&typeof petConsumeAdd==='function'") && !html.includes("petConsumeAdd([pet],'listing')") && html.includes("petConsumeRemove([l.ownerItemId])")===false && html.includes('shopSyncListings(d.listings)'));
+check('client sync sends wallet revision and handles stale tabs', html.includes('rev:walletRev') && html.includes("e.code === 'wallet_stale'") && html.includes('consume:consume'));
+check('test gems stay separate from synced gems', html.includes('function tmRealGems()') && html.includes("if(next>0&&cur<=0&&tmMe.base==null)tmMe.base") && html.includes('walletRev=Math.max(0,Math.floor(+r.rev)||0)'));
+const wpStart = html.indexOf('var WALLET_PET_ASSET_KEY='), wpEnd = html.indexOf('function renderInventory(){', wpStart);
+if (wpStart < 0 || wpEnd < 0) throw new Error('wallet pet icon helper not found');
+const wpStore = new Map();
+const wpCtx = { console, Math, Number, String, Array, Object, Date, JSON, Promise, IC: () => '<svg class="ic"/>', walletEsc: (v) => String(v || ''), cdImgCache: { '12345': 'https://tr.rbxcdn.com/x.png' }, cdSafeImg: (u) => u, shopCosmicFind: () => null, csPets: [], CD_IMG_KEY: 'cdHugeImgV2', localStorage: { getItem: (k) => (wpStore.has(k) ? wpStore.get(k) : null), setItem: (k, v) => wpStore.set(k, String(v)), removeItem: (k) => wpStore.delete(k) } };
+vm.createContext(wpCtx);
+vm.runInContext(html.slice(wpStart, wpEnd), wpCtx);
+const wpKnown = vm.runInContext("WALLET_PET_ASSET_MAP['titanic cloud dog']='12345';walletPetIco({name:'Titanic Cloud Dog',type:'pet'})", wpCtx);
+const wpUnknown = vm.runInContext("walletPetIco({name:'Mystery Pet',type:'pet'})", wpCtx);
+vm.runInContext("walletPetImgFail({parentNode:{dataset:{asset:'12345'},innerHTML:''}})", wpCtx);
+check('wallet pet icon helper shows cached thumbnails, falls back to a paw, and drops bad URLs', /wlt-pimg/.test(wpKnown) && /https:\/\/tr\.rbxcdn\.com\/x\.png/.test(wpKnown) && /data-asset="12345"/.test(wpKnown) && /data-asset=""/.test(wpUnknown) && !/<img/.test(wpUnknown) && /svg/.test(wpUnknown) && !wpCtx.cdImgCache['12345'], { known: wpKnown.slice(0, 120), unknown: wpUnknown });
+check('wallet pet cards use real pet images with a catalog lookup', html.includes('function walletPetAsset(x)') && html.includes('walletPetIco(x)') && html.includes('walletRequestPetThumbs(shown)') && html.includes('https://ps99.biggamesapi.io/api/collection/Pets') && html.includes("walletPetAssetKey") === false && html.includes("class=\"wlt-pimg\"") && !html.includes("(gem?GEM:IC('paw'))"));
+check('server wallet refresh keeps test gems in sync and hides queued consumes', html.includes('tmMe.base = Math.max(0, Math.floor(+w.gems || 0))') && html.includes('consumeIds[String(p.uid)]') && html.includes('walletConsumeRead().length) walletPush()'));
+check('wallet sync consumes explicit pets and drops unlisted fake pets', html.includes('consume:consume') && html.includes('petConsumeAdd') && !html.includes('listedIds'));
+
+// ── upgrader pool: catalogue pets not held in a wallet show in the item pool ──
+const upStart = html.indexOf('const UX_MAXBET=');
+const upEnd = upStart === -1 ? -1 : html.indexOf('/* wheel interaction */', upStart);
+check('upgrader pool block found', upStart !== -1 && upEnd > upStart);
+const upCtx = {
+  console, localStorage: { getItem: () => null, setItem() {}, removeItem() {} }, items: [],
+  cdSlug: (n) => String(n || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''),
+  fetch: async () => ({ ok: false }), walletApi: async () => ({ ok: true, held: [] }), SFX: { click() {}, tick() {} },
+  GEM: '<gem>', short: (n) => String(n), IC: (n) => '<svg>' + n + '</svg>', toast() {},
+};
+vm.createContext(upCtx);
+vm.runInContext(html.slice(upStart, upEnd), upCtx, { filename: 'upgrader-pool.js' });
+const upPoolTest = vm.runInContext("uxPoolOk=true;uxPool=[{id:'huge-cat',name:'Huge Cat',value:10,asset:'1',count:3},{id:'golden-huge-cat',name:'Golden Huge Cat',value:20,asset:'2',count:1},{id:'titanic-hippomint',name:'Titanic Hippomint',value:30,asset:'3',count:1}];uxStash=[{name:'Titanic Hippomint',value:7,asset:'9'}];uxGroups().map(p=>p.id+':'+p.count+':'+p.value).sort().join(',')", upCtx);
+check('upgrader pool lists unowned bot stock copies and lost stakes', upPoolTest === 'golden-huge-cat:1:20,huge-cat:3:10,titanic-hippomint:1:7', upPoolTest);
+const upGuard = vm.runInContext("uxPoolOk=false;uxPool=[{id:'huge-cat',name:'Huge Cat',value:10,asset:'1',count:3}];uxStash=[];uxGroups().length", upCtx);
+check('upgrader pool hides bot stock until the pool list is confirmed', upGuard === 0, upGuard);
+check('shop loads and changes shared listings through the server', html.includes('async function shopLoadListings()') && html.includes("fetch('/api/market'") && html.includes("walletApi('/api/market',{method:'POST',body:{action:'list'") && html.includes("walletApi('/api/market',{method:'POST',body:{action:'buy'") && html.includes("walletApi('/api/market',{method:'POST',body:{action:'cancel'") && html.includes("if(sec&&!sec.classList.contains('hidden'))shopLoadListings()}catch(e){}},15000)"));
+check('chat handles owner command responses', html.includes("if(r.ok&&data&&data.ok&&data.command)") && html.includes("data.command==='delete'"));
+check('upgrader pool checks bot stock every 20 seconds', html.includes("setInterval(function(){try{if(!document.hidden)uxLoadPool()}catch(e){}},20000)"));
+check('upgrader pool has a gem stock card like the pet cards', html.includes('ux-pc-gem') && html.includes('Gems in stock') && html.includes('uxGemStock') && html.includes('function uxGemCardHtml()'));
+const upGemCard = vm.runInContext("uxPoolOk=true;uxGemStock=249222644416;uxGemCardHtml()", upCtx);
+check('upgrader gem stock card renders the gem icon, label and amount', upGemCard.includes('ux-pc-gem') && upGemCard.includes('<svg>gem</svg>') && upGemCard.includes('Gems in stock') && upGemCard.includes('<gem> 249222644416'), upGemCard);
+const upGemHidden = vm.runInContext("uxPoolOk=false;uxGemStock=100;uxGemCardHtml()", upCtx);
+check('upgrader gem stock card hides until the pool is confirmed', upGemHidden === '', upGemHidden);
+const upFair = vm.runInContext("uxS='gems';uxT='gems';uxStakeAmt=1;uxTargetAmt=1e12;const c=uxCalc();[c.ch,(c.ch/100)*c.t/c.s]", upCtx);
+check('upgrader win chance has no floor that pays more than the stake', upFair[0] > 0 && upFair[0] < 0.001 && Math.abs(upFair[1] - 0.9) < 1e-6, upFair);
+const pendStart = html.indexOf('const UX_PENDING_KEY=');
+const pendEnd = pendStart === -1 ? -1 : html.indexOf('async function uxFlushPending(){', pendStart);
+check('upgrader pending sync block found', pendStart !== -1 && pendEnd > pendStart);
+const pendStore = {};
+const pendCtx = { localStorage: { getItem: (k) => (k in pendStore ? pendStore[k] : null), setItem: (k, v) => { pendStore[k] = String(v); }, removeItem: (k) => { delete pendStore[k]; } }, rbxGet: () => ({ id: '111', name: 'Tester' }) };
+vm.createContext(pendCtx);
+vm.runInContext(html.slice(pendStart, pendEnd), pendCtx, { filename: 'upgrader-pending.js' });
+const pendRes = vm.runInContext("uxPendingAdd([{id:'dep-1',name:'Huge Cat',value:5}]);var o=JSON.parse(localStorage.getItem('bloxyUpPendingSyncV1:111')||'null');JSON.stringify([!!o,!!o&&o.pets[0].uid==='dep-1',!!o&&o.pets[0].name==='Huge Cat',localStorage.getItem('bloxyUpPendingSyncV1:other')===null])", pendCtx);
+check('upgrader pending sync is stored under the signed-in account with the lost pet', pendRes === '[true,true,true,true]', pendRes);
+const pendOther = vm.runInContext("rbxGet=()=>({id:'222',name:'Other'});var before=!!uxPendingRead();uxPendingAdd([]);var after=JSON.parse(localStorage.getItem('bloxyUpPendingSyncV1:222')||'null');JSON.stringify([before,!!after,(JSON.parse(localStorage.getItem('bloxyUpPendingSyncV1:111')||'null')||{}).pets.length])", pendCtx);
+check('another account gets its own pending sync and cannot see the first account pending pets', pendOther === '[false,true,1]', pendOther);
+const upMulti = vm.runInContext("uxRefresh=()=>{};uxRenderPool=()=>{};var document={getElementById:()=>({scrollIntoView(){}})};uxTargetPets=[];uxT='pets';uxPoolOk=true;uxStash=[];uxPool=[{id:'huge-cat',name:'Huge Cat',value:10,asset:'1',count:3},{id:'golden-huge-cat',name:'Golden Huge Cat',value:20,asset:'2',count:1}];uxPickPool('huge-cat');uxPickPool('huge-cat');uxPickPool('golden-huge-cat');var t=uxTargetPets.map(x=>x.id+':'+x.qty).join(',');var v=uxTargetVal();uxClearTargetPet('huge-cat');var l=uxTargetPets.map(x=>x.id+':'+x.qty).join(',');var lv=uxTargetVal();uxPickPool('golden-huge-cat');var gq=uxTargetPets[0].qty;JSON.stringify([t,v,l,lv,gq])", upCtx);
+check('upgrader can pick multiple prize pets and copies, sum their value and remove a prize type', upMulti === '["huge-cat:2,golden-huge-cat:1",40,"golden-huge-cat:1",20,1]', upMulti);
+const upPay = vm.runInContext("items=[];uxStash=[{name:'Golden Huge Cat',value:20,asset:'2'}];var got=uxWinTargetPets([{id:'huge-cat',name:'Huge Cat',value:10,asset:'1',qty:2},{id:'golden-huge-cat',name:'Golden Huge Cat',value:20,asset:'2',qty:1}]);JSON.stringify([got.length,got.reduce((a,x)=>a+(+x.value||0),0),items.filter(x=>x.name==='Huge Cat').length,items.filter(x=>x.name==='Golden Huge Cat').length,uxStash.length])", upCtx);
+check('upgrader win pays every selected prize pet and copy', upPay === '[3,40,2,1,0]', upPay);
+check('upgrader win pays all selected prizes through the payout helper', html.includes('uxWinTargetPets(targetPets)') && html.includes('gotPets.push(it)') && html.includes('wpetValue=gotPets.reduce') && !/\buxTargetPet\b/.test(html));
+
+const feedScript = (() => { const s = html.indexOf('/* ===== shared recent-games feed'); const e = html.indexOf('</script>', s); return s === -1 ? '' : html.slice(s, e); })();
+check('shared recent games feed publishes one small value per tab', feedScript.includes("var KEY = PREFIX + ':' + TAB") && feedScript.includes('localStorage.setItem(KEY, JSON.stringify({ rows: rows, at: lastPub }))') && feedScript.includes('ownRows().slice(0, 12)'));
+check('shared recent games feed keeps own rows and refreshes an open profile only on change', feedScript.includes('own.forEach(add)') && feedScript.includes('top.length < 80') && feedScript.includes('if (sig !== lastSig)') && feedScript.includes('pfRefreshOpen()'));
+check('shared recent games feed refreshes live rows and drops stale keys', feedScript.includes('var STALE_MS = 10 * 60 * 1000') && feedScript.includes('var REPUBLISH_MS = 4 * 60 * 1000') && feedScript.includes('Date.now() - lastPub > REPUBLISH_MS') && feedScript.includes('localStorage.removeItem(k)'));
+
+const walletCatalog = (() => { const s = html.indexOf('function walletPetCatalogLoad(){'); const e = html.indexOf('function walletPaintPetThumbs(){', s); return s === -1 ? '' : html.slice(s, e); })();
+check('wallet pet icons load from the same-site asset route first', walletCatalog.includes("fetch('/api/pets/assets'") && walletCatalog.includes('pd.assets') && walletCatalog.indexOf("'/api/pets/assets'") < walletCatalog.indexOf('ps99.biggamesapi.io'));
+
+
+
+check('rig feature is fully removed from the page', !/rigged\s*\(|admRig|RIG_ME|api\/rig|rigged_users/i.test(html));
+
+check('leaderboard loads shared rows and hides owners', html.includes("fetch('/api/leaderboard?month='+encodeURIComponent(month)") && html.includes('function lbIsOwnerName(name)') && html.includes('if(lbIsOwnerName(g.name))continue;') && html.includes('if(!s||!(+s.total>0)||lbIsOwnerName(s.name))continue;') && html.includes('lbPushWager(n)') && html.includes('Standings are shared across players'));
+check('leaderboard loads avatars for shared rows by Roblox id', html.includes('function lbAvGet(id)') && html.includes('function lbBackfillAvatars(rows)') && html.includes("lbThumbBatch('avatar-headshot',aIds,'150x150')") && html.includes("lbThumbBatch('avatar',fIds,'420x420')") && html.includes('const sav=lbAvGet(rbx);') && html.includes('avatar:sav.a||') && html.includes('avatarFull:sav.f||') && !html.includes('lbAvApplyShared') && !html.includes('lbBackfillFullAvatars'));
 
 console.log(failures ? `\n${failures} FAILED` : '\nall client checks passed');
 process.exit(failures ? 1 : 0);
