@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.53"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.54"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -2598,7 +2598,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.53</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.54</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -5752,6 +5752,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'3.54',date:'December 26, 2026',summary:'Giveaway cards and banner show the pet icon'},
   {version:'3.53',date:'December 26, 2026',summary:'Test gems do not count on the leaderboard'},
   {version:'3.52',date:'December 26, 2026',summary:'Giveaway prize pet is locked to one live giveaway'},
   {version:'3.51',date:'December 26, 2026',summary:'Anyone can host a giveaway with a wallet pet'},
@@ -11230,7 +11231,9 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{display:non
 #giveaways .gv-list{display:flex;flex-direction:column;gap:14px;margin:0 0 18px}
 #giveaways .gv-card{position:relative;display:flex;align-items:center;flex-wrap:wrap;gap:14px;padding:14px 16px;border-radius:16px;border:1px solid #2f644c;background:radial-gradient(circle at 90% -10%,rgba(255,209,102,.16),transparent 46%),linear-gradient(165deg,#143d2e,#0b261c);box-shadow:0 6px 0 #05160f,inset 0 1px rgba(255,255,255,.06);text-align:left}
 #giveaways .gv-card.gv-owner{border-color:#b98a35}
-#giveaways .gv-art{flex:none;width:58px;height:58px;border-radius:14px;display:grid;place-items:center;background:radial-gradient(circle at 50% 28%,#ffe9a8,#ff8fb8 55%,#8f6bff);border:2px solid #ffe08a;box-shadow:0 4px 10px #0006}
+#giveaways .gv-pimg{display:grid;place-items:center;width:100%;height:100%;padding:3px;box-sizing:border-box;border-radius:inherit;overflow:hidden}
+.gv-pimg img{width:100%;height:100%;object-fit:contain;display:block;filter:drop-shadow(0 2px 3px rgba(20,10,40,.35))}
+.gv-art{flex:none;width:58px;height:58px;border-radius:14px;display:grid;place-items:center;background:radial-gradient(circle at 50% 28%,#ffe9a8,#ff8fb8 55%,#8f6bff);border:2px solid #ffe08a;box-shadow:0 4px 10px #0006}
 #giveaways .gv-art svg{width:38px;height:38px;display:block}
 #giveaways .gv-main{flex:1;min-width:200px;display:flex;flex-direction:column;gap:6px}
 #giveaways .gv-tags{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
@@ -11796,23 +11799,61 @@ function gvLeft(ms){if(ms<=0)return 'Ended';const m=Math.floor(ms/60000),d=Math.
 function gvVal(v){v=Math.max(0,Math.floor(+v||0));if(!v)return '';try{return String(short(v)).toUpperCase()}catch(e){return String(v)}}
 function gvMetaHtml(g){let h='';const val=gvVal(g.value),n=Math.max(0,Math.floor(+g.entries||0)),lv=Math.max(1,Math.floor(+g.minLevel||1));if(val)h+='<em>'+IC('gem','gem')+extEsc(val)+'</em>';h+='<em>'+IC('clock')+extEsc(gvLeft(+g.endsAt-Date.now()))+'</em>';h+='<em>'+IC('users')+extEsc(String(n))+' '+(n===1?'entry':'entries')+'</em>';if(lv>1)h+='<em>'+IC('lock')+'Level '+extEsc(String(lv))+'+</em>';return h}
 function gvFeatured(){const now=Date.now(),live=(GV.list||[]).filter(g=>g&&+g.endsAt>now);if(GV.featured!=null)return live.find(g=>+g.id===+GV.featured)||null;return live.find(g=>g.role==='owner')||live[0]||null}
+let gvArtCatalogTried=false;
+function gvPetArtHtml(g){
+ const nm=String((g&&g.title)||''),ex=String((g&&g.asset)||'');
+ const a=typeof walletPetAsset==='function'?walletPetAsset({name:nm,asset:ex}):'';
+ const u=a&&typeof cdImgCache!=='undefined'&&typeof cdSafeImg==='function'?cdSafeImg(cdImgCache[a]):'';
+ return '<span class="gv-pimg" data-name="'+extEsc(nm)+'" data-xasset="'+extEsc(ex)+'" data-asset="'+extEsc(a)+'">'+(u?'<img src="'+extEsc(u)+'" alt="" loading="lazy" draggable="false">':'<svg viewBox="0 0 96 96"><use href="#i-gift"/></svg>')+'</span>';
+}
+function walletPaintGvThumbs(){
+ if(typeof document==='undefined')return;
+ document.querySelectorAll('#gvList .gv-pimg, #homeGive .gv-pimg').forEach(function(w){
+  const ds=w.dataset||{};
+  let a=String(ds.asset||'');
+  if(!a&&typeof walletPetAsset==='function'){a=walletPetAsset({name:String(ds.name||''),asset:String(ds.xasset||'')});if(a)ds.asset=a}
+  const u=a&&typeof cdImgCache!=='undefined'&&typeof cdSafeImg==='function'?cdSafeImg(cdImgCache[a]):'';
+  if(u&&!w.querySelector('img'))w.innerHTML='<img src="'+extEsc(u)+'" alt="" loading="lazy" draggable="false">';
+ });
+}
+function gvArtNeed(list){
+ const now=Date.now();
+ const pets=(list||[]).map(function(g){return {name:String((g&&g.title)||''),asset:String((g&&g.asset)||'')}}).filter(function(x){return !!x.name});
+ if(!pets.length)return;
+ const need=[];let unknown=false;
+ pets.forEach(function(x){
+  const a=typeof walletPetAsset==='function'?walletPetAsset(x):'';
+  if(a){if(typeof cdImgCache!=='undefined'&&!cdImgCache[a]&&!(walletPetThumbTried[a]&&now-walletPetThumbTried[a]<600000))need.push(a);}
+  else if(!WALLET_PET_ASSET_MAP[walletPetNameKey(x.name)])unknown=true;
+ });
+ if(unknown&&!gvArtCatalogTried&&!walletPetAssetLoad&&typeof walletPetCatalogLoad==='function'&&!(now-(+walletPetAssetRetryAt||0)<600000)){
+  gvArtCatalogTried=true;
+  const p=walletPetCatalogLoad();
+  if(p&&typeof p.then==='function')p.then(function(ok){if(ok){try{gvArtNeed(list)}catch(e){}}else{gvArtCatalogTried=false}}).catch(function(){gvArtCatalogTried=false});
+ }
+ if(!need.length||typeof cdFetchThumbs!=='function')return;
+ const ids=[...new Set(need)];ids.forEach(function(a){walletPetThumbTried[a]=now});
+ cdFetchThumbs(ids).then(function(){ids.forEach(function(a){delete walletPetThumbTried[a]});try{walletPaintGvThumbs()}catch(e){}}).catch(function(){ids.forEach(function(a){delete walletPetThumbTried[a]})});
+}
 function gvRenderBanner(){
  const btn=document.getElementById('homeGive');if(!btn)return;
  const g=gvFeatured();
  if(!g){btn.setAttribute('aria-label','Giveaways');btn.innerHTML='<span class="v3-give-art" aria-hidden="true"><svg viewBox="0 0 96 96"><use href="#i-gift"/></svg></span><span class="v3-give-main"><span class="v3-give-tags"><i>GIVEAWAYS</i></span><b class="v3-give-name">Community giveaways</b><span class="v3-give-meta"><em>No giveaway is live right now</em></span></span><span class="v3-give-btn">View</span>';return}
  btn.setAttribute('aria-label','Giveaway: '+g.title);
- btn.innerHTML='<span class="v3-give-art" aria-hidden="true"><svg viewBox="0 0 96 96"><use href="#i-gift"/></svg></span><span class="v3-give-main"><span class="v3-give-tags"><i>GIVEAWAY</i><i class="g2">FROM '+extEsc(String(g.host||'Owner').toUpperCase())+'</i></span><b class="v3-give-name">'+extEsc(g.title)+'</b><span class="v3-give-meta">'+gvMetaHtml(g)+'</span></span><span class="v3-give-btn">'+(g.joined?'Joined':'View')+'</span>';
+ btn.innerHTML='<span class="v3-give-art" aria-hidden="true">'+gvPetArtHtml(g)+'</span><span class="v3-give-main"><span class="v3-give-tags"><i>GIVEAWAY</i><i class="g2">FROM '+extEsc(String(g.host||'Owner').toUpperCase())+'</i></span><b class="v3-give-name">'+extEsc(g.title)+'</b><span class="v3-give-meta">'+gvMetaHtml(g)+'</span></span><span class="v3-give-btn">'+(g.joined?'Joined':'View')+'</span>';
+ try{gvArtNeed([g])}catch(e){}
 }
 function gvCardHtml(g){
  const host=String(g.host||'Host'),me=gvMe(),mine=!!me&&host.toLowerCase()===me.toLowerCase(),isOwner=gvRoleOf(me)==='owner',feat=gvFeatured();
  let act=g.joined?'<button type="button" class="btn sm gv-on" data-gv-leave="'+(+g.id)+'" title="Click to leave this giveaway">Joined</button>':'<button type="button" class="btn sm" data-gv-join="'+(+g.id)+'">Join</button>';
  if(mine||isOwner)act+='<button type="button" class="btn sm dark" data-gv-end="'+(+g.id)+'">End</button>';
- return '<div class="gv-card'+(g.role==='owner'?' gv-owner':'')+'" data-gv-id="'+(+g.id)+'"><span class="gv-art" aria-hidden="true"><svg viewBox="0 0 96 96"><use href="#i-gift"/></svg></span><div class="gv-main"><div class="gv-tags"><i>GIVEAWAY</i><i class="gv-from">FROM '+extEsc(host.toUpperCase())+'</i>'+(typeof roleTagsHtml==='function'?roleTagsHtml(host):'')+(feat&&+feat.id===+g.id?'<i class="gv-feat" title="Shown on the Home banner">FEATURED</i>':'')+'</div><b class="gv-name">'+extEsc(g.title)+'</b><div class="gv-meta">'+gvMetaHtml(g)+'</div></div><div class="gv-act">'+act+'</div></div>';
+ return '<div class="gv-card'+(g.role==='owner'?' gv-owner':'')+'" data-gv-id="'+(+g.id)+'"><span class="gv-art" aria-hidden="true">'+gvPetArtHtml(g)+'</span><div class="gv-main"><div class="gv-tags"><i>GIVEAWAY</i><i class="gv-from">FROM '+extEsc(host.toUpperCase())+'</i>'+(typeof roleTagsHtml==='function'?roleTagsHtml(host):'')+(feat&&+feat.id===+g.id?'<i class="gv-feat" title="Shown on the Home banner">FEATURED</i>':'')+'</div><b class="gv-name">'+extEsc(g.title)+'</b><div class="gv-meta">'+gvMetaHtml(g)+'</div></div><div class="gv-act">'+act+'</div></div>';
 }
 function gvRenderList(){
  gvHostSync();
  const now=Date.now(),live=GV.list.filter(g=>g&&+g.endsAt>now);
  const list=document.getElementById('gvList');if(list)list.innerHTML=live.map(gvCardHtml).join('');
+ try{gvArtNeed(live)}catch(e){}
  const note=document.getElementById('gvNote');if(note)note.classList.toggle('hidden',live.length>0);
  const stN=document.getElementById('gvStatNow'),stV=document.getElementById('gvStatVal'),stE=document.getElementById('gvStatEnt');
  if(stN)stN.textContent=String(live.length);

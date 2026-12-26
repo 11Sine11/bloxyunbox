@@ -569,6 +569,14 @@ check('leaderboard loads avatars for shared rows by Roblox id', html.includes('f
 
 const tmAct = (() => { const s = html.indexOf('function tmActive(){'), e = html.indexOf('function tmWithdrawMsg(){', s); return s === -1 ? '' : html.slice(s, e); })();
 check('test gems do not count on the leaderboard', tmAct.includes('tmMe.applied') && html.includes("if(typeof tmActive==='function'&&tmActive())return;\n lbEnsurePeriod(Date.now());") && html.includes("if(you&&typeof tmActive==='function'&&tmActive())continue;") && html.includes("try{if(typeof lbResetSelf==='function')lbResetSelf()}catch(e){}"));
+const gvA = html.indexOf('function gvPetArtHtml(g){'), gvB = html.indexOf('function gvRenderBanner(){', gvA);
+if (gvA < 0 || gvB < 0) throw new Error('giveaway pet icon helpers not found');
+const gvIconCtx = { extEsc: (v) => String(v == null ? '' : v).replace(/[&<>"]/g, (c) => '&#' + c.charCodeAt(0) + ';'), cdImgCache: { '12345': 'https://tr.rbxcdn.com/pet.png' }, cdSafeImg: (u) => String(u || ''), walletPetAsset: (x) => String((x && x.asset) || '') || (/triumphant/i.test(String((x && x.name) || '')) ? '12345' : '') };
+vm.createContext(gvIconCtx);
+vm.runInContext(html.slice(gvA, gvB), gvIconCtx);
+const gvHit = vm.runInContext("gvPetArtHtml({title:'Huge Triumphant Eagle'})", gvIconCtx);
+const gvMiss = vm.runInContext("gvPetArtHtml({title:'Mystery Prize'})", gvIconCtx);
+check('giveaway cards and banner show the pet icon instead of a gift', /<img src="https:\/\/tr\.rbxcdn\.com\/pet\.png"/.test(gvHit) && /data-asset="12345"/.test(gvHit) && !/<img/.test(gvMiss) && /#i-gift/.test(gvMiss) && /data-asset=""/.test(gvMiss) && html.includes('+gvPetArtHtml(g)+') && html.split('+gvPetArtHtml(g)+').length - 1 === 2 && html.includes("document.querySelectorAll('#gvList .gv-pimg, #homeGive .gv-pimg')") && html.includes('try{gvArtNeed(live)}catch(e){}') && html.includes('try{gvArtNeed([g])}catch(e){}'), { gvHit, gvMiss });
 
 console.log(failures ? `\n${failures} FAILED` : '\nall client checks passed');
 process.exit(failures ? 1 : 0);
