@@ -1,4 +1,4 @@
-const SITE_VERSION='1.8';
+const SITE_VERSION='1.9';
 const BUILTIN_OWNERS = ['PIZZABOT_123'];
 const OWNER_MAX = 100;
 const TESTER_MAX = 100;
@@ -3673,6 +3673,32 @@ async function handleWalletTip(request, env) {
   return json({ ok: true, to: String(target.username), amount: amount, gems: walletInt(after && after.gems), rev: walletInt(after && after.sync_rev) });
 }
 
+async function handlePetAssets(env) {
+  const data = await getPetValues(env);
+  const assets = {};
+  const put = (name, id) => {
+    const n = String(name || '').trim().toLowerCase();
+    const a = String(id || '').replace(/\D/g, '');
+    if (n && a && !assets[n]) assets[n] = a;
+  };
+  for (const p of data.pets.values()) {
+    const name = String(p.name || '').trim();
+    const thumb = String(p.thumb || '').replace(/\D/g, '');
+    if (!name || !thumb) continue;
+    const base = name.replace(/^(?:(?:shiny|golden|rainbow)\s+)+/i, '').trim() || name;
+    const gold = String(p.gold || '').replace(/\D/g, '') || thumb;
+    put(name, thumb);
+    put(base, thumb);
+    for (const v of PET_VARIANTS) {
+      if (!v.prefix) continue;
+      const art = /golden/i.test(v.prefix) ? gold : thumb;
+      put(v.prefix + ' ' + name, art);
+      put(v.prefix + ' ' + base, art);
+    }
+  }
+  return json({ ok: true, updated: data.at, count: Object.keys(assets).length, assets });
+}
+
 /* ---- Public pet values: live in-game RAP (gems), Cosmic catalogue only as fallback ---- */
 async function handleValues(request, env, url) {
   const q = String(url.searchParams.get('q') || '').trim().toLowerCase();
@@ -3985,6 +4011,9 @@ export default {
     }
     if (url.pathname === '/api/rig') {
       return handleRig(request, env, url);
+    }
+    if (url.pathname === '/api/pets/assets') {
+      return await handlePetAssets(env);
     }
     if (url.pathname === '/api/values') {
       return await handleValues(request, env, url);

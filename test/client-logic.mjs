@@ -549,5 +549,8 @@ check('shared recent games feed keeps own rows and refreshes an open profile onl
 check('shared recent games feed refreshes live rows and drops stale keys', feedScript.includes('var STALE_MS = 10 * 60 * 1000') && feedScript.includes('var REPUBLISH_MS = 4 * 60 * 1000') && feedScript.includes('Date.now() - lastPub > REPUBLISH_MS') && feedScript.includes('localStorage.removeItem(k)'));
 check('logBet wrapper keeps the fifth opts argument', feedScript.includes('function (g, bet, pay, w, opts)') && feedScript.includes('origLog(g, bet, pay, w, opts)'));
 
+const walletCatalog = (() => { const s = html.indexOf('function walletPetCatalogLoad(){'); const e = html.indexOf('function walletPaintPetThumbs(){', s); return s === -1 ? '' : html.slice(s, e); })();
+check('wallet pet icons load from the same-site asset route first', walletCatalog.includes("fetch('/api/pets/assets'") && walletCatalog.includes('pd.assets') && walletCatalog.indexOf("'/api/pets/assets'") < walletCatalog.indexOf('ps99.biggamesapi.io'));
+
 console.log(failures ? `\n${failures} FAILED` : '\nall client checks passed');
 process.exit(failures ? 1 : 0);

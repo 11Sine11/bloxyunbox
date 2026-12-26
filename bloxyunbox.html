@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="1.8"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="1.9"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -2598,7 +2598,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v1.8</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v1.9</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -3888,9 +3888,13 @@ function walletPetIco(x){const a=walletPetAsset(x),u=a&&typeof cdImgCache!=='und
 function walletPetCatalogLoad(){
  if(walletPetAssetLoad)return walletPetAssetLoad;
  if(Date.now()-(+walletPetAssetRetryAt||0)<600000)return Promise.resolve(false);
- walletPetAssetLoad=(typeof cdApi==='function'?cdApi('https://ps99.biggamesapi.io/api/collection/Pets'):Promise.resolve(null)).then(function(pd){
-  const map={};((pd&&pd.data)||[]).forEach(function(p){const cd=(p&&p.configData)||{},name=String((p&&p.configName)||cd.name||'').trim(),m=String(cd.thumbnail||'').match(/(\d{5,})/);if(!name||!m)return;map[walletPetNameKey(name)]=m[1];const base=name.replace(/^(Shiny Golden|Shiny Rainbow|Golden|Rainbow|Shiny)\s+/i,'').trim();if(base&&!map[walletPetNameKey(base)])map[walletPetNameKey(base)]=m[1]});
-  if(Object.keys(map).length<10){walletPetAssetRetryAt=Date.now();return false}
+ function fromList(list){const map={};((list&&list.data)||[]).forEach(function(p){const cd=(p&&p.configData)||{},name=String((p&&p.configName)||cd.name||'').trim(),m=String(cd.thumbnail||'').match(/(\d{5,})/);if(!name||!m)return;map[walletPetNameKey(name)]=m[1];const base=name.replace(/^(Shiny Golden|Shiny Rainbow|Golden|Rainbow|Shiny)\s+/i,'').trim();if(base&&!map[walletPetNameKey(base)])map[walletPetNameKey(base)]=m[1]});return map}
+ walletPetAssetLoad=fetch('/api/pets/assets',{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).catch(function(){return null}).then(function(pd){
+  const map={};if(pd&&pd.ok&&pd.assets&&typeof pd.assets==='object')Object.keys(pd.assets).forEach(function(k){const a=String(pd.assets[k]||'').replace(/\D/g,'');if(k&&a)map[walletPetNameKey(k)]=a});
+  if(Object.keys(map).length>=10)return map;
+  return (typeof cdApi==='function'?cdApi('https://ps99.biggamesapi.io/api/collection/Pets'):Promise.resolve(null)).then(fromList).catch(function(){return {}});
+ }).then(function(map){
+  if(!map||Object.keys(map).length<10){walletPetAssetRetryAt=Date.now();return false}
   WALLET_PET_ASSET_MAP=map;try{localStorage.setItem(WALLET_PET_ASSET_KEY,JSON.stringify({t:Date.now(),map:map}))}catch(e){}return true;
  }).catch(function(){walletPetAssetRetryAt=Date.now();return false}).then(function(ok){walletPetAssetLoad=null;return ok});
  return walletPetAssetLoad;
@@ -5782,6 +5786,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'1.9',date:'December 26, 2026',summary:'Fix wallet pet icons with server pet thumbnails'},
   {version:'1.8',date:'December 26, 2026',summary:'Keep Recent games feed alive and clear stale entries'},
   {version:'1.7',date:'December 26, 2026',summary:'Recent games feed updates live for all players'},
   {version:'1.6',date:'December 26, 2026',summary:'Show shared Shop listings from all players'},

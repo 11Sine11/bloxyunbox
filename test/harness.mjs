@@ -386,6 +386,13 @@ check('values API lists all six variants for a Huge, Titanic or Gargantuan pet',
   r.json.pets.some((p) => p.variant === 'Shiny Rainbow' && p.value === 68860000000) && r.json.pets.some((p) => p.variant === 'Shiny Golden' && p.value > 0),
   r.json.pets);
 
+r = await call('/api/pets/assets');
+check('pets assets API returns thumbnails for wallet pets',
+  r.status === 200 && r.json.ok === true && r.json.assets &&
+  r.json.assets['huge cat'] === '111' && r.json.assets['titanic hippomint'] === '222' &&
+  r.json.assets['golden huge cat'] === '777' && r.json.assets['gargantuan super cat'] === '444',
+  { count: r.json.count, huge: r.json.assets && r.json.assets['huge cat'], golden: r.json.assets && r.json.assets['golden huge cat'] });
+
 // ── RAP pricing for every variant, gems 1:1, missing/zero-RAP/chroma estimated, long names kept ──
 const VAR_SESSION = { Authorization: 'Bearer ' + sessionToken('7007007', 'VariantOwner') };
 const wait = (ms) => new Promise((res) => setTimeout(res, ms));
