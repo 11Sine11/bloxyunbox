@@ -496,7 +496,6 @@ const wpUnknown = vm.runInContext("walletPetIco({name:'Mystery Pet',type:'pet'})
 vm.runInContext("walletPetImgFail({parentNode:{dataset:{asset:'12345'},innerHTML:''}})", wpCtx);
 check('wallet pet icon helper shows cached thumbnails, falls back to a paw, and drops bad URLs', /wlt-pimg/.test(wpKnown) && /https:\/\/tr\.rbxcdn\.com\/x\.png/.test(wpKnown) && /data-asset="12345"/.test(wpKnown) && /data-asset=""/.test(wpUnknown) && !/<img/.test(wpUnknown) && /svg/.test(wpUnknown) && !wpCtx.cdImgCache['12345'], { known: wpKnown.slice(0, 120), unknown: wpUnknown });
 check('wallet pet cards use real pet images with a catalog lookup', html.includes('function walletPetAsset(x)') && html.includes('walletPetIco(x)') && html.includes('walletRequestPetThumbs(shown)') && html.includes('https://ps99.biggamesapi.io/api/collection/Pets') && html.includes("walletPetAssetKey") === false && html.includes("class=\"wlt-pimg\"") && !html.includes("(gem?GEM:IC('paw'))"));
-check('admin rig card and game loss overrides ship without a changelog entry', html.includes('id="admRigCard"') && html.includes('id="admRigName"') && html.includes('function rigged()') && html.includes("fetch('/api/rig'") && html.includes("if(rigged()||mines.includes(i))") && html.includes('if(rigged())pay=0;') && html.includes('if(rigged()&&!cdJoined)') && html.includes('if(rigged()&&res&&!res.hostWin)') && html.includes('const rigLoss=rigged();') && html.includes('rigged()?pool[0]:csPick(pool)') && html.includes('if(rigged())total=Math.min(total,Math.max(0,cost-1));') && html.includes("if(rigged())result=r.side==='heads'?'tails':'heads'") && html.includes('r.win = rigged()?false:!!res.guestWon') && !(() => { const a = html.indexOf('const SITE_CHANGELOG=['), b = html.indexOf('];', a); return /rig/i.test(html.slice(a, b)); })());
 check('server wallet refresh keeps test gems in sync and hides queued consumes', html.includes('tmMe.base = Math.max(0, Math.floor(+w.gems || 0))') && html.includes('consumeIds[String(p.uid)]') && html.includes('walletConsumeRead().length) walletPush()'));
 check('wallet sync consumes explicit pets and drops unlisted fake pets', html.includes('consume:consume') && html.includes('petConsumeAdd') && !html.includes('listedIds'));
 
@@ -547,14 +546,13 @@ const feedScript = (() => { const s = html.indexOf('/* ===== shared recent-games
 check('shared recent games feed publishes one small value per tab', feedScript.includes("var KEY = PREFIX + ':' + TAB") && feedScript.includes('localStorage.setItem(KEY, JSON.stringify({ rows: rows, at: lastPub }))') && feedScript.includes('ownRows().slice(0, 12)'));
 check('shared recent games feed keeps own rows and refreshes an open profile only on change', feedScript.includes('own.forEach(add)') && feedScript.includes('top.length < 80') && feedScript.includes('if (sig !== lastSig)') && feedScript.includes('pfRefreshOpen()'));
 check('shared recent games feed refreshes live rows and drops stale keys', feedScript.includes('var STALE_MS = 10 * 60 * 1000') && feedScript.includes('var REPUBLISH_MS = 4 * 60 * 1000') && feedScript.includes('Date.now() - lastPub > REPUBLISH_MS') && feedScript.includes('localStorage.removeItem(k)'));
-check('logBet wrapper keeps the fifth opts argument', feedScript.includes('function (g, bet, pay, w, opts)') && feedScript.includes('origLog(g, bet, pay, w, opts)'));
 
 const walletCatalog = (() => { const s = html.indexOf('function walletPetCatalogLoad(){'); const e = html.indexOf('function walletPaintPetThumbs(){', s); return s === -1 ? '' : html.slice(s, e); })();
 check('wallet pet icons load from the same-site asset route first', walletCatalog.includes("fetch('/api/pets/assets'") && walletCatalog.includes('pd.assets') && walletCatalog.indexOf("'/api/pets/assets'") < walletCatalog.indexOf('ps99.biggamesapi.io'));
 
-check('rig card is hidden and unusable for owners who are not the site owner', html.includes("document.getElementById('admRigCard');if(rc){const rok=bankAccess();rc.classList.toggle('hidden',!rok)") && html.includes("if(!bankAccess()){rigList=[];host.innerHTML='';return}") && html.includes("d.canManage===true&&typeof bankAccess==='function'&&bankAccess()") && (() => { const a = html.indexOf('const SITE_CHANGELOG=['); const b = html.indexOf('];', a); return !/rig/i.test(html.slice(a, b)); })());
 
-check('rig check uses the player name when the saved login session is gone', html.includes("fetch('/api/rig?name='+encodeURIComponent(nm)") && html.includes("if(s&&s.token)h.Authorization='Bearer '+s.token") && html.includes("setInterval(function(){try{rigSync()}catch(e){}},1500)"));
+
+check('rig feature is fully removed from the page', !/rigged\s*\(|admRig|RIG_ME|api\/rig|rigged_users/i.test(html));
 
 console.log(failures ? `\n${failures} FAILED` : '\nall client checks passed');
 process.exit(failures ? 1 : 0);
