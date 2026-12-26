@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="1.7"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="1.8"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -2598,7 +2598,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v1.7</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v1.8</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -5782,6 +5782,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'1.8',date:'December 26, 2026',summary:'Keep Recent games feed alive and clear stale entries'},
   {version:'1.7',date:'December 26, 2026',summary:'Recent games feed updates live for all players'},
   {version:'1.6',date:'December 26, 2026',summary:'Show shared Shop listings from all players'},
   {version:'1.5',date:'December 26, 2026',summary:'Add owner-only /delete chat command'},
@@ -8415,12 +8416,30 @@ html.guest-locked #rbxModal{z-index:100000}
 /* ===== shared recent-games feed: every player's bets, not just your own ===== */
 (function () {
   var PREFIX = 'bloxyFeedV1';
-  var LEGACY = PREFIX;
+  var STALE_MS = 10 * 60 * 1000;
+  var REPUBLISH_MS = 4 * 60 * 1000;
   var TAB = (typeof rainTabId === 'function') ? rainTabId() : ('tab-' + Math.random().toString(36).slice(2, 10));
   var KEY = PREFIX + ':' + TAB;
+  var lastPub = 0, lastSig = null;
   function readRaw(key) { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return null; } }
-  function readLegacy() { var o = readRaw(LEGACY); return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {}; }
-  function readMine(key) { var o = readRaw(key); return (o && typeof o === 'object') ? o : null; }
+  function stamp(r) { return r ? [r.t, r.g, r.bet].join('|') : ''; }
+  function myName() { try { var u = rbxGet(); return (u && u.name) || 'Player'; } catch (e) { return 'Player'; } }
+  function ownRows() {
+    try { return ((typeof FEED !== 'undefined' && FEED) || []).filter(function (r) { return !!(r && r.you); }); }
+    catch (e) { return []; }
+  }
+  function migrateLegacy() {
+    try {
+      var old = readRaw(PREFIX);
+      if (!old || typeof old !== 'object' || Array.isArray(old)) return;
+      for (var t in old) {
+        if (t === TAB) continue;
+        var rows = Array.isArray(old[t]) ? old[t].slice(0, 12) : [];
+        if (rows.length) localStorage.setItem(PREFIX + ':old-' + String(t).slice(0, 40), JSON.stringify({ rows: rows, at: Date.now() }));
+      }
+      localStorage.removeItem(PREFIX);
+    } catch (e) {}
+  }
   function feedKeys() {
     var out = [];
     try {
@@ -8432,22 +8451,14 @@ html.guest-locked #rbxModal{z-index:100000}
     if (out.indexOf(KEY) === -1) out.push(KEY);
     return out;
   }
-  function stamp(r) { return r ? [r.t, r.g, r.bet].join('|') : ''; }
-  function myName() { try { var u = rbxGet(); return (u && u.name) || 'Player'; } catch (e) { return 'Player'; } }
-  function ownRows() {
-    try { return ((typeof FEED !== 'undefined' && FEED) || []).filter(function (r) { return !!(r && r.you); }); }
-    catch (e) { return []; }
-  }
   function merged() {
-    var out = [], seen = {}, keys = feedKeys(), own = ownRows();
+    var out = [], seen = {}, keys = feedKeys(), own = ownRows(), now = Date.now();
     function add(r) { var k = stamp(r); if (!r || !k || seen[k]) return; seen[k] = 1; out.push(r); }
     own.forEach(add);
-    /* old single-object feed from open tabs of the previous build */
-    var legacy = readLegacy();
-    for (var t in legacy) { if (t === TAB) continue; (Array.isArray(legacy[t]) ? legacy[t] : []).forEach(add); }
     for (var i = 0; i < keys.length; i++) {
-      var o = readMine(keys[i]);
-      if (!o) continue;
+      var k = keys[i], o = readRaw(k);
+      if (!o || typeof o !== 'object') continue;
+      if (k !== KEY && o.at && now - (+o.at || 0) > STALE_MS) { try { localStorage.removeItem(k); } catch (e) {} continue; }
       var rows = Array.isArray(o.rows) ? o.rows : (Array.isArray(o) ? o : []);
       rows.forEach(add);
     }
@@ -8458,6 +8469,7 @@ html.guest-locked #rbxModal{z-index:100000}
     top.sort(function (a, b) { return (+b.t || 0) - (+a.t || 0); });
     return top;
   }
+  function signature(list) { return list.map(stamp).join(','); }
   function publish() {
     try {
       var rows = ownRows().slice(0, 12).map(function (r) {
@@ -8467,17 +8479,24 @@ html.guest-locked #rbxModal{z-index:100000}
       });
       if (!rows.length) return;
       /* one small value per tab; the live sync limit is 20 KB per value */
-      localStorage.setItem(KEY, JSON.stringify({ rows: rows, at: Date.now() }));
+      lastPub = Date.now();
+      localStorage.setItem(KEY, JSON.stringify({ rows: rows, at: lastPub }));
     } catch (e) {}
   }
   function refresh() {
     try {
       if (typeof FEED === 'undefined') return;
-      FEED = merged();
+      var next = merged(), sig = signature(next);
+      FEED = next;
       if (typeof renderFeed === 'function') renderFeed();
-      if (typeof pfRefreshOpen === 'function') pfRefreshOpen();
+      if (sig !== lastSig) {
+        lastSig = sig;
+        if (typeof pfRefreshOpen === 'function') pfRefreshOpen();
+      }
+      if (ownRows().length && Date.now() - lastPub > REPUBLISH_MS) publish();
     } catch (e) {}
   }
+  migrateLegacy();
   var origLog = window.logBet;
   if (typeof origLog === 'function') window.logBet = function (g, bet, pay, w, opts) { origLog(g, bet, pay, w, opts); publish(); refresh(); };
   window.addEventListener('storage', function (e) { var k = String(e && e.key || ''); if (k.indexOf(PREFIX) === 0) refresh(); });

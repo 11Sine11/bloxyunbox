@@ -544,8 +544,9 @@ check('upgrader win pays every selected prize pet and copy', upPay === '[3,40,2,
 check('upgrader win pays all selected prizes through the payout helper', html.includes('uxWinTargetPets(targetPets)') && html.includes('gotPets.push(it)') && html.includes('wpetValue=gotPets.reduce') && !/\buxTargetPet\b/.test(html));
 
 const feedScript = (() => { const s = html.indexOf('/* ===== shared recent-games feed'); const e = html.indexOf('</script>', s); return s === -1 ? '' : html.slice(s, e); })();
-check('shared recent games feed publishes one small value per tab', feedScript.includes("var KEY = PREFIX + ':' + TAB") && feedScript.includes("localStorage.setItem(KEY, JSON.stringify({ rows: rows, at: Date.now() }))") && feedScript.includes('rows.slice(0, 12)') === false && feedScript.includes('ownRows().slice(0, 12)'));
-check('shared recent games feed keeps own rows and refreshes an open profile', feedScript.includes('own.forEach(add)') && feedScript.includes('top.length < 80') && feedScript.includes('if (typeof pfRefreshOpen === \'function\') pfRefreshOpen()'));
+check('shared recent games feed publishes one small value per tab', feedScript.includes("var KEY = PREFIX + ':' + TAB") && feedScript.includes('localStorage.setItem(KEY, JSON.stringify({ rows: rows, at: lastPub }))') && feedScript.includes('ownRows().slice(0, 12)'));
+check('shared recent games feed keeps own rows and refreshes an open profile only on change', feedScript.includes('own.forEach(add)') && feedScript.includes('top.length < 80') && feedScript.includes('if (sig !== lastSig)') && feedScript.includes('pfRefreshOpen()'));
+check('shared recent games feed refreshes live rows and drops stale keys', feedScript.includes('var STALE_MS = 10 * 60 * 1000') && feedScript.includes('var REPUBLISH_MS = 4 * 60 * 1000') && feedScript.includes('Date.now() - lastPub > REPUBLISH_MS') && feedScript.includes('localStorage.removeItem(k)'));
 check('logBet wrapper keeps the fifth opts argument', feedScript.includes('function (g, bet, pay, w, opts)') && feedScript.includes('origLog(g, bet, pay, w, opts)'));
 
 console.log(failures ? `\n${failures} FAILED` : '\nall client checks passed');
