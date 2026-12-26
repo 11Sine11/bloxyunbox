@@ -873,6 +873,18 @@ const bDepPet = (await call('/api/wallet', { headers: PB.auth })).json.wallet.pe
 r = await call('/api/wallet/sync', { method: 'POST', headers: PB.auth, body: { gems: 0, wagered: 0, consume: [bDepPet.uid], pets: [] } });
 check('explicit sync consume removes a deposited pet', r.json.ok === true && !r.json.wallet.pets.some((p) => p.uid === 'dep-b-pet-consume'), r.json.wallet.pets);
 
+await call('/api/bot/deposit', { method: 'POST', headers: BOT, body: { deposits: [{ uuid: 'b-pet-hold', roblox_id: '7007208', username: 'PetOwnerB', pet: 'Huge Bandana Shiba', pt: 1, sh: false, source: 'trade' }] } });
+const bHoldPet = (await call('/api/wallet', { headers: PB.auth })).json.wallet.pets.find((p) => p.uid === 'dep-b-pet-hold');
+const poolPre = ((await call('/api/upgrader/pets')).json.pets || []).find((p) => p.name === 'Golden Huge Bandana Shiba');
+r = await call('/api/wallet/sync', { method: 'POST', headers: PB.auth, body: { gems: 0, wagered: 0, consume: [{ uid: bHoldPet.uid, hold: true }], pets: [] } });
+const poolPost = ((await call('/api/upgrader/pets')).json.pets || []).find((p) => p.name === 'Golden Huge Bandana Shiba');
+check('a consumed wallet pet is held aside in the bot inventory pool', r.json.ok === true && (poolPost ? poolPost.count : 0) === (poolPre ? poolPre.count : 0) + 1, { before: poolPre, after: poolPost });
+await call('/api/bot/deposit', { method: 'POST', headers: BOT, body: { deposits: [{ uuid: 'b-pet-list', roblox_id: '7007208', username: 'PetOwnerB', pet: 'Huge Bandana Shiba', pt: 1, sh: false, source: 'trade' }] } });
+const bListPet = (await call('/api/wallet', { headers: PB.auth })).json.wallet.pets.find((p) => p.uid === 'dep-b-pet-list');
+r = await call('/api/wallet/sync', { method: 'POST', headers: PB.auth, body: { gems: 0, wagered: 0, consume: [{ uid: bListPet.uid, hold: false }], pets: [] } });
+const poolList = ((await call('/api/upgrader/pets')).json.pets || []).find((p) => p.name === 'Golden Huge Bandana Shiba');
+check('a shop listing consume does not add a held inventory copy', r.json.ok === true && (poolList ? poolList.count : 0) === (poolPost ? poolPost.count : 0), { before: poolPost, after: poolList });
+
 const AFFO = await mkWallet('7007209', 'AffOwner');
 const AFFS = await mkWallet('7007210', 'AffSupporter');
 r = await call('/api/affiliates', { method: 'POST', headers: AFFO.session, body: { action: 'create', code: 'SECURECODE', lv: 10 } });

@@ -436,7 +436,7 @@ check('promo codes load and redeem through the shared server', html.includes("fe
 
 check('upgrader win records staked pets for the consume sync', html.includes("uxPendingAdd(uxS==='pets'?stakedPets:[])") && !html.includes('uxPendingAdd(!win&&'));
 check('staked pets in games are queued for consume sync', html.includes('petConsumeAdd(cdMatchPetItems)') && html.includes('petConsumeAdd(r.pets)') && html.includes('petConsumeAdd(room.pets)') && html.includes('bloxyConsumePetsV1'));
-check('Color Dice forfeit and Shop listings do not restore pets', html.includes('petConsumeAdd([pet])') && html.includes('petConsumeRemove([l.ownerItemId])') && html.includes("cdMatchPetStake&&cdMatchPetItems.length&&typeof petConsumeAdd==='function'"));
+check('Color Dice forfeit and Shop listings do not restore pets', html.includes("petConsumeAdd([pet],'listing')") && html.includes('petConsumeRemove([l.ownerItemId])') && html.includes("cdMatchPetStake&&cdMatchPetItems.length&&typeof petConsumeAdd==='function'"));
 check('client sync sends wallet revision and handles stale tabs', html.includes('rev:walletRev') && html.includes("e.code === 'wallet_stale'") && html.includes('consume:consume'));
 check('test gems stay separate from synced gems', html.includes('function tmRealGems()') && html.includes("if(next>0&&cur<=0&&tmMe.base==null)tmMe.base") && html.includes('walletRev=Math.max(0,Math.floor(+r.rev)||0)'));
 check('server wallet refresh keeps test gems in sync and hides queued consumes', html.includes('tmMe.base = Math.max(0, Math.floor(+w.gems || 0))') && html.includes('consumeIds[String(p.uid)]') && html.includes('walletConsumeRead().length) walletPush()'));

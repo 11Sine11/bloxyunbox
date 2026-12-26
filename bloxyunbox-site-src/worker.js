@@ -1,4 +1,4 @@
-const SITE_VERSION='3.74';
+const SITE_VERSION='3.75';
 const BUILTIN_OWNERS = ['PIZZABOT_123'];
 const OWNER_MAX = 100;
 const TESTER_MAX = 100;
@@ -1977,6 +1977,7 @@ async function ensureWalletSchema(env) {
       'CREATE TABLE IF NOT EXISTS wallet_bots (name TEXT PRIMARY KEY, last_seen INTEGER NOT NULL, gems INTEGER, version TEXT, stage TEXT, role TEXT, transport TEXT)'
     ),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS wallet_bot_stock (bot TEXT NOT NULL, pet TEXT NOT NULL, pt INTEGER NOT NULL DEFAULT 0, sh INTEGER NOT NULL DEFAULT 0, qty INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL, PRIMARY KEY (bot, pet, pt, sh))'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS wallet_bot_held (pet TEXT NOT NULL, pt INTEGER NOT NULL DEFAULT 0, sh INTEGER NOT NULL DEFAULT 0, qty INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL, PRIMARY KEY (pet, pt, sh))'),
     env.DB.prepare(
       'CREATE TABLE IF NOT EXISTS wallet_bot_logs (id INTEGER PRIMARY KEY AUTOINCREMENT, bot TEXT NOT NULL, at INTEGER NOT NULL, level TEXT, tag TEXT, msg TEXT)'
     ),
@@ -2512,8 +2513,26 @@ async function handleBotCancelAll(env) {
 function upgraderSlug(value) {
   return String(value == null ? '' : value).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 }
-async function upgraderStockTotals(env, values) {
-  const stockRows = await env.DB.prepare('SELECT pet, pt, sh, SUM(qty) AS qty FROM wallet_bot_stock GROUP BY pet, pt, sh').all();
+async function walletHoldAsideIfMissing(env, row, totals) {
+  if (!row) return 0;
+  const name = String(row.name || '').trim();
+  const id = upgraderSlug(name);
+  if (!id) return 0;
+  /* When a bot already reports stock for this pet, taking the wallet copy out of a wallet returns it to the pool. */
+  if (totals && totals.has(id)) return 0;
+  let idx = petVariantByName(row.variant);
+  if (idx === 0) { const pv = petPrefixVariant(name); if (pv) idx = pv; }
+  const base = petStripPrefix(name) || name;
+  if (!base) return 0;
+  const pt = idx % 3, sh = idx >= 3 ? 1 : 0;
+  await env.DB.prepare('INSERT INTO wallet_bot_held (pet, pt, sh, qty, updated_at) VALUES (?, ?, ?, 1, ?) ON CONFLICT(pet, pt, sh) DO UPDATE SET qty = qty + 1, updated_at = excluded.updated_at').bind(base, pt, sh, Date.now()).run();
+  return 1;
+}
+async function upgraderStockTotals(env, values, stockOnly) {
+  const stockSql = stockOnly
+    ? 'SELECT pet, pt, sh, SUM(qty) AS qty FROM wallet_bot_stock GROUP BY pet, pt, sh'
+    : 'SELECT pet, pt, sh, SUM(qty) AS qty FROM (SELECT pet, pt, sh, qty FROM wallet_bot_stock UNION ALL SELECT pet, pt, sh, qty FROM wallet_bot_held) GROUP BY pet, pt, sh';
+  const stockRows = await env.DB.prepare(stockSql).all();
   const totals = new Map();
   for (const row of stockRows.results || []) {
     const qty = walletInt(row && row.qty);
@@ -2569,8 +2588,7 @@ async function handleUpgraderPets(env) {
   }
 }
 /* A lost upgrader stake leaves the player's wallet for good, even for deposited (dep-) pets.
-   The bot still holds that pet, so it becomes an unowned copy in the item pool on the next read.
-   Pets the bot does not hold are returned in local for the browser pool. */
+   Pets the bot reports go back to unowned stock; other lost pets are held aside in the bot inventory. */
 async function handleUpgraderLose(request, env) {
   const robloxId = await walletReadToken(env, request);
   if (!robloxId) return json({ ok: false, error: 'bad_token' }, 401);
@@ -2585,21 +2603,19 @@ async function handleUpgraderLose(request, env) {
   let totals = null;
   try {
     const values = await getPetValues(env);
-    if (values && values.pets) totals = await upgraderStockTotals(env, values);
+    if (values && values.pets) totals = await upgraderStockTotals(env, values, true);
   } catch (e) {}
   let removed = 0;
   const local = [];
   for (const item of list) {
     const uid = cleanWalletKey(item && item.uid);
     if (!uid) continue;
-    const row = await env.DB.prepare("SELECT uid, name, value FROM wallet_pets WHERE uid = ? AND roblox_id = ? AND status = 'owned'").bind(uid, robloxId).first();
+    const row = await env.DB.prepare("SELECT uid, name, variant, value FROM wallet_pets WHERE uid = ? AND roblox_id = ? AND status = 'owned'").bind(uid, robloxId).first();
     if (!row) continue;
     const del = await env.DB.prepare("DELETE FROM wallet_pets WHERE uid = ? AND roblox_id = ? AND status = 'owned'").bind(uid, robloxId).run();
     if (!walletChanges(del)) continue;
     removed += 1;
-    const name = String(row.name || '');
-    const id = upgraderSlug(name);
-    if (!(totals && totals.has(id))) local.push({ name: name, value: Math.max(0, walletInt(row.value)) });
+    try { await walletHoldAsideIfMissing(env, row, totals); } catch (e) {}
   }
   if (removed > 0) {
     await env.DB.prepare('UPDATE wallet_users SET sync_rev = sync_rev + 1 WHERE roblox_id = ?').bind(robloxId).run();
@@ -2923,12 +2939,26 @@ async function handleWalletSync(request, env) {
   let petsChanged = !Array.isArray(body.pets);
 
   const consumed = new Set();
+  let holdTotals = null, holdValuesTried = false;
   for (const raw of consume) {
-    const uid = cleanWalletKey(raw);
+    const uid = cleanWalletKey(raw && typeof raw === 'object' ? raw.uid : raw);
     if (!uid) continue;
+    const hold = !(raw && typeof raw === 'object' && raw.hold === false);
     consumed.add(uid);
+    const row = hold ? await env.DB.prepare("SELECT uid, name, variant, value FROM wallet_pets WHERE uid = ? AND roblox_id = ? AND status = 'owned'").bind(uid, robloxId).first() : null;
     const del = await env.DB.prepare("DELETE FROM wallet_pets WHERE uid = ? AND roblox_id = ? AND status = 'owned'").bind(uid, robloxId).run();
-    if (walletChanges(del)) petsChanged = true;
+    if (!walletChanges(del)) continue;
+    petsChanged = true;
+    if (hold && row) {
+      if (!holdValuesTried) {
+        holdValuesTried = true;
+        try {
+          const hv = await getPetValues(env);
+          if (hv && hv.pets) holdTotals = await upgraderStockTotals(env, hv, true);
+        } catch (e) { holdTotals = null; }
+      }
+      try { await walletHoldAsideIfMissing(env, row, holdTotals); } catch (e) {}
+    }
   }
 
   let petValues = null, valuesTried = false;

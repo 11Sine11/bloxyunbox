@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.74"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.75"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -2578,7 +2578,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.74</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.75</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -3813,9 +3813,9 @@ function walletMaxGems(){if(rbxNeedVerify())return;if(tmHeld()>0){toast(tmWithdr
 /* ===== live wallet: deposits and withdrawals handled by the Roblox bots ===== */
 var WALLET_LIVE=false, walletToken='', walletRev=0, walletSyncTimer=null, walletSyncBusy=false, walletSyncQueued=false, walletPollTimer=null;
 function walletConsumeKey(){try{var u=rbxGet();return 'bloxyConsumePetsV1:'+(u&&u.id?String(u.id):'guest')}catch(e){return 'bloxyConsumePetsV1:guest'}}
-function walletConsumeRead(){try{var o=JSON.parse(localStorage.getItem(walletConsumeKey())||'[]');return Array.isArray(o)?o.filter(function(x){return x&&x.uid}).map(function(x){return {uid:String(x.uid),name:String(x.name||''),value:Math.max(0,Math.floor(+x.value||0))}}):[]}catch(e){return[]}}
+function walletConsumeRead(){try{var o=JSON.parse(localStorage.getItem(walletConsumeKey())||'[]');return Array.isArray(o)?o.filter(function(x){return x&&x.uid}).map(function(x){return {uid:String(x.uid),name:String(x.name||''),value:Math.max(0,Math.floor(+x.value||0)),reason:String(x.reason||'lost')}}):[]}catch(e){return[]}}
 function walletConsumeWrite(list){try{if(list&&list.length)localStorage.setItem(walletConsumeKey(),JSON.stringify(list));else localStorage.removeItem(walletConsumeKey())}catch(e){}}
-function petConsumeAdd(list){var cur=walletConsumeRead(),seen={};cur.forEach(function(x){seen[x.uid]=1});(Array.isArray(list)?list:[]).forEach(function(x){if(!x)return;var uid=String(x.id||x.uid||'');if(!uid||seen[uid])return;seen[uid]=1;cur.push({uid:uid,name:String(x.name||''),value:Math.max(0,Math.floor(+x.value||0))})});walletConsumeWrite(cur);return cur.length}
+function petConsumeAdd(list,reason){var cur=walletConsumeRead(),seen={};cur.forEach(function(x){seen[x.uid]=1});(Array.isArray(list)?list:[]).forEach(function(x){if(!x)return;var uid=String(x.id||x.uid||'');if(!uid||seen[uid])return;seen[uid]=1;cur.push({uid:uid,name:String(x.name||''),value:Math.max(0,Math.floor(+x.value||0)),reason:String(reason||'lost')})});walletConsumeWrite(cur);return cur.length}
 function petConsumeRemove(uids){var drop={};(Array.isArray(uids)?uids:[]).forEach(function(id){if(id)drop[String(id)]=1});var cur=walletConsumeRead().filter(function(x){return !drop[x.uid]});walletConsumeWrite(cur);return cur.length}
 function gameRake5(amount){return Math.floor(Math.max(0,Math.floor(+amount||0))*5/100)}
 function gameReport(game,stake,payout,opts){
@@ -4018,11 +4018,11 @@ function walletPushNow(){
   var pets = items.filter(function(x){ return x && x.type !== 'gem'; }).map(function(x){
     return {uid:String(x.id), name:String(x.name), variant:walletVariantOf(x.name), value:Math.max(0, Math.floor(+x.value || 0))};
   });
-  var consume = walletConsumeRead().map(function(x){ return x.uid; });
+  var consume = walletConsumeRead().map(function(x){ return {uid:x.uid,hold:x.reason!=='listing'}; });
   try {
     if (typeof uxPendingRead === 'function') {
       var up = uxPendingRead();
-      if (up && Array.isArray(up.pets)) up.pets.forEach(function(x){ var u = String((x && (x.uid || x.id)) || ''); if (u && consume.indexOf(u) === -1) consume.push(u); });
+      if (up && Array.isArray(up.pets)) up.pets.forEach(function(x){ var u = String((x && (x.uid || x.id)) || ''); if (u && !consume.some(function(c){ return c && c.uid === u; })) consume.push({uid:u,hold:true}); });
     }
   } catch(e) {}
   var realGems = typeof tmRealGems === 'function' ? tmRealGems() : Math.max(0, Math.floor(wallet) - (typeof tmHeld === 'function' ? tmHeld() : 0));
@@ -4030,7 +4030,7 @@ function walletPushNow(){
     .then(function(r){
       walletSyncBusy = false;
       if (r && r.wallet && r.wallet.rev != null) walletRev = Math.max(0, Math.floor(+r.wallet.rev) || 0);
-      if (consume.length) { try { walletConsumeWrite(walletConsumeRead().filter(function(x){ return consume.indexOf(x.uid) === -1; })); } catch(e) {} }
+      if (consume.length) { try { walletConsumeWrite(walletConsumeRead().filter(function(x){ return !consume.some(function(c){ return c && c.uid === x.uid; }); })); } catch(e) {} }
       if (walletSyncQueued) { walletSyncQueued = false; walletPush(); }
     })
     .catch(function(e){
@@ -4487,7 +4487,7 @@ function listMarketPet(i){
  if(!(price>0))return toast('Find a pet with a Cosmic Value before listing it');
  const asset=String(pet.asset||(cosmic&&cosmic.asset)||'').replace(/\D/g,''),ownerItemId=pet.id||(pet.id='pet-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7)),cat=(cosmic&&cosmic.cat)||shopCatFromName(name),now=Date.now();
  marketListings.unshift({id:'listing-'+now.toString(36)+'-'+Math.random().toString(36).slice(2,7),ownerItemId,name,variant,cat,asset,value:price,price,stock:1,seller:u,listedAt:now,updatedAt:now});
- if(typeof petConsumeAdd==='function')try{petConsumeAdd([pet])}catch(e){}
+ if(typeof petConsumeAdd==='function')try{petConsumeAdd([pet],'listing')}catch(e){}
  items.splice(i,1);if(typeof walletSel!=='undefined'&&walletSel.delete)walletSel.delete(ownerItemId);
  saveMarket();persist();renderMarketplace();toast(name+' listed in the Shop for '+shopShort(price)+' gems');
 }
@@ -5616,6 +5616,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'3.75',date:'December 26, 2026',summary:'Hold lost pets aside in the bot inventory'},
   {version:'3.74',date:'December 26, 2026',summary:'Reset changelog'}
 ];
 const SITE_VERSION=(document.querySelector('meta[name="site-version"]')||{}).content||SITE_CHANGELOG[0].version;
