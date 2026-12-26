@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.51"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.52"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -2598,7 +2598,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.51</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.52</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -5750,6 +5750,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'3.52',date:'December 26, 2026',summary:'Giveaway prize pet is locked to one live giveaway'},
   {version:'3.51',date:'December 26, 2026',summary:'Anyone can host a giveaway with a wallet pet'},
   {version:'3.50',date:'December 26, 2026',summary:'Withdraw button joins the withdraw queue'},
   {version:'3.49',date:'December 26, 2026',summary:'Retry Roblox checks so sign-in works on the first try'},
@@ -11762,7 +11763,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 </script>
 <script>
 /* ===== Giveaways: shared live list, owner-only Home banner, join and host (v2.55) ===== */
-var GV={list:[],busy:false,viewer:null,syncing:false};
+var GV={list:[],busy:false,viewer:null,featured:null,syncing:false};
 function gvMe(){const u=(typeof rbxGet==='function')?rbxGet():null;return u&&u.name?String(u.name):''}
 function gvRoleOf(name){const n=String(name||'');if(!n)return '';const me=gvMe(),mine=!!me&&n.toLowerCase()===me.toLowerCase(),v=(mine&&GV.viewer&&GV.viewer.verified&&String(GV.viewer.name||'').toLowerCase()===me.toLowerCase())?GV.viewer:null;if(v&&v.owner)return 'owner';if(mine&&typeof ownerAccess==='function'&&ownerAccess())return 'owner';if(typeof ownerIs==='function'&&ownerIs(n))return 'owner';if(typeof devIs==='function'&&devIs(n))return 'dev';if(typeof staffIs==='function'&&staffIs(n))return 'staff';return ''}
 /* Any verified Roblox player can host; a live session is needed too because the server checks the session name. */
@@ -11789,7 +11790,7 @@ function gvHostSync(){
 function gvLeft(ms){if(ms<=0)return 'Ended';const m=Math.floor(ms/60000),d=Math.floor(m/1440),h=Math.floor((m%1440)/60),mm=m%60;if(d>0)return d+'d '+h+'h left';if(h>0)return h+'h '+mm+'m left';return Math.max(1,mm)+'m left'}
 function gvVal(v){v=Math.max(0,Math.floor(+v||0));if(!v)return '';try{return String(short(v)).toUpperCase()}catch(e){return String(v)}}
 function gvMetaHtml(g){let h='';const val=gvVal(g.value),n=Math.max(0,Math.floor(+g.entries||0)),lv=Math.max(1,Math.floor(+g.minLevel||1));if(val)h+='<em>'+IC('gem','gem')+extEsc(val)+'</em>';h+='<em>'+IC('clock')+extEsc(gvLeft(+g.endsAt-Date.now()))+'</em>';h+='<em>'+IC('users')+extEsc(String(n))+' '+(n===1?'entry':'entries')+'</em>';if(lv>1)h+='<em>'+IC('lock')+'Level '+extEsc(String(lv))+'+</em>';return h}
-function gvFeatured(){const now=Date.now(),live=(GV.list||[]).filter(g=>g&&+g.endsAt>now);return live.find(g=>g.role==='owner')||live[0]||null}
+function gvFeatured(){const now=Date.now(),live=(GV.list||[]).filter(g=>g&&+g.endsAt>now);if(GV.featured!=null)return live.find(g=>+g.id===+GV.featured)||null;return live.find(g=>g.role==='owner')||live[0]||null}
 function gvRenderBanner(){
  const btn=document.getElementById('homeGive');if(!btn)return;
  const g=gvFeatured();
@@ -11814,7 +11815,7 @@ function gvRenderList(){
  if(stE)stE.textContent=String(live.reduce((a,g)=>a+Math.max(0,+g.entries||0),0));
 }
 function gvRender(){try{gvRenderBanner()}catch(e){}try{gvRenderList()}catch(e){}}
-function gvApply(d){if(!d||d.ok!==true||!Array.isArray(d.giveaways))return false;GV.list=d.giveaways;GV.viewer=d.viewer||null;gvRender();return true}
+function gvApply(d){if(!d||d.ok!==true||!Array.isArray(d.giveaways))return false;GV.list=d.giveaways;GV.viewer=d.viewer||null;GV.featured=(d.featured==null?null:(+d.featured||0));gvRender();return true}
 async function gvSync(){
  if(GV.syncing)return false;GV.syncing=true;
  try{const r=await fetch('/api/giveaways',{cache:'no-store',headers:authHeaders({'Accept':'application/json'})});if(!r.ok)return false;const d=await r.json().catch(()=>null);return gvApply(d)}catch(e){return false}finally{GV.syncing=false}

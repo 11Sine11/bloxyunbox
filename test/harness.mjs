@@ -670,6 +670,9 @@ r = await call('/api/giveaways', { method: 'POST', headers: OWNER_SESSION, body:
 const gvPet = ((r.json && r.json.giveaways) || []).find((g) => g.role === 'owner' && g.value === 24767558);
 check('giveaway uses the wallet pet name and value and caps the min level at 50', r.status === 200 && r.json.ok === true && !!gvPet && gvPet.title === 'Huge Bandana Shiba' && gvPet.minLevel === 50 && gvPet.endsAt > Date.now() + 23 * 3600000, gvPet || r.json);
 
+r = await call('/api/giveaways', { method: 'POST', headers: OWNER_SESSION, body: { action: 'create', pet: ownerPet.uid, hours: 12, level: 1 } });
+check('the same wallet pet cannot back a second live giveaway', r.status === 400 && r.json.error === 'pet_in_giveaway', r.json);
+
 r = await call('/api/wallet/sync', { method: 'POST', headers: OWNER_AUTH, body: { gems: 0, wagered: 0, username: 'Pizzabot_123', pets: [{ uid: ownerPet.uid, name: ownerPet.name, variant: ownerPet.variant, value: 0 }] } });
 const ownerKept = (r.json.wallet && r.json.wallet.pets || []).find((p) => p.uid === ownerPet.uid);
 check('sync cannot rewrite an existing pet value', r.status === 200 && ownerKept && ownerKept.value === 24767558, ownerKept);
@@ -680,6 +683,11 @@ db.prepare('UPDATE wallet_pets SET value = 24767558 WHERE uid = ?').run(ownerPet
 
 r = await call('/api/giveaways');
 check('public giveaway list shows the wallet pet giveaway', r.status === 200 && (r.json.giveaways || []).some((g) => g.title === 'Huge Bandana Shiba' && g.value === 24767558 && g.minLevel === 50), (r.json.giveaways || []).map((g) => g.title));
+
+r = await call('/api/wallet/withdraw', { method: 'POST', headers: AUTH, body: { type: 'pet', pet_uid: testerPet.uid, transport: 'trade' } });
+check('a host can withdraw the pet that backs their giveaway', r.status === 200 && r.json.ok === true, r.json);
+r = await call('/api/giveaways');
+check('withdrawing the prize pet ends that live giveaway', !(r.json.giveaways || []).some((g) => g.host === 'Tester') && (r.json.giveaways || []).some((g) => g.host === 'Pizzabot_123'), (r.json.giveaways || []).map((g) => g.host + ':' + g.title));
 
 // ── tester role: shared list, owners assign and remove it from the admin panel ──
 r = await call('/api/testers');

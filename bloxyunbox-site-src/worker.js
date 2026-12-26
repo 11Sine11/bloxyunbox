@@ -1,4 +1,4 @@
-const SITE_VERSION='3.51';
+const SITE_VERSION='3.52';
 const BUILTIN_OWNERS = ['PIZZABOT_123'];
 const OWNER_MAX = 100;
 const TESTER_MAX = 100;
@@ -51,7 +51,7 @@ const SCHEMA_TESTERS = 'CREATE TABLE IF NOT EXISTS testers (name TEXT PRIMARY KE
 const SCHEMA_CHAT_MESSAGES = "CREATE TABLE IF NOT EXISTS chat_messages (id INTEGER PRIMARY KEY AUTOINCREMENT, author TEXT NOT NULL DEFAULT '', name TEXT NOT NULL, lv INTEGER NOT NULL DEFAULT 1, avatar TEXT NOT NULL DEFAULT '', text TEXT NOT NULL, reply_id TEXT NOT NULL DEFAULT '', reply_name TEXT NOT NULL DEFAULT '', reply_text TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL)";
 const SCHEMA_CHAT_TIMEOUTS = 'CREATE TABLE IF NOT EXISTS chat_timeouts (timeout_key TEXT PRIMARY KEY, ends_at INTEGER NOT NULL, created_at INTEGER NOT NULL)';
 const SCHEMA_SITE_PIN = "CREATE TABLE IF NOT EXISTS site_pin (id INTEGER PRIMARY KEY CHECK (id = 1), text TEXT NOT NULL, at INTEGER NOT NULL, by TEXT NOT NULL DEFAULT '')";
-const SCHEMA_GIVEAWAYS = "CREATE TABLE IF NOT EXISTS giveaways (id INTEGER PRIMARY KEY AUTOINCREMENT, host TEXT NOT NULL, title TEXT NOT NULL, value INTEGER NOT NULL DEFAULT 0, min_level INTEGER NOT NULL DEFAULT 1, ends_at INTEGER NOT NULL, created_at INTEGER NOT NULL, ended_at INTEGER)";
+const SCHEMA_GIVEAWAYS = "CREATE TABLE IF NOT EXISTS giveaways (id INTEGER PRIMARY KEY AUTOINCREMENT, host TEXT NOT NULL, title TEXT NOT NULL, value INTEGER NOT NULL DEFAULT 0, min_level INTEGER NOT NULL DEFAULT 1, ends_at INTEGER NOT NULL, created_at INTEGER NOT NULL, ended_at INTEGER, pet_uid TEXT NOT NULL DEFAULT '')";
 const SCHEMA_GIVEAWAY_ENTRIES = "CREATE TABLE IF NOT EXISTS giveaway_entries (giveaway_id INTEGER NOT NULL, user_id TEXT NOT NULL, name TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, PRIMARY KEY (giveaway_id, user_id))";
 const SCHEMA_TESTMONEY = "CREATE TABLE IF NOT EXISTS test_money (name TEXT PRIMARY KEY COLLATE NOCASE, amount INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL, updated_by TEXT NOT NULL DEFAULT '', rev INTEGER NOT NULL DEFAULT 0)";
 const TURSO_SCHEMA = [SCHEMA_SITE_META, SCHEMA_OWNERS, SCHEMA_TESTERS, SCHEMA_CHAT_MESSAGES, SCHEMA_CHAT_TIMEOUTS, SCHEMA_SITE_PIN, SCHEMA_GIVEAWAYS, SCHEMA_GIVEAWAY_ENTRIES, SCHEMA_TESTMONEY];
@@ -1337,7 +1337,26 @@ async function ensureGiveawaysSchema(env) {
   if (giveawaysSchemaReady) return;
   await env.DB.prepare(SCHEMA_GIVEAWAYS).run();
   await env.DB.prepare(SCHEMA_GIVEAWAY_ENTRIES).run();
+  /* Older giveaway tables get the prize pet column here. */
+  try { await env.DB.prepare("ALTER TABLE giveaways ADD COLUMN pet_uid TEXT NOT NULL DEFAULT ''").run(); } catch (e) {}
   giveawaysSchemaReady = true;
+}
+
+/* A prize pet can back only one live giveaway; when the pet leaves the wallet its giveaway ends. */
+async function giveawayEndForPet(env, petUid) {
+  const uid = cleanWalletKey(petUid);
+  if (!uid) return;
+  try {
+    await ensureGiveawaysSchema(env);
+    const live = await env.DB.prepare('SELECT id FROM giveaways WHERE pet_uid = ? AND ended_at IS NULL').bind(uid).all();
+    const ids = (live.results || []).map(function (r) { return Number(r.id) || 0; }).filter(function (n) { return n > 0; });
+    if (!ids.length) return;
+    const now = Date.now();
+    for (const id of ids) {
+      await env.DB.prepare('UPDATE giveaways SET ended_at = ? WHERE id = ? AND ended_at IS NULL').bind(now, id).run();
+      await env.DB.prepare('DELETE FROM giveaway_entries WHERE giveaway_id = ?').bind(id).run();
+    }
+  } catch (e) {}
 }
 
 async function giveawaysPayload(env, session) {
@@ -1377,11 +1396,13 @@ async function giveawaysPayload(env, session) {
       joined: joined.has(id),
     };
   });
+  const featRow = rows.find(function (row) { return ownerSet.has(String(row.host || '').toLowerCase()); }) || rows[0] || null;
+  const featuredId = featRow ? (Number(featRow.id) || 0) : 0;
   let viewer = { verified: false, name: '', owner: false };
   if (session) {
     viewer = { verified: true, name: session.name, owner: ownerSet.has(session.name.toLowerCase()) };
   }
-  return { ok: true, shared: true, now: now, giveaways: giveaways, viewer: viewer };
+  return { ok: true, shared: true, now: now, featured: featuredId, giveaways: giveaways, viewer: viewer };
 }
 
 async function handleGiveaways(request, env, url) {
@@ -1416,6 +1437,8 @@ async function handleGiveaways(request, env, url) {
       if (!pet) return json({ ok: false, error: 'pet_not_in_wallet', message: 'That item is no longer in your wallet. Pick it again.' }, 400);
       const petValue = walletInt(pet.value);
       if (petValue <= 0) return json({ ok: false, error: 'pet_no_value', message: 'That item has no value in your wallet. Pick another item.' }, 400);
+      const busy = await env.DB.prepare('SELECT id FROM giveaways WHERE pet_uid = ? AND ended_at IS NULL AND ends_at > ? LIMIT 1').bind(petUid, now).first();
+      if (busy) return json({ ok: false, error: 'pet_in_giveaway', message: 'That item is already the prize of a live giveaway. End that giveaway first.' }, 400);
       const title = cleanChatText(pet.name, GIVEAWAY_TITLE_MAX + 1).slice(0, GIVEAWAY_TITLE_MAX) || 'Prize';
       const value = Math.min(petValue, GIVEAWAY_VALUE_MAX);
       const hours = Math.floor(Number(body && body.hours) || 0);
@@ -1432,15 +1455,15 @@ async function handleGiveaways(request, env, url) {
         return json({ ok: false, error: 'host_limit', message: 'You can host up to 3 live giveaways at once.' }, 400);
       }
       const endsAt = now + hours * 3600000;
-      await env.DB.prepare('INSERT INTO giveaways (host, title, value, min_level, ends_at, created_at, ended_at) VALUES (?, ?, ?, ?, ?, ?, NULL)')
-        .bind(session.name, title, value, minLevel, endsAt, now)
+      await env.DB.prepare('INSERT INTO giveaways (host, title, value, min_level, ends_at, created_at, ended_at, pet_uid) VALUES (?, ?, ?, ?, ?, ?, NULL, ?)')
+        .bind(session.name, title, value, minLevel, endsAt, now, petUid)
         .run();
       try {
         await env.DB.prepare('DELETE FROM giveaway_entries WHERE giveaway_id IN (SELECT id FROM giveaways WHERE ends_at < ?)').bind(now - GIVEAWAY_KEEP_MS).run();
         await env.DB.prepare('DELETE FROM giveaways WHERE ends_at < ?').bind(now - GIVEAWAY_KEEP_MS).run();
       } catch (pruneError) {}
       const created = await giveawaysPayload(env, session);
-      const featured = created.giveaways.find(function (g) { return g.role === 'owner'; }) || created.giveaways[0] || null;
+      const featured = created.giveaways.find(function (g) { return Number(g.id) === Number(created.featured); });
       created.message = (featured && String(featured.host || '').toLowerCase() === session.name.toLowerCase()) ? 'Giveaway is live on the Home banner!' : 'Your giveaway is live on the Giveaways page!';
       return json(created);
     }
@@ -2780,6 +2803,7 @@ async function handleUpgraderLose(request, env) {
     const del = await env.DB.prepare("DELETE FROM wallet_pets WHERE uid = ? AND roblox_id = ? AND status = 'owned'").bind(uid, robloxId).run();
     if (!walletChanges(del)) continue;
     removed += 1;
+    await giveawayEndForPet(env, uid);
     try { await walletHoldAsideIfMissing(env, row, totals); } catch (e) {}
   }
   if (removed > 0) {
@@ -3152,6 +3176,7 @@ async function handleWalletSync(request, env) {
     const del = await env.DB.prepare("DELETE FROM wallet_pets WHERE uid = ? AND roblox_id = ? AND status = 'owned'").bind(uid, robloxId).run();
     if (!walletChanges(del)) continue;
     petsChanged = true;
+    await giveawayEndForPet(env, uid);
     if (hold && row) {
       if (!holdValuesTried) {
         holdValuesTried = true;
@@ -3199,7 +3224,7 @@ async function handleWalletSync(request, env) {
     /* Deposited pets are server-owned: only consume, upgrader loss or a withdrawal removes them. */
     if (uid.indexOf('dep-') === 0) continue;
     const del = await env.DB.prepare('DELETE FROM wallet_pets WHERE uid = ? AND roblox_id = ?').bind(uid, robloxId).run();
-    if (walletChanges(del)) petsChanged = true;
+    if (walletChanges(del)) { petsChanged = true; await giveawayEndForPet(env, uid); }
   }
 
   const walletChanged = gems !== rawPrevGems || wagered !== prevWagered;
@@ -3275,6 +3300,7 @@ async function handleWalletWithdraw(request, env) {
       await env.DB.prepare("UPDATE wallet_pets SET status = 'owned' WHERE uid = ? AND roblox_id = ? AND status = 'withdrawing'").bind(petUid, robloxId).run();
       throw e;
     }
+    await giveawayEndForPet(env, petUid);
     await env.DB.prepare('UPDATE wallet_users SET sync_rev = sync_rev + 1 WHERE roblox_id = ?').bind(robloxId).run();
     const queue = await walletQueueJoin(env, 'withdraw', robloxId, wallet.username);
     return json({ ok: true, withdrawal: { id, type: 'pet', transport, bot }, wallet: await walletLoad(env, robloxId), queue });
@@ -3473,6 +3499,7 @@ async function handleMarket(request, env, url) {
         try { await env.DB.prepare("UPDATE wallet_pets SET status = 'owned' WHERE uid = ? AND roblox_id = ? AND status = 'listed'").bind(uid, robloxId).run(); } catch (x) {}
         throw err;
       }
+      await giveawayEndForPet(env, uid);
       return json({ ok: true, listing: { id, name: String(pet.name), variant, value: price, price, stock: 1, asset, seller: String(sellerRow.username || 'Guest'), listedAt: now, updatedAt: now }, listings: await marketListingsPayload(env), wallet: await walletLoad(env, robloxId) });
     }
     if (action === 'cancel') {
