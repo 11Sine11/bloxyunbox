@@ -2,7 +2,7 @@
 
 Pet Simulator 99 wagering site: Mines, Blackjack, Color Dice Duels, Coinflip, Cases and Upgrader, plus shared chat, giveaways, live wallet, deposit bots and owner tools.
 
-**Live site:** https://bloxyturn.freebuff.site
+**Live site:** https://bloxyturn.hostless.app
 
 This repo is the live site. The live site runs on Freebuff Sites: commit the change here, then deploy it there. A push to `main` also deploys an optional Cloudflare copy through GitHub Actions (see [Cloudflare deploy](#cloudflare-deploy-github-actions)).
 
@@ -60,7 +60,7 @@ On Freebuff Sites, add the two secrets in Sites → Secrets. On the Cloudflare W
 
 ## Creator codes (affiliates)
 
-The page unlocks code creation after 5 games played. A player who creates a code gets a share link like `https://bloxyturn.freebuff.site/?code=CODE`. Players who open that link, or type the code on the Affiliates page, support the creator: 1% of each of their wagers goes to the creator, and they show on the creator's player count. Codes, supporters, the leaderboard and earnings live in the shared database (`DB`), so codes and share links work on any device; claiming moves earnings into the shared wallet. Without `DB` (or without a live verification session) the page keeps codes, the link and earnings in this browser only.
+The page unlocks code creation after 5 games played. A player who creates a code gets a share link like `https://bloxyturn.hostless.app/?code=CODE`. Players who open that link, or type the code on the Affiliates page, support the creator: 1% of each of their wagers goes to the creator, and they show on the creator's player count. Codes, supporters, the leaderboard and earnings live in the shared database (`DB`), so codes and share links work on any device; claiming moves earnings into the shared wallet. Without `DB` (or without a live verification session) the page keeps codes, the link and earnings in this browser only.
 
 ## Hostless deploy (Node + Postgres)
 
