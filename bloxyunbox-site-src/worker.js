@@ -1,4 +1,4 @@
-const SITE_VERSION='3.62';
+const SITE_VERSION='3.63';
 const BUILTIN_OWNERS = ['PIZZABOT_123'];
 const OWNER_MAX = 100;
 const TESTER_MAX = 100;
@@ -2548,6 +2548,7 @@ async function ensureBankSchema(env) {
     'CREATE TABLE IF NOT EXISTS site_economy (id INTEGER PRIMARY KEY CHECK (id = 1), bank_held INTEGER NOT NULL DEFAULT 0, bank_lifetime INTEGER NOT NULL DEFAULT 0, bank_collected INTEGER NOT NULL DEFAULT 0, pool_gems INTEGER NOT NULL DEFAULT 0, pool_lifetime INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL DEFAULT 0)'
   ).run();
   await env.DB.prepare('INSERT INTO site_economy (id, updated_at) VALUES (1, ?) ON CONFLICT(id) DO NOTHING').bind(Date.now()).run();
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS player_stats (roblox_id TEXT PRIMARY KEY, username TEXT NOT NULL DEFAULT \'\', played INTEGER NOT NULL DEFAULT 0, wins INTEGER NOT NULL DEFAULT 0, losses INTEGER NOT NULL DEFAULT 0, total_won INTEGER NOT NULL DEFAULT 0, best INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL DEFAULT 0)').run();
   bankSchemaReady = true;
 }
 function bankPublic(row) {
@@ -2602,7 +2603,43 @@ async function handleWalletGame(request, env) {
       'UPDATE site_economy SET pool_gems = pool_gems + ?, pool_lifetime = pool_lifetime + ?, bank_held = bank_held + ?, bank_lifetime = bank_lifetime + ?, updated_at = ? WHERE id = 1'
     ).bind(split.pool, split.pool, split.bank, split.bank, now).run();
   }
+  let username = '';
+  try {
+    const u = await env.DB.prepare('SELECT username FROM wallet_users WHERE roblox_id = ?').bind(robloxId).first();
+    username = String((u && u.username) || '');
+  } catch (e) {}
+  const statNow = Date.now();
+  const statPayout = game === 'dice' ? Math.max(0, payout - split.bank) : payout;
+  const statWin = statPayout > stake ? 1 : 0;
+  const statLoss = statPayout < stake ? 1 : 0;
+  await env.DB.prepare(
+    `INSERT INTO player_stats (roblox_id, username, played, wins, losses, total_won, best, updated_at) VALUES (?, ?, 1, ?, ?, ?, ?, ?) ON CONFLICT(roblox_id) DO UPDATE SET username = CASE WHEN excluded.username <> '' THEN excluded.username ELSE player_stats.username END, played = player_stats.played + 1, wins = player_stats.wins + excluded.wins, losses = player_stats.losses + excluded.losses, total_won = player_stats.total_won + excluded.total_won, best = CASE WHEN excluded.best > player_stats.best THEN excluded.best ELSE player_stats.best END, updated_at = excluded.updated_at`
+  ).bind(robloxId, username, statWin, statLoss, statPayout, statPayout, statNow).run();
   return json({ ok: true, added: split, bank: bankPublic(await bankRow(env)) });
+}
+async function handleProfile(request, env, url) {
+  if (request.method !== 'GET') return json({ ok: false, error: 'method_not_allowed' }, 405);
+  const name = cleanWalletName(url.searchParams.get('name') || '');
+  if (!name) return json({ ok: false, error: 'bad_name' }, 400);
+  await ensureBankSchema(env);
+  let row = null;
+  try {
+    row = await env.DB.prepare(
+      "SELECT p.roblox_id, p.username, p.played, p.wins, p.losses, p.total_won, p.best, COALESCE(w.wagered, 0) AS wagered FROM player_stats p LEFT JOIN wallet_users w ON w.roblox_id = p.roblox_id WHERE lower(p.username) = lower(?) OR lower(COALESCE(w.username, '')) = lower(?) ORDER BY p.updated_at DESC LIMIT 1"
+    ).bind(name, name).first();
+  } catch (e) {
+    row = null;
+  }
+  if (!row) return json({ ok: true, found: false });
+  return json({ ok: true, found: true, profile: {
+    name: String(row.username || ''),
+    played: walletInt(row.played),
+    wins: walletInt(row.wins),
+    losses: walletInt(row.losses),
+    total_won: walletInt(row.total_won),
+    best: walletInt(row.best),
+    wagered: Math.max(0, walletInt(row.wagered)),
+  } });
 }
 async function bankOwner(request, env) {
   if (!env.DB) return { error: json({ ok: false, error: 'bank_unavailable', message: 'The bank is not available right now.' }, 503) };
@@ -3413,6 +3450,7 @@ export default {
     if (url.pathname === '/api/affiliates') {
       return handleAffiliates(request, env, url);
     }
+    if (url.pathname === '/api/profile') return await handleProfile(request, env, url);
     if (url.pathname === '/api/bank' || url.pathname === '/api/bank/collect') return await handleBank(request, env, url);
     const walletResponse = await handleWalletRoute(request, env, url);
     if (walletResponse) return walletResponse;

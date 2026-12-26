@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.62"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.63"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -2578,7 +2578,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.62</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.63</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -4994,7 +4994,7 @@ function cdRollRound(){
    const stake=cdMatchStake,win=cdYou>cdAi,gross=win?stake*2:0,gemStake=!cdMatchPetStake,rake=win&&gemStake&&gross>0?gameRake5(gross):0,hostPayout=gross-rake,pot=stake*2;
    const winnerName=win?cdArenaNames().you:(real?realName:(cdLastOppName||'Opponent'));
    const final=winnerName+' wins';
-   if(win)try{gameReport('dice',stake,gross,{mode:gemStake?'gems':'pets'})}catch(e){}
+   try{gameReport('dice',stake,win?gross:0,{mode:gemStake?'gems':'pets'})}catch(e){}
    wallet+=hostPayout;if(win)showWin(hostPayout);addWager(stake);logBet('dice',stake,hostPayout);
     cdLastPetItems=cdMatchPetStake?cdMatchPetItems.slice():[];cdMatchStake=0;cdMatchSettled=true;cdMatchPetStake=false;cdMatchPetItems=[];cdClearPending();
    if(real){cdLastWasReal=true;cdPublishResult(win?'host':'guest',stake,pot)}
@@ -5523,6 +5523,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'3.63',date:'December 25, 2026',summary:'Save player profile stats on the server'},
   {version:'3.62',date:'December 25, 2026',summary:'Fix Color Dice gem rake on guest wins and bank collect'},
   {version:'3.61',date:'December 25, 2026',summary:'Add shared site pool and owner bank from game profits'},
   {version:'3.60',date:'December 25, 2026',summary:'Label the target remove button on the upgrader'},
@@ -7052,7 +7053,7 @@ function cdGuestFinish(res,force){
  if(force)j.sig='';
  j.finished=true;j.result=res;j.missingSince=0;
  const rawPot=Math.max(0,+res.pot||0),rake=rawPot>0?gameRake5(rawPot):0,netPot=rawPot-rake;
- if(!j.paid){j.paid=true;if(!res.hostWin){try{wallet+=netPot;persist()}catch(e){}try{gameReport('dice',Math.max(0,+j.stake||0),rawPot,{mode:'gems'})}catch(e){}if(res.synthetic){try{localStorage.setItem('bloxyCdForfeitPaidV1:'+j.ownerTab+':'+String(j.gameNo||''),'1')}catch(e){}}}}
+ if(!j.paid){j.paid=true;try{gameReport('dice',Math.max(0,+j.stake||0),res.hostWin?0:rawPot,{mode:'gems'})}catch(e){}try{const gst=Math.max(0,+j.stake||0);addWager(gst);logBet('dice',gst,res.hostWin?0:netPot);persist()}catch(e){}if(!res.hostWin){try{wallet+=netPot;persist()}catch(e){}if(res.synthetic){try{localStorage.setItem('bloxyCdForfeitPaidV1:'+j.ownerTab+':'+String(j.gameNo||''),'1')}catch(e){}}}}
  cdPersistGuestPending();
  try{const all=JSON.parse(localStorage.getItem(CD_RESULT_KEY)||'{}')||{};if(all[CD_TAB_ID]&&all[CD_TAB_ID].ownerTab===j.ownerTab){delete all[CD_TAB_ID];localStorage.setItem(CD_RESULT_KEY,JSON.stringify(all))}}catch(e){}
  const guestWon=!res.hostWin,gs=Math.max(0,+res.guestScore||0),hs=Math.max(0,+res.hostScore||0);
@@ -10608,7 +10609,7 @@ body.xmas .msgs .msg:nth-child(4n){--mo:-2.3s}
 /* ===== Player profiles: compact menu + full profile ===== */
 (function(){
 'use strict';
-const PF_STATS_KEY='bloxyProfileStatsV1',PF_JOIN_KEY='bloxyProfileJoinedV1';
+const PF_STATS_KEY='bloxyProfileStatsV1',PF_JOIN_KEY='bloxyProfileJoinedV1',PF_REMOTE={};
 const PF_LMAX=(typeof LEVEL_MAX==='number'?LEVEL_MAX:200);
 let pfCurrent={name:'',hint:''},pfLastFocus=null,pfTipName='',pfTipFocus=null;
 
@@ -10626,6 +10627,18 @@ function pfHandle(name){const h=String(name||'Guest').replace(/ /g,'_').replace(
 function pfLoadStats(){try{const o=JSON.parse(localStorage.getItem(PF_STATS_KEY)||'{}');return o&&typeof o==='object'&&!Array.isArray(o)?o:{}}catch(e){return{}}}
 function pfSaveStats(o){try{localStorage.setItem(PF_STATS_KEY,JSON.stringify(o))}catch(e){}}
 function pfBlankStats(){return{played:0,wins:0,losses:0,totalWon:0,best:0}}
+function pfFetchProfile(name){
+ const raw=pfNorm(name),key=pfKey(raw);
+ if(!key||key==='guest')return;
+ try{
+  fetch('/api/profile?name='+encodeURIComponent(raw),{cache:'no-store'}).then(function(r){return r.json()}).then(function(d){
+   if(!d||!d.ok)return;
+   if(d.found&&d.profile){const p=d.profile;PF_REMOTE[key]={name:String(p.name||raw),played:Math.max(0,Math.floor(+p.played||0)),wins:Math.max(0,Math.floor(+p.wins||0)),losses:Math.max(0,Math.floor(+p.losses||0)),totalWon:Math.max(0,Math.floor(+p.total_won||0)),best:Math.max(0,Math.floor(+p.best||0)),wagered:Math.max(0,Math.floor(+p.wagered||0))}}
+   else delete PF_REMOTE[key];
+   if(typeof pfRefreshOpen==='function')pfRefreshOpen();
+  }).catch(function(){});
+ }catch(e){}
+}
 function pfCleanStats(s){if(!s||typeof s!=='object'||Array.isArray(s))return null;return{played:Math.max(0,Math.floor(+s.played||0)),wins:Math.max(0,Math.floor(+s.wins||0)),losses:Math.max(0,Math.floor(+s.losses||0)),totalWon:Math.max(0,Math.floor(+s.totalWon||0)),best:Math.max(0,Math.floor(+s.best||0))}}
 function pfOwn(o,k){return !!o&&Object.prototype.hasOwnProperty.call(o,k)}
 function pfStatGet(all,k){return pfOwn(all,k)?pfCleanStats(all[k]):null}
@@ -10658,23 +10671,27 @@ function pfBuild(raw,hint){
  if(!isSelf&&row&&row.you)isSelf=true;
  if(isSelf)row=rows.find(function(r){return r.you})||row;
  let name=pfNorm(isSelf?(u?u.name:(row&&row.you?row.name:'Guest')):(row?row.name:rawName));
- const store=pfLoadStats(),stored=pfStatGet(store,pfKey(name));
+ const store=pfLoadStats(),stored=pfStatGet(store,pfKey(name)),remote=PF_REMOTE[k]||null;
  let lv,level,totalW,joinedAt;
  if(isSelf){
   let allW=0;try{allW=Math.max(0,Math.floor(+(typeof wagered!=='undefined'?wagered:0)||0))}catch(e){}
   const rowW=row?Math.max(0,Math.floor(+row.total||0)):0;
-  totalW=Math.max(allW,rowW);
+  totalW=Math.max(allW,rowW,remote?remote.wagered:0);
   level=pfLevelFrom(totalW);lv=level.lv;
   joinedAt=pfSelfJoined();
  }else{
   const rowW=row?Math.max(0,Math.floor(+row.total||0)):0;
-  totalW=rowW;
+  totalW=Math.max(rowW,remote?remote.wagered:0);
   level=pfLevelFrom(totalW);lv=level.lv;
   joinedAt=0;
  }
  let stats=stored;
- if(isSelf){if(!stats)stats=pfSelfFallback()}
- else if(!stats)stats=pfBlankStats();
+ if(isSelf){
+  if(remote&&(!stats||remote.played>=stats.played))stats=remote;
+  if(!stats)stats=pfSelfFallback();
+ }else{
+  stats=remote||stored||pfBlankStats();
+ }
  const totalWon=stats.totalWon,wins=stats.wins,losses=stats.losses,played=stats.played,best=stats.best||0;
  const profit=totalWon-totalW,ratio=totalW>0?totalWon/totalW:0,decided=wins+losses,winRate=decided>0?Math.round(wins/decided*100):0;
  const av=pfSafeAvatar(hint)||pfSafeAvatar(row&&row.avatar)||pfSafeAvatar(isSelf&&u?u.avatar:'');
@@ -10850,6 +10867,7 @@ function openProfile(name,hint){
  const raw=String(name==null?'':name).trim();if(!raw)return;
  const p=pfBuild(raw,pfSafeAvatar(hint));
  pfCurrent={name:p.name,hint:pfSafeAvatar(pfSafeAvatar(hint)||p.avatar)};
+ pfFetchProfile(pfCurrent.name);
  const modal=document.getElementById('pfModal'),card=document.getElementById('pfCard');if(!modal||!card)return;
  const ae=document.activeElement;if(ae&&ae!==document.body)pfLastFocus=ae;
  card.innerHTML=pfCompactHtml(p);
@@ -10862,6 +10880,7 @@ function pfViewFull(name,hint){
  if(!h&&pfCurrent&&pfKey(pfCurrent.name)===pfKey(raw))h=pfCurrent.hint;
  const p=pfBuild(raw,h);
  pfCurrent={name:p.name,hint:pfSafeAvatar(h||p.avatar)};
+ pfFetchProfile(pfCurrent.name);
  const modal=document.getElementById('pfModal'),full=document.getElementById('pfFull'),card=document.getElementById('pfFullCard');if(!full||!card)return;
  if(modal)modal.style.display='none';
  const ae=document.activeElement;if(ae&&ae!==document.body&&!(modal&&modal.contains(ae)))pfLastFocus=ae;
