@@ -737,8 +737,14 @@ check('cancelled withdrawals refund the held gems', r.json.wallet.gems === 20000
 // ── deposit-backed economy: 60% pool / 40% bank, only lost deposited gems count ──
 r = await call('/api/wallet/game', { method: 'POST', body: { game: 'mines', stake: 1000000, payout: 0 } });
 check('game report needs a wallet token', r.status === 401 && r.json.error === 'bad_token', r.json);
+db.prepare('INSERT INTO site_economy (id, updated_at) VALUES (1, 0) ON CONFLICT(id) DO UPDATE SET bank_held = 111, bank_lifetime = 222, bank_collected = 333, pool_gems = 444, pool_lifetime = 555').run();
+db.prepare("DELETE FROM site_meta WHERE key = 'bank_stats_reset_v1_3'").run();
 r = await call('/api/bank', { headers: OWNER_SESSION });
-check('bank stats were reset on first load', r.status === 200 && r.json.bank.held === 0 && r.json.bank.lifetime === 0 && r.json.bank.collected === 0 && r.json.bank.pool === 0, r.json.bank);
+check('a missing reset flag zeroes the old held-aside stats once', r.status === 200 && r.json.bank.held === 0 && r.json.bank.lifetime === 0 && r.json.bank.collected === 0 && r.json.bank.pool === 0, r.json.bank);
+db.prepare('UPDATE site_economy SET bank_held = 7, pool_gems = 9 WHERE id = 1').run();
+r = await call('/api/bank', { headers: OWNER_SESSION });
+check('bank stats stay after the reset flag is set', r.json.bank.held === 7 && r.json.bank.pool === 9, r.json.bank);
+db.prepare('UPDATE site_economy SET bank_held = 0, pool_gems = 0 WHERE id = 1').run();
 await call('/api/bot/deposit', { method: 'POST', headers: BOT, body: { deposits: [{ uuid: 'ca-gems-1', roblox_id: '7007099', username: 'CancelAll', qty: 20000000, source: 'trade' }] } });
 r = await call('/api/bank', { headers: OWNER_SESSION });
 check('a gem deposit alone does not count as held aside', r.json.bank.held === 0 && r.json.bank.pool === 0, r.json.bank);
@@ -782,15 +788,13 @@ check('second owner added for the private bank test', r.status === 200 && r.json
 const SECOND_OWNER_SESSION = { Authorization: 'Bearer ' + sessionToken('7007214', 'SecondOwner') };
 r = await call('/api/bank', { headers: SECOND_OWNER_SESSION });
 check('another owner cannot read the private bank', r.status === 403 && r.json.error === 'owner_only', r.json);
-r = await call('/api/bank/collect', { method: 'POST', headers: SECOND_OWNER_SESSION, body: {} });
-check('another owner cannot collect the private bank', r.status === 403 && r.json.error === 'owner_only', r.json);
-r = await call('/api/bank/collect', { method: 'POST', headers: TEST_SESSION, body: {} });
-check('non-owner cannot collect the bank', r.status === 403 && r.json.error === 'owner_only', r.json);
+r = await call('/api/bank/collect', { method: 'POST', headers: OWNER_SESSION, body: {} });
+check('the bank collect endpoint is removed', r.status === 404 && r.json.error === 'not_found', r.json);
 const ownerBefore = (await call('/api/wallet', { headers: OWNER_AUTH })).json.wallet.gems;
-r = await call('/api/bank/collect', { method: 'POST', headers: OWNER_SESSION, body: {} });
-check('owner collects held gems into their wallet', r.status === 200 && r.json.ok === true && r.json.collected === 840000 && r.json.bank.held === 0 && r.json.bank.lifetime === 840000 && r.json.bank.collected === 840000 && r.json.bank.pool === 1260000 && r.json.wallet.gems === ownerBefore + 840000, r.json);
-r = await call('/api/bank/collect', { method: 'POST', headers: OWNER_SESSION, body: {} });
-check('collecting an empty bank is refused', r.status === 400 && r.json.error === 'nothing_to_collect', r.json);
+r = await call('/api/bank', { headers: OWNER_SESSION });
+check('held gems stay in the bank after collection is removed', r.json.bank.held === 840000 && r.json.bank.collected === 0 && r.json.bank.pool === 1260000, r.json.bank);
+r = await call('/api/wallet', { headers: OWNER_AUTH });
+check('owner wallet does not receive held gems', r.json.wallet.gems === ownerBefore, r.json.wallet && r.json.wallet.gems);
 
 // ── shared promo codes ──
 r = await call('/api/promo', { method: 'POST', headers: TEST_SESSION, body: { action: 'create', code: 'TESTPROMO', reward: 1000000, limit: 2 } });

@@ -3612,7 +3612,6 @@ function bankAccessSync(){
  document.querySelectorAll('[data-p=bank]').forEach(e=>{e.classList.toggle('hidden',!ok);if(ok)e.removeAttribute('aria-hidden');else e.setAttribute('aria-hidden','true')});
  if(!ok){const bank=document.getElementById('bank');if(bank&&!bank.classList.contains('hidden')){try{page('home')}catch(e){}try{toast('This bank is private.')}catch(e){}}}
 }
-let bankBusy=false;
 function bankShow(b){
  const el=id=>document.getElementById(id),held=Math.max(0,Math.floor(+(b&&b.held)||0));
  if(el('bankHeld'))el('bankHeld').textContent=short(held);
@@ -3905,7 +3904,7 @@ function walletRequestPetThumbs(list){
  if(!pets.length)return;
  const now=Date.now(),needAssets=[],unknown=[];
  pets.forEach(function(x){const a=walletPetAsset(x);if(a){if(typeof cdImgCache!=='undefined'&&!cdImgCache[a]&&!(walletPetThumbTried[a]&&now-walletPetThumbTried[a]<600000))needAssets.push(a)}else if(x.name&&!WALLET_PET_ASSET_MAP[walletPetNameKey(x.name)]&&!(walletPetAssetLoad||now-(+walletPetAssetRetryAt||0)<600000))unknown.push(x.name)});
- if(unknown.length)walletPetCatalogLoad().then(function(ok){if(ok){try{renderInventory()}catch(e){}}});
+ if(unknown.length)walletPetCatalogLoad().then(function(ok){if(ok){try{renderInventory()}catch(e){}try{const bl=document.getElementById('bankPetsList');if(typeof bankSync==='function'&&bl&&bl.querySelector('.wlt-pimg')&&!bl.querySelector('.wlt-pimg img')&&typeof bankAccess==='function'&&bankAccess()&&authToken())bankSync()}catch(e){}}});
  if(!needAssets.length||typeof cdFetchThumbs!=='function')return;
  const ids=[...new Set(needAssets)];ids.forEach(function(a){walletPetThumbTried[a]=now});
  const chunks=[];for(let i=0;i<ids.length;i+=40)chunks.push(ids.slice(i,i+40));
@@ -3930,7 +3929,6 @@ function walletConsumeRead(){try{var o=JSON.parse(localStorage.getItem(walletCon
 function walletConsumeWrite(list){try{if(list&&list.length)localStorage.setItem(walletConsumeKey(),JSON.stringify(list));else localStorage.removeItem(walletConsumeKey())}catch(e){}}
 function petConsumeAdd(list,reason){var cur=walletConsumeRead(),seen={};cur.forEach(function(x){seen[x.uid]=1});(Array.isArray(list)?list:[]).forEach(function(x){if(!x)return;var uid=String(x.id||x.uid||'');if(!uid||seen[uid])return;seen[uid]=1;cur.push({uid:uid,name:String(x.name||''),value:Math.max(0,Math.floor(+x.value||0)),reason:String(reason||'lost')})});walletConsumeWrite(cur);return cur.length}
 function petConsumeRemove(uids){var drop={};(Array.isArray(uids)?uids:[]).forEach(function(id){if(id)drop[String(id)]=1});var cur=walletConsumeRead().filter(function(x){return !drop[x.uid]});walletConsumeWrite(cur);return cur.length}
-function gameRake5(amount){return Math.floor(Math.max(0,Math.floor(+amount||0))*5/100)}
 function gameReport(game,stake,payout,opts){
  if(!WALLET_LIVE||!walletToken)return;
  opts=opts||{};
@@ -5762,7 +5760,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
-  {version:'1.3',date:'December 26, 2026',summary:'Reset bank stats and count only lost deposits'},
+  {version:'1.3',date:'December 26, 2026',summary:'Reset bank, pet icons, no collect, deposit-only split'},
   {version:'1.2',date:'December 26, 2026',summary:'Show real pet images in wallet cards'},
   {version:'1.1',date:'December 26, 2026',summary:'Stop refresh from refunding unsynced dice stakes'},
   {version:'1.0',date:'December 26, 2026',summary:'Reset version to v1.0 and wipe old changelogs'}

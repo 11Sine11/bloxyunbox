@@ -2691,12 +2691,7 @@ async function handleUpgraderLose(request, env) {
 
 /* ---------- site economy: shared site pool and owner bank ---------- */
 let bankSchemaReady = false;
-async function ensureBankSchema(env) {
-  if (bankSchemaReady) return;
-  await env.DB.prepare(
-    'CREATE TABLE IF NOT EXISTS site_economy (id INTEGER PRIMARY KEY CHECK (id = 1), bank_held INTEGER NOT NULL DEFAULT 0, bank_lifetime INTEGER NOT NULL DEFAULT 0, bank_collected INTEGER NOT NULL DEFAULT 0, pool_gems INTEGER NOT NULL DEFAULT 0, pool_lifetime INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL DEFAULT 0)'
-  ).run();
-  await env.DB.prepare('INSERT INTO site_economy (id, updated_at) VALUES (1, ?) ON CONFLICT(id) DO NOTHING').bind(Date.now()).run();
+async function ensureBankReset(env) {
   try {
     await env.DB.prepare('CREATE TABLE IF NOT EXISTS site_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)').run();
     const resetDone = await env.DB.prepare("SELECT value FROM site_meta WHERE key = 'bank_stats_reset_v1_3'").first();
@@ -2705,6 +2700,14 @@ async function ensureBankSchema(env) {
       await env.DB.prepare("INSERT OR IGNORE INTO site_meta (key, value) VALUES ('bank_stats_reset_v1_3', '1')").run();
     }
   } catch (e) {}
+}
+async function ensureBankSchema(env) {
+  if (bankSchemaReady) return;
+  await env.DB.prepare(
+    'CREATE TABLE IF NOT EXISTS site_economy (id INTEGER PRIMARY KEY CHECK (id = 1), bank_held INTEGER NOT NULL DEFAULT 0, bank_lifetime INTEGER NOT NULL DEFAULT 0, bank_collected INTEGER NOT NULL DEFAULT 0, pool_gems INTEGER NOT NULL DEFAULT 0, pool_lifetime INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL DEFAULT 0)'
+  ).run();
+  await env.DB.prepare('INSERT INTO site_economy (id, updated_at) VALUES (1, ?) ON CONFLICT(id) DO NOTHING').bind(Date.now()).run();
+  await ensureBankReset(env);
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS player_stats (roblox_id TEXT PRIMARY KEY, username TEXT NOT NULL DEFAULT \'\', played INTEGER NOT NULL DEFAULT 0, wins INTEGER NOT NULL DEFAULT 0, losses INTEGER NOT NULL DEFAULT 0, total_won INTEGER NOT NULL DEFAULT 0, best INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL DEFAULT 0)').run();
   bankSchemaReady = true;
 }
@@ -2961,31 +2964,14 @@ async function bankOwner(request, env) {
 async function handleBank(request, env, url) {
   const auth = await bankOwner(request, env);
   if (auth.error) return auth.error;
+  if (request.method !== 'GET') return json({ ok: false, error: 'method_not_allowed' }, 405);
   try {
     await ensureBankSchema(env);
+    await ensureBankReset(env);
     const row = await bankRow(env);
-    if (url.pathname === '/api/bank') {
-      if (request.method !== 'GET') return json({ ok: false, error: 'method_not_allowed' }, 405);
-      const bank = bankPublic(row);
-      bank.pets = await bankHeldPets(env);
-      return json({ ok: true, shared: true, private: true, bank });
-    }
-    if (url.pathname !== '/api/bank/collect') return json({ ok: false, error: 'not_found' }, 404);
-    if (request.method !== 'POST') return json({ ok: false, error: 'method_not_allowed' }, 405);
-    if (!originOk(request, url)) return json({ ok: false, error: 'forbidden_origin' }, 403);
-    const held = walletInt(row && row.bank_held);
-    if (held <= 0) return json({ ok: false, error: 'nothing_to_collect', message: 'There are no held aside gems to collect.' }, 400);
-    if (!walletConfigured(env)) return walletNotConfigured();
-    await ensureWalletSchema(env);
-    const ownerId = String(auth.session.id);
-    await walletEnsureUser(env, ownerId, auth.session.name);
-    const now = Date.now();
-    const upd = await env.DB.prepare('UPDATE site_economy SET bank_held = 0, bank_collected = bank_collected + ?, updated_at = ? WHERE id = 1 AND bank_held = ?').bind(held, now, held).run();
-    if (!(upd && upd.meta && Number(upd.meta.changes) > 0)) return json({ ok: false, error: 'bank_busy', message: 'The bank changed. Refresh and try again.' }, 409);
-    await env.DB.prepare('UPDATE wallet_users SET gems = gems + ?, sync_rev = sync_rev + 1 WHERE roblox_id = ?').bind(held, ownerId).run();
-    const bank = bankPublic(await bankRow(env));
+    const bank = bankPublic(row);
     bank.pets = await bankHeldPets(env);
-    return json({ ok: true, collected: held, wallet: await walletLoad(env, ownerId), bank });
+    return json({ ok: true, shared: true, private: true, bank });
   } catch (error) {
     return json({ ok: false, error: 'bank_unavailable', message: 'The bank is not available right now.' }, 503);
   }
@@ -3869,7 +3855,7 @@ export default {
     }
     if (url.pathname === '/api/profile') return await handleProfile(request, env, url);
     if (url.pathname === '/api/promo') return await handlePromo(request, env, url);
-    if (url.pathname === '/api/bank' || url.pathname === '/api/bank/collect') return await handleBank(request, env, url);
+    if (url.pathname === '/api/bank') return await handleBank(request, env, url);
     const walletResponse = await handleWalletRoute(request, env, url);
     if (walletResponse) return walletResponse;
     if (url.pathname.startsWith('/api/')) {
