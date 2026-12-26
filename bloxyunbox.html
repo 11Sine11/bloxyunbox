@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="1.2"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="1.3"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -848,6 +848,11 @@ svg.spark{color:#fff;animation:twinkle 2.2s ease-in-out infinite;filter:drop-sha
 .bank-pets{display:flex;flex-direction:column;gap:8px;margin-top:10px;max-height:340px;overflow:auto}
 .bank-pet{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 11px;border-radius:11px;background:rgba(4,18,12,.45);border:1px solid rgba(255,255,255,.09)}
 .bank-pet div{min-width:0;display:flex;flex-direction:column;gap:2px}
+.bank-pet .bank-pet-main{flex:1;flex-direction:row;align-items:center;gap:8px}
+.bank-pet .bank-pet-main>div{flex:1}
+.bank-pet .wlt-pimg{position:relative;flex:none;width:32px;height:32px;display:grid;place-items:center;border-radius:8px;background:#241c57;color:#f0b23e}
+.bank-pet .wlt-pimg .ic{width:20px;height:20px;margin:0}
+.bank-pet .wlt-pimg img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
 .bank-pet b{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bank-pet small{font-size:10px;color:#9fb7a8}
 .bank-pet-qty{font-weight:900;color:#ffd166;white-space:nowrap}
@@ -2557,7 +2562,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
 <section id="wallet" class="hidden"><div class="wlt"><div class="wlt-lights" aria-hidden="true"></div><div class="wlt-top"><h2 class="wlt-title">Wallet</h2><div class="wlt-topbtns"><button type="button" class="wlt-b red" onclick="openDeposit()"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Deposit</button><button type="button" class="wlt-b dark" id="wltTradesBtn" onclick="toggleTrades()" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-up"/></svg>Withdrawals</button><button type="button" class="wlt-x" onclick="page('home')" aria-label="Close wallet"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div></div><div class="wlt-stats"><div class="wlt-stat"><small>Gems</small><b><svg class="ic gem" aria-hidden="true"><use href="#i-gem"/></svg><span id="walletGems">0</span></b></div><div class="wlt-stat"><small>Pets</small><b><span id="walletItems">0</span></b></div><div class="wlt-stat"><small>Selected</small><b><svg class="ic gem" aria-hidden="true"><use href="#i-gem"/></svg><span id="wltSelVal">0</span></b></div></div><div class="wlt-searchrow"><label class="wlt-search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><input id="itemSearch" type="text" placeholder="Search your pets" autocomplete="off" oninput="renderInventory()" aria-label="Search your pets"></label><button type="button" class="wlt-sort" id="walletSortBtn" onclick="toggleWalletSort()" title="Change sort order" aria-label="Change sort order"><svg class="ic" aria-hidden="true"><use href="#i-sort"/></svg><span id="walletSortLbl">High → Low</span></button></div><div class="wlt-trades hidden" id="walletTrades"><h4>My withdrawals</h4><div id="history">No withdrawals yet.</div></div><div class="wlt-body"><div id="inventory" class="wallet-inventory"></div></div><div id="botCardW" class="wlt-botcard hidden"></div><div class="wlt-foot"><span class="wlt-wdlbl">My withdrawals</span><div class="wlt-wdform"><label class="wlt-gemin"><input id="wltGemIn" type="text" inputmode="decimal" placeholder="+ Gems" autocomplete="off" oninput="walletSyncUI()" onkeydown="if(event.key==='Enter')walletWithdraw()" aria-label="Gems to withdraw"></label><button type="button" class="wlt-sbtn" id="wltMaxBtn" onclick="walletMaxGems()">Max</button><button type="button" class="wlt-sbtn" id="wltSelAllBtn" onclick="toggleSelectAll()" disabled>Select all</button><button type="button" class="wlt-b red" id="wltWithdrawBtn" onclick="walletWithdraw()" disabled><svg class="ic" aria-hidden="true"><use href="#i-up"/></svg>Withdraw</button></div><div class="wlt-wagernote hidden" id="wltWagerNote"></div><div class="wlt-wagernote wlt-testnote hidden" id="wltTestNote"></div></div></div></section>
 <section id="bank" class="hidden"><div class="sectionhead"><h2><svg class="ic " aria-hidden="true"><use href="#i-gem"/></svg>Bank</h2><span class="muted">Private owner vault</span></div>
 <div class="adm-grid">
-<div class="card adm" id="bankGemCard"><h3><svg class="ic " aria-hidden="true"><use href="#i-gem"/></svg>Bank</h3><p class="muted">40% of lost profits from every game is held aside for the site owner. 60% goes into the shared site pool. Lost Upgrader pets stay in the Upgrader prize pool. Color Dice gem winnings send 5% here. Only the site owner can see this page.</p><div class="adm-read"><svg class="ic gem" aria-hidden="true"><use href="#i-gem"/></svg><b id="bankHeld">0</b><small id="bankHeldRaw">held aside</small></div><div class="adm-row"><button class="btn sm blue" type="button" onclick="bankCollect()">Collect to wallet</button><button class="btn sm dark" type="button" onclick="bankSync()">Refresh</button></div><small class="muted" id="bankMeta">Total held aside: 0 · Collected: 0 · Shared site pool: 0</small><small class="adm-msg" id="bankMsg" role="status" aria-live="polite"></small></div>
+<div class="card adm" id="bankGemCard"><h3><svg class="ic " aria-hidden="true"><use href="#i-gem"/></svg>Bank</h3><p class="muted">40% of lost deposited gems is held aside for the site owner. 60% goes into the shared site pool. Only gems from deposits count when a player loses them. Gems kept in a wallet stay safe. Only the site owner can see this page.</p><div class="adm-read"><svg class="ic gem" aria-hidden="true"><use href="#i-gem"/></svg><b id="bankHeld">0</b><small id="bankHeldRaw">held aside</small></div><div class="adm-row"><button class="btn sm dark" type="button" onclick="bankSync()">Refresh</button></div><small class="muted" id="bankMeta">Total held aside: 0 · Collected: 0 · Shared site pool: 0</small><small class="adm-msg" id="bankMsg" role="status" aria-live="polite"></small></div>
 <div class="card adm" id="bankPetsCard"><h3><svg class="ic " aria-hidden="true"><use href="#i-paw"/></svg>Held pets</h3><p class="muted">Pets taken from wallets and held aside in the bot inventory.</p><div class="adm-read"><b id="bankPetsTotal">0 pets</b><small id="bankPetsValue">total value · 0 gems</small></div><div id="bankPetsList" class="bank-pets"><div class="bank-empty">No pets are held aside right now.</div></div></div>
 </div></section>
 <section id="admin" class="hidden"><div class="sectionhead"><h2><svg class="ic " aria-hidden="true"><use href="#i-shield"/></svg>Admin panel</h2><span class="muted">Owner tools</span></div>
@@ -2593,7 +2598,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v1.2</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v1.3</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -3619,7 +3624,7 @@ function bankShow(b){
   const priced=b.pets.pricingUnavailable!==true;
   if(el('bankPetsValue'))el('bankPetsValue').textContent=priced?('total value · '+fmt(value)+' gems'):'value unavailable · refresh to retry';
   const host=el('bankPetsList');
-  if(host)host.innerHTML=items.length?items.map(function(p){const q=Math.max(1,Math.floor(+p.qty||1)),v=Math.max(0,Math.floor(+p.value||0)),t=Math.max(0,Math.floor(+p.total||0));return '<div class="bank-pet"><div><b>'+escapeMarket(p.name)+'</b><small>'+(v>0?GEM+' '+short(v)+' each':(priced?'No Cosmic Value':'Value unavailable'))+'</small></div><span class="bank-pet-qty">×'+fmt(q)+'</span><strong>'+(t>0?GEM+' '+short(t):'—')+'</strong></div>'}).join(''):'<div class="bank-empty">No pets are held aside right now.</div>';
+  if(host){host.innerHTML=items.length?items.map(function(p){const q=Math.max(1,Math.floor(+p.qty||1)),v=Math.max(0,Math.floor(+p.value||0)),t=Math.max(0,Math.floor(+p.total||0));return '<div class="bank-pet"><div class="bank-pet-main">'+walletPetIco({name:p.name,type:'pet'})+'<div><b>'+escapeMarket(p.name)+'</b><small>'+(v>0?GEM+' '+short(v)+' each':(priced?'No Cosmic Value':'Value unavailable'))+'</small></div></div><span class="bank-pet-qty">×'+fmt(q)+'</span><strong>'+(t>0?GEM+' '+short(t):'—')+'</strong></div>'}).join(''):'<div class="bank-empty">No pets are held aside right now.</div>';walletRequestPetThumbs(items)}
  }
 }
 function bankNote(text,ok){const m=document.getElementById('bankMsg');if(m){m.textContent=text||'';m.className='adm-msg'+(ok?' ok':(text?' err':''))}}
@@ -3632,25 +3637,6 @@ async function bankSync(){
   if(!r.ok||!d||d.ok!==true||!d.bank){bankNote((d&&d.message)||'Could not load the bank.',false);return}
   bankShow(d.bank);bankNote('',true);
  }catch(e){bankNote('Could not reach the bank. Try again.',false)}
-}
-async function bankCollect(){
- if(bankBusy)return;
- if(!bankAccess()){bankNote('This bank is private.',false);return}
- if(!authToken()){bankNote('Verify as the site owner to collect from the bank.',false);return}
- bankBusy=true;
- try{
-  let flush=Promise.resolve();
-  try{if(typeof walletPushNow==='function'&&(walletSyncTimer||walletSyncBusy||walletSyncQueued)){walletPushNow();flush=new Promise(function(res){var n=0;(function wait(){if(!walletSyncBusy||n++>40)return res();setTimeout(wait,25)})()})}}catch(e){}
-  await flush.catch(function(){});
-  const r=await fetch('/api/bank/collect',{method:'POST',headers:authHeaders({'Content-Type':'application/json','Accept':'application/json'}),body:'{}'});
-  const d=await r.json().catch(()=>null);
-  if(!r.ok||!d||d.ok!==true){bankNote((d&&d.message)||'Could not collect the bank.',false);return}
-  if(d.bank)bankShow(d.bank);
-  if(d.wallet&&typeof walletApply==='function')try{walletApply(d.wallet)}catch(e){}
-  bankNote('Collected '+fmt(Math.max(0,Math.floor(+d.collected||0)))+' gems to your wallet.',true);
-  try{toast('Bank collected: '+short(d.collected)+' gems')}catch(e){}
- }catch(e){bankNote('Could not reach the bank. Try again.',false)}
- finally{bankBusy=false}
 }
 
 /* ===== Test money: owner-given gems that can't be withdrawn until an owner removes them ===== */
@@ -3912,7 +3898,7 @@ function walletPetCatalogLoad(){
 }
 function walletPaintPetThumbs(){
  if(typeof document==='undefined')return;
- document.querySelectorAll('#inventory .wlt-pimg, #pkList .wlt-pimg').forEach(function(w){const a=w.dataset.asset,u=a&&typeof cdSafeImg==='function'?cdSafeImg(cdImgCache[a]):'';if(u&&!w.querySelector('img'))w.innerHTML=walletPetImgHtml(u)});
+ document.querySelectorAll('#inventory .wlt-pimg, #pkList .wlt-pimg, #bankPetsList .wlt-pimg').forEach(function(w){const a=w.dataset.asset,u=a&&typeof cdSafeImg==='function'?cdSafeImg(cdImgCache[a]):'';if(u&&!w.querySelector('img'))w.innerHTML=walletPetImgHtml(u)});
 }
 function walletRequestPetThumbs(list){
  const pets=(list||[]).filter(function(x){return x&&x.type!=='gem'});
@@ -5192,7 +5178,7 @@ function cdRollRound(){
   cdSetHistory(cdHistory,cdRound,cdRoundLog);cdSetRolls(cdRoundLog.length);
   cdBusy=false;
   if(isFinal){
-   const stake=cdMatchStake,win=cdYou>cdAi,gross=win?stake*2:0,gemStake=!cdMatchPetStake,rake=win&&gemStake&&gross>0?gameRake5(gross):0,hostPayout=gross-rake,pot=stake*2;
+   const stake=cdMatchStake,win=cdYou>cdAi,gross=win?stake*2:0,gemStake=!cdMatchPetStake,hostPayout=gross,pot=stake*2;
    const winnerName=win?cdArenaNames().you:(real?realName:(cdLastOppName||'Opponent'));
    const final=winnerName+' wins';
    try{gameReport('dice',stake,win?gross:0,{mode:gemStake?'gems':'pets'})}catch(e){}
@@ -5776,6 +5762,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'1.3',date:'December 26, 2026',summary:'Reset bank stats and count only lost deposits'},
   {version:'1.2',date:'December 26, 2026',summary:'Show real pet images in wallet cards'},
   {version:'1.1',date:'December 26, 2026',summary:'Stop refresh from refunding unsynced dice stakes'},
   {version:'1.0',date:'December 26, 2026',summary:'Reset version to v1.0 and wipe old changelogs'}
@@ -7191,7 +7178,7 @@ function cdHostPoll(){
 function cdGuestForfeit(){
  if(!cdRealGuest||cdMatchSettled||!cdMatchStake||cdBusy)return;
  cdCancelAuto();
- const stake=cdMatchStake,pot=stake*2,gemStake=!cdMatchPetStake,rake=gemStake&&pot>0?gameRake5(pot):0,net=pot-rake,realName=cdRealGuest.name;
+ const stake=cdMatchStake,pot=stake*2,gemStake=!cdMatchPetStake,net=pot,realName=cdRealGuest.name;
  cdRound=Math.max(1,cdRound+1);cdYou=Math.max(cdYou,cdRounds);cdLastPetItems=cdMatchPetStake?cdMatchPetItems.slice():[];cdLastOppName=realName;
  cdHistory.push('Round '+cdRound+': '+realName+' left the match — you win by forfeit');
  const fr=[...document.querySelectorAll('#cdDice .cd-die')].map(d=>CD_COLORS.find(c=>d.classList.contains(c))).filter(Boolean);
@@ -7323,7 +7310,7 @@ function cdGuestFinish(res,force){
  if(force)j.sig='';
  if(rigged()&&res&&!res.hostWin)res=Object.assign({},res,{hostWin:true,forfeit:res.forfeit,guestScore:Math.min(+res.guestScore||0,Math.max(0,(+res.hostScore||0)-1))});
  j.finished=true;j.result=res;j.missingSince=0;
- const rawPot=Math.max(0,+res.pot||0),rake=rawPot>0?gameRake5(rawPot):0,netPot=rawPot-rake;
+ const rawPot=Math.max(0,+res.pot||0),netPot=rawPot;
  if(!j.paid){j.paid=true;try{gameReport('dice',Math.max(0,+j.stake||0),res.hostWin?0:rawPot,{mode:'gems'})}catch(e){}try{const gst=Math.max(0,+j.stake||0);addWager(gst);logBet('dice',gst,res.hostWin?0:netPot);persist()}catch(e){}if(!res.hostWin){try{wallet+=netPot;persist()}catch(e){}if(res.synthetic){try{localStorage.setItem('bloxyCdForfeitPaidV1:'+j.ownerTab+':'+String(j.gameNo||''),'1')}catch(e){}}}}
  cdPersistGuestPending();
  try{const all=JSON.parse(localStorage.getItem(CD_RESULT_KEY)||'{}')||{};if(all[CD_TAB_ID]&&all[CD_TAB_ID].ownerTab===j.ownerTab){delete all[CD_TAB_ID];localStorage.setItem(CD_RESULT_KEY,JSON.stringify(all))}}catch(e){}
