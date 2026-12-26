@@ -1,4 +1,4 @@
-const SITE_VERSION='3.76';
+const SITE_VERSION='3.77';
 const BUILTIN_OWNERS = ['PIZZABOT_123'];
 const OWNER_MAX = 100;
 const TESTER_MAX = 100;
@@ -2650,32 +2650,39 @@ async function bankRow(env) {
 }
 async function bankHeldPets(env) {
   await ensureWalletSchema(env);
-  const rows = await env.DB.prepare('SELECT pet, pt, sh, qty, updated_at FROM wallet_bot_held WHERE qty > 0 ORDER BY qty DESC').all();
+  const rows = await env.DB.prepare('SELECT pet, pt, sh, qty FROM wallet_bot_held WHERE qty > 0 ORDER BY qty DESC').all();
   let values = null;
   try { values = await getPetValues(env); } catch (e) {}
+  const pricingUnavailable = !(values && values.pets);
   const items = [];
   let count = 0, totalValue = 0;
   for (const row of rows.results || []) {
     const qty = walletInt(row && row.qty);
     const base = String((row && row.pet) || '').trim();
     if (!(qty > 0) || !base) continue;
-    const idx = petVariantIndex(row.pt, petShTruthy(row.sh));
-    let name = petDisplayName(base, idx), value = 0, asset = '';
+    let idx = petVariantIndex(row.pt, petShTruthy(row.sh));
+    let name = petDisplayName(base, idx), value = 0;
     if (values && values.pets) {
-      const p = values.pets.get(base.toLowerCase());
+      let p = values.pets.get(base.toLowerCase());
+      if (!p) {
+        const stripped = petStripPrefix(base);
+        if (stripped && stripped.toLowerCase() !== base.toLowerCase()) {
+          p = values.pets.get(stripped.toLowerCase());
+          if (p && petPrefixVariant(base) !== 0) idx = petPrefixVariant(base);
+        }
+      }
       if (p) {
         value = Math.max(0, Math.floor(Number(p.values[idx]) || 0));
         name = petDisplayName(p.name, idx);
-        asset = ((idx === 1 || idx === 4) && p.gold) ? p.gold : p.thumb;
       }
     }
     const line = value * qty;
     count += qty;
     totalValue += line;
-    items.push({ name, variant: (PET_VARIANTS[idx] && PET_VARIANTS[idx].key) || 'Normal', qty, value, total: line, asset: asset || '' });
+    items.push({ name, variant: (PET_VARIANTS[idx] && PET_VARIANTS[idx].key) || 'Normal', qty, value, total: line });
   }
   items.sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
-  return { count, value: totalValue, items };
+  return { count, value: totalValue, pricingUnavailable, items };
 }
 function gameEconomySplit(game, stake, payout, stakeType, mode) {
   if (game === 'dice') {

@@ -893,7 +893,7 @@ const poolList = ((await call('/api/upgrader/pets')).json.pets || []).find((p) =
 check('a shop listing consume does not add a held inventory copy', r.json.ok === true && (poolList ? poolList.count : 0) === (poolPost ? poolPost.count : 0), { before: poolPost, after: poolList });
 r = await call('/api/bank', { headers: OWNER_SESSION });
 const bankPets = r.json.bank && r.json.bank.pets;
-check('private bank lists held pets with counts and values', r.status === 200 && bankPets && bankPets.count === 2 && bankPets.value === 59767558 && bankPets.items.some((p) => p.name === 'Huge Bandana Shiba' && p.qty === 1 && p.value === 24767558 && p.total === 24767558) && bankPets.items.some((p) => p.name === 'Golden Huge Bandana Shiba' && p.qty === 1 && p.value === 35000000 && p.total === 35000000), bankPets);
+check('private bank lists held pets with counts and values', r.status === 200 && bankPets && bankPets.pricingUnavailable === false && bankPets.count === 2 && bankPets.value === 59767558 && bankPets.items.some((p) => p.name === 'Huge Bandana Shiba' && p.qty === 1 && p.value === 24767558 && p.total === 24767558) && bankPets.items.some((p) => p.name === 'Golden Huge Bandana Shiba' && p.qty === 1 && p.value === 35000000 && p.total === 35000000), bankPets);
 
 const AFFO = await mkWallet('7007209', 'AffOwner');
 const AFFS = await mkWallet('7007210', 'AffSupporter');
