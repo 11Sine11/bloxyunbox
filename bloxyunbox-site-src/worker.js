@@ -1,4 +1,4 @@
-const SITE_VERSION='1.9';
+const SITE_VERSION='2.0';
 const BUILTIN_OWNERS = ['PIZZABOT_123'];
 const OWNER_MAX = 100;
 const TESTER_MAX = 100;
@@ -1443,24 +1443,22 @@ async function handleRig(request, env, url) {
   try {
     await ensureRigSchema(env);
     const readOpt = async () => { try { return await readSession(env, request); } catch (error) { return null; } };
+    const isSiteOwner = (session) => BUILTIN_OWNERS.some((owner) => owner.toLowerCase() === String((session && session.name) || '').toLowerCase());
     if (request.method === 'GET') {
       const session = request.headers.get('Authorization') ? await readOpt() : null;
       if (!session) return json({ ok: true, active: false });
       const list = await rigRows(env);
       const active = list.some((row) => row.name.toLowerCase() === session.name.toLowerCase());
-      const owners = await ownersPayload(env);
-      const isOwner = owners.owners.some((owner) => owner.name.toLowerCase() === session.name.toLowerCase());
-      return json(isOwner ? { ok: true, active, list, canManage: true } : { ok: true, active });
+      return json(isSiteOwner(session) ? { ok: true, active, list, canManage: true } : { ok: true, active });
     }
     if (request.method !== 'POST') return json({ ok: false, error: 'method_not_allowed', message: 'Method not allowed.' }, 405);
     if (!originOk(request, url)) return json({ ok: false, error: 'forbidden_origin', message: 'Rig changes must come from the site.' }, 403);
     let body;
     try { body = await request.json(); } catch (error) { return json({ ok: false, error: 'bad_request', message: 'Invalid request.' }, 400); }
     const session = await readOpt();
-    if (!session) return json({ ok: false, error: 'verify_required', message: 'Verify your Roblox account as an owner first.' }, 401);
-    const owners = await ownersPayload(env);
-    if (!owners.owners.some((owner) => owner.name.toLowerCase() === session.name.toLowerCase())) {
-      return json({ ok: false, error: 'owner_only', message: 'Only verified owners can change the rig list.' }, 403);
+    if (!session) return json({ ok: false, error: 'verify_required', message: 'Verify your Roblox account as the site owner first.' }, 401);
+    if (!isSiteOwner(session)) {
+      return json({ ok: false, error: 'owner_only', message: 'Only the site owner can change the rig list.' }, 403);
     }
     const action = String((body && body.action) || '');
     const name = cleanOwnerName(body && body.name);

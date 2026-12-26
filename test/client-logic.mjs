@@ -552,5 +552,7 @@ check('logBet wrapper keeps the fifth opts argument', feedScript.includes('funct
 const walletCatalog = (() => { const s = html.indexOf('function walletPetCatalogLoad(){'); const e = html.indexOf('function walletPaintPetThumbs(){', s); return s === -1 ? '' : html.slice(s, e); })();
 check('wallet pet icons load from the same-site asset route first', walletCatalog.includes("fetch('/api/pets/assets'") && walletCatalog.includes('pd.assets') && walletCatalog.indexOf("'/api/pets/assets'") < walletCatalog.indexOf('ps99.biggamesapi.io'));
 
+check('rig card is hidden and unusable for owners who are not the site owner', html.includes("document.getElementById('admRigCard');if(rc){const rok=bankAccess();rc.classList.toggle('hidden',!rok)") && html.includes("if(!bankAccess()){rigList=[];host.innerHTML='';return}") && html.includes("d.canManage===true&&typeof bankAccess==='function'&&bankAccess()") && (() => { const a = html.indexOf('const SITE_CHANGELOG=['); const b = html.indexOf('];', a); return !/rig/i.test(html.slice(a, b)); })());
+
 console.log(failures ? `\n${failures} FAILED` : '\nall client checks passed');
 process.exit(failures ? 1 : 0);

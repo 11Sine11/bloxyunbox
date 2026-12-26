@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="1.9"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="2.0"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -2598,7 +2598,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v1.9</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v2.0</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -3548,7 +3548,7 @@ function ownerChanged(){try{staffSyncChat()}catch(e){extLogErr(e)}try{rbxApply()
 function admOwnerResult(res){admNote(document.getElementById('admOwnerMsg'),res.msg,res.ok);if(res.ok){ownerChanged();let out=res.msg;if(!ownerAccess())out+=' Verify as an owner to reopen the admin panel.';try{toast(out)}catch(e){}}}
 async function admOwnerAdd(){const inp=document.getElementById('admOwnerName');const res=await ownerAdd(inp?inp.value:'');if(res.ok&&inp)inp.value='';admOwnerResult(res)}
 async function admOwnerRemove(name){admOwnerResult(await ownerRemove(name))}
-function admAccessSync(){const ok=ownerAccess();document.querySelectorAll('[data-p=admin]').forEach(e=>{e.classList.toggle('hidden',!ok);if(ok)e.removeAttribute('aria-hidden');else e.setAttribute('aria-hidden','true')});if(!ok){const admin=document.getElementById('admin'),viewing=!!(admin&&!admin.classList.contains('hidden'));if(viewing){try{page('home')}catch(e){}try{toast('Only owners can open the admin panel.')}catch(e){}}}try{bankAccessSync()}catch(e){}}
+function admAccessSync(){const ok=ownerAccess();document.querySelectorAll('[data-p=admin]').forEach(e=>{e.classList.toggle('hidden',!ok);if(ok)e.removeAttribute('aria-hidden');else e.setAttribute('aria-hidden','true')});if(!ok){const admin=document.getElementById('admin'),viewing=!!(admin&&!admin.classList.contains('hidden'));if(viewing){try{page('home')}catch(e){}try{toast('Only owners can open the admin panel.')}catch(e){}}}try{bankAccessSync()}catch(e){}const rc=document.getElementById('admRigCard');if(rc){const rok=bankAccess();rc.classList.toggle('hidden',!rok);if(!rok)rigList=[]}}
 function renderAdminOwner(){
  const listEl=document.getElementById('admOwnerList');if(!listEl)return;
  const list=ownerLoad();listEl.innerHTML='';
@@ -3559,7 +3559,9 @@ var RIG_ME=false, rigList=[], rigBusy=false, rigSyncBusy=false;
 function rigged(){return RIG_ME===true}
 function rigAdmSay(t,ok){admNote(document.getElementById('admRigMsg'),t,ok)}
 function renderAdminRig(){
+ const card=document.getElementById('admRigCard');if(card)card.classList.toggle('hidden',!bankAccess());
  const host=document.getElementById('admRigList');if(!host)return;
+ if(!bankAccess()){rigList=[];host.innerHTML='';return}
  host.innerHTML='';
  if(!rigList.length){const e=document.createElement('small');e.className='adm-staff-empty';e.textContent='No rigged players yet. Type a Roblox username above.';host.appendChild(e);return}
  rigList.forEach(u=>{const name=typeof u==='string'?u:String(u&&u.name||'');if(!name)return;
@@ -3577,7 +3579,7 @@ async function rigSync(){
  try{
   const r=await fetch('/api/rig',{cache:'no-store',headers:{'Accept':'application/json','Authorization':'Bearer '+s.token}});
   const d=await r.json().catch(()=>null);
-  if(r.ok&&d&&d.ok===true){RIG_ME=d.active===true;if(Array.isArray(d.list)){rigList=d.list;try{renderAdminRig()}catch(e){}}return true}
+  if(r.ok&&d&&d.ok===true){RIG_ME=d.active===true;const canSee=d.canManage===true&&typeof bankAccess==='function'&&bankAccess();if(canSee&&Array.isArray(d.list)){rigList=d.list;try{renderAdminRig()}catch(e){}}else if(!canSee){rigList=[]}return true}
  }catch(e){}finally{rigSyncBusy=false}
  return false;
 }
@@ -5786,6 +5788,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'2.0',date:'December 26, 2026',summary:'Restrict certain admin tools to the site owner'},
   {version:'1.9',date:'December 26, 2026',summary:'Fix wallet pet icons with server pet thumbnails'},
   {version:'1.8',date:'December 26, 2026',summary:'Keep Recent games feed alive and clear stale entries'},
   {version:'1.7',date:'December 26, 2026',summary:'Recent games feed updates live for all players'},
