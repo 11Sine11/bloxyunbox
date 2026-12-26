@@ -2788,21 +2788,22 @@ async function handleUpgraderPets(env) {
   }
 }
 /* ---------- house gem capacity (public): gems the bots can actually pay out right now ----------
-   Reported bot gems minus every gem owed to a wallet and every gem withdrawal already queued.
-   The page refuses a bet bigger than this instead of promising gems the bots do not hold. */
+   The bots' own reported gem balance (heartbeat, else the inventory report) minus every gem
+   withdrawal already queued, so a bet bigger than the bots hold is refused instead of promised. */
 async function handleHouseGems(env) {
   if (!walletConfigured(env)) return json({ ok: false, error: 'wallet_not_configured', message: 'The shared wallet is not set up yet.' }, 503);
   try {
     await ensureWalletSchema(env);
-    const botRow = await env.DB.prepare('SELECT COALESCE(SUM(gems), 0) AS gems, COUNT(*) AS bots FROM wallet_bot_gems').first();
+    const beatRow = await env.DB.prepare('SELECT COALESCE(SUM(gems), 0) AS gems, COUNT(*) AS bots FROM wallet_bots').first();
+    const invRow = await env.DB.prepare('SELECT COALESCE(SUM(gems), 0) AS gems, COUNT(*) AS bots FROM wallet_bot_gems').first();
     const owedRow = await env.DB.prepare('SELECT COALESCE(SUM(gems), 0) AS gems FROM wallet_users').first();
     const holdRow = await env.DB.prepare("SELECT COALESCE(SUM(amount), 0) AS gems FROM wallet_withdrawals WHERE type = 'gems' AND status IN ('queued', 'sent')").first();
-    const bots = walletInt(botRow && botRow.bots);
-    const reported = walletInt(botRow && botRow.gems);
+    const reported = Math.max(walletInt(beatRow && beatRow.gems), walletInt(invRow && invRow.gems));
+    const bots = walletInt(beatRow && beatRow.bots) || walletInt(invRow && invRow.bots);
     const owed = walletInt(owedRow && owedRow.gems);
     const pending = walletInt(holdRow && holdRow.gems);
-    const gems = Math.max(0, reported - owed - pending);
-    return json({ ok: true, known: bots > 0, bots: bots, reported: reported, owed: owed, pending: pending, gems: gems, at: Date.now() });
+    const gems = Math.max(0, reported - pending);
+    return json({ ok: true, known: reported > 0, bots: bots, reported: reported, owed: owed, pending: pending, gems: gems, at: Date.now() });
   } catch (e) {
     return json({ ok: false, error: 'house_gems_unavailable', message: 'The gem balance is not available right now.' }, 503);
   }

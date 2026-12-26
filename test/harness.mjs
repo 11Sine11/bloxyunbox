@@ -463,9 +463,9 @@ const houseRes = await call('/api/house/gems');
 const house = houseRes.json || {};
 const houseOwed = db.prepare('SELECT COALESCE(SUM(gems), 0) AS gems FROM wallet_users').get().gems;
 const houseHold = db.prepare("SELECT COALESCE(SUM(amount), 0) AS gems FROM wallet_withdrawals WHERE type = 'gems' AND status IN ('queued', 'sent')").get().gems;
-check('house gems report what the bots hold, what wallets are owed and what is left',
-  houseRes.status === 200 && house.ok === true && house.known === true && house.bots === 1 && house.reported === 4321000 &&
-  house.owed === houseOwed && house.pending === houseHold && house.gems === Math.max(0, 4321000 - houseOwed - houseHold),
+check('house gems come from the bots own balance minus what is already queued to leave',
+  houseRes.status === 200 && house.ok === true && house.known === true && house.bots === 1 && house.reported === 5000000 &&
+  house.owed === houseOwed && house.pending === houseHold && house.gems === Math.max(0, 5000000 - houseHold),
   { house, houseOwed, houseHold });
 const houseOff = await worker.fetch(new Request(origin + '/api/house/gems', { headers: { Origin: origin } }), { DB, SESSION_SECRET });
 check('house gems answers wallet_not_configured when the shared wallet is off', houseOff.status === 503 && (await houseOff.json()).error === 'wallet_not_configured', houseOff.status);
