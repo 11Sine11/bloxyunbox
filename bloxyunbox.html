@@ -1,4 +1,221 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.49"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.50"><title>BloxyTurn │ PS99 Wagering</title>
+<script>
+/* ===== v3.50 SiteBus: every background poll shares one request =============
+   Chat, live rooms, the pin, owners, testers, the shop, giveaways, the
+   leaderboard, the bot list and the version check used to call the Worker on
+   their own timers. One idle tab could spend ~80,000 requests a day and use up
+   the free daily allowance, which took the whole site down with Cloudflare
+   error 1027. Now every GET to one of those paths is answered from a single
+   /api/poll call, cached in between, and slowed down when the server says the
+   day's allowance is running low. Writes (POST) and anything not listed here go
+   straight to the network exactly as before. If the batch ever fails, each
+   part falls back to its own original endpoint, so no feature can break and no
+   data is lost. */
+(function () {
+  if (window.__siteBus || !window.fetch) return;
+  var nativeFetch = window.fetch.bind(window);
+  var PARTS = {
+    '/api/chat': 'chat', '/api/live': 'live', '/api/pin': 'pin',
+    '/api/owners': 'owners', '/api/testers': 'testers', '/api/market': 'market',
+    '/api/giveaways': 'giveaways', '/api/leaderboard': 'leaderboard',
+    '/api/version': 'version', '/api/online': 'online', '/api/bots': 'bots',
+    '/api/affiliates': 'affiliates'
+  };
+  var PASS = { chat: ['after', 'since'], live: ['since'], leaderboard: ['month'] };
+  var SLOW_TTL = 25000;      /* pin, owners, shop, giveaways, bots, version */
+  var ACTIVE_GAP = 8000;     /* one shared request per 8s while playing */
+  var IDLE_GAP = 30000;      /* tab open but nobody touching it */
+  var HIDDEN_GAP = 120000;   /* tab in the background */
+  var cache = {}, pending = {}, timer = null, busy = false, lastBatchAt = 0;
+  var budgetGap = ACTIVE_GAP, deadUntil = 0, backoff = 60000, lastInput = Date.now();
+  window.__siteBus = { stats: function () { return { gap: currentGap(), budget: budgetGap, cached: Object.keys(cache).length, dead: deadUntil > Date.now() }; } };
+
+  function pathOf(u) { var s = String(u); var q = s.indexOf('?'), h = s.indexOf('#'); if (q >= 0) s = s.slice(0, q); if (h >= 0) s = s.slice(0, h); return s; }
+  function queryOf(u) { var s = String(u); var q = s.indexOf('?'); if (q < 0) return ''; var h = s.indexOf('#', q); return h < 0 ? s.slice(q + 1) : s.slice(q + 1, h); }
+  function normUrl(u) { var s = String(u); try { if (location.origin && s.indexOf(location.origin) === 0) s = s.slice(location.origin.length); } catch (e) {} return s; }
+  function partOf(u) { return PARTS[pathOf(normUrl(u))] || ''; }
+  function currentGap() {
+    var g = ACTIVE_GAP;
+    try { if (document.hidden) g = HIDDEN_GAP; } catch (e) {}
+    if (g === ACTIVE_GAP && Date.now() - lastInput > 120000) g = IDLE_GAP;
+    return Math.max(g, budgetGap || 0);
+  }
+  function makeRes(body, status) {
+    var code = status || 200;
+    try {
+      return new Response(JSON.stringify(body), { status: code, headers: { 'Content-Type': 'application/json' } });
+    } catch (e) {
+      return { ok: code < 400, status: code, json: function () { return Promise.resolve(body); }, text: function () { return Promise.resolve(JSON.stringify(body)); } };
+    }
+  }
+  function abortErr() { try { return new DOMException('Aborted', 'AbortError'); } catch (e) { var err = new Error('Aborted'); err.name = 'AbortError'; return err; } }
+  function notice(on, text) {
+    try {
+      var el = document.getElementById('busNotice');
+      if (!on) { if (el && el.parentNode) el.parentNode.removeChild(el); return; }
+      if (!el) {
+        if (!document.createElement || !document.body) return;
+        el = document.createElement('div');
+        el.id = 'busNotice';
+        el.style.cssText = 'position:fixed;left:10px;bottom:10px;z-index:9999;max-width:290px;padding:9px 12px;border-radius:12px;background:#1b1236;border:1px solid #3a2a6b;color:#cfc9f2;font:800 11px system-ui,Arial;box-shadow:0 8px 24px #0006';
+        document.body.appendChild(el);
+      }
+      el.textContent = text || 'Daily free request limit reached. Updates resume automatically.';
+    } catch (e) {}
+  }
+  function clearCache() { cache = {}; }
+
+  function poll(url, init) {
+    var part = partOf(url), key = part + '|' + queryOf(url), now = Date.now();
+    var hit = cache[key];
+    var ttl = (part === 'chat' || part === 'live') ? 0 : SLOW_TTL;
+    var wait = Math.max(0, currentGap() - (now - lastBatchAt));
+    if (hit && now - hit.at < Math.max(ttl, currentGap())) return Promise.resolve(makeRes(hit.body, hit.status));
+    if (now < deadUntil) return nativeFetch(url, init);            /* resting: straight through */
+    if (hit && wait > 8000) return Promise.resolve(makeRes(hit.body, hit.status));
+    return new Promise(function (resolve, reject) {
+      var entry = { part: part, key: key, url: url, init: init || {}, resolve: resolve, reject: reject };
+      var sig = entry.init.signal;
+      if (sig) {
+        if (sig.aborted) { reject(abortErr()); return; }
+        entry.onAbort = function () { if (entry.done) return; entry.done = true; reject(abortErr()); };
+        try { sig.addEventListener('abort', entry.onAbort); } catch (e) {}
+      }
+      (pending[key] = pending[key] || []).push(entry);
+      schedule(/(^|&)after=/.test(queryOf(url)));                 /* chat catch-up: no waiting */
+    });
+  }
+
+  function schedule(urgent) {
+    if (busy) return;
+    if (timer) { if (!urgent) return; clearTimeout(timer); timer = null; }
+    var wait = urgent ? 0 : Math.max(0, currentGap() - (Date.now() - lastBatchAt));
+    timer = setTimeout(function () { timer = null; run(); }, wait);
+  }
+
+  function entries() {
+    var out = [], keys = Object.keys(pending);
+    for (var i = 0; i < keys.length; i++) for (var j = 0; j < pending[keys[i]].length; j++) out.push(pending[keys[i]][j]);
+    return out;
+  }
+
+  function finish(entry) {
+    entry.done = true;
+    if (entry.onAbort && entry.init.signal) { try { entry.init.signal.removeEventListener('abort', entry.onAbort); } catch (e) {} }
+  }
+
+  function run() {
+    var list = entries().filter(function (e) { return !e.done; });
+    if (!list.length) return;
+    var byPart = {}, headers = { Accept: 'application/json' };
+    for (var i = 0; i < list.length; i++) {
+      if (!byPart[list[i].part]) byPart[list[i].part] = list[i].url;
+      var h = list[i].init && list[i].init.headers;
+      if (h && typeof h === 'object') for (var name in h) { if (!(name in headers) && h[name]) headers[name] = h[name]; }
+    }
+    var names = Object.keys(byPart);
+    if (!names.length) return;
+    var qs = ['parts=' + encodeURIComponent(names.join(','))];
+    for (var n = 0; n < names.length; n++) {
+      var nm = names[n], u = null;
+      try { u = new URL(normUrl(byPart[nm]), location.href); } catch (e) { continue; }
+      var pp = PASS[nm] || [];
+      for (var k = 0; k < pp.length; k++) {
+        var v = u.searchParams.get(pp[k]);
+        if (v !== null && v !== '') qs.push(nm + '_' + pp[k] + '=' + encodeURIComponent(v));
+      }
+    }
+    busy = true;
+    lastBatchAt = Date.now();
+    nativeFetch('/api/poll?' + qs.join('&'), { cache: 'no-store', headers: headers })
+      .then(function (r) {
+        if (r.status === 429 || r.status === 503) { var err = new Error('rate_limited'); err.limited = true; throw err; }
+        return r.json();
+      })
+      .then(function (data) {
+        busy = false;
+        if (!data || data.ok !== true || !data.results) throw new Error('bus_bad_payload');
+        backoff = 60000;
+        notice(false);
+        var gap = data.budget && Number(data.budget.gap);
+        budgetGap = gap > 0 ? Math.min(180000, gap) : ACTIVE_GAP;
+        settle(data.results);
+      })
+      .catch(function (err) {
+        busy = false;
+        if (err && err.limited) {
+          deadUntil = Date.now() + backoff;
+          backoff = Math.min(300000, backoff * 2);
+          notice(true);
+          failAll(new Error('rate_limited'));
+        } else {
+          fallbackAll();
+        }
+        if (Object.keys(pending).length) schedule(false);
+      });
+  }
+
+  function settle(results) {
+    var list = entries();
+    pending = {};
+    for (var i = 0; i < list.length; i++) {
+      var entry = list[i];
+      if (entry.done) continue;
+      finish(entry);
+      var got = results[entry.part];
+      if (got && typeof got.status === 'number') {
+        cache[entry.key] = { at: Date.now(), body: got.body, status: got.status };
+        entry.resolve(makeRes(got.body, got.status));
+      } else {
+        direct(entry);
+      }
+    }
+  }
+
+  function failAll(err) {
+    var list = entries();
+    pending = {};
+    for (var i = 0; i < list.length; i++) { if (list[i].done) continue; finish(list[i]); try { list[i].reject(err); } catch (e) {} }
+  }
+
+  function fallbackAll() {
+    var list = entries();
+    pending = {};
+    for (var i = 0; i < list.length; i++) { if (!list[i].done) direct(list[i]); }
+  }
+
+  function direct(entry) {
+    nativeFetch(entry.url, entry.init)
+      .then(function (r) { if (!entry.done) { finish(entry); entry.resolve(r); } }, function (e) { if (!entry.done) { finish(entry); entry.reject(e); } });
+  }
+
+  window.fetch = function (input, init) {
+    var url = typeof input === 'string' ? input : (input && input.url) || '';
+    var method = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
+    var part = partOf(url);
+    if (!part || method !== 'GET' || (init && init.keepalive)) {
+      var out = nativeFetch(input, init);
+      if (method !== 'GET' && normUrl(url).indexOf('/api/') === 0) out.then(clearCache, function () {});
+      return out;
+    }
+    return poll(url, init || {});
+  };
+
+  var mark = function () { lastInput = Date.now(); };
+  ['pointerdown', 'keydown', 'touchstart', 'wheel', 'scroll'].forEach(function (evt) {
+    try { window.addEventListener(evt, mark, { passive: true }); } catch (e) { window.addEventListener(evt, mark); }
+  });
+  try {
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) return;
+      lastInput = Date.now();
+      lastBatchAt = 0;
+      schedule(false);
+    });
+  } catch (e) {}
+})();
+</script>
+
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -2598,7 +2815,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.49</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.50</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -5739,6 +5956,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'3.50',date:'December 27, 2026',summary:'All background polls share one request; daily limit safe'},
   {version:'3.49',date:'December 26, 2026',summary:'Retry Roblox checks so sign-in works on the first try'},
   {version:'3.48',date:'December 26, 2026',summary:'Roblox checks and sign-in run on the site host again'},
   {version:'3.47',date:'December 26, 2026',summary:'Site stays online: background polling cut by 5x'},

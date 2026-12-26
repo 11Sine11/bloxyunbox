@@ -1,4 +1,4 @@
-const SITE_VERSION='3.49';
+const SITE_VERSION='3.50';
 const BUILTIN_OWNERS = ['PIZZABOT_123'];
 const OWNER_MAX = 100;
 const TESTER_MAX = 100;
@@ -54,7 +54,9 @@ const SCHEMA_SITE_PIN = "CREATE TABLE IF NOT EXISTS site_pin (id INTEGER PRIMARY
 const SCHEMA_GIVEAWAYS = "CREATE TABLE IF NOT EXISTS giveaways (id INTEGER PRIMARY KEY AUTOINCREMENT, host TEXT NOT NULL, title TEXT NOT NULL, value INTEGER NOT NULL DEFAULT 0, min_level INTEGER NOT NULL DEFAULT 1, ends_at INTEGER NOT NULL, created_at INTEGER NOT NULL, ended_at INTEGER)";
 const SCHEMA_GIVEAWAY_ENTRIES = "CREATE TABLE IF NOT EXISTS giveaway_entries (giveaway_id INTEGER NOT NULL, user_id TEXT NOT NULL, name TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, PRIMARY KEY (giveaway_id, user_id))";
 const SCHEMA_TESTMONEY = "CREATE TABLE IF NOT EXISTS test_money (name TEXT PRIMARY KEY COLLATE NOCASE, amount INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL, updated_by TEXT NOT NULL DEFAULT '', rev INTEGER NOT NULL DEFAULT 0)";
-const TURSO_SCHEMA = [SCHEMA_SITE_META, SCHEMA_OWNERS, SCHEMA_TESTERS, SCHEMA_CHAT_MESSAGES, SCHEMA_CHAT_TIMEOUTS, SCHEMA_SITE_PIN, SCHEMA_GIVEAWAYS, SCHEMA_GIVEAWAY_ENTRIES, SCHEMA_TESTMONEY];
+const SCHEMA_POLL_BUDGET = 'CREATE TABLE IF NOT EXISTS poll_budget (day TEXT PRIMARY KEY, n INTEGER NOT NULL DEFAULT 0)';
+let pollBudgetReady = false;
+const TURSO_SCHEMA = [SCHEMA_SITE_META, SCHEMA_OWNERS, SCHEMA_TESTERS, SCHEMA_CHAT_MESSAGES, SCHEMA_CHAT_TIMEOUTS, SCHEMA_SITE_PIN, SCHEMA_GIVEAWAYS, SCHEMA_GIVEAWAY_ENTRIES, SCHEMA_TESTMONEY, SCHEMA_POLL_BUDGET];
 let metaSchemaReady = false, ownersSchemaReady = false, testersSchemaReady = false, pinSchemaReady = false, giveawaysSchemaReady = false, testmoneySchemaReady = false;
 function markSchemasReady() { metaSchemaReady = true; ownersSchemaReady = true; testersSchemaReady = true; chatSchemaReady = true; pinSchemaReady = true; giveawaysSchemaReady = true; testmoneySchemaReady = true; }
 const MIGRATE_TABLES = ['site_meta', 'owners', 'testers', 'chat_messages', 'chat_timeouts', 'site_pin', 'giveaways', 'giveaway_entries', 'test_money'];
@@ -4172,6 +4174,95 @@ async function handleLive(request, env, url) {
   }
 }
 
+/* ---- v3.50: one request for every background poll -------------------------
+   The page used to poll chat, live rooms, the pin, owners, testers, the shop,
+   giveaways, the leaderboard and the bot list on their own timers. One idle tab
+   could spend ~80,000 Worker requests a day, which is how the site kept running
+   into Cloudflare's free daily allowance (error 1027). /api/poll runs the same
+   handlers and returns them in a single response, and reports how much of
+   today's allowance has been used so the page can slow itself down before the
+   wall instead of dying at it. Nothing is removed: every original endpoint
+   still answers exactly as before. */
+async function ensurePollBudget(env) {
+  if (pollBudgetReady || !env.DB) return;
+  await env.DB.prepare(SCHEMA_POLL_BUDGET).run();
+  pollBudgetReady = true;
+}
+
+/* How slow the page should poll, based on the requests /api/poll has taken
+   today. Cloudflare resets the Worker allowance at 00:00 UTC. */
+function pollGap(used) {
+  const n = Number(used) || 0;
+  if (n > 85000) return 120000;
+  if (n > 70000) return 60000;
+  if (n > 55000) return 30000;
+  if (n > 40000) return 15000;
+  return 8000;
+}
+
+async function pollOnline(env) {
+  try {
+    await ensureLiveSchema(env);
+    const seen = await env.DB.prepare(
+      "SELECT COUNT(*) AS n FROM live_kv WHERE key = 'bloxyPresence' AND updated_at > ?"
+    ).bind(Date.now() - 75000).first();
+    return json({ ok: true, online: Math.max(1, Number(seen && seen.n) || 0) });
+  } catch (error) {
+    return json({ ok: false, online: 0 });
+  }
+}
+
+const POLL_PARTS = {
+  chat:        { path: '/api/chat',        params: ['after', 'since'], run: (r, e, u) => handleChat(r, e, u) },
+  live:        { path: '/api/live',        params: ['since'],          run: (r, e, u) => handleLive(r, e, u) },
+  pin:         { path: '/api/pin',         params: [],                 run: (r, e, u) => handlePin(r, e, u) },
+  owners:      { path: '/api/owners',      params: [],                 run: (r, e, u) => handleOwners(r, e, u) },
+  testers:     { path: '/api/testers',     params: [],                 run: (r, e, u) => handleTesters(r, e, u) },
+  market:      { path: '/api/market',      params: [],                 run: (r, e, u) => handleMarket(r, e, u) },
+  giveaways:   { path: '/api/giveaways',   params: [],                 run: (r, e, u) => handleGiveaways(r, e, u) },
+  leaderboard: { path: '/api/leaderboard', params: ['month'],          run: (r, e, u) => handleLeaderboard(r, e, u) },
+  bots:        { path: '/api/bots',        params: [],                 run: (r, e) => handleBotList(e) },
+  affiliates:  { path: '/api/affiliates',  params: [],                 run: (r, e, u) => handleAffiliates(r, e, u) },
+  version:     { path: '/api/version',     params: [],                 run: () => json({ ok: true, version: SITE_VERSION }) },
+  online:      { path: '/api/online',      params: [],                 run: (r, e) => pollOnline(e) }
+};
+
+async function handlePoll(request, env, url) {
+  const asked = String(url.searchParams.get('parts') || '');
+  const names = asked.split(',').map((s) => s.trim()).filter((n) => n && POLL_PARTS[n]);
+  if (!names.length) return json({ ok: false, error: 'no_parts' }, 400);
+  const results = {};
+  await Promise.all(names.map(async (name) => {
+    const spec = POLL_PARTS[name];
+    const target = new URL(url.origin + spec.path);
+    for (const param of spec.params) {
+      const value = url.searchParams.get(name + '_' + param);
+      if (value !== null && value !== '') target.searchParams.set(param, value);
+    }
+    try {
+      const sub = new Request(target.toString(), { method: 'GET', headers: request.headers });
+      const res = await spec.run(sub, env, target);
+      const body = await res.json().catch(() => null);
+      results[name] = { status: res.status, body };
+    } catch (error) {
+      results[name] = { status: 500, body: { ok: false, error: 'poll_part_failed' } };
+    }
+  }));
+  let budget = null;
+  try {
+    await ensurePollBudget(env);
+    const day = new Date().toISOString().slice(0, 10);
+    await env.DB.prepare('INSERT INTO poll_budget (day, n) VALUES (?, 1) ON CONFLICT(day) DO UPDATE SET n = n + 1')
+      .bind(day).run();
+    const row = await env.DB.prepare('SELECT n FROM poll_budget WHERE day = ?').bind(day).first();
+    const used = Number(row && row.n) || 0;
+    budget = { day: day, used: used, gap: pollGap(used) };
+  } catch (error) {
+    budget = null;
+  }
+  return json({ ok: true, now: Date.now(), parts: names, results: results, budget: budget });
+}
+
 export default {
   async fetch(request, env) {
     env = withDb(env);
@@ -4193,6 +4284,9 @@ export default {
     }
     if (url.pathname === '/api/live') {
       return handleLive(request, env, url);
+    }
+    if (url.pathname === '/api/poll') {
+      return handlePoll(request, env, url);
     }
     if (url.pathname === '/api/flip') {
       if (request.method !== 'POST') return json({ ok: false, error: 'method_not_allowed' }, 405);

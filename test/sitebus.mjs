@@ -1,0 +1,121 @@
+// Verifies the v3.50 SiteBus fetch wrapper: background polls are coalesced into
+// one /api/poll call, answered from cache in between, and fall back to their own
+// endpoint if the batch fails. Run: node test/sitebus.mjs
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { runInNewContext } from 'node:vm';
+
+const dir = dirname(fileURLToPath(import.meta.url));
+const html = readFileSync(join(dir, '..', 'bloxyunbox.html'), 'utf8');
+const start = html.indexOf('<script>\n/* ===== v3.50 SiteBus');
+const end = html.indexOf('</script>', start);
+if (start === -1 || end === -1) { console.error('FAIL  SiteBus script not found in bloxyunbox.html'); process.exit(1); }
+const code = html.slice(html.indexOf('<script>', start) + 8, end);
+
+let fails = 0;
+function check(name, ok, detail) {
+  if (!ok) fails++;
+  console.log((ok ? 'PASS  ' : 'FAIL  ') + name + (detail === undefined ? '' : '  ' + JSON.stringify(detail)));
+}
+
+class FakeResponse {
+  constructor(body, opts) { this._body = String(body == null ? '{}' : body); this.status = (opts && opts.status) || 200; this.ok = this.status >= 200 && this.status < 300; }
+  json() { return Promise.resolve(JSON.parse(this._body)); }
+}
+const calls = [];
+let reply = () => ({ status: 200, body: { ok: true, now: 1, results: {} } });
+const nativeFetch = (url, init) => {
+  calls.push({ url: String(url), init: init || {} });
+  const out = reply(String(url));
+  return Promise.resolve(new FakeResponse(JSON.stringify(out.body), { status: out.status }));
+};
+
+const listeners = {};
+const sandbox = {
+  console,
+  Promise, Error, JSON, Number, String, Object, Array, Math, Date, URL, RegExp, setTimeout, clearTimeout,
+  Response: FakeResponse,
+  DOMException: class extends Error { constructor(m) { super(m); this.name = 'AbortError'; } },
+  location: { href: 'https://bloxyturn.test/', origin: 'https://bloxyturn.test' },
+  document: { hidden: false, addEventListener() {}, getElementById() { return null; }, body: { appendChild() {} } },
+  addEventListener(evt, fn) { listeners[evt] = fn; }
+};
+sandbox.window = sandbox;
+sandbox.window.fetch = nativeFetch;
+runInNewContext(code, sandbox, { timeout: 5000 });
+
+const api = sandbox.window.__siteBus;
+check('SiteBus installed and wrapped fetch', !!api && sandbox.window.fetch !== nativeFetch, api && api.stats());
+
+// 1. four different pollers in the same tick share one request
+calls.length = 0;
+reply = () => ({
+  status: 200,
+  body: {
+    ok: true, now: 7, budget: { gap: 8000 },
+    results: {
+      chat: { status: 200, body: { ok: true, messages: [{ id: 3 }] } },
+      live: { status: 200, body: { ok: true, rows: [] } },
+      pin: { status: 200, body: { ok: true, pin: null } }
+    }
+  }
+});
+const batch = await Promise.all([
+  sandbox.window.fetch('/api/chat?after=2', { cache: 'no-store', headers: { Accept: 'application/json' } }),
+  sandbox.window.fetch('/api/chat?after=2', { cache: 'no-store' }),
+  sandbox.window.fetch('/api/live?since=100', { cache: 'no-store' }),
+  sandbox.window.fetch('/api/pin', { cache: 'no-store' })
+]);
+check('four polls became one request', calls.length === 1, calls.map(c => c.url));
+check('one request carries every part', /parts=chat%2Clive%2Cpin|parts=chat,live,pin/.test(calls[0].url), calls[0].url);
+check('chat cursor is forwarded', /chat_after=2/.test(calls[0].url), calls[0].url);
+check('live cursor is forwarded', /live_since=100/.test(calls[0].url), calls[0].url);
+const chatBody = await batch[0].json();
+const pinBody = await batch[3].json();
+check('chat answered from the batch', chatBody.messages[0].id === 3, chatBody);
+check('pin answered from the batch', pinBody.ok === true, pinBody);
+check('response looks like a normal Response', batch[0].status === 200 && batch[0].ok === true, batch[0].status);
+
+// 2. repeat polls inside the gap are served from cache, no extra request
+calls.length = 0;
+const again = await sandbox.window.fetch('/api/chat?after=2', { cache: 'no-store' });
+check('repeat poll inside the gap costs nothing', calls.length === 0, calls.length);
+check('cached answer is the same body', (await again.json()).messages[0].id === 3);
+
+// 3. a slow part is also cached (25s) so it does not ride every batch
+calls.length = 0;
+const pin2 = await sandbox.window.fetch('/api/pin', { cache: 'no-store' });
+check('slow part served from cache', calls.length === 0 && (await pin2.json()).ok === true, calls.length);
+
+// 4. a write goes straight to the network and clears the read cache
+calls.length = 0;
+reply = () => ({ status: 200, body: { ok: true } });
+await sandbox.window.fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+check('POST is not batched', calls.length === 1 && calls[0].url === '/api/chat' && calls[0].init.method === 'POST', calls.map(c => c.url));
+
+// 5. unknown paths and non-GET are untouched
+calls.length = 0;
+await sandbox.window.fetch('/api/wallet/sync', { method: 'POST', body: '{}' });
+await sandbox.window.fetch('/api/avatar?id=1', { cache: 'force-cache' });
+check('wallet and avatar calls pass through', calls.length === 2 && calls[0].url === '/api/wallet/sync', calls.map(c => c.url));
+
+// 6. if the batch endpoint dies, each part falls back to its own URL
+calls.length = 0;
+reply = () => ({ status: 500, body: {} });
+const fb = await sandbox.window.fetch('/api/market', { cache: 'no-store' });
+const after = calls.map(c => c.url);
+check('failed batch falls back to the real endpoint', after.length === 2 && after[0].indexOf('/api/poll') === 0 && after[1] === '/api/market', after);
+check('fallback hands back the real answer', fb.status === 500, fb.status);
+
+// 7. a rate limited batch (1027) rejects instead of hammering the Worker
+calls.length = 0;
+reply = () => ({ status: 429, body: {} });
+let rejected = false;
+try { await sandbox.window.fetch('/api/giveaways', { cache: 'no-store' }); } catch (e) { rejected = true; }
+check('429 rejects the caller and stops polling', rejected, { calls: calls.length, stats: api.stats() });
+const stats = api.stats();
+check('bus records that the site is resting', stats.dead === true, stats);
+
+console.log(fails ? '\n' + fails + ' check(s) failed' : '\nall SiteBus checks passed');
+process.exit(fails ? 1 : 0);
