@@ -10,7 +10,7 @@ This repo is the live site. A push to `main` deploys the Worker `bloxyturn` to C
 
 | File | What it is |
 | --- | --- |
-| `bloxyunbox.html` | The whole site page: UI, styles, games, wallet, chat, Roblox sign-in lock and changelog (v3.83) |
+| `bloxyunbox.html` | The whole site page: UI, styles, games, wallet, chat, Roblox sign-in lock and changelog (v1.0) |
 | `bloxyunbox-site-src/worker.js` | Cloudflare Worker: shared chat, owner list, Roblox verification sessions, pins, giveaways, test gems, shared wallet, creator codes and bot API (v3.17) |
 | `bloxyunbox-site-src/build.mjs` | Checks that the page, the worker and the changelog show the same version, then copies the page to `bloxyunbox-site-src/assets/index.html` |
 | `bloxyunbox-site-src/manifest.json` | Freebuff Sites deploy manifest: Worker entrypoint plus static assets with single-page-app fallback |
@@ -27,6 +27,8 @@ node bloxyunbox-site-src/build.mjs
 ```
 
 The build fails if the page meta version, the `SITE_CHANGELOG` top entry, the changelog badge and `SITE_VERSION` in `worker.js` do not match.
+
+Versions start at `1.0` and go up by `0.1` for each update (`1.0`, `1.1`, `1.2`, ...). Wipe old changelog entries when you reset the list.
 
 ## Run and deploy
 
@@ -73,7 +75,7 @@ node test/client-logic.mjs
 
 Both need Node 22.5 or newer (they use `node:sqlite`).
 
-Check after deploy: `GET /api/version` must answer `{"ok":true,"version":"3.83"}`.
+Check after deploy: `GET /api/version` must answer `{"ok":true,"version":"1.0"}`.
 
 ## Branches
 
