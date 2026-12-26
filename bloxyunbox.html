@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.68"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.69"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -2578,7 +2578,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.68</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.69</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -5073,8 +5073,9 @@ let upgradeSpinning=false;
 let uxStash=[];try{uxStash=JSON.parse(localStorage.upStash||'[]')||[]}catch(e){}
 const uxStashSave=()=>{try{localStorage.upStash=JSON.stringify(uxStash)}catch(e){}};
 const UX_PENDING_KEY='bloxyUpPendingSyncV1';
-function uxPendingRead(){try{const o=JSON.parse(localStorage.getItem(UX_PENDING_KEY)||'null');return o&&typeof o==='object'?o:null}catch(e){return null}}
-function uxPendingWrite(o){try{if(o)localStorage.setItem(UX_PENDING_KEY,JSON.stringify(o));else localStorage.removeItem(UX_PENDING_KEY)}catch(e){}}
+function uxPendingKey(){let id='';try{const u=typeof rbxGet==='function'?rbxGet():null;id=u&&u.id?String(u.id):''}catch(e){}return UX_PENDING_KEY+':'+(id||'guest')}
+function uxPendingRead(){try{const o=JSON.parse(localStorage.getItem(uxPendingKey())||'null');return o&&typeof o==='object'?o:null}catch(e){return null}}
+function uxPendingWrite(o){try{if(o)localStorage.setItem(uxPendingKey(),JSON.stringify(o));else localStorage.removeItem(uxPendingKey())}catch(e){}}
 function uxPendingAdd(pets){
  const p=uxPendingRead()||{pets:[]},list=Array.isArray(p.pets)?p.pets:[],seen=new Set(list.map(x=>x&&x.uid));
  (pets||[]).forEach(x=>{if(!x)return;const uid=String(x.id||x.uid||'');if(!uid||seen.has(uid))return;seen.add(uid);list.push({uid:uid,name:String(x.name||''),value:Math.max(0,Math.floor(+x.value||0)),asset:String(x.asset||'')})});
@@ -5093,9 +5094,10 @@ async function uxFlushPending(){
   const petsNow=items.filter(x=>x&&x.type!=='gem').map(x=>({uid:String(x.id),name:String(x.name),variant:walletVariantOf(x.name),value:Math.max(0,Math.floor(+x.value||0))}));
   await walletApi('/api/wallet/sync',{method:'POST',keepalive:true,body:{gems:Math.max(0,Math.floor(wallet)-(typeof tmHeld==='function'?tmHeld():0)),wagered:Math.floor(wagered),pets:petsNow}});
   const cur=uxPendingRead();
-  if(cur&&(cur.at||0)===stamp)uxPendingWrite(null);
+  if(!cur){uxPoolAt=0;return true}
+  if((cur.at||0)===stamp){uxPendingWrite(null);uxPoolAt=0;return true}
   uxPoolAt=0;
-  return true;
+  return false;
  }catch(e){return false}
 }
 let uxPoolAt=0,uxPoolBusy=false,uxPoolOk=false;
@@ -5556,6 +5558,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'3.69',date:'December 25, 2026',summary:'Scope upgrader pending sync to the signed-in account'},
   {version:'3.68',date:'December 25, 2026',summary:'Keep upgrader losses after a page refresh'},
   {version:'3.67',date:'December 25, 2026',summary:'Extend bot trade timeout to 2 minutes 30 seconds'},
   {version:'3.66',date:'December 25, 2026',summary:'Harden promo code redeem and owner checks'},

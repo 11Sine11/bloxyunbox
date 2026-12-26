@@ -446,6 +446,17 @@ const upGuard = vm.runInContext("uxPoolOk=false;uxPool=[{id:'huge-cat',name:'Hug
 check('upgrader pool hides bot stock until the pool list is confirmed', upGuard === 0, upGuard);
 const upFair = vm.runInContext("uxS='gems';uxT='gems';uxStakeAmt=1;uxTargetAmt=1e12;const c=uxCalc();[c.ch,(c.ch/100)*c.t/c.s]", upCtx);
 check('upgrader win chance has no floor that pays more than the stake', upFair[0] > 0 && upFair[0] < 0.001 && Math.abs(upFair[1] - 0.9) < 1e-6, upFair);
+const pendStart = html.indexOf('const UX_PENDING_KEY=');
+const pendEnd = pendStart === -1 ? -1 : html.indexOf('async function uxFlushPending(){', pendStart);
+check('upgrader pending sync block found', pendStart !== -1 && pendEnd > pendStart);
+const pendStore = {};
+const pendCtx = { localStorage: { getItem: (k) => (k in pendStore ? pendStore[k] : null), setItem: (k, v) => { pendStore[k] = String(v); }, removeItem: (k) => { delete pendStore[k]; } }, rbxGet: () => ({ id: '111', name: 'Tester' }) };
+vm.createContext(pendCtx);
+vm.runInContext(html.slice(pendStart, pendEnd), pendCtx, { filename: 'upgrader-pending.js' });
+const pendRes = vm.runInContext("uxPendingAdd([{id:'dep-1',name:'Huge Cat',value:5}]);var o=JSON.parse(localStorage.getItem('bloxyUpPendingSyncV1:111')||'null');JSON.stringify([!!o,!!o&&o.pets[0].uid==='dep-1',!!o&&o.pets[0].name==='Huge Cat',localStorage.getItem('bloxyUpPendingSyncV1:other')===null])", pendCtx);
+check('upgrader pending sync is stored under the signed-in account with the lost pet', pendRes === '[true,true,true,true]', pendRes);
+const pendOther = vm.runInContext("rbxGet=()=>({id:'222',name:'Other'});var before=!!uxPendingRead();uxPendingAdd([]);var after=JSON.parse(localStorage.getItem('bloxyUpPendingSyncV1:222')||'null');JSON.stringify([before,!!after,(JSON.parse(localStorage.getItem('bloxyUpPendingSyncV1:111')||'null')||{}).pets.length])", pendCtx);
+check('another account gets its own pending sync and cannot see the first account pending pets', pendOther === '[false,true,1]', pendOther);
 const upRemove = vm.runInContext("uxRefresh=()=>{};uxRenderPool=()=>{};var document={getElementById:()=>({scrollIntoView(){}})};uxTargetPet={id:'huge-cat',name:'Huge Cat',value:10,asset:'1'};uxT='pets';uxClearTargetPet();uxPoolOk=true;uxStash=[];uxPool=[{id:'huge-cat',name:'Huge Cat',value:10,asset:'1',count:3},{id:'golden-huge-cat',name:'Golden Huge Cat',value:20,asset:'2',count:1}];var r1=uxTargetPet===null;uxTargetPet={id:'huge-cat',name:'Huge Cat',value:10,asset:'1'};uxPickPool('huge-cat');var r2=uxTargetPet===null;uxTargetPet={id:'golden-huge-cat',name:'Golden Huge Cat',value:20,asset:'2'};uxPickPool('huge-cat');var r3=uxTargetPet&&uxTargetPet.id;(r1&&r2)?r3:'bad'", upCtx);
 check('upgrader target pet can be removed from its card or by clicking it again', upRemove === 'huge-cat', upRemove);
 
