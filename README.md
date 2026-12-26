@@ -62,13 +62,15 @@ On Freebuff Sites, add the two secrets in Sites → Secrets. On the Cloudflare W
 
 The page unlocks code creation after 5 games played. A player who creates a code gets a share link like `https://bloxyturn.freebuff.site/?code=CODE`. Players who open that link, or type the code on the Affiliates page, support the creator: 1% of each of their wagers goes to the creator, and they show on the creator's player count. Codes, supporters, the leaderboard and earnings live in the shared database (`DB`), so codes and share links work on any device; claiming moves earnings into the shared wallet. Without `DB` (or without a live verification session) the page keeps codes, the link and earnings in this browser only.
 
-## Hostless deploy (Node + Turso)
+## Hostless deploy (Node + Postgres)
 
-The site can also run on Hostless as a normal Node app. `server.mjs` runs the same `worker.js` fetch handler and serves the built page from `assets/index.html`. The database is Turso (SQLite over HTTP); set `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` (the Worker already uses these when `DB` is not bound).
+The site can also run on Hostless as a normal Node app. `server.mjs` runs the same `worker.js` fetch handler and serves the built page from `assets/index.html`. The database is Hostless Postgres: set `DATABASE_URL` (for example `postgresql://user:password@host:5432/db?sslmode=require`). `pg-d1.mjs` gives the Worker a D1-style `env.DB` over `pg` and translates the SQLite spellings the Worker uses (`?` binds, `INTEGER` to `BIGINT`, `INSERT OR IGNORE`, `AUTOINCREMENT`, `meta.last_row_id`).
 
-Hostless settings: start command `node server.mjs`, port `PORT` (Hostless sets it; default 3000), health check `/api/version`. The app needs env vars `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `BOT_API_KEY`, `WALLET_SECRET`, `SESSION_SECRET`. The free Hostless plan gives 0.5 vCPU, 1 GB RAM and no request cap; Turso Free gives 5 GB and 10 million row writes a month.
+Hostless settings: start command `node server.mjs`, port `PORT` (Hostless sets it; default 3000), health check `/api/version`. The app needs env vars `DATABASE_URL`, `BOT_API_KEY`, `WALLET_SECRET` (`SESSION_SECRET` is optional; when unset the Worker keeps its secret in `site_meta`). The free Hostless plan gives 0.5 vCPU, 1 GiB RAM and 512 MiB database storage with no request cap.
 
-Deploy from a local folder (no Git push needed): create one app with `sourceUpload: true` and `containerPort: 3000`, then upload a tar.gz of the app folder (package.json, server.mjs, worker.js, assets/index.html, Dockerfile, hostless.yaml) to `POST https://api.hostless.cloud/v1/apps/<name>/deployments/source`. Use `hostless.yaml` for the build, start command and `/api/version` health check. The bot and the page API use the app URL (`https://<name>.hostless.app`).
+To move old D1 data, export the D1 tables to JSON, run the `CREATE TABLE` / `CREATE INDEX` statements from `worker.js` through the adapter, insert the rows, then reset the id sequences for `chat_messages`, `giveaways` and `wallet_bot_logs`.
+
+Deploy from a local folder (no Git push needed): create one app with `sourceUpload: true` and `containerPort: 3000`, then upload a tar.gz of the app folder (package.json, server.mjs, pg-d1.mjs, worker.js, assets/index.html, Dockerfile, hostless.yaml) to `POST https://api.hostless.cloud/v1/apps/<name>/deployments/source`. Use `hostless.yaml` for the build (`npm install --omit=dev`), start command and `/api/version` health check. The bot and the page API use the app URL (`https://<name>.hostless.app`).
 
 ## Tests
 

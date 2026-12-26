@@ -2,8 +2,9 @@
 // as the Cloudflare Worker (worker.js) and serves the built page (assets/index.html).
 //
 // Environment variables:
-//   TURSO_DATABASE_URL, TURSO_AUTH_TOKEN   shared SQLite database (Turso, SQL over HTTP)
+//   DATABASE_URL   Hostless Postgres connection string (postgresql://...?sslmode=require)
 //   BOT_API_KEY, WALLET_SECRET, SESSION_SECRET, PET_VALUES_JSON
+//   TURSO_DATABASE_URL, TURSO_AUTH_TOKEN   old Turso fallback (SQLite over HTTP)
 //   LOCAL_SQLITE_DB   local test only: path to a SQLite file (or :memory:), uses node:sqlite
 //   PORT              Hostless sets this; default 3000
 import { createServer } from 'node:http';
@@ -39,6 +40,7 @@ const worker = (await import(pathToFileURL(workerPath).href)).default;
 const pageBytes = readFileSync(assetPath);
 
 const ENV_KEYS = [
+  'DATABASE_URL',
   'TURSO_DATABASE_URL', 'TURSO_AUTH_TOKEN', 'TURSO_URL', 'TURSO_TOKEN',
   'BOT_API_KEY', 'WALLET_SECRET', 'SESSION_SECRET', 'PET_VALUES_JSON',
 ];
@@ -69,6 +71,17 @@ if (process.env.LOCAL_SQLITE_DB) {
       return out;
     },
   };
+}
+
+/* Hostless Postgres: D1-style env.DB over pg, with SQLite-to-Postgres SQL translation. */
+if (process.env.DATABASE_URL && !process.env.LOCAL_SQLITE_DB) {
+  const { createPgPoolDb } = await import('./pg-d1.mjs');
+  env.DB = await createPgPoolDb(String(process.env.DATABASE_URL));
+  /* Postgres is the database now; do not let the Turso fallback take over. */
+  delete env.TURSO_DATABASE_URL;
+  delete env.TURSO_AUTH_TOKEN;
+  delete env.TURSO_URL;
+  delete env.TURSO_TOKEN;
 }
 
 /* Static page binding: the site is one page, so every non-API GET returns index.html. */
