@@ -436,7 +436,7 @@ const pfStart = html.indexOf("const PF_STATS_KEY=");
 const pfEnd = pfStart === -1 ? -1 : html.indexOf('function pfAvaHtml', pfStart);
 const pfCtx = {
   console, localStorage: { getItem: () => JSON.stringify({ arcx_83: { played: 142, wins: 52, losses: 90, totalWon: 4950000000000, best: 1640000000000 } }), setItem() {} },
-  rbxGet: () => ({ name: 'Arcx_83', avatar: '' }), wagered: 3389591791,
+  rbxGet: () => ({ name: 'Arcx_83', avatar: '' }), wagered: 9999999999,
   lbRanking: () => [{ name: 'Arcx_83', you: true, total: 3389591791 }],
   levelFromTotal: (n) => ({ lv: 4, rest: 1, need: 2, pct: 0, maxed: false }),
   short: (n) => String(n), staffIs: () => false, devIs: () => false, ownerIs: () => false, testerIs: () => false,
@@ -446,7 +446,7 @@ vm.createContext(pfCtx);
 vm.runInContext(html.slice(pfStart, pfEnd), pfCtx, { filename: 'profile-stats.js' });
 const pfServer = vm.runInContext("PF_REMOTE['arcx_83']={name:'Arcx_83',played:97,wins:36,losses:60,totalWon:1599462540,best:177578208,wagered:3389591791};var p=pfBuild('Arcx_83','');JSON.stringify([p.stats.played,p.wins===undefined,p.totalWon,p.bestWin,p.wagered,p.profit])", pfCtx);
 const pfServerVals = JSON.parse(pfServer);
-check('profile shows server stats even when local stats have more games', pfServerVals[0] === 97 && pfServerVals[2] === 1599462540 && pfServerVals[3] === 177578208 && pfServerVals[4] === 3389591791 && pfServerVals[5] === 1599462540 - 3389591791, pfServer);
+check('profile shows server stats even when local stats have more games and wagered', pfServerVals[0] === 97 && pfServerVals[2] === 1599462540 && pfServerVals[3] === 177578208 && pfServerVals[4] === 3389591791 && pfServerVals[5] === 1599462540 - 3389591791, pfServer);
 check('color dice forfeits report stats for host and guest', html.includes("gameReport('dice',stake,0,{mode:cdMatchPetStake?'pets':'gems'})") && html.includes("gameReport('dice',gst,0,{mode:'gems'})"));
 check('promo codes load and redeem through the shared server', html.includes("fetch('/api/promo'") && html.includes("promoPost({action:'redeem',code})") && html.includes("promoPost({action:'create',code,reward,limit})"));
 
