@@ -516,6 +516,7 @@ const upPoolTest = vm.runInContext("uxPoolOk=true;uxPool=[{id:'huge-cat',name:'H
 check('upgrader pool lists unowned bot stock copies and lost stakes', upPoolTest === 'golden-huge-cat:1:20,huge-cat:3:10,titanic-hippomint:1:7', upPoolTest);
 const upGuard = vm.runInContext("uxPoolOk=false;uxPool=[{id:'huge-cat',name:'Huge Cat',value:10,asset:'1',count:3}];uxStash=[];uxGroups().length", upCtx);
 check('upgrader pool hides bot stock until the pool list is confirmed', upGuard === 0, upGuard);
+check('chat handles owner command responses', html.includes("if(r.ok&&data&&data.ok&&data.command)") && html.includes("data.command==='delete'"));
 check('upgrader pool checks bot stock every 20 seconds', html.includes("setInterval(function(){try{if(!document.hidden)uxLoadPool()}catch(e){}},20000)"));
 check('upgrader pool has a gem stock card like the pet cards', html.includes('ux-pc-gem') && html.includes('Gems in stock') && html.includes('uxGemStock') && html.includes('function uxGemCardHtml()'));
 const upGemCard = vm.runInContext("uxPoolOk=true;uxGemStock=249222644416;uxGemCardHtml()", upCtx);

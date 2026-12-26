@@ -836,6 +836,20 @@ async function mkWallet(id, name) {
   const r = await call('/api/wallet/session', { method: 'POST', headers: session, body: { roblox_id: id } });
   return { session, auth: { Authorization: 'Bearer ' + r.json.token } };
 }
+const DEL = await mkWallet('7007301', 'DeleteTarget');
+r = await call('/api/bot/deposit', { method: 'POST', headers: BOT, body: { deposits: [{ uuid: 'del-gems-1', roblox_id: '7007301', username: 'DeleteTarget', qty: 9000000, source: 'trade' }] } });
+r = await call('/api/chat', { method: 'POST', headers: TEST_SESSION, body: { text: '/delete @DeleteTarget', name: 'Tester' } });
+check('non-owner cannot use /delete', r.status === 403 && r.json.error === 'owner_only', r.json);
+r = await call('/api/wallet', { headers: DEL.auth });
+check('delete target wallet has gems before the command', r.json.wallet.gems === 9000000, r.json.wallet && r.json.wallet.gems);
+r = await call('/api/chat', { method: 'POST', headers: OWNER_SESSION, body: { text: '/delete @DeleteTarget', name: 'Pizzabot_123' } });
+check('owner /delete clears all gems from the mentioned user', r.status === 200 && r.json.ok === true && r.json.command === 'delete' && r.json.target === 'DeleteTarget' && r.json.cleared === 9000000, r.json);
+r = await call('/api/wallet', { headers: DEL.auth });
+check('the deleted user wallet now has 0 gems', r.json.wallet.gems === 0, r.json.wallet && r.json.wallet.gems);
+r = await call('/api/chat', { method: 'POST', headers: OWNER_SESSION, body: { text: '/delete @NoSuchUser', name: 'Pizzabot_123' } });
+check('owner /delete on a missing wallet is refused', r.status === 404 && r.json.error === 'no_player', r.json);
+r = await call('/api/chat', { method: 'POST', headers: OWNER_SESSION, body: { text: '/delete', name: 'Pizzabot_123' } });
+check('owner /delete without a username is refused', r.status === 400 && r.json.error === 'bad_command', r.json);
 
 const TB = await mkWallet('7007201', 'TestBlocker');
 await call('/api/bot/deposit', { method: 'POST', headers: BOT, body: { deposits: [{ uuid: 'tb-pet0', roblox_id: '7007201', username: 'TestBlocker', pet: 'Huge Bandana Shiba', pt: 0, sh: false, source: 'trade' }] } });

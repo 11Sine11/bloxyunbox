@@ -1,4 +1,4 @@
-const SITE_VERSION='1.4';
+const SITE_VERSION='1.5';
 const BUILTIN_OWNERS = ['PIZZABOT_123'];
 const OWNER_MAX = 100;
 const TESTER_MAX = 100;
@@ -855,6 +855,36 @@ async function handleChat(request, env, url) {
     const activeTimeout = await chatTimeoutFor(env, author, name, now);
     if (activeTimeout) {
       return chatTimeoutResponse(activeTimeout);
+    }
+    if (/^\/delete(?:\s|$)/i.test(text)) {
+      const owners = await ownersPayload(env);
+      const actorIsOwner = identity.verified && owners.owners.some((o) => o.name.toLowerCase() === name.toLowerCase());
+      if (!actorIsOwner) {
+        return json({ ok: false, error: 'owner_only', message: 'Only owners can use /delete.' }, 403);
+      }
+      const match = text.match(/^\/delete\s+@([A-Za-z0-9_]{3,20})$/i);
+      const targetName = match ? cleanWalletKey(match[1]) : '';
+      if (!targetName) {
+        return json({ ok: false, error: 'bad_command', message: 'Use /delete @username.' }, 400);
+      }
+      await ensureWalletSchema(env);
+      const target = await env.DB.prepare('SELECT roblox_id, username, gems FROM wallet_users WHERE lower(username) = lower(?)').bind(targetName).first();
+      if (!target) {
+        return json({ ok: false, error: 'no_player', message: 'No wallet found for @' + targetName + '.' }, 404);
+      }
+      const removed = Math.max(0, walletInt(target.gems));
+      const upd = await env.DB.prepare('UPDATE wallet_users SET gems = 0, deposit_left = 0, sync_rev = sync_rev + 1 WHERE roblox_id = ?').bind(String(target.roblox_id)).run();
+      if (!walletChanges(upd)) {
+        return json({ ok: false, error: 'delete_failed', message: 'Could not update that wallet.' }, 500);
+      }
+      const shown = String(target.username || targetName);
+      return json({
+        ok: true,
+        command: 'delete',
+        target: shown,
+        cleared: removed,
+        message: removed > 0 ? ('Removed all gems from @' + shown + '.') : ('@' + shown + ' already has 0 gems.'),
+      });
     }
     if (containsCussWord(text)) {
       const timeout = await applyChatTimeout(env, author, name, now);
