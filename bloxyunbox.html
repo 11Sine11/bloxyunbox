@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.56"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.57"><title>BloxyTurn │ PS99 Wagering</title>
 <script>
 /* ===== v3.50 SiteBus: every background poll shares one request =============
    Chat, live rooms, the pin, owners, testers, the shop, giveaways, the
@@ -72,6 +72,7 @@
     var wait = Math.max(0, currentGap() - (now - lastBatchAt));
     if (hit && now - hit.at < Math.max(ttl, currentGap())) return Promise.resolve(makeRes(hit.body, hit.status));
     if (now < deadUntil) return nativeFetch(url, init);            /* resting: straight through */
+    if (part === 'chat' && wait > 2000) return nativeFetch(url, init);   /* v3.57: the chat poll aborts at 9s, so do not hold it for a slow batch */
     if (hit && wait > 8000) return Promise.resolve(makeRes(hit.body, hit.status));
     return new Promise(function (resolve, reject) {
       var entry = { part: part, key: key, url: url, init: init || {}, resolve: resolve, reject: reject };
@@ -2826,7 +2827,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.56</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.57</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -6006,6 +6007,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'3.57',date:'December 26, 2026',summary:'Chat stays online when the tab is idle'},
   {version:'3.56',date:'December 26, 2026',summary:'All background polls share one request'},
   {version:'3.55',date:'December 26, 2026',summary:'Shop pet cards show the real pet icon'},
   {version:'3.54',date:'December 26, 2026',summary:'Giveaway cards and banner show the pet icon'},
