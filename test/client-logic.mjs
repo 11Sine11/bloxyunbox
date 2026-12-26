@@ -33,7 +33,7 @@ class Stmt {
   bind(...params) { const s = new Stmt(this.sql); s.params = params; return s; }
   async first() { const row = db.prepare(this.sql).get(...this.params); return row === undefined ? null : row; }
   async all() { return { results: db.prepare(this.sql).all(...this.params) }; }
-  async run() { const info = db.prepare(this.sql).run(...this.params); return { meta: { last_row_id: Number(info.lastInsertRowid) } }; }
+  async run() { const info = db.prepare(this.sql).run(...this.params); return { meta: { last_row_id: Number(info.lastInsertRowid), changes: Number(info.changes) } }; }
 }
 const env = {
   DB: { prepare: (s) => new Stmt(s), batch: async (list) => Promise.all(list.map((s) => s.run())) },
@@ -153,6 +153,11 @@ check('every inline page script compiles', pageScripts.length > 0 && !badScript,
 // ── checks ────────────────────────────────────────────────────────────────
 check('block defines the client', typeof sandbox.walletConnect === 'function' && typeof sandbox.walletApply === 'function');
 check('token starts empty', sandbox.walletToken === '');
+const consumeQ = vm.runInContext("localStorage.removeItem('bloxyConsumePetsV1:123456789');petConsumeAdd([{id:'cp-1',name:'Huge Cat',value:5},{id:'cp-2',name:'Huge Dog',value:2}]);petConsumeAdd([{id:'cp-1',name:'Huge Cat',value:5}]);walletConsumeRead().map(function(x){return x.uid}).join(',')", sandbox);
+check('staked pets queue for consume sync without duplicates', consumeQ === 'cp-1,cp-2', consumeQ);
+const consumeR = vm.runInContext("petConsumeRemove(['cp-1']);walletConsumeRead().map(function(x){return x.uid}).join(',')", sandbox);
+check('unlisted pet can be removed from the consume queue', consumeR === 'cp-2', consumeR);
+vm.runInContext("walletConsumeWrite([])", sandbox);
 
 // a saved verification whose session died cannot open the shared wallet
 const liveRbxGet = sandbox.rbxGet;
@@ -265,12 +270,12 @@ check('bot queue holds both jobs', queue.count === 2, queue.withdrawals.map((w) 
 
 // sync pushes local play back up
 sandbox.wallet = 12345678;
-sandbox.wagered = 999999;
+sandbox.wagered = 25000000 + 999999;
 sandbox.items = [{ id: 'witem-x', name: 'Huge Cat', value: 30000000, type: 'pet' }];
 sandbox.walletPush();
 await wait(2000);
 const after = await (await workerFetch('/api/wallet', { headers: { Authorization: 'Bearer ' + sandbox.walletToken } })).json();
-check('debounced sync reaches D1', after.wallet.gems === 12345678 && after.wallet.wagered === 999999, { gems: after.wallet.gems, wagered: after.wallet.wagered });
+check('debounced sync reaches D1 without lowering wagered', after.wallet.gems === 12345678 && after.wallet.wagered === 25999999, { gems: after.wallet.gems, wagered: after.wallet.wagered });
 check('sync keeps the page pet list', after.wallet.pets.length === 1 && after.wallet.pets[0].name === 'Huge Cat', after.wallet.pets);
 
 // live wallet UI toggle
@@ -428,6 +433,13 @@ check('game results report to the shared pool and bank', html.includes("walletAp
 check('profile modal loads shared stats for every player', html.includes('function pfFetchProfile(name)') && html.includes("fetch('/api/profile?name='") && html.includes('PF_REMOTE'));
 check('color dice forfeits report stats for host and guest', html.includes("gameReport('dice',stake,0,{mode:cdMatchPetStake?'pets':'gems'})") && html.includes("gameReport('dice',gst,0,{mode:'gems'})"));
 check('promo codes load and redeem through the shared server', html.includes("fetch('/api/promo'") && html.includes("promoPost({action:'redeem',code})") && html.includes("promoPost({action:'create',code,reward,limit})"));
+
+check('upgrader win records staked pets for the consume sync', html.includes("uxPendingAdd(uxS==='pets'?stakedPets:[])") && !html.includes('uxPendingAdd(!win&&'));
+check('staked pets in games are queued for consume sync', html.includes('petConsumeAdd(cdMatchPetItems)') && html.includes('petConsumeAdd(r.pets)') && html.includes('petConsumeAdd(room.pets)') && html.includes('bloxyConsumePetsV1'));
+check('Color Dice forfeit and Shop listings do not restore pets', html.includes('petConsumeAdd([pet])') && html.includes('petConsumeRemove([l.ownerItemId])') && html.includes("cdMatchPetStake&&cdMatchPetItems.length&&typeof petConsumeAdd==='function'"));
+check('client sync sends wallet revision and handles stale tabs', html.includes('rev:walletRev') && html.includes("e.code === 'wallet_stale'") && html.includes('consume:consume'));
+check('test gems stay separate from synced gems', html.includes('function tmRealGems()') && html.includes("if(next>0&&cur<=0&&tmMe.base==null)tmMe.base") && html.includes('walletRev=Math.max(0,Math.floor(+r.rev)||0)'));
+check('wallet sync consumes explicit pets and drops unlisted fake pets', html.includes('consume:consume') && html.includes('petConsumeAdd') && html.includes('listedIds'));
 
 // ── upgrader pool: catalogue pets not held in a wallet show in the item pool ──
 const upStart = html.indexOf('const UX_MAXBET=');

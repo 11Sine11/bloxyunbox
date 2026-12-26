@@ -627,8 +627,12 @@ const gvPet = ((r.json && r.json.giveaways) || []).find((g) => g.role === 'owner
 check('giveaway uses the wallet pet name and value and caps the min level at 50', r.status === 200 && r.json.ok === true && !!gvPet && gvPet.title === 'Huge Bandana Shiba' && gvPet.minLevel === 50 && gvPet.endsAt > Date.now() + 23 * 3600000, gvPet || r.json);
 
 r = await call('/api/wallet/sync', { method: 'POST', headers: OWNER_AUTH, body: { gems: 0, wagered: 0, username: 'Pizzabot_123', pets: [{ uid: ownerPet.uid, name: ownerPet.name, variant: ownerPet.variant, value: 0 }] } });
+const ownerKept = (r.json.wallet && r.json.wallet.pets || []).find((p) => p.uid === ownerPet.uid);
+check('sync cannot rewrite an existing pet value', r.status === 200 && ownerKept && ownerKept.value === 24767558, ownerKept);
+db.prepare('UPDATE wallet_pets SET value = 0 WHERE uid = ?').run(ownerPet.uid);
 r = await call('/api/giveaways', { method: 'POST', headers: OWNER_SESSION, body: { action: 'create', pet: ownerPet.uid, hours: 2, level: 1 } });
 check('zero-value wallet pet is refused', r.status === 400 && r.json.error === 'pet_no_value', r.json);
+db.prepare('UPDATE wallet_pets SET value = 24767558 WHERE uid = ?').run(ownerPet.uid);
 
 r = await call('/api/giveaways');
 check('public giveaway list shows the wallet pet giveaway', r.status === 200 && (r.json.giveaways || []).some((g) => g.title === 'Huge Bandana Shiba' && g.value === 24767558 && g.minLevel === 50), (r.json.giveaways || []).map((g) => g.title));
@@ -762,6 +766,119 @@ r = await call('/api/promo', { method: 'POST', headers: CA_SESSION, body: { acti
 check('a limited promo code works for its first player', r.status === 200 && r.json.reward === 500000, r.json);
 r = await call('/api/promo', { method: 'POST', headers: TEST_SESSION, body: { action: 'redeem', code: 'PROMOONE' } });
 check('a limited promo code expires after its last use', r.status === 409 && r.json.error === 'expired', r.json);
+
+// ── v3.72 wallet safety: test gems, races, revisions, pets, affiliate cap ──
+async function mkWallet(id, name) {
+  const session = { Authorization: 'Bearer ' + sessionToken(id, name) };
+  const r = await call('/api/wallet/session', { method: 'POST', headers: session, body: { roblox_id: id } });
+  return { session, auth: { Authorization: 'Bearer ' + r.json.token } };
+}
+
+const TB = await mkWallet('7007201', 'TestBlocker');
+await call('/api/bot/deposit', { method: 'POST', headers: BOT, body: { deposits: [{ uuid: 'tb-g1', roblox_id: '7007201', username: 'TestBlocker', qty: 5000000, source: 'trade' }] } });
+await call('/api/wallet/sync', { method: 'POST', headers: TB.auth, body: { gems: 5000000, wagered: 5000000, pets: [] } });
+r = await call('/api/testmoney', { method: 'POST', headers: OWNER_SESSION, body: { action: 'give', name: 'TestBlocker', amount: 1000000 } });
+check('owner gives test gems to the blocker account', r.json.ok === true && (r.json.users || []).some((u) => u.name === 'TestBlocker' && u.amount === 1000000), r.json);
+r = await call('/api/wallet/withdraw', { method: 'POST', headers: TB.auth, body: { type: 'gems', amount: 1000000, transport: 'trade' } });
+check('test gems block gem withdrawal on the server', r.status === 400 && r.json.error === 'test_gems', r.json);
+await call('/api/testmoney', { method: 'POST', headers: OWNER_SESSION, body: { action: 'remove', name: 'TestBlocker' } });
+r = await call('/api/wallet/withdraw', { method: 'POST', headers: TB.auth, body: { type: 'gems', amount: 1000000, transport: 'trade' } });
+check('gem withdrawal works after test gems are removed', r.json.ok === true && r.json.wallet.gems === 4000000, r.json);
+
+const RACER = await mkWallet('7007202', 'Racer');
+await call('/api/wallet/sync', { method: 'POST', headers: RACER.auth, body: { gems: 10000000, wagered: 10000000, pets: [] } });
+const raceGem = await Promise.all([
+  call('/api/wallet/withdraw', { method: 'POST', headers: RACER.auth, body: { type: 'gems', amount: 8000000, transport: 'trade' } }),
+  call('/api/wallet/withdraw', { method: 'POST', headers: RACER.auth, body: { type: 'gems', amount: 8000000, transport: 'trade' } }),
+]);
+check('parallel gem withdrawals cannot overdraw the wallet', raceGem.filter((x) => x.json.ok).length === 1 && raceGem.some((x) => x.json.error === 'insufficient_gems'), raceGem.map((x) => x.json.ok || x.json.error));
+const raceGemDone = raceGem.find((x) => x.json.ok).json.withdrawal.id;
+await call('/api/bot/processed', { method: 'POST', headers: BOT, body: { withdrawals: { [raceGemDone]: 'race-gem' } } });
+r = await call('/api/wallet', { headers: RACER.auth });
+check('racer keeps the unwithdrawn gems', r.json.wallet.gems === 2000000, r.json.wallet.gems);
+r = await call('/api/wallet/withdraw', { method: 'POST', headers: RACER.auth, body: { type: 'gems', amount: 1000000, transport: 'trade' } });
+const raceWd = r.json.withdrawal.id;
+const raceCancel = await Promise.all([
+  call('/api/wallet/queue/cancel', { method: 'POST', headers: RACER.auth, body: { kind: 'withdraw' } }),
+  call('/api/wallet/queue/cancel', { method: 'POST', headers: RACER.auth, body: { kind: 'withdraw' } }),
+]);
+r = await call('/api/wallet', { headers: RACER.auth });
+check('parallel withdrawal cancels refund once', raceCancel.filter((x) => x.json.ok).length >= 1 && raceCancel.reduce((a, x) => a + (x.json.cancelled || 0), 0) === 1 && r.json.wallet.gems === 2000000, { cancels: raceCancel.map((x) => x.json.cancelled), gems: r.json.wallet.gems });
+const raceLate = await call('/api/bot/processed', { method: 'POST', headers: BOT, body: { withdrawals: { [raceWd]: 'race-late' } } });
+const raceLateAgain = await call('/api/bot/processed', { method: 'POST', headers: BOT, body: { withdrawals: { [raceWd]: 'race-late' } } });
+r = await call('/api/wallet', { headers: RACER.auth });
+check('a cancelled payout reverses its refund only once', raceLate.json.processed_count === 1 && raceLateAgain.json.processed_count === 0 && r.json.wallet.gems === 1000000, { first: raceLate.json.processed_count, second: raceLateAgain.json.processed_count, gems: r.json.wallet.gems });
+
+await call('/api/bot/deposit', { method: 'POST', headers: BOT, body: { deposits: [{ uuid: 'racer-pet-1', roblox_id: '7007202', username: 'Racer', pet: 'Huge Bandana Shiba', pt: 0, sh: false, source: 'trade' }] } });
+r = await call('/api/wallet', { headers: RACER.auth });
+const racerPet = r.json.wallet.pets[0];
+const racePet = await Promise.all([
+  call('/api/wallet/withdraw', { method: 'POST', headers: RACER.auth, body: { type: 'pet', pet_uid: racerPet.uid, transport: 'trade' } }),
+  call('/api/wallet/withdraw', { method: 'POST', headers: RACER.auth, body: { type: 'pet', pet_uid: racerPet.uid, transport: 'trade' } }),
+]);
+check('parallel pet withdrawals cannot hold the same pet twice', racePet.filter((x) => x.json.ok).length === 1 && racePet.some((x) => x.json.error === 'pet_not_in_wallet'), racePet.map((x) => x.json.ok || x.json.error));
+
+const TF = await mkWallet('7007203', 'TipFrom');
+const TT = await mkWallet('7007204', 'TipTo');
+await call('/api/bot/deposit', { method: 'POST', headers: BOT, body: { deposits: [{ uuid: 'tf-1', roblox_id: '7007203', username: 'TipFrom', qty: 5000000, source: 'trade' }] } });
+await call('/api/bot/deposit', { method: 'POST', headers: BOT, body: { deposits: [{ uuid: 'tt-1', roblox_id: '7007204', username: 'TipTo', qty: 1000000, source: 'trade' }] } });
+const tips = await Promise.all([
+  call('/api/wallet/tip', { method: 'POST', headers: TF.auth, body: { to: 'TipTo', amount: 4000000 } }),
+  call('/api/wallet/tip', { method: 'POST', headers: TF.auth, body: { to: 'TipTo', amount: 4000000 } }),
+]);
+r = await call('/api/wallet', { headers: TF.auth });
+const ttAfter = await call('/api/wallet', { headers: TT.auth });
+check('parallel tips cannot overspend the sender or double-credit', tips.filter((x) => x.json.ok).length === 1 && tips.some((x) => x.json.error === 'not_enough') && r.json.wallet.gems === 1000000 && ttAfter.json.wallet.gems === 5000000, { tips: tips.map((x) => x.json.ok || x.json.error), from: r.json.wallet.gems, to: ttAfter.json.wallet.gems });
+
+const DUPU = await mkWallet('7007205', 'DupUser');
+const dupDep = await Promise.all([
+  call('/api/bot/deposit', { method: 'POST', headers: BOT, body: { deposits: [{ uuid: 'dup-race-1', roblox_id: '7007205', username: 'DupUser', qty: 7000000, source: 'trade' }] } }),
+  call('/api/bot/deposit', { method: 'POST', headers: BOT, body: { deposits: [{ uuid: 'dup-race-1', roblox_id: '7007205', username: 'DupUser', qty: 7000000, source: 'trade' }] } }),
+]);
+r = await call('/api/wallet', { headers: DUPU.auth });
+check('parallel duplicate deposits credit only once', dupDep.flatMap((x) => Object.values(x.json.results || {})).filter((v) => v === 'credited').length === 1 && r.json.wallet.gems === 7000000, { results: dupDep.map((x) => x.json.results), gems: r.json.wallet.gems });
+
+const REVU = await mkWallet('7007206', 'RevUser');
+const rev0 = (await call('/api/wallet', { headers: REVU.auth })).json.wallet.rev;
+r = await call('/api/wallet/sync', { method: 'POST', headers: REVU.auth, body: { gems: 1000000, wagered: 1000000, rev: rev0, pets: [] } });
+check('sync with the current revision succeeds and bumps it', r.json.ok === true && r.json.wallet.rev === rev0 + 1, { rev: r.json.wallet && r.json.wallet.rev });
+const stale = await call('/api/wallet/sync', { method: 'POST', headers: REVU.auth, body: { gems: 9000000, wagered: 1000000, rev: rev0, pets: [] } });
+check('a stale tab sync is rejected and cannot roll the wallet forward', stale.status === 409 && stale.json.error === 'wallet_stale' && stale.json.wallet && stale.json.wallet.gems === 1000000, stale.json.error || stale.status);
+
+const PA = await mkWallet('7007207', 'PetOwnerA');
+const PB = await mkWallet('7007208', 'PetOwnerB');
+await call('/api/bot/deposit', { method: 'POST', headers: BOT, body: { deposits: [{ uuid: 'a-pet1', roblox_id: '7007207', username: 'PetOwnerA', pet: 'Huge Bandana Shiba', pt: 0, sh: false, source: 'trade' }] } });
+const petA = (await call('/api/wallet', { headers: PA.auth })).json.wallet.pets[0];
+await call('/api/wallet/sync', { method: 'POST', headers: PB.auth, body: { gems: 0, wagered: 0, pets: [{ uid: petA.uid, name: 'Hijacked Huge', variant: 'Golden', value: 999999999999 }] } });
+r = await call('/api/wallet', { headers: PA.auth });
+check('another account cannot overwrite a wallet pet', r.json.wallet.pets.length === 1 && r.json.wallet.pets[0].name === 'Huge Bandana Shiba' && r.json.wallet.pets[0].value === 24767558, r.json.wallet.pets);
+await call('/api/wallet/sync', { method: 'POST', headers: PB.auth, body: { gems: 0, wagered: 0, pets: [{ uid: 'b-new-1', name: 'Huge Cat', variant: 'Normal', value: 1 }, { uid: 'b-fake-1', name: 'Not A Real Pet', variant: 'Normal', value: 5000 }] } });
+r = await call('/api/wallet', { headers: PB.auth });
+const bCat = r.json.wallet.pets.find((p) => p.uid === 'b-new-1');
+check('new page pets are priced from the catalogue and fake pets are ignored', r.json.wallet.pets.length === 1 && !!bCat && bCat.value === 15545636114 && !r.json.wallet.pets.some((p) => p.uid === 'b-fake-1'), r.json.wallet.pets);
+await call('/api/bot/deposit', { method: 'POST', headers: BOT, body: { deposits: [{ uuid: 'b-pet-consume', roblox_id: '7007208', username: 'PetOwnerB', pet: 'Huge Bandana Shiba', pt: 0, sh: false, source: 'trade' }] } });
+const bDepPet = (await call('/api/wallet', { headers: PB.auth })).json.wallet.pets.find((p) => p.uid === 'dep-b-pet-consume');
+r = await call('/api/wallet/sync', { method: 'POST', headers: PB.auth, body: { gems: 0, wagered: 0, consume: [bDepPet.uid], pets: [] } });
+check('explicit sync consume removes a deposited pet', r.json.ok === true && !r.json.wallet.pets.some((p) => p.uid === 'dep-b-pet-consume'), r.json.wallet.pets);
+
+const AFFO = await mkWallet('7007209', 'AffOwner');
+const AFFS = await mkWallet('7007210', 'AffSupporter');
+r = await call('/api/affiliates', { method: 'POST', headers: AFFO.session, body: { action: 'create', code: 'SECURECODE', lv: 10 } });
+check('affiliate test code created', r.json.ok === true, r.json.error || r.json.message);
+r = await call('/api/affiliates', { method: 'POST', headers: AFFS.session, body: { action: 'support', code: 'SECURECODE' } });
+check('supporter selects the test code', r.json.ok === true && r.json.supported && r.json.supported.code === 'SECURECODE', r.json);
+r = await call('/api/affiliates', { method: 'POST', headers: AFFS.session, body: { action: 'wager', amount: 1e15, event: 'fake-evt-1' } });
+check('client-reported affiliate wagers are retired', r.json.ok === true && r.json.credited === 0, r.json);
+await call('/api/wallet/sync', { method: 'POST', headers: AFFS.auth, body: { gems: 0, wagered: 1000000, pets: [] } });
+r = await call('/api/affiliates', { headers: AFFO.session });
+check('no affiliate earnings without a real deposit', (r.json.me && r.json.me.earned) === 0, r.json.me);
+await call('/api/bot/deposit', { method: 'POST', headers: BOT, body: { deposits: [{ uuid: 'aff-dep-1', roblox_id: '7007210', username: 'AffSupporter', qty: 1000000, source: 'trade' }] } });
+await call('/api/wallet/sync', { method: 'POST', headers: AFFS.auth, body: { gems: 1000000, wagered: 1e15, pets: [] } });
+r = await call('/api/affiliates', { headers: AFFO.session });
+check('affiliate earnings from fake wagers are capped by the real deposit', r.json.me && r.json.me.earned === 10000 && r.json.me.wagered === 1000000, r.json.me);
+const affOwnerBefore = (await call('/api/wallet', { headers: AFFO.auth })).json.wallet.gems;
+r = await call('/api/affiliates', { method: 'POST', headers: AFFO.session, body: { action: 'claim' } });
+check('affiliate claim cannot exceed the capped earnings', r.json.ok === true && r.json.claimed === 10000 && r.json.gems === affOwnerBefore + 10000, { claimed: r.json.claimed, gems: r.json.gems });
 
 // ── live RAP feed without a fixture: D1 snapshot, then deposit priced from the snapshot ──
 const envLive = { ...env };

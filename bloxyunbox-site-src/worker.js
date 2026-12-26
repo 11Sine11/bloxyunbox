@@ -1,4 +1,4 @@
-const SITE_VERSION='3.71';
+const SITE_VERSION='3.72';
 const BUILTIN_OWNERS = ['PIZZABOT_123'];
 const OWNER_MAX = 100;
 const TESTER_MAX = 100;
@@ -1610,6 +1610,7 @@ const COSMIC_CATALOG = [
 
 
 const WALLET_GEM_MIN_WITHDRAW = 1e6;
+const WALLET_MAX_GEMS = 1e15;
 const WALLET_WAGER_MULT = 1;
 const WALLET_BOT_OFFLINE_MS = 60 * 1000;
 const BOT_ACTIVITY_TOUCH_MS = 10 * 1000;
@@ -1961,7 +1962,7 @@ async function ensureWalletSchema(env) {
   if (walletSchemaReady) return;
   const __stmts = ([
     env.DB.prepare(
-      'CREATE TABLE IF NOT EXISTS wallet_users (roblox_id TEXT PRIMARY KEY, username TEXT, gems INTEGER NOT NULL DEFAULT 0, wagered INTEGER NOT NULL DEFAULT 0, deposited INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL)'
+      'CREATE TABLE IF NOT EXISTS wallet_users (roblox_id TEXT PRIMARY KEY, username TEXT, gems INTEGER NOT NULL DEFAULT 0, wagered INTEGER NOT NULL DEFAULT 0, deposited INTEGER NOT NULL DEFAULT 0, sync_rev INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL)'
     ),
     env.DB.prepare(
       "CREATE TABLE IF NOT EXISTS wallet_pets (uid TEXT PRIMARY KEY, roblox_id TEXT NOT NULL, name TEXT NOT NULL, variant TEXT NOT NULL DEFAULT 'Normal', value INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'owned', created_at INTEGER NOT NULL)"
@@ -1990,6 +1991,7 @@ async function ensureWalletSchema(env) {
   } else {
     for (const __s of __stmts) await __s.run();
   }
+  try { await env.DB.prepare('ALTER TABLE wallet_users ADD COLUMN sync_rev INTEGER NOT NULL DEFAULT 0').run(); } catch (e) {}
   walletSchemaReady = true;
 }
 
@@ -2039,6 +2041,11 @@ function walletInt(value) {
   const num = Math.floor(Number(value) || 0);
   return Number.isFinite(num) ? num : 0;
 }
+function walletChanges(res) {
+  if (!res) return 0;
+  if (!res.meta || res.meta.changes === undefined) return 1;
+  return walletInt(res.meta.changes);
+}
 
 /* ---------- wallet reads ---------- */
 async function walletLoad(env, robloxId) {
@@ -2056,6 +2063,7 @@ async function walletLoad(env, robloxId) {
   return {
     roblox_id: robloxId,
     username: user ? String(user.username || '') : '',
+    rev: user ? walletInt(user.sync_rev) : 0,
     gems,
     wagered,
     deposited,
@@ -2140,9 +2148,11 @@ async function walletPickBot(env, transport) {
 async function walletReleaseHold(env, row) {
   if (!row) return;
   if (String(row.type) === 'pet' && row.pet_uid) {
-    await env.DB.prepare("UPDATE wallet_pets SET status = 'owned' WHERE uid = ?").bind(String(row.pet_uid)).run();
+    await env.DB.prepare("UPDATE wallet_pets SET status = 'owned' WHERE uid = ? AND roblox_id = ? AND status = 'withdrawing'")
+      .bind(String(row.pet_uid), String(row.roblox_id)).run();
+    await env.DB.prepare('UPDATE wallet_users SET sync_rev = sync_rev + 1 WHERE roblox_id = ?').bind(String(row.roblox_id)).run();
   } else if (String(row.type) === 'gems') {
-    await env.DB.prepare('UPDATE wallet_users SET gems = gems + ? WHERE roblox_id = ?').bind(walletInt(row.amount), String(row.roblox_id)).run();
+    await env.DB.prepare('UPDATE wallet_users SET gems = gems + ?, sync_rev = sync_rev + 1 WHERE roblox_id = ?').bind(walletInt(row.amount), String(row.roblox_id)).run();
   }
 }
 
@@ -2248,20 +2258,31 @@ async function handleBotProcessed(request, env) {
   let done = 0;
   for (const id of Object.keys(map).slice(0, 100)) {
     const row = await env.DB.prepare('SELECT * FROM wallet_withdrawals WHERE id = ?').bind(cleanWalletKey(id)).first();
-    if (!row || String(row.status) === 'paid') continue;
-    const cancelled = String(row.status) === 'cancelled';
+    if (!row) continue;
+    const status = String(row.status);
+    if (status === 'paid') continue;
     const petRow = String(row.type) === 'pet' && row.pet_uid;
-    if (cancelled) {
-      /* The player cancelled and got the hold back, but the bot still delivered it: take the refund back. */
-      if (petRow) await env.DB.prepare('DELETE FROM wallet_pets WHERE uid = ?').bind(String(row.pet_uid)).run();
-      else if (String(row.type) === 'gems') await env.DB.prepare('UPDATE wallet_users SET gems = MAX(0, gems - ?) WHERE roblox_id = ?').bind(walletInt(row.amount), String(row.roblox_id)).run();
+    if (status === 'queued' || status === 'sent') {
+      const upd = await env.DB.prepare("UPDATE wallet_withdrawals SET status = 'paid', paid_at = ? WHERE id = ? AND status IN ('queued', 'sent')").bind(Date.now(), String(row.id)).run();
+      if (!walletChanges(upd)) continue;
+      if (petRow) await env.DB.prepare('DELETE FROM wallet_pets WHERE uid = ? AND roblox_id = ?').bind(String(row.pet_uid), String(row.roblox_id)).run();
+      else await env.DB.prepare('UPDATE wallet_users SET sync_rev = sync_rev + 1 WHERE roblox_id = ?').bind(String(row.roblox_id)).run();
+      await walletQueueMaybeLeaveWithdraw(env, row.roblox_id);
+      done += 1;
+      continue;
     }
-    await env.DB.prepare("UPDATE wallet_withdrawals SET status = 'paid', paid_at = ? WHERE id = ?").bind(Date.now(), String(row.id)).run();
-    if (!cancelled && petRow) {
-      await env.DB.prepare('DELETE FROM wallet_pets WHERE uid = ?').bind(String(row.pet_uid)).run();
+    if (status === 'cancelled' || status === 'failed') {
+      /* The hold was already refunded. If the bot still delivered, reverse that refund exactly once. */
+      const upd = await env.DB.prepare('UPDATE wallet_withdrawals SET paid_at = ? WHERE id = ? AND paid_at IS NULL AND status IN (?, ?)').bind(Date.now(), String(row.id), 'cancelled', 'failed').run();
+      if (!walletChanges(upd)) continue;
+      if (petRow) {
+        await env.DB.prepare("DELETE FROM wallet_pets WHERE uid = ? AND roblox_id = ? AND status = 'owned'").bind(String(row.pet_uid), String(row.roblox_id)).run();
+      } else if (String(row.type) === 'gems') {
+        await env.DB.prepare('UPDATE wallet_users SET gems = MAX(0, gems - ?), sync_rev = sync_rev + 1 WHERE roblox_id = ?').bind(walletInt(row.amount), String(row.roblox_id)).run();
+      }
+      await walletQueueMaybeLeaveWithdraw(env, row.roblox_id);
+      done += 1;
     }
-    await walletQueueMaybeLeaveWithdraw(env, row.roblox_id);
-    done += 1;
   }
   return json({ ok: true, processed_count: done });
 }
@@ -2283,11 +2304,13 @@ async function handleBotFailed(request, env) {
     if (status === 'paid' || status === 'failed' || status === 'cancelled') continue;
     const reason = String(info.reason || 'unknown').slice(0, 200);
     if (info.permanent) {
-      await env.DB.prepare("UPDATE wallet_withdrawals SET status = 'failed', reason = ? WHERE id = ?").bind(reason, String(row.id)).run();
-      await walletReleaseHold(env, row);
-      await walletQueueMaybeLeaveWithdraw(env, row.roblox_id);
+      const upd = await env.DB.prepare("UPDATE wallet_withdrawals SET status = 'failed', reason = ? WHERE id = ? AND status IN ('queued', 'sent')").bind(reason, String(row.id)).run();
+      if (walletChanges(upd)) {
+        await walletReleaseHold(env, row);
+        await walletQueueMaybeLeaveWithdraw(env, row.roblox_id);
+      }
     } else if (info.no_stock) {
-      await env.DB.prepare("UPDATE wallet_withdrawals SET status = 'queued', reason = ?, bot = NULL WHERE id = ?").bind(reason, String(row.id)).run();
+      await env.DB.prepare("UPDATE wallet_withdrawals SET status = 'queued', reason = ?, bot = NULL WHERE id = ? AND status IN ('queued', 'sent')").bind(reason, String(row.id)).run();
     } else {
       await env.DB.prepare('UPDATE wallet_withdrawals SET reason = ? WHERE id = ?').bind(reason, String(row.id)).run();
     }
@@ -2323,7 +2346,6 @@ async function handleBotDeposit(request, env) {
   const results = {};
   const creditedOwners = new Set();
   const now = Date.now();
-  /* Gems never need the pet feed; a pet batch pays the one-time cache load. */
   const values = rows.some((row) => row && row.pet) ? await getPetValues(env, { cacheOnly: true }) : null;
   for (const row of rows) {
     const uuid = cleanWalletKey(row && row.uuid);
@@ -2342,31 +2364,43 @@ async function handleBotDeposit(request, env) {
     await walletEnsureUser(env, robloxId, row.username);
     const source = String(row.source || 'bot').slice(0, 16);
     if (row.pet) {
-      /* Live in-game RAP for the exact pet and variant (pt/sh). No positive value: do not credit. */
       const price = values ? petPriceOf(values, row.pet, row.pt, row.sh, row.variant) : null;
       if (!price) {
         const rawVariant = cleanWalletName(row.variant) || PET_VARIANTS[petVariantIndex(row.pt, petShTruthy(row.sh))].key;
-        await env.DB.prepare(
-          "INSERT INTO wallet_deposits (uuid, roblox_id, kind, pet, variant, qty, value, status, source, created_at) VALUES (?, ?, 'pet', ?, ?, 0, 0, 'unknown_pet', ?, ?)"
-        )
-          .bind(uuid, robloxId, cleanPetName(row.pet), rawVariant, source, now)
-          .run();
-        results[uuid] = 'unknown_pet';
+        let claim;
+        try {
+          claim = await env.DB.prepare(
+            "INSERT OR IGNORE INTO wallet_deposits (uuid, roblox_id, kind, pet, variant, qty, value, status, source, created_at) VALUES (?, ?, 'pet', ?, ?, 0, 0, 'unknown_pet', ?, ?)"
+          ).bind(uuid, robloxId, cleanPetName(row.pet), rawVariant, source, now).run();
+        } catch (e) { claim = null; }
+        results[uuid] = walletChanges(claim) ? 'unknown_pet' : 'duplicate';
         continue;
       }
       const value = Math.max(1, Math.floor(price.value));
-      await env.DB.prepare(
-        "INSERT INTO wallet_pets (uid, roblox_id, name, variant, value, status, created_at) VALUES (?, ?, ?, ?, ?, 'owned', ?)"
-      )
-        .bind('dep-' + uuid, robloxId, cleanPetName(price.name), price.variant, value, now)
-        .run();
-      await env.DB.prepare(
-        "INSERT INTO wallet_deposits (uuid, roblox_id, kind, pet, variant, qty, value, status, source, created_at) VALUES (?, ?, 'pet', ?, ?, 1, ?, 'credited', ?, ?)"
-      )
-        .bind(uuid, robloxId, cleanPetName(price.name), price.variant, value, source, now)
-        .run();
-      results[uuid] = 'credited';
-      creditedOwners.add(robloxId);
+      let claim;
+      try {
+        claim = await env.DB.prepare(
+          "INSERT OR IGNORE INTO wallet_deposits (uuid, roblox_id, kind, pet, variant, qty, value, status, source, created_at) VALUES (?, ?, 'pet', ?, ?, 0, 0, 'pending', ?, ?)"
+        ).bind(uuid, robloxId, cleanPetName(price.name), price.variant, source, now).run();
+      } catch (e) { claim = null; }
+      if (!walletChanges(claim)) {
+        results[uuid] = 'duplicate';
+        continue;
+      }
+      try {
+        await env.DB.prepare(
+          "INSERT INTO wallet_pets (uid, roblox_id, name, variant, value, status, created_at) VALUES (?, ?, ?, ?, ?, 'owned', ?)"
+        ).bind('dep-' + uuid, robloxId, cleanPetName(price.name), price.variant, value, now).run();
+        await env.DB.prepare("UPDATE wallet_deposits SET pet = ?, variant = ?, qty = 1, value = ?, status = 'credited' WHERE uuid = ?")
+          .bind(cleanPetName(price.name), price.variant, value, uuid).run();
+        await env.DB.prepare('UPDATE wallet_users SET sync_rev = sync_rev + 1 WHERE roblox_id = ?').bind(robloxId).run();
+        results[uuid] = 'credited';
+        creditedOwners.add(robloxId);
+      } catch (e) {
+        try { await env.DB.prepare('DELETE FROM wallet_deposits WHERE uuid = ?').bind(uuid).run(); } catch (x) {}
+        try { await env.DB.prepare("DELETE FROM wallet_pets WHERE uid = ? AND roblox_id = ? AND status = 'owned'").bind('dep-' + uuid, robloxId).run(); } catch (x) {}
+        results[uuid] = 'invalid';
+      }
       continue;
     }
     const qty = walletInt(row.qty);
@@ -2374,16 +2408,26 @@ async function handleBotDeposit(request, env) {
       results[uuid] = 'invalid';
       continue;
     }
-    await env.DB.prepare('UPDATE wallet_users SET gems = gems + ?, deposited = deposited + ? WHERE roblox_id = ?')
-      .bind(qty, qty, robloxId)
-      .run();
-    await env.DB.prepare(
-      "INSERT INTO wallet_deposits (uuid, roblox_id, kind, pet, variant, qty, value, status, source, created_at) VALUES (?, ?, 'gems', NULL, NULL, ?, ?, 'credited', ?, ?)"
-    )
-      .bind(uuid, robloxId, qty, qty, source, now)
-      .run();
-    results[uuid] = 'credited';
-    creditedOwners.add(robloxId);
+    let claim;
+    try {
+      claim = await env.DB.prepare(
+        "INSERT OR IGNORE INTO wallet_deposits (uuid, roblox_id, kind, pet, variant, qty, value, status, source, created_at) VALUES (?, ?, 'gems', NULL, NULL, ?, ?, 'pending', ?, ?)"
+      ).bind(uuid, robloxId, qty, qty, source, now).run();
+    } catch (e) { claim = null; }
+    if (!walletChanges(claim)) {
+      results[uuid] = 'duplicate';
+      continue;
+    }
+    try {
+      await env.DB.prepare('UPDATE wallet_users SET gems = gems + ?, deposited = deposited + ?, sync_rev = sync_rev + 1 WHERE roblox_id = ?')
+        .bind(qty, qty, robloxId).run();
+      await env.DB.prepare("UPDATE wallet_deposits SET status = 'credited' WHERE uuid = ?").bind(uuid).run();
+      results[uuid] = 'credited';
+      creditedOwners.add(robloxId);
+    } catch (e) {
+      try { await env.DB.prepare('DELETE FROM wallet_deposits WHERE uuid = ?').bind(uuid).run(); } catch (x) {}
+      results[uuid] = 'invalid';
+    }
   }
   for (const rid of creditedOwners) await walletQueueLeaveKind(env, 'deposit', rid);
   const inserted = Object.keys(results).filter((k) => results[k] === 'credited').length;
@@ -2530,15 +2574,18 @@ async function handleUpgraderLose(request, env) {
     if (!uid) continue;
     const row = await env.DB.prepare("SELECT uid, name, value FROM wallet_pets WHERE uid = ? AND roblox_id = ? AND status = 'owned'").bind(uid, robloxId).first();
     if (!row) continue;
-    await env.DB.prepare("DELETE FROM wallet_pets WHERE uid = ? AND roblox_id = ? AND status = 'owned'").bind(uid, robloxId).run();
+    const del = await env.DB.prepare("DELETE FROM wallet_pets WHERE uid = ? AND roblox_id = ? AND status = 'owned'").bind(uid, robloxId).run();
+    if (!walletChanges(del)) continue;
     removed += 1;
     const name = String(row.name || '');
     const id = upgraderSlug(name);
     if (!(totals && totals.has(id))) local.push({ name: name, value: Math.max(0, walletInt(row.value)) });
   }
-  return json({ ok: true, removed: removed, local: local });
+  if (removed > 0) {
+    await env.DB.prepare('UPDATE wallet_users SET sync_rev = sync_rev + 1 WHERE roblox_id = ?').bind(robloxId).run();
+  }
+  return json({ ok: true, removed: removed, local: local, wallet: await walletLoad(env, robloxId) });
 }
-
 
 /* ---------- site economy: shared site pool and owner bank ---------- */
 let bankSchemaReady = false;
@@ -2712,15 +2759,15 @@ async function handlePromo(request, env, url) {
       }
       if (!(ins && ins.meta && Number(ins.meta.changes) > 0)) return json({ ok: false, error: 'expired', message: 'Promo code ' + String(row.code) + ' has expired.' }, 409);
       try {
-        await env.DB.prepare('UPDATE wallet_users SET gems = gems + ? WHERE roblox_id = ?').bind(reward, String(session.id)).run();
+        await env.DB.prepare('UPDATE wallet_users SET gems = gems + ?, sync_rev = sync_rev + 1 WHERE roblox_id = ?').bind(reward, String(session.id)).run();
       } catch (err) {
         try { await env.DB.prepare('DELETE FROM promo_claims WHERE code = ? AND roblox_id = ?').bind(String(row.code), String(session.id)).run(); } catch (e) {}
         throw err;
       }
-      const u = await env.DB.prepare('SELECT gems FROM wallet_users WHERE roblox_id = ?').bind(String(session.id)).first();
+      const u = await env.DB.prepare('SELECT gems, sync_rev FROM wallet_users WHERE roblox_id = ?').bind(String(session.id)).first();
       const gems = walletInt(u && u.gems);
       const state = await promoState(env, session);
-      return json({ ...state, redeemed: code, reward, gems });
+      return json({ ...state, redeemed: code, reward, gems, rev: walletInt(u && u.sync_rev) });
     }
     return json({ ok: false, error: 'bad_action', message: 'Unknown action.' }, 400);
   } catch (error) {
@@ -2783,7 +2830,7 @@ async function handleBank(request, env, url) {
     const now = Date.now();
     const upd = await env.DB.prepare('UPDATE site_economy SET bank_held = 0, bank_collected = bank_collected + ?, updated_at = ? WHERE id = 1 AND bank_held = ?').bind(held, now, held).run();
     if (!(upd && upd.meta && Number(upd.meta.changes) > 0)) return json({ ok: false, error: 'bank_busy', message: 'The bank changed. Refresh and try again.' }, 409);
-    await env.DB.prepare('UPDATE wallet_users SET gems = gems + ? WHERE roblox_id = ?').bind(held, ownerId).run();
+    await env.DB.prepare('UPDATE wallet_users SET gems = gems + ?, sync_rev = sync_rev + 1 WHERE roblox_id = ?').bind(held, ownerId).run();
     return json({ ok: true, collected: held, wallet: await walletLoad(env, ownerId), bank: bankPublic(await bankRow(env)) });
   } catch (error) {
     return json({ ok: false, error: 'bank_unavailable', message: 'The bank is not available right now.' }, 503);
@@ -2823,6 +2870,14 @@ async function handleWalletGet(request, env) {
  * reconciled against D1 so a deposit or a withdrawal cannot be undone by a
  * stale tab. Pets held for a withdrawal are never touched here.
  */
+/**
+ * The page plays locally and pushes the result here after each change.
+ * Gems and wagered still come from the page (it is the game engine). Pets are
+ * reconciled against D1: existing pets are immutable and scoped to their owner,
+ * new pets must exist in the live value catalogue, and deposited pets can only
+ * leave through an explicit consume, loss or withdrawal. A revision check stops
+ * a stale tab from rolling the wallet back.
+ */
 async function handleWalletSync(request, env) {
   const robloxId = await walletReadToken(env, request);
   if (!robloxId) return json({ ok: false, error: 'bad_token' }, 401);
@@ -2832,41 +2887,72 @@ async function handleWalletSync(request, env) {
   } catch (error) {
     return json({ ok: false, error: 'bad_request' }, 400);
   }
-  const gems = Math.max(0, walletInt(body && body.gems));
-  const wagered = Math.max(0, walletInt(body && body.wagered));
   const pets = Array.isArray(body && body.pets) ? body.pets.slice(0, 200) : [];
+  const consume = Array.isArray(body && body.consume) ? body.consume.slice(0, 200) : [];
 
   await walletEnsureUser(env, robloxId, ''); /* the payout name comes only from the verified Roblox session */
-  await env.DB.prepare('UPDATE wallet_users SET gems = ?, wagered = ? WHERE roblox_id = ?').bind(gems, wagered, robloxId).run();
+  const user = await env.DB.prepare('SELECT gems, wagered, deposited, sync_rev FROM wallet_users WHERE roblox_id = ?').bind(robloxId).first();
+  if (!user) return json({ ok: false, error: 'wallet_unavailable' }, 503);
+  const curRev = walletInt(user.sync_rev);
+  if (body && body.rev !== undefined && body.rev !== null && walletInt(body.rev) !== curRev) {
+    return json({ ok: false, error: 'wallet_stale', message: 'Your wallet changed in another tab. It was refreshed.', wallet: await walletLoad(env, robloxId) }, 409);
+  }
+  const gems = Math.min(WALLET_MAX_GEMS, Math.max(0, walletInt(body && body.gems)));
+  const prevWagered = Math.max(0, walletInt(user.wagered));
+  const wagered = Math.min(1e15, Math.max(prevWagered, Math.max(0, walletInt(body && body.wagered))));
+  const upd = await env.DB.prepare('UPDATE wallet_users SET gems = ?, wagered = ?, sync_rev = sync_rev + 1 WHERE roblox_id = ? AND sync_rev = ?')
+    .bind(gems, wagered, robloxId, curRev).run();
+  if (!walletChanges(upd)) {
+    return json({ ok: false, error: 'wallet_stale', message: 'Your wallet changed in another tab. It was refreshed.', wallet: await walletLoad(env, robloxId) }, 409);
+  }
 
+  const consumed = new Set();
+  for (const raw of consume) {
+    const uid = cleanWalletKey(raw);
+    if (!uid) continue;
+    consumed.add(uid);
+    await env.DB.prepare("DELETE FROM wallet_pets WHERE uid = ? AND roblox_id = ? AND status = 'owned'").bind(uid, robloxId).run();
+  }
+
+  let petValues = null, valuesTried = false;
   const keep = new Set();
   const now = Date.now();
   for (const pet of pets) {
     const uid = cleanWalletKey(pet && pet.uid);
-    if (!uid) continue;
-    const name = cleanPetName(pet && pet.name);
-    if (!name) continue;
-    const variant = cleanWalletName(pet && pet.variant) || 'Normal';
-    const value = Math.max(0, walletInt(pet && pet.value));
-    keep.add(uid);
-    const existing = await env.DB.prepare('SELECT uid, status FROM wallet_pets WHERE uid = ?').bind(uid).first();
+    if (!uid || consumed.has(uid)) continue;
+    const rawName = cleanPetName(pet && pet.name);
+    if (!rawName) continue;
+    const submittedVariant = cleanWalletName(pet && pet.variant) || 'Normal';
+    const existing = await env.DB.prepare('SELECT uid, roblox_id, status FROM wallet_pets WHERE uid = ?').bind(uid).first();
     if (existing) {
+      if (String(existing.roblox_id) !== String(robloxId)) continue;
+      keep.add(uid);
       if (String(existing.status) === 'withdrawing') continue;
-      await env.DB.prepare('UPDATE wallet_pets SET name = ?, variant = ?, value = ? WHERE uid = ?').bind(name, variant, value, uid).run();
-    } else {
-      await env.DB.prepare("INSERT INTO wallet_pets (uid, roblox_id, name, variant, value, status, created_at) VALUES (?, ?, ?, ?, ?, 'owned', ?)")
-        .bind(uid, robloxId, name, variant, value, now)
-        .run();
+      if (uid.indexOf('dep-') === 0) continue;
+      /* Existing pets keep the name, variant and value the server first gave them. */
+      continue;
     }
+    if (!valuesTried) { valuesTried = true; try { petValues = await getPetValues(env); } catch (e) { petValues = null; } }
+    const price = petValues ? petPriceOf(petValues, rawName, null, null, submittedVariant) : null;
+    if (!price || !(price.value > 0)) continue;
+    keep.add(uid);
+    try {
+      await env.DB.prepare("INSERT INTO wallet_pets (uid, roblox_id, name, variant, value, status, created_at) VALUES (?, ?, ?, ?, ?, 'owned', ?)")
+        .bind(uid, robloxId, price.name, price.variant, Math.max(1, Math.floor(price.value)), now).run();
+    } catch (e) { keep.delete(uid); }
   }
   const owned = await env.DB.prepare("SELECT uid FROM wallet_pets WHERE roblox_id = ? AND status = 'owned'").bind(robloxId).all();
   for (const row of owned.results || []) {
     const uid = String(row.uid);
     if (keep.has(uid)) continue;
-    /* Deposited pets are owned by the server: only a withdrawal removes them. A page sync
-       from a stale tab (empty list, closed tab) can never delete a deposit. */
+    /* Deposited pets are server-owned: only consume, upgrader loss or a withdrawal removes them. */
     if (uid.indexOf('dep-') === 0) continue;
-    await env.DB.prepare('DELETE FROM wallet_pets WHERE uid = ?').bind(uid).run();
+    await env.DB.prepare('DELETE FROM wallet_pets WHERE uid = ? AND roblox_id = ?').bind(uid, robloxId).run();
+  }
+
+  const wagerDelta = Math.max(0, wagered - prevWagered);
+  if (wagerDelta > 0) {
+    try { await affiliateCreditWager(env, robloxId, wagerDelta, walletInt(user.deposited)); } catch (e) {}
   }
   return json({ ok: true, wallet: await walletLoad(env, robloxId) });
 }
@@ -2892,46 +2978,67 @@ async function handleWalletWithdraw(request, env) {
     const petUid = cleanWalletKey(body && body.pet_uid);
     const pet = await env.DB.prepare("SELECT * FROM wallet_pets WHERE uid = ? AND roblox_id = ? AND status = 'owned'").bind(petUid, robloxId).first();
     if (!pet) return json({ ok: false, error: 'pet_not_in_wallet', message: 'That pet is not in your wallet.' }, 400);
-    await env.DB.prepare("UPDATE wallet_pets SET status = 'withdrawing' WHERE uid = ?").bind(petUid).run();
+    const held = await env.DB.prepare("UPDATE wallet_pets SET status = 'withdrawing' WHERE uid = ? AND roblox_id = ? AND status = 'owned'").bind(petUid, robloxId).run();
+    if (!walletChanges(held)) return json({ ok: false, error: 'pet_not_in_wallet', message: 'That pet is not in your wallet.' }, 400);
     const parts = String(pet.variant || 'Normal').split(' ');
     const bot = await walletPickBot(env, transport);
-    await env.DB.prepare(
-      'INSERT INTO wallet_withdrawals (id, roblox_id, username, type, amount, pet_uid, pet_name, pt, sh, transport, status, bot, created_at) VALUES (?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?)'
-    )
-      .bind(
-        id,
-        robloxId,
-        wallet.username,
-        'pet',
-        petUid,
-        String(pet.name),
-        parts.includes('Golden') ? 1 : parts.includes('Rainbow') ? 2 : 0,
-        parts.includes('Shiny') ? 1 : 0,
-        transport,
-        'queued',
-        bot,
-        now
+    try {
+      await env.DB.prepare(
+        'INSERT INTO wallet_withdrawals (id, roblox_id, username, type, amount, pet_uid, pet_name, pt, sh, transport, status, bot, created_at) VALUES (?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?)'
       )
-      .run();
+        .bind(
+          id,
+          robloxId,
+          wallet.username,
+          'pet',
+          petUid,
+          String(pet.name),
+          parts.includes('Golden') ? 1 : parts.includes('Rainbow') ? 2 : 0,
+          parts.includes('Shiny') ? 1 : 0,
+          transport,
+          'queued',
+          bot,
+          now
+        )
+        .run();
+    } catch (e) {
+      await env.DB.prepare("UPDATE wallet_pets SET status = 'owned' WHERE uid = ? AND roblox_id = ? AND status = 'withdrawing'").bind(petUid, robloxId).run();
+      throw e;
+    }
+    await env.DB.prepare('UPDATE wallet_users SET sync_rev = sync_rev + 1 WHERE roblox_id = ?').bind(robloxId).run();
     const queue = await walletQueueJoin(env, 'withdraw', robloxId, wallet.username);
     return json({ ok: true, withdrawal: { id, type: 'pet', transport, bot }, wallet: await walletLoad(env, robloxId), queue });
   }
 
-  const amount = walletInt(body && body.amount);
+  const amount = Math.min(WALLET_MAX_GEMS, Math.max(0, walletInt(body && body.amount)));
   if (amount < WALLET_GEM_MIN_WITHDRAW) {
     return json({ ok: false, error: 'amount_too_small', message: 'Minimum gem withdrawal is ' + WALLET_GEM_MIN_WITHDRAW + '.' }, 400);
   }
-  if (amount > wallet.gems) return json({ ok: false, error: 'insufficient_gems', message: 'Not enough gems.' }, 400);
   if (wallet.wager_left > 0) {
     return json({ ok: false, error: 'wager_required', message: 'Wager ' + wallet.wager_left + ' more gems first.' }, 400);
   }
-  await env.DB.prepare('UPDATE wallet_users SET gems = gems - ? WHERE roblox_id = ?').bind(amount, robloxId).run();
+  try {
+    await ensureTestMoneySchema(env);
+    const tm = await env.DB.prepare('SELECT amount FROM test_money WHERE lower(name) = lower(?)').bind(String(wallet.username || '')).first();
+    if (walletInt(tm && tm.amount) > 0) {
+      return json({ ok: false, error: 'test_gems', message: "You have test gems. Test gems can't be withdrawn. Ask an owner to remove them first." }, 400);
+    }
+  } catch (e) {}
+  if (amount > wallet.gems) return json({ ok: false, error: 'insufficient_gems', message: 'Not enough gems.' }, 400);
+  const deducted = await env.DB.prepare('UPDATE wallet_users SET gems = gems - ?, sync_rev = sync_rev + 1 WHERE roblox_id = ? AND gems >= ?')
+    .bind(amount, robloxId, amount).run();
+  if (!walletChanges(deducted)) return json({ ok: false, error: 'insufficient_gems', message: 'Not enough gems.' }, 400);
   const bot = await walletPickBot(env, transport);
-  await env.DB.prepare(
-    'INSERT INTO wallet_withdrawals (id, roblox_id, username, type, amount, pet_uid, pet_name, pt, sh, transport, status, bot, created_at) VALUES (?, ?, ?, ?, ?, NULL, NULL, 0, 0, ?, ?, ?, ?)'
-  )
-    .bind(id, robloxId, wallet.username, 'gems', amount, transport, 'queued', bot, now)
-    .run();
+  try {
+    await env.DB.prepare(
+      'INSERT INTO wallet_withdrawals (id, roblox_id, username, type, amount, pet_uid, pet_name, pt, sh, transport, status, bot, created_at) VALUES (?, ?, ?, ?, ?, NULL, NULL, 0, 0, ?, ?, ?, ?)'
+    )
+      .bind(id, robloxId, wallet.username, 'gems', amount, transport, 'queued', bot, now)
+      .run();
+  } catch (e) {
+    await env.DB.prepare('UPDATE wallet_users SET gems = gems + ?, sync_rev = sync_rev + 1 WHERE roblox_id = ?').bind(amount, robloxId).run();
+    throw e;
+  }
   const queue = await walletQueueJoin(env, 'withdraw', robloxId, wallet.username);
   return json({ ok: true, withdrawal: { id, type: 'gems', transport, bot }, wallet: await walletLoad(env, robloxId), queue });
 }
@@ -2974,7 +3081,8 @@ async function handleWalletQueueCancel(request, env) {
   let cancelled = 0;
   for (const row of list) {
     if (String(row.status) !== 'queued') continue;
-    await env.DB.prepare("UPDATE wallet_withdrawals SET status = 'cancelled', reason = ? WHERE id = ?").bind('Cancelled by player', String(row.id)).run();
+    const upd = await env.DB.prepare("UPDATE wallet_withdrawals SET status = 'cancelled', reason = ? WHERE id = ? AND roblox_id = ? AND status = 'queued'").bind('Cancelled by player', String(row.id), robloxId).run();
+    if (!walletChanges(upd)) continue;
     await walletReleaseHold(env, row);
     cancelled += 1;
   }
@@ -3087,7 +3195,7 @@ async function handleWalletRoute(request, env, url) {
       if (path === '/api/wallet/tip') return await handleWalletTip(request, env);
       if (path === '/api/wallet/queue/cancel') return await handleWalletQueueCancel(request, env);
       if (path === '/api/wallet/queue') return await handleWalletQueue(request, env);
-      if (path === '/api/upgrader/lose') return await handleUpgraderLose(request, env);
+      if (path === '/api/wallet/consume' || path === '/api/upgrader/lose') return await handleUpgraderLose(request, env);
       return json({ ok: false, error: 'method_not_allowed' }, 405);
     }
     if (request.method === 'GET') {
@@ -3233,19 +3341,28 @@ async function handleWalletTip(request, env) {
   let body;
   try { body = await request.json(); } catch (error) { return json({ ok: false, error: 'bad_request' }, 400); }
   const toName = cleanWalletKey(body && body.to);
-  const amount = Math.floor(Number(body && body.amount) || 0);
+  const amount = Math.min(WALLET_MAX_GEMS, Math.floor(Number(body && body.amount) || 0));
   if (!toName) return json({ ok: false, error: 'bad_to', message: 'Enter who you want to tip.' }, 400);
   if (!Number.isFinite(amount) || amount < 1) return json({ ok: false, error: 'bad_amount', message: 'Enter a tip amount first.' }, 400);
+  await ensureWalletSchema(env);
   const sender = await walletLoad(env, robloxId);
   if (!sender || !sender.username) return json({ ok: false, error: 'verify_first', message: 'Verify your Roblox account first.' }, 400);
   const target = await env.DB.prepare('SELECT roblox_id, username, gems FROM wallet_users WHERE lower(username) = lower(?)').bind(toName).first();
   if (!target) return json({ ok: false, error: 'no_player', message: 'No verified player called ' + toName + '.' }, 404);
   if (String(target.roblox_id) === String(robloxId)) return json({ ok: false, error: 'self', message: 'You cannot tip yourself.' }, 400);
-  if (walletInt(sender.gems) < amount) return json({ ok: false, error: 'not_enough', message: 'You do not have that many gems.' }, 400);
-  await env.DB.prepare('UPDATE wallet_users SET gems = gems - ? WHERE roblox_id = ?').bind(amount, robloxId).run();
-  await env.DB.prepare('UPDATE wallet_users SET gems = gems + ? WHERE roblox_id = ?').bind(amount, target.roblox_id).run();
-  const after = await env.DB.prepare('SELECT gems FROM wallet_users WHERE roblox_id = ?').bind(robloxId).first();
-  return json({ ok: true, to: String(target.username), amount: amount, gems: walletInt(after && after.gems) });
+  const pay = await env.DB.prepare('UPDATE wallet_users SET gems = gems - ?, sync_rev = sync_rev + 1 WHERE roblox_id = ? AND gems >= ?').bind(amount, robloxId, amount).run();
+  if (!walletChanges(pay)) return json({ ok: false, error: 'not_enough', message: 'You do not have that many gems.' }, 400);
+  let credited = false;
+  try {
+    const cr = await env.DB.prepare('UPDATE wallet_users SET gems = gems + ?, sync_rev = sync_rev + 1 WHERE roblox_id = ?').bind(amount, String(target.roblox_id)).run();
+    credited = walletChanges(cr) > 0;
+  } catch (e) { credited = false; }
+  if (!credited) {
+    await env.DB.prepare('UPDATE wallet_users SET gems = gems + ?, sync_rev = sync_rev + 1 WHERE roblox_id = ?').bind(amount, robloxId).run();
+    return json({ ok: false, error: 'no_player', message: 'The player could not receive the tip.' }, 404);
+  }
+  const after = await env.DB.prepare('SELECT gems, sync_rev FROM wallet_users WHERE roblox_id = ?').bind(robloxId).first();
+  return json({ ok: true, to: String(target.username), amount: amount, gems: walletInt(after && after.gems), rev: walletInt(after && after.sync_rev) });
 }
 
 /* ---- Public pet values: live in-game RAP (gems), Cosmic catalogue only as fallback ---- */
@@ -3283,6 +3400,7 @@ async function ensureAffiliatesSchema(env) {
     env.DB.prepare('CREATE TABLE IF NOT EXISTS affiliate_players (code TEXT NOT NULL, roblox_id TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (code, roblox_id))'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS affiliate_events (id TEXT PRIMARY KEY, roblox_id TEXT NOT NULL, code TEXT NOT NULL, amount INTEGER NOT NULL DEFAULT 0, cut INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL)'),
     env.DB.prepare('CREATE INDEX IF NOT EXISTS affiliate_supporters_code ON affiliate_supporters (code)'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS affiliate_counted (roblox_id TEXT PRIMARY KEY, code TEXT NOT NULL, amount INTEGER NOT NULL DEFAULT 0)'),
   ];
   if (typeof env.DB.batch === 'function') await env.DB.batch(stmts);
   else for (const s of stmts) await s.run();
@@ -3307,6 +3425,30 @@ function affiliateRow(row, session) {
     ready: Math.max(0, earned - claimed),
     mine: !!(session && String(row.roblox_id) === String(session.id)),
   };
+}
+
+async function affiliateCreditWager(env, robloxId, delta, deposited) {
+  if (!(delta > 0) || !(deposited > 0)) return 0;
+  await ensureAffiliatesSchema(env);
+  const sup = await env.DB.prepare('SELECT code FROM affiliate_supporters WHERE roblox_id = ?').bind(String(robloxId)).first();
+  if (!sup) return 0;
+  const owner = await env.DB.prepare('SELECT code, roblox_id FROM affiliates WHERE code = ?').bind(String(sup.code)).first();
+  if (!owner || String(owner.roblox_id) === String(robloxId)) return 0;
+  const maxCount = Math.min(1e15, Math.max(0, walletInt(deposited)));
+  const cur = await env.DB.prepare('SELECT amount FROM affiliate_counted WHERE roblox_id = ?').bind(String(robloxId)).first();
+  const room = Math.max(0, maxCount - walletInt(cur && cur.amount));
+  const countedDelta = Math.min(delta, room);
+  if (!(countedDelta > 0)) return 0;
+  const counted = await env.DB.prepare(
+    'INSERT INTO affiliate_counted (roblox_id, code, amount) VALUES (?, ?, ?) ON CONFLICT(roblox_id) DO UPDATE SET amount = amount + excluded.amount, code = excluded.code WHERE affiliate_counted.amount + excluded.amount <= ?'
+  ).bind(String(robloxId), String(owner.code), countedDelta, maxCount).run();
+  if (!walletChanges(counted)) return 0;
+  const cut = Math.floor(countedDelta * 0.01);
+  if (!(cut > 0)) return 0;
+  const pi = await env.DB.prepare('INSERT OR IGNORE INTO affiliate_players (code, roblox_id, created_at) VALUES (?, ?, ?)').bind(String(owner.code), String(robloxId), Date.now()).run();
+  const first = walletChanges(pi) ? 1 : 0;
+  await env.DB.prepare('UPDATE affiliates SET wagered = wagered + ?, earned = earned + ?, players = players + ? WHERE code = ?').bind(countedDelta, cut, first, String(owner.code)).run();
+  return cut;
 }
 
 async function affiliateState(env, session) {
@@ -3382,28 +3524,8 @@ async function handleAffiliates(request, env, url) {
     }
 
     if (action === 'wager') {
-      const rawAmount = Number(body && body.amount);
-      if (!Number.isFinite(rawAmount) || rawAmount <= 0) return json({ ok: false, error: 'bad_amount', message: 'Invalid wager amount.' }, 400);
-      const amount = Math.min(Math.floor(rawAmount), AFFILIATE_MAX_WAGER);
-      if (!amount) return json({ ok: false, error: 'bad_amount', message: 'Invalid wager amount.' }, 400);
-      const eventId = cleanWalletKey(body && body.event);
-      const sup = await env.DB.prepare('SELECT code FROM affiliate_supporters WHERE roblox_id = ?').bind(session.id).first();
-      if (!sup) return json({ ok: true, shared: true, credited: 0 });
-      const owner = await env.DB.prepare('SELECT code, roblox_id FROM affiliates WHERE code = ?').bind(String(sup.code)).first();
-      if (!owner || String(owner.roblox_id) === String(session.id)) return json({ ok: true, shared: true, credited: 0 });
-      const cut = Math.floor(amount * 0.01);
-      const code = String(owner.code);
-      if (eventId) {
-        // Claim the event id before any credit: two parallel flushes of the same wager cannot both pass.
-        const ins = await env.DB.prepare('INSERT OR IGNORE INTO affiliate_events (id, roblox_id, code, amount, cut, created_at) VALUES (?, ?, ?, ?, ?, ?)').bind(eventId, String(session.id), code, amount, cut, now).run();
-        if (!ins || !ins.meta || !ins.meta.changes) return json({ ok: true, shared: true, duplicate: true, credited: 0 });
-        try { await env.DB.prepare('DELETE FROM affiliate_events WHERE created_at < ?').bind(now - AFFILIATE_EVENT_KEEP_MS).run(); } catch (error) {}
-      }
-      // Count a player only when their row is actually inserted, so parallel events cannot add the same player twice.
-      const pi = await env.DB.prepare('INSERT OR IGNORE INTO affiliate_players (code, roblox_id, created_at) VALUES (?, ?, ?)').bind(code, session.id, now).run();
-      const first = pi && pi.meta && pi.meta.changes ? 1 : 0;
-      await env.DB.prepare('UPDATE affiliates SET wagered = wagered + ?, earned = earned + ?, players = players + ? WHERE code = ?').bind(amount, cut, first, code).run();
-      return json({ ok: true, shared: true, credited: cut, code });
+      /* Retired client-reported wager events: wagers are counted from server wallet deltas only. */
+      return json({ ok: true, shared: true, credited: 0, retired: true });
     }
 
     if (action === 'claim') {
@@ -3413,18 +3535,19 @@ async function handleAffiliates(request, env, url) {
       if (ready <= 0) return json({ ok: false, error: 'nothing_to_claim', message: 'No affiliate earnings to claim yet' }, 400);
       const upd = await env.DB.prepare('UPDATE affiliates SET claimed = claimed + ? WHERE roblox_id = ? AND earned - claimed >= ?').bind(ready, String(session.id), ready).run();
       if (!(upd && upd.meta && Number(upd.meta.changes) > 0)) return json({ ok: false, error: 'nothing_to_claim', message: 'No affiliate earnings to claim yet' }, 400);
-      let gems = null;
+      let gems = null, rev = null;
       if (walletConfigured(env)) {
         try {
           await ensureWalletSchema(env);
           await walletEnsureUser(env, String(session.id), session.name);
-          await env.DB.prepare('UPDATE wallet_users SET gems = gems + ? WHERE roblox_id = ?').bind(ready, String(session.id)).run();
-          const u = await env.DB.prepare('SELECT gems FROM wallet_users WHERE roblox_id = ?').bind(String(session.id)).first();
+          await env.DB.prepare('UPDATE wallet_users SET gems = gems + ?, sync_rev = sync_rev + 1 WHERE roblox_id = ?').bind(ready, String(session.id)).run();
+          const u = await env.DB.prepare('SELECT gems, sync_rev FROM wallet_users WHERE roblox_id = ?').bind(String(session.id)).first();
           gems = walletInt(u && u.gems);
+          rev = walletInt(u && u.sync_rev);
         } catch (error) { gems = null; }
       }
       const state = await affiliateState(env, session);
-      return json({ ...state, claimed: ready, gems });
+      return json({ ...state, claimed: ready, gems, rev });
     }
 
     return json({ ok: false, error: 'bad_action', message: 'Unknown action.' }, 400);
