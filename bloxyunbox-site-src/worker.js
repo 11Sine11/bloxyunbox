@@ -1,4 +1,4 @@
-const SITE_VERSION='3.31';
+const SITE_VERSION='3.32';
 const BUILTIN_OWNERS = ['PIZZABOT_123'];
 const OWNER_MAX = 100;
 const TESTER_MAX = 100;
@@ -2669,6 +2669,17 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === '/api/version') {
       return json({ ok: true, version: SITE_VERSION });
+    }
+    if (url.pathname === '/api/online') {
+      try {
+        await ensureLiveSchema(env);
+        const seen = await env.DB.prepare(
+          "SELECT COUNT(*) AS n FROM live_kv WHERE key = 'bloxyPresence' AND updated_at > ?"
+        ).bind(Date.now() - 75000).first();
+        return json({ ok: true, online: Math.max(1, Number(seen && seen.n) || 0) });
+      } catch (error) {
+        return json({ ok: false, online: 0 });
+      }
     }
     if (url.pathname === '/api/live') {
       return handleLive(request, env, url);

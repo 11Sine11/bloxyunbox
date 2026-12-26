@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.31"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.32"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -2571,7 +2571,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.31</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.32</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -5387,6 +5387,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'3.32',date:'December 26, 2026',summary:'Online counter and a Call a bot button on coinflip'},
   {version:'3.31',date:'December 25, 2026',summary:'Recent games shows every player, not just yours'},
   {version:'3.30',date:'December 25, 2026',summary:'Deposits priced from live PS99 RAP, gems credited 1:1'},
   {version:'3.29',date:'December 25, 2026',summary:'Coinflip is player vs player, rains and avatars fixed'},
@@ -8119,6 +8120,70 @@ html.guest-locked #rbxModal{z-index:100000}
   window.addEventListener('storage', function (e) { if (e.key === KEY) refresh(); });
   setTimeout(refresh, 1200);
   setInterval(refresh, 4000);
+})();
+</script>
+<style>
+#onlineBar{display:flex;align-items:center;gap:7px;padding:7px 12px;margin:0 0 6px;border-radius:11px;background:#0e0a2c;border:1px solid #251e54;font:800 12px system-ui,Arial;color:#cfc9f2}
+#onlineBar .online-dot{width:9px;height:9px;border-radius:50%;background:#3ee07f;box-shadow:0 0 0 0 rgba(62,224,127,.65);animation:onlinePulse 2s infinite}
+@keyframes onlinePulse{0%{box-shadow:0 0 0 0 rgba(62,224,127,.6)}70%{box-shadow:0 0 0 9px rgba(62,224,127,0)}100%{box-shadow:0 0 0 0 rgba(62,224,127,0)}}
+#cfBotDuel{margin:12px auto 4px;display:block}
+</style>
+<script>
+/* ===== online counter above the chat + Call a bot on the coinflip table ===== */
+(function () {
+  var TAB = (typeof rainTabId === 'function') ? rainTabId() : ('tab-' + Math.random().toString(36).slice(2, 10));
+  function api(url, body) {
+    return fetch(url, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store', body: JSON.stringify(body) } : { cache: 'no-store' })
+      .then(function (r) { return r.json().catch(function () { return {}; }); }).catch(function () { return {}; });
+  }
+  function bar() {
+    var v = document.getElementById('chatView');
+    if (!v) return null;
+    var el = document.getElementById('onlineBar');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'onlineBar';
+      el.innerHTML = '<span class="online-dot" aria-hidden="true"></span><b id="onlineCount">1</b><span>online</span>';
+      v.insertBefore(el, v.firstChild);
+    }
+    return el;
+  }
+  function beat() { api('/api/live', { key: 'bloxyPresence', tab: TAB, value: { t: Date.now() } }); }
+  function count() {
+    api('/api/online').then(function (d) {
+      var n = (d && typeof d.online === 'number') ? d.online : 0;
+      var el = document.getElementById('onlineCount');
+      if (el) el.textContent = String(Math.max(1, n));
+    });
+  }
+  function botButton() {
+    var room = (typeof cfRoom !== 'undefined') ? cfRoom : null;
+    var rv = document.getElementById('cfRoom');
+    if (!rv || rv.classList.contains('hidden')) return;
+    var existing = document.getElementById('cfBotDuel');
+    var waiting = room && room.phase === 'waiting' && !room.remote && !room.joined;
+    if (!waiting) { if (existing) existing.remove(); return; }
+    if (existing) return;
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'cfBotDuel';
+    btn.className = 'cd-coral-btn';
+    btn.textContent = 'Call a bot';
+    btn.addEventListener('click', function () {
+      if (btn.disabled) return;
+      btn.disabled = true;
+      try { cfCallBot(); } catch (e) {}
+      setTimeout(function () { btn.disabled = false; botButton(); }, 1200);
+    });
+    rv.appendChild(btn);
+  }
+  var origPaint = window.cfPaintRoom;
+  if (typeof origPaint === 'function') window.cfPaintRoom = function () { origPaint(); try { botButton(); } catch (e) {} };
+  bar(); beat(); count();
+  setInterval(function () { try { bar(); } catch (e) {} }, 3000);
+  setInterval(beat, 25000);
+  setInterval(count, 20000);
+  setInterval(function () { try { botButton(); } catch (e) {} }, 2000);
 })();
 </script>
 </body></html>
