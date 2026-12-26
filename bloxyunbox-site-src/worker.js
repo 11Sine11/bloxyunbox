@@ -1,4 +1,4 @@
-const SITE_VERSION='3.46';
+const SITE_VERSION='3.47';
 const BUILTIN_OWNERS = ['PIZZABOT_123'];
 const OWNER_MAX = 100;
 const TESTER_MAX = 100;
@@ -3524,7 +3524,7 @@ async function handleAvatar(request, env, url) {
   const id = String(url.searchParams.get('id') || '').trim();
   if (!/^\d+$/.test(id)) return json({ ok: false, error: 'bad_id' }, 400);
   const avatar = await robloxAvatarById(id);
-  return json({ ok: true, id, url: avatar || '' }, 200, { 'Cache-Control': 'public, max-age=3600' });
+  return json({ ok: true, id, url: avatar || '' }, 200, { 'Cache-Control': 'public, max-age=86400, stale-while-revalidate=604800' });
 }
 
 async function handleBotListWithProfile(env) {

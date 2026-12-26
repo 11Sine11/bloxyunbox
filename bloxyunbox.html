@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.46"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.47"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -2598,7 +2598,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.46</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.47</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -3708,7 +3708,7 @@ async function admTestMoneyRemove(name){
  tmLocalRemove(name);
  tmAdmSay('Removed all test gems from '+name+' in this browser only. They can withdraw normal gems again.',true);try{SFX.click()}catch(e){}try{toast('Test gems removed from '+name)}catch(e){}renderAdminTestMoney(true);tmSyncMe();
 }
-setInterval(function(){try{if(!document.hidden&&rbxGet()){tmSyncMe();const a=document.getElementById('admin');if(a&&!a.classList.contains('hidden')&&authToken())tmAdmSync()}}catch(e){}},15000);
+setInterval(function(){try{if(!document.hidden&&rbxGet()){tmSyncMe();const a=document.getElementById('admin');if(a&&!a.classList.contains('hidden')&&authToken())tmAdmSync()}}catch(e){}},30000);
 const fmt=n=>Number(n).toLocaleString('en-US');const short=n=>new Intl.NumberFormat('en-US',{notation:'compact',maximumFractionDigits:2}).format(n).toLowerCase();
 function showWin(n){const e=document.getElementById('winPop');e.innerHTML='+ '+GEM+' '+short(n);e.getAnimations().forEach(a=>a.cancel());e.animate([{opacity:1},{opacity:0}],{duration:2000,easing:'ease-in'})}
 function persist(){try{if(typeof tmHeldClamp==='function')tmHeldClamp()}catch(e){}try{const u=rbxGet();if(u)rbxStore(u)}catch(e){}try{localStorage.wallet=wallet;localStorage.items=JSON.stringify(items);localStorage.hist=JSON.stringify(hist)}catch(e){}try{if(typeof walletDirtyMark==='function'&&((typeof walletToken!=='undefined'&&walletToken)||(typeof rbxGet==='function'&&rbxGet()&&rbxGet().verified)))walletDirtyMark()}catch(e){}wagerSave();renderWallet();bjBal();try{walletPush()}catch(e){}}
@@ -4149,7 +4149,7 @@ function walletPollStart(){
     var onDeposit = d && d.style.display === 'flex';
     if (onWallet || onDeposit) walletRefresh();
     if (onDeposit) { try { depositBotsRender(); } catch(e) {} }
-  }, 12000);
+  }, 20000);
 }
 
 function walletLiveUi(){
@@ -5452,8 +5452,8 @@ function upgrade(){
  },3300);
 }
 (function(){const rw=renderWallet;renderWallet=function(){const r=rw.apply(this,arguments);try{uxRefresh();const up=uxEl('upgrader');if(up&&!up.classList.contains('hidden'))uxRenderPool()}catch(e){}return r};const pg=page;page=function(p){const r=pg.apply(this,arguments);if(p==='upgrader'){try{uxRefresh();uxRenderPool()}catch(e){}}return r}})();
-setInterval(function(){try{if(!document.hidden)uxLoadPool()}catch(e){}},20000);
-setInterval(function(){try{const sec=document.getElementById('marketplace');if(sec&&!sec.classList.contains('hidden'))shopLoadListings()}catch(e){}},15000);
+setInterval(function(){try{if(!document.hidden)uxLoadPool()}catch(e){}},45000);
+setInterval(function(){try{const sec=document.getElementById('marketplace');if(sec&&!sec.classList.contains('hidden'))shopLoadListings()}catch(e){}},30000);
 (function(){const pg=page;page=function(p){const r=pg.apply(this,arguments);if(p==='marketplace'){try{shopLoadListings()}catch(e){}}return r}})();
 
 
@@ -5739,6 +5739,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'3.47',date:'December 26, 2026',summary:'Site stays online: background polling cut by 5x'},
   {version:'3.46',date:'December 26, 2026',summary:'Levels 3x easier, creator photos, Call a bot on dice'},
   {version:'3.32',date:'December 26, 2026',summary:'Online counter and a Call a bot button on coinflip'},
   {version:'3.31',date:'December 25, 2026',summary:'Recent games shows every player, not just yours'},
@@ -5910,7 +5911,7 @@ document.addEventListener('keydown',function(e){
 });
 renderChangelog();
 let updateCheckBusy=false,updateReloading=false,updatePromptedFor='';
-const UPDATE_RELOAD_KEY='bloxyUpdateReloadV1',UPDATE_PENDING_KEY='bloxyUpdatedToV1',UPDATE_POLL_MS=10000,UPDATE_TIMEOUT_MS=6000;
+const UPDATE_RELOAD_KEY='bloxyUpdateReloadV1',UPDATE_PENDING_KEY='bloxyUpdatedToV1',UPDATE_POLL_MS=60000,UPDATE_TIMEOUT_MS=6000;
 function updateCookieGet(name){
  try{const m=document.cookie.match(new RegExp('(?:^|; )'+name+'=([^;]+)'));return m?decodeURIComponent(m[1]):''}catch(e){return ''}
 }
@@ -7932,7 +7933,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 setInterval(()=>{try{renderLevelRewardsTick()}catch(e){extLogErr(e)}},1000);
 setInterval(()=>{try{lbTick()}catch(e){extLogErr(e)}},1000);
 setInterval(()=>{try{cdHeartbeat()}catch(e){extLogErr(e)}},4000);
-setInterval(()=>{try{const sec=document.getElementById('affiliates');if(sec&&!sec.classList.contains('hidden')&&!document.hidden)affRefresh()}catch(e){extLogErr(e)}},7000);
+setInterval(()=>{try{const sec=document.getElementById('affiliates');if(sec&&!sec.classList.contains('hidden')&&!document.hidden)affRefresh()}catch(e){extLogErr(e)}},30000);
 setTimeout(()=>{try{affFlushWagers()}catch(e){}},2500);
 let cdPollTick=0;
 setInterval(()=>{cdPollTick++;try{cdRenderWatch();cdHostPoll();cdGuestPoll();if(cdPollTick%4===0)cdSyncChatInvites();if(cdPollTick%3===0){const sec=document.getElementById('dice'),lobby=document.getElementById('cdLobby');if(sec&&!sec.classList.contains('hidden')&&lobby&&!lobby.classList.contains('hidden'))cdRenderLive()}}catch(e){extLogErr(e)}},500);
@@ -8372,7 +8373,7 @@ html.guest-locked #rbxModal{z-index:100000}
 (function () {
   var LIVE_KEY_RE = /^(colorDice|bloxyRainV1|coinflip|bloxyFeedV1)/;
   var API = '/api/live';
-  var POLL_MS = 1800;
+  var POLL_MS = 8000; /* v3.47: was 1800 - one tab burned ~48k Worker requests a day */
   var MAX_ROWS = 400;
   var tab = 'tab-' + Math.random().toString(36).slice(2, 10);
   try { if (typeof CD_TAB_ID === 'string' && CD_TAB_ID) tab = CD_TAB_ID; } catch (e) {}
@@ -8491,7 +8492,9 @@ html.guest-locked #rbxModal{z-index:100000}
   } catch (e) {}
 
   setTimeout(function () { seed(); poll(); }, 1200);
-  setInterval(poll, POLL_MS);
+  setInterval(function () {
+    try { if (typeof document !== 'undefined' && document.hidden) return; poll(); } catch (e) {}
+  }, POLL_MS);
 })();
 </script>
 
@@ -8832,8 +8835,8 @@ html.guest-locked #rbxModal{z-index:100000}
   if (typeof origPaint === 'function') window.cfPaintRoom = function () { origPaint(); try { botButton(); } catch (e) {} };
   bar(); beat(); count();
   setInterval(function () { try { bar(); } catch (e) {} }, 3000);
-  setInterval(beat, 25000);
-  setInterval(count, 20000);
+  setInterval(beat, 60000);
+  setInterval(count, 60000);
   setInterval(function () { try { botButton(); } catch (e) {} }, 2000);
 })();
 </script>
