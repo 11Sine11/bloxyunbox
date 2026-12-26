@@ -5456,9 +5456,13 @@ function upgrade(){
  if(uxT==='pets'&&(!uxTargetPets.length||uxTargetPets.some(t=>!uxGroups().some(x=>x.id===t.id))))return toast('One of those pets is no longer in the pool');
  const targetPets=uxT==='pets'?uxTargetPets.map(x=>({id:x.id,name:x.name,value:+x.value||0,asset:x.asset||'',qty:Math.max(1,Math.floor(+x.qty||1))})):[];
  const z=uxZoneNow();
- let finalAngle=Math.random()*360;
- const roll=finalAngle/3.6;
- const win=(((roll-z.start)%100+100)%100<=z.size);
+ const uxShown=Math.max(0,Math.min(100,+z.size||0));
+ const uxWon=Math.random()<(uxShown*0.85/100);
+ let uxRoll=Math.random()*100;
+ if(uxShown>0&&uxShown<100)uxRoll=uxWon?(((z.start+Math.random()*uxShown)%100)+100)%100:(((z.start+uxShown+Math.random()*(100-uxShown))%100)+100)%100;
+ const roll=uxRoll;
+ const finalAngle=roll*3.6;
+ const win=uxWon;
  const stakedPets=uxS==='pets'?uxMyPets().filter(x=>uxPetSel.has(x.id)):[];
  try{if(typeof uxPendingAdd==='function')uxPendingAdd(uxS==='pets'?stakedPets:[])}catch(e){}
  upgradeSpinning=true;clearTimeout(uxRollTimer);uxRollTimer=0;SFX.spin&&SFX.spin(3.2);
