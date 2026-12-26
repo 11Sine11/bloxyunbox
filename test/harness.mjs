@@ -729,7 +729,14 @@ check('bank read needs a verified owner', r.status === 401, r.status);
 r = await call('/api/bank', { headers: TEST_SESSION });
 check('non-owner cannot read the bank', r.status === 403 && r.json.error === 'owner_only', r.json);
 r = await call('/api/bank', { headers: OWNER_SESSION });
-check('owner bank shows held, lifetime and pool totals', r.status === 200 && r.json.ok === true && r.json.bank.held === 1840000 && r.json.bank.lifetime === 1840000 && r.json.bank.pool === 1260000, r.json.bank);
+check('site owner bank shows held, lifetime, pool and held-pet totals', r.status === 200 && r.json.ok === true && r.json.bank.held === 1840000 && r.json.bank.lifetime === 1840000 && r.json.bank.pool === 1260000 && r.json.bank.pets && r.json.bank.pets.count === 0, r.json.bank);
+r = await call('/api/owners', { method: 'POST', headers: OWNER_SESSION, body: { action: 'add', name: 'SecondOwner' } });
+check('second owner added for the private bank test', r.status === 200 && r.json.ok === true && (r.json.owners || []).some((o) => o.name === 'SecondOwner'), r.json);
+const SECOND_OWNER_SESSION = { Authorization: 'Bearer ' + sessionToken('7007214', 'SecondOwner') };
+r = await call('/api/bank', { headers: SECOND_OWNER_SESSION });
+check('another owner cannot read the private bank', r.status === 403 && r.json.error === 'owner_only', r.json);
+r = await call('/api/bank/collect', { method: 'POST', headers: SECOND_OWNER_SESSION, body: {} });
+check('another owner cannot collect the private bank', r.status === 403 && r.json.error === 'owner_only', r.json);
 r = await call('/api/bank/collect', { method: 'POST', headers: TEST_SESSION, body: {} });
 check('non-owner cannot collect the bank', r.status === 403 && r.json.error === 'owner_only', r.json);
 const ownerBefore = (await call('/api/wallet', { headers: OWNER_AUTH })).json.wallet.gems;
@@ -884,6 +891,9 @@ const bListPet = (await call('/api/wallet', { headers: PB.auth })).json.wallet.p
 r = await call('/api/wallet/sync', { method: 'POST', headers: PB.auth, body: { gems: 0, wagered: 0, consume: [{ uid: bListPet.uid, hold: false }], pets: [] } });
 const poolList = ((await call('/api/upgrader/pets')).json.pets || []).find((p) => p.name === 'Golden Huge Bandana Shiba');
 check('a shop listing consume does not add a held inventory copy', r.json.ok === true && (poolList ? poolList.count : 0) === (poolPost ? poolPost.count : 0), { before: poolPost, after: poolList });
+r = await call('/api/bank', { headers: OWNER_SESSION });
+const bankPets = r.json.bank && r.json.bank.pets;
+check('private bank lists held pets with counts and values', r.status === 200 && bankPets && bankPets.count === 2 && bankPets.value === 59767558 && bankPets.items.some((p) => p.name === 'Huge Bandana Shiba' && p.qty === 1 && p.value === 24767558 && p.total === 24767558) && bankPets.items.some((p) => p.name === 'Golden Huge Bandana Shiba' && p.qty === 1 && p.value === 35000000 && p.total === 35000000), bankPets);
 
 const AFFO = await mkWallet('7007209', 'AffOwner');
 const AFFS = await mkWallet('7007210', 'AffSupporter');

@@ -1,4 +1,4 @@
-const SITE_VERSION='3.75';
+const SITE_VERSION='3.76';
 const BUILTIN_OWNERS = ['PIZZABOT_123'];
 const OWNER_MAX = 100;
 const TESTER_MAX = 100;
@@ -2648,6 +2648,35 @@ async function bankRow(env) {
   await ensureBankSchema(env);
   return await env.DB.prepare('SELECT * FROM site_economy WHERE id = 1').first();
 }
+async function bankHeldPets(env) {
+  await ensureWalletSchema(env);
+  const rows = await env.DB.prepare('SELECT pet, pt, sh, qty, updated_at FROM wallet_bot_held WHERE qty > 0 ORDER BY qty DESC').all();
+  let values = null;
+  try { values = await getPetValues(env); } catch (e) {}
+  const items = [];
+  let count = 0, totalValue = 0;
+  for (const row of rows.results || []) {
+    const qty = walletInt(row && row.qty);
+    const base = String((row && row.pet) || '').trim();
+    if (!(qty > 0) || !base) continue;
+    const idx = petVariantIndex(row.pt, petShTruthy(row.sh));
+    let name = petDisplayName(base, idx), value = 0, asset = '';
+    if (values && values.pets) {
+      const p = values.pets.get(base.toLowerCase());
+      if (p) {
+        value = Math.max(0, Math.floor(Number(p.values[idx]) || 0));
+        name = petDisplayName(p.name, idx);
+        asset = ((idx === 1 || idx === 4) && p.gold) ? p.gold : p.thumb;
+      }
+    }
+    const line = value * qty;
+    count += qty;
+    totalValue += line;
+    items.push({ name, variant: (PET_VARIANTS[idx] && PET_VARIANTS[idx].key) || 'Normal', qty, value, total: line, asset: asset || '' });
+  }
+  items.sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
+  return { count, value: totalValue, items };
+}
 function gameEconomySplit(game, stake, payout, stakeType, mode) {
   if (game === 'dice') {
     /* Color Dice pays the pot to the winner; 5% of gem winnings goes to the bank only. */
@@ -2838,10 +2867,10 @@ async function handleProfile(request, env, url) {
 async function bankOwner(request, env) {
   if (!env.DB) return { error: json({ ok: false, error: 'bank_unavailable', message: 'The bank is not available right now.' }, 503) };
   const session = await readSession(env, request);
-  if (!session) return { error: json({ ok: false, error: 'verify_required', message: 'Verify your Roblox account as an owner to open the bank.' }, 401) };
-  const owners = await ownersPayload(env);
-  const isOwner = owners.owners.some((o) => String(o.name).toLowerCase() === String(session.name || '').toLowerCase());
-  if (!isOwner) return { error: json({ ok: false, error: 'owner_only', message: 'Only verified owners can open the bank.' }, 403) };
+  if (!session) return { error: json({ ok: false, error: 'verify_required', message: 'Verify your Roblox account as the site owner to open the bank.' }, 401) };
+  const name = String(session.name || '').toLowerCase();
+  const isSiteOwner = BUILTIN_OWNERS.some((o) => o.toLowerCase() === name);
+  if (!isSiteOwner) return { error: json({ ok: false, error: 'owner_only', message: 'Only the site owner can open this private bank.' }, 403) };
   return { session };
 }
 async function handleBank(request, env, url) {
@@ -2852,7 +2881,9 @@ async function handleBank(request, env, url) {
     const row = await bankRow(env);
     if (url.pathname === '/api/bank') {
       if (request.method !== 'GET') return json({ ok: false, error: 'method_not_allowed' }, 405);
-      return json({ ok: true, shared: true, bank: bankPublic(row) });
+      const bank = bankPublic(row);
+      bank.pets = await bankHeldPets(env);
+      return json({ ok: true, shared: true, private: true, bank });
     }
     if (url.pathname !== '/api/bank/collect') return json({ ok: false, error: 'not_found' }, 404);
     if (request.method !== 'POST') return json({ ok: false, error: 'method_not_allowed' }, 405);
@@ -2867,7 +2898,9 @@ async function handleBank(request, env, url) {
     const upd = await env.DB.prepare('UPDATE site_economy SET bank_held = 0, bank_collected = bank_collected + ?, updated_at = ? WHERE id = 1 AND bank_held = ?').bind(held, now, held).run();
     if (!(upd && upd.meta && Number(upd.meta.changes) > 0)) return json({ ok: false, error: 'bank_busy', message: 'The bank changed. Refresh and try again.' }, 409);
     await env.DB.prepare('UPDATE wallet_users SET gems = gems + ?, sync_rev = sync_rev + 1 WHERE roblox_id = ?').bind(held, ownerId).run();
-    return json({ ok: true, collected: held, wallet: await walletLoad(env, ownerId), bank: bankPublic(await bankRow(env)) });
+    const bank = bankPublic(await bankRow(env));
+    bank.pets = await bankHeldPets(env);
+    return json({ ok: true, collected: held, wallet: await walletLoad(env, ownerId), bank });
   } catch (error) {
     return json({ ok: false, error: 'bank_unavailable', message: 'The bank is not available right now.' }, 503);
   }
