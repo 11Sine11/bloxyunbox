@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.70"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.71"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -2578,7 +2578,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.70</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.71</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -5115,7 +5115,7 @@ const uxGemTxt=n=>GEM+' '+short(Math.max(0,n||0));
 function uxParse(s){s=String(s||'').toLowerCase().replace(/[,\s]/g,'');const m=s.match(/^(\d*\.?\d+)([kmbt])?$/);if(!m)return 0;const mul={k:1e3,m:1e6,b:1e9,t:1e12}[m[2]]||1;return Math.floor(parseFloat(m[1])*mul)||0}
 function uxMyPets(){return items.filter(x=>x&&x.type!=='gem')}
 function uxStakeVal(){return uxS==='gems'?uxStakeAmt:uxMyPets().filter(x=>uxPetSel.has(x.id)).reduce((a,x)=>a+(+x.value||0),0)}
-function uxTargetVal(){return uxT==='gems'?uxTargetAmt:uxTargetPets.reduce((a,x)=>a+(+x.value||0),0)}
+function uxTargetVal(){return uxT==='gems'?uxTargetAmt:uxTargetPets.reduce((a,x)=>a+(+x.value||0)*Math.max(1,Math.floor(+x.qty||1)),0)}
 function uxCalc(){const s=uxStakeVal(),t=uxTargetVal();let ch=null,mult=null;if(s>0&&t>0){mult=t/s;ch=Math.min(95,UX_EDGE/mult)}return{s,t,ch,mult}}
 function uxZoneNow(){const c=uxCalc(),size=c.ch==null?50:c.ch;let start=uxStart;if(uxDirMode==='under')start=0;else if(uxDirMode==='over')start=100-size;return{size,start:((start%100)+100)%100,c}}
 
@@ -5131,8 +5131,19 @@ function uxFair(){toast('Your roll is picked the moment you press Upgrade. Verif
 function uxTogglePet(id){if(upgradeSpinning)return;if(uxPetSel.has(id))uxPetSel.delete(id);else uxPetSel.add(id);SFX.tick&&SFX.tick();uxRefresh()}
 function uxSortChange(v){uxSort=v;uxShown=24;uxRenderPool()}
 function uxSearchInput(v){uxQuery=String(v||'').trim().toLowerCase();uxShown=24;uxRenderPool()}
-function uxPickPool(id){if(upgradeSpinning)return;const p=uxGroups().find(x=>x.id===id);if(!p)return;const k=uxTargetPets.findIndex(x=>x.id===p.id);if(k>=0)uxTargetPets.splice(k,1);else uxTargetPets.push({id:p.id,name:p.name,value:+p.value||0,asset:p.asset||''});if(uxTargetPets.length)uxT='pets';SFX.click&&SFX.click();uxRefresh();if(uxTargetPets.length)uxEl('uxRingWrap').scrollIntoView({behavior:'smooth',block:'center'})}
+function uxPickPool(id){if(upgradeSpinning)return;const p=uxGroups().find(x=>x.id===id);if(!p)return;const k=uxTargetPets.findIndex(x=>x.id===p.id),max=Math.max(1,Math.floor(+p.count||1));if(k>=0){if((+uxTargetPets[k].qty||1)<max)uxTargetPets[k].qty=(+uxTargetPets[k].qty||1)+1;else return toast('All '+max+' cop'+(max===1?'y':'ies')+' of '+p.name+' are selected')}else uxTargetPets.push({id:p.id,name:p.name,value:+p.value||0,asset:p.asset||'',qty:1});if(uxTargetPets.length)uxT='pets';SFX.click&&SFX.click();uxRefresh()}
 function uxClearTargetPet(id){if(upgradeSpinning)return;if(id)uxTargetPets=uxTargetPets.filter(x=>x.id!==String(id));else uxTargetPets=[];SFX.click&&SFX.click();uxRefresh();uxRenderPool()}
+function uxWinTargetPets(list){
+ const gotPets=[];
+ (list||[]).forEach(tp=>{const qty=Math.max(1,Math.floor(+tp.qty||1));for(let n=0;n<qty;n++){
+  const k=uxStash.findIndex(x=>cdSlug(x.name)===tp.id);
+  const got=k>=0?uxStash.splice(k,1)[0]:{name:tp.name,value:tp.value,asset:tp.asset};
+  const it={id:'up-'+Date.now()+'-'+n+'-'+Math.random().toString(36).slice(2,6),name:got.name,value:+got.value||+tp.value||0,asset:got.asset||'',type:'pet'};
+  items.push(it);gotPets.push(it);
+ }});
+ uxStashSave();
+ return gotPets;
+}
 
 function uxPaintRing(){const z=uxZoneNow(),arc=uxEl('uxArc');arc.setAttribute('stroke-dasharray',z.size+' '+(100-z.size));arc.setAttribute('transform','rotate('+(-90+z.start*3.6)+' 200 200)');
  const end=(z.start+z.size)%100;uxEl('uxZone').innerHTML='Win zone <b>'+z.start.toFixed(2)+'</b> → <b>'+end.toFixed(2)+'</b> · drag the green zone to move it';
@@ -5141,7 +5152,7 @@ function uxRefresh(typing){
  const c=uxCalc(),pets=uxMyPets();
  uxLoadPool();
  uxPetSel=new Set([...uxPetSel].filter(id=>pets.some(p=>p.id===id)));
- const uxNowGroups=uxGroups();uxTargetPets=uxTargetPets.filter(x=>uxNowGroups.some(g=>g.id===x.id));
+ const uxNowGroups=uxGroups();uxTargetPets=uxTargetPets.filter(x=>uxNowGroups.some(g=>g.id===x.id)).map(x=>{const g=uxNowGroups.find(y=>y.id===x.id);x.name=g.name;x.value=+g.value||0;x.asset=x.asset||g.asset||'';x.qty=Math.max(1,Math.min(Math.max(1,+x.qty||1),Math.max(1,Math.floor(+g.count||1))));return x});
  /* panels / toggles */
  uxEl('uxSGems').classList.toggle('on',uxS==='gems');uxEl('uxSPets').classList.toggle('on',uxS==='pets');
  uxEl('uxTGems').classList.toggle('on',uxT==='gems');uxEl('uxTPets').classList.toggle('on',uxT==='pets');
@@ -5156,7 +5167,8 @@ function uxRefresh(typing){
  uxEl('uxStakeTotal').innerHTML=GEM+' '+short(c.s);
  /* target side */
  const ti=uxEl('uxTarget');ti.disabled=false;ti.placeholder='Target amount';
- uxEl('uxTPet').innerHTML=uxTargetPets.length?'<div class="ux-tcards">'+uxTargetPets.map(tp=>'<div class="ux-tcard">'+uxPetImg(tp)+'<b>'+uxEsc(tp.name)+'</b><small>'+uxGemTxt(+tp.value)+'</small><button type="button" class="ux-tremove" onclick="uxClearTargetPet(\''+uxEsc(tp.id)+'\')" aria-label="Remove '+uxEsc(tp.name)+' from prizes" title="Remove '+uxEsc(tp.name)+'"><span aria-hidden="true">×</span> Remove</button></div>').join('')+'</div><div class="ux-tcard-more">'+uxTargetPets.length+' prize'+(uxTargetPets.length===1?'':'s')+' selected · tap pool pets to add or remove</div>':'<div class="ux-empty">Pick one or more pets from the item pool below.</div>';
+ const uxTargetQty=uxTargetPets.reduce((a,x)=>a+Math.max(1,Math.floor(+x.qty||1)),0);
+ uxEl('uxTPet').innerHTML=uxTargetPets.length?'<div class="ux-tcards">'+uxTargetPets.map(tp=>'<div class="ux-tcard">'+(+tp.qty>1?'<em class="ux-tqty">×'+(+tp.qty)+'</em>':'')+uxPetImg(tp)+'<b>'+uxEsc(tp.name)+'</b><small>'+uxGemTxt((+tp.value||0)*(+tp.qty||1))+'</small><button type="button" class="ux-tremove" onclick="uxClearTargetPet(\''+uxEsc(tp.id)+'\')" aria-label="Remove '+uxEsc(tp.name)+' from prizes" title="Remove '+uxEsc(tp.name)+'"><span aria-hidden="true">×</span> Remove</button></div>').join('')+'</div><div class="ux-tcard-more">'+uxTargetQty+' prize'+(uxTargetQty===1?'':'s')+' selected · tap pool pets to add a copy, use Remove on a prize</div>':'<div class="ux-empty">Pick one or more pets from the item pool below.</div>';
  uxEl('uxTargetTotal').innerHTML=GEM+' '+short(c.t);
  /* ring */
  uxEl('uxUnder').classList.toggle('on',uxDirMode==='under');uxEl('uxOver').classList.toggle('on',uxDirMode==='over');
@@ -5243,7 +5255,7 @@ function upgrade(){
  const c=uxCalc();
  if(!(c.s>0)||!(c.t>0)||c.mult<1.0527||(uxS==='gems'&&c.s>wallet))return toast('Not enough gems');
  if(uxT==='pets'&&(!uxTargetPets.length||uxTargetPets.some(t=>!uxGroups().some(x=>x.id===t.id))))return toast('One of those pets is no longer in the pool');
- const targetPets=uxT==='pets'?uxTargetPets.map(x=>({id:x.id,name:x.name,value:+x.value||0,asset:x.asset||''})):[];
+ const targetPets=uxT==='pets'?uxTargetPets.map(x=>({id:x.id,name:x.name,value:+x.value||0,asset:x.asset||'',qty:Math.max(1,Math.floor(+x.qty||1))})):[];
  const z=uxZoneNow();
  const finalAngle=Math.random()*360,roll=finalAngle/3.6;
  const win=((roll-z.start)%100+100)%100<=z.size;
@@ -5254,7 +5266,7 @@ function upgrade(){
  if(uxS==='gems'){wallet-=c.s}else{walletDrop(stakedPets)}addWager(c.s);uxPetSel.clear();
  if(win){
    if(uxT==='gems'){wallet+=c.t;wpetValue=c.t}
-   else if(targetPets.length){const gotPets=[];targetPets.forEach(tp=>{const k=uxStash.findIndex(x=>cdSlug(x.name)===tp.id);const got=k>=0?uxStash.splice(k,1)[0]:{name:tp.name,value:tp.value,asset:tp.asset};const it={id:'up-'+Date.now()+'-'+Math.random().toString(36).slice(2,6),name:got.name,value:+got.value||tp.value||0,asset:got.asset||'',type:'pet'};items.push(it);gotPets.push(it)});uxStashSave();wpetValue=gotPets.reduce((a,x)=>a+(+x.value||0),0);if(gotPets.length)wpet={n:gotPets.map(x=>x.name).join(', ').slice(0,40),a:gotPets[0].asset||uxAssetFor(gotPets[0].name)||''}}
+   else if(targetPets.length){const gotPets=uxWinTargetPets(targetPets);wpetValue=gotPets.reduce((a,x)=>a+(+x.value||0),0);if(gotPets.length)wpet={n:gotPets.map(x=>x.name).join(', ').slice(0,40),a:gotPets[0].asset||uxAssetFor(gotPets[0].name)||''}}
  }
  persist();logBet('upgrader',c.s,win?c.t:0,wpet,{stakeType:stakedPets.length?'pets':'gems'});
  try{if(typeof uxFlushPending==='function')uxFlushPending().then(function(ok){if(ok){uxPoolAt=0;const up=uxEl('upgrader');if(up&&!up.classList.contains('hidden')){uxRefresh();uxRenderPool()}}}).catch(function(){})}catch(e){}
@@ -5559,6 +5571,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'3.71',date:'December 25, 2026',summary:'Allow multiple copies of a prize pet on the upgrader'},
   {version:'3.70',date:'December 25, 2026',summary:'Allow multiple prize pets on the upgrader'},
   {version:'3.69',date:'December 25, 2026',summary:'Scope upgrader pending sync to the signed-in account'},
   {version:'3.68',date:'December 25, 2026',summary:'Keep upgrader losses after a page refresh'},
@@ -8978,6 +8991,7 @@ body.xmas .cl-title{color:#fff6e5}
 #upgrader .ux-tcards .ux-tcard{padding:14px 10px}
 #upgrader .ux-tcards .ux-tcard .ux-pimg{width:84px;height:84px}
 #upgrader .ux-tcard-more{margin-top:8px;text-align:center;font-size:12px;font-weight:900;color:#b8b1e6}
+#upgrader .ux-tqty{position:absolute;top:8px;left:8px;font-style:normal;font-weight:1000;font-size:12px;background:#4a3a12;color:#ffd66b;border-radius:8px;padding:2px 7px}
 /* pool */
 #upgrader .ux-pool{margin-top:18px;background:var(--ux-panel);border:1px solid #302b52;border-radius:18px;padding:18px}
 #upgrader .ux-poolhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}

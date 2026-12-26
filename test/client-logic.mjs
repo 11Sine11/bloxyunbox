@@ -437,6 +437,7 @@ const upCtx = {
   console, localStorage: { getItem: () => null, setItem() {}, removeItem() {} }, items: [],
   cdSlug: (n) => String(n || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''),
   fetch: async () => ({ ok: false }), walletApi: async () => ({ ok: true, held: [] }), SFX: { click() {}, tick() {} },
+  toast() {},
 };
 vm.createContext(upCtx);
 vm.runInContext(html.slice(upStart, upEnd), upCtx, { filename: 'upgrader-pool.js' });
@@ -457,9 +458,11 @@ const pendRes = vm.runInContext("uxPendingAdd([{id:'dep-1',name:'Huge Cat',value
 check('upgrader pending sync is stored under the signed-in account with the lost pet', pendRes === '[true,true,true,true]', pendRes);
 const pendOther = vm.runInContext("rbxGet=()=>({id:'222',name:'Other'});var before=!!uxPendingRead();uxPendingAdd([]);var after=JSON.parse(localStorage.getItem('bloxyUpPendingSyncV1:222')||'null');JSON.stringify([before,!!after,(JSON.parse(localStorage.getItem('bloxyUpPendingSyncV1:111')||'null')||{}).pets.length])", pendCtx);
 check('another account gets its own pending sync and cannot see the first account pending pets', pendOther === '[false,true,1]', pendOther);
-const upMulti = vm.runInContext("uxRefresh=()=>{};uxRenderPool=()=>{};var document={getElementById:()=>({scrollIntoView(){}})};uxTargetPets=[];uxT='pets';uxPoolOk=true;uxStash=[];uxPool=[{id:'huge-cat',name:'Huge Cat',value:10,asset:'1',count:3},{id:'golden-huge-cat',name:'Golden Huge Cat',value:20,asset:'2',count:1}];uxPickPool('huge-cat');uxPickPool('golden-huge-cat');var t=uxTargetPets.map(x=>x.id).join(',');var v=uxTargetVal();uxClearTargetPet('huge-cat');var l=uxTargetPets.map(x=>x.id).join(',');var lv=uxTargetVal();uxPickPool('golden-huge-cat');var z=uxTargetPets.length;JSON.stringify([t,v,l,lv,z])", upCtx);
-check('upgrader can pick multiple prize pets, sum their value and remove one at a time', upMulti === '[\"huge-cat,golden-huge-cat\",30,\"golden-huge-cat\",20,0]', upMulti);
-check('upgrader win pays every selected prize pet', html.includes('targetPets.forEach(tp=>') && html.includes('gotPets.push(it)') && html.includes('wpetValue=gotPets.reduce') && !/uxTargetPet/.test(html));
+const upMulti = vm.runInContext("uxRefresh=()=>{};uxRenderPool=()=>{};var document={getElementById:()=>({scrollIntoView(){}})};uxTargetPets=[];uxT='pets';uxPoolOk=true;uxStash=[];uxPool=[{id:'huge-cat',name:'Huge Cat',value:10,asset:'1',count:3},{id:'golden-huge-cat',name:'Golden Huge Cat',value:20,asset:'2',count:1}];uxPickPool('huge-cat');uxPickPool('huge-cat');uxPickPool('golden-huge-cat');var t=uxTargetPets.map(x=>x.id+':'+x.qty).join(',');var v=uxTargetVal();uxClearTargetPet('huge-cat');var l=uxTargetPets.map(x=>x.id+':'+x.qty).join(',');var lv=uxTargetVal();uxPickPool('golden-huge-cat');var gq=uxTargetPets[0].qty;JSON.stringify([t,v,l,lv,gq])", upCtx);
+check('upgrader can pick multiple prize pets and copies, sum their value and remove a prize type', upMulti === '["huge-cat:2,golden-huge-cat:1",40,"golden-huge-cat:1",20,1]', upMulti);
+const upPay = vm.runInContext("items=[];uxStash=[{name:'Golden Huge Cat',value:20,asset:'2'}];var got=uxWinTargetPets([{id:'huge-cat',name:'Huge Cat',value:10,asset:'1',qty:2},{id:'golden-huge-cat',name:'Golden Huge Cat',value:20,asset:'2',qty:1}]);JSON.stringify([got.length,got.reduce((a,x)=>a+(+x.value||0),0),items.filter(x=>x.name==='Huge Cat').length,items.filter(x=>x.name==='Golden Huge Cat').length,uxStash.length])", upCtx);
+check('upgrader win pays every selected prize pet and copy', upPay === '[3,40,2,1,0]', upPay);
+check('upgrader win pays all selected prizes through the payout helper', html.includes('uxWinTargetPets(targetPets)') && html.includes('gotPets.push(it)') && html.includes('wpetValue=gotPets.reduce') && !/\buxTargetPet\b/.test(html));
 
 console.log(failures ? `\n${failures} FAILED` : '\nall client checks passed');
 process.exit(failures ? 1 : 0);
