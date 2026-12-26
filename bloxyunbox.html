@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.64"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.65"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -2578,7 +2578,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.64</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.65</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -3745,7 +3745,7 @@ function pendingBetTick(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',pendingBetBoot);else pendingBetBoot();
 setInterval(pendingBetTick,PENDING_BET_BEAT_MS);
 window.addEventListener('pageshow',e=>{if(e.persisted&&Object.keys(pendingBets).length&&!pendingBetRead(pendingTabId()))try{location.reload()}catch(x){}});
-function page(p){try{mzWinHide()}catch(e){}try{document.body.classList.remove('sb-open')}catch(e){}if(rbxGate(p))return;if(p==='coinflip'&&typeof cfOpenPop==='function'){cfOpenPop();return}if(p==='dice'&&typeof cdOpenPop==='function'){cdOpenPop();return}if(p==='admin'&&ADMIN_ENABLED&&!ownerAccess()){const a=document.getElementById('admin'),viewing=!!(a&&!a.classList.contains('hidden'));try{admAccessSync()}catch(e){}if(!viewing)toast('Only owners can open the admin panel.');return}document.querySelectorAll('main > section').forEach(s=>s.classList.add('hidden'));document.getElementById(p).classList.remove('hidden');document.querySelectorAll('[data-p]').forEach(b=>b.classList.toggle('active',b.dataset.p===p));closeDD();placeFeed(p);if(p==='blackjack')bjRender();if(p==='mines'){if(!active)buildBoard();renderMineTabs();updateMinePanel();mzSyncSetup()}if(p==='wallet'){renderWallet();try{tmSyncMe()}catch(e){}}if(p==='cases')renderCases();if(p==='marketplace')renderMarketplace();if(p==='admin'){admRender();try{tmAdmSync()}catch(e){}try{admBankSync()}catch(e){}}if(p==='levelrewards'&&typeof renderLevelRewards==='function')renderLevelRewards();if(p==='affiliates'&&typeof renderAffiliates==='function')renderAffiliates();if(p==='dice'&&typeof cdRenderMenu==='function'){cdRenderMenu();cdRenderWatch()}if(p==='leaderboard'&&typeof renderLeaderboard==='function')renderLeaderboard();if(p==='giveaways'&&typeof gvEnter==='function')gvEnter();scrollTo(0,0)}
+function page(p){try{mzWinHide()}catch(e){}try{document.body.classList.remove('sb-open')}catch(e){}if(rbxGate(p))return;if(p==='coinflip'&&typeof cfOpenPop==='function'){cfOpenPop();return}if(p==='dice'&&typeof cdOpenPop==='function'){cdOpenPop();return}if(p==='admin'&&ADMIN_ENABLED&&!ownerAccess()){const a=document.getElementById('admin'),viewing=!!(a&&!a.classList.contains('hidden'));try{admAccessSync()}catch(e){}if(!viewing)toast('Only owners can open the admin panel.');return}document.querySelectorAll('main > section').forEach(s=>s.classList.add('hidden'));document.getElementById(p).classList.remove('hidden');document.querySelectorAll('[data-p]').forEach(b=>b.classList.toggle('active',b.dataset.p===p));closeDD();placeFeed(p);if(p==='blackjack')bjRender();if(p==='mines'){if(!active)buildBoard();renderMineTabs();updateMinePanel();mzSyncSetup()}if(p==='wallet'){renderWallet();try{tmSyncMe()}catch(e){}}if(p==='cases')renderCases();if(p==='marketplace')renderMarketplace();if(p==='admin'){admRender();try{tmAdmSync()}catch(e){}try{admBankSync()}catch(e){}try{promoRefresh()}catch(e){}}if(p==='levelrewards'&&typeof renderLevelRewards==='function')renderLevelRewards();if(p==='affiliates'&&typeof renderAffiliates==='function')renderAffiliates();if(p==='dice'&&typeof cdRenderMenu==='function'){cdRenderMenu();cdRenderWatch()}if(p==='leaderboard'&&typeof renderLeaderboard==='function')renderLeaderboard();if(p==='giveaways'&&typeof gvEnter==='function')gvEnter();scrollTo(0,0)}
 function val(id,n){document.getElementById(id).value=n}
 /* ---- wallet: filters, sorting, selection, deposits/withdrawals and the gem wager requirement ---- */
 let walletSort='high',walletSel=new Set();
@@ -5524,6 +5524,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'3.65',date:'December 25, 2026',summary:'Share promo codes across all players'},
   {version:'3.64',date:'December 25, 2026',summary:'Record Color Dice forfeit stats for host and guest'},
   {version:'3.63',date:'December 25, 2026',summary:'Save player profile stats on the server'},
   {version:'3.62',date:'December 25, 2026',summary:'Fix Color Dice gem rake on guest wins and bank collect'},
@@ -5752,82 +5753,108 @@ function promoParseReward(raw){
  const n=admParseAmt(raw);
  return Number.isFinite(n)&&n>0?n:0;
 }
+let PROMO_STATE=null,PROMO_REFRESHING=false;
+function promoToken(){try{const u=typeof rbxGet==='function'?rbxGet():null;return u&&u.id&&u.token&&u.sessionDead!==true?String(u.token):''}catch(e){return''}}
+function promoUiCodes(){
+ if(Array.isArray(PROMO_STATE))return PROMO_STATE.map(c=>({code:String(c.code||''),reward:Math.max(0,Math.floor(+c.reward||0)),limit:Math.max(0,Math.floor(+c.limit||0)),used:Math.max(0,Math.floor(+c.used||0)),claimed:!!c.claimed,expired:!!c.expired}));
+ const st=promoRead(),me=promoPersonKey();
+ return promoCodes(st).map(c=>{const s=promoStatus(st,c.code,c.limit,me);return {code:c.code,reward:c.reward,limit:c.limit,used:s.used,claimed:s.claimed,expired:s.expired}});
+}
+function promoRefresh(){
+ if(PROMO_REFRESHING)return Promise.resolve(null);
+ PROMO_REFRESHING=true;
+ const tok=promoToken(),headers={'Accept':'application/json'};
+ if(tok)headers['Authorization']='Bearer '+tok;
+ return fetch('/api/promo',{headers:headers,cache:'no-store'}).then(r=>r.json().catch(()=>({}))).then(d=>{
+  PROMO_REFRESHING=false;
+  if(d&&d.ok&&Array.isArray(d.codes)){PROMO_STATE=d.codes;renderPromo();renderAdminPromos(true)}
+  return d;
+ }).catch(()=>{PROMO_REFRESHING=false;return null});
+}
+function promoPost(body){
+ const tok=promoToken(),headers={'Accept':'application/json','Content-Type':'application/json'};
+ if(tok)headers['Authorization']='Bearer '+tok;
+ return fetch('/api/promo',{method:'POST',headers:headers,cache:'no-store',body:JSON.stringify(body)}).then(r=>r.json().catch(()=>({})).then(j=>{
+  if(!r.ok||j.ok===false){const e=new Error(j.message||j.error||('HTTP '+r.status));e.code=j.error;e.data=j;throw e}
+  return j;
+ }));
+}
 function renderPromo(){
- const st=promoRead(),codes=promoCodes(st),me=promoPersonKey();
+ const codes=promoUiCodes();
  const inp=document.getElementById('promoInput'),btn=document.getElementById('promoBtn'),hint=document.getElementById('promoHint');
  if(inp)inp.disabled=false;
  if(btn){btn.disabled=false;btn.textContent='Redeem'}
- if(hint)hint.innerHTML=codes.length?'Active code'+(codes.length===1?'':'s')+': '+codes.map(c=>{
-  const s=promoStatus(st,c.code,c.limit,me),claimed=s.claimed,limit=s.limit,used=s.used,expired=s.expired;
+ if(hint)hint.innerHTML=codes.length?'Active codes: '+codes.map(c=>{
+  const expired=!!c.expired||(c.limit>0&&c.used>=c.limit&&!c.claimed),claimed=!!c.claimed,limit=c.limit,used=c.used;
   return '<span class="promo-tag'+((claimed||expired)?' used':'')+'"><b>'+extEsc(c.code)+'</b> · '+promoGemLabel(c.reward)+(limit>0?' · '+used+'/'+limit+' used':'')+(expired?' <em>expired</em>':'')+(claimed&&!expired?' <em>used</em>':'')+'</span>';
  }).join('<span class="promo-sep"> · </span>'):'No active promo codes right now.';
 }
 function openPromo(){
   const msg=document.getElementById('promoMsg');if(msg){msg.textContent='';msg.className='promo-msg'}
-  modal('promoModal');renderPromo();
+  modal('promoModal');renderPromo();try{promoRefresh()}catch(e){}
   setTimeout(()=>{const inp=document.getElementById('promoInput');if(inp&&!inp.disabled)inp.focus()},50);
 }
-function redeemPromo(){
-  const inp=document.getElementById('promoInput'),msg=document.getElementById('promoMsg');if(!inp||!msg)return;
+async function redeemPromo(){
+  const inp=document.getElementById('promoInput'),msg=document.getElementById('promoMsg'),btn=document.getElementById('promoBtn');if(!inp||!msg)return;
   const raw=inp.value.trim(),code=raw.toUpperCase();
   const say=(t,ok)=>{msg.textContent=t;msg.className='promo-msg '+(ok?'ok':'err')};
   if(!raw){say('Enter a promo code',false);SFX.error();return}
-  const st=promoRead(),found=promoCodes(st).find(c=>c.code===code);
-  if(!found){say('Invalid promo code',false);SFX.error();return}
-  const me=promoPersonKey(),status=promoStatus(st,code,found.limit,me),prior=status.claim;
-  if(prior){say('You already redeemed '+code+'. +'+promoGemLabel(prior.amount||found.reward)+' was added to your wallet.',false);SFX.error();return}
-  if(status.expired){say('Promo code '+code+' has expired. It reached its limit of '+status.limit+' use'+(status.limit===1?'':'s')+'.',false);SFX.error();return}
-  const at=Date.now();
-  if(!st.claims||typeof st.claims!=='object'||Array.isArray(st.claims))st.claims={};
-  if(!st.claims[code]||typeof st.claims[code]!=='object'||Array.isArray(st.claims[code]))st.claims[code]={};
-  st.claims[code][me]={at,amount:found.reward};
-  st.redeemed[code]={at,amount:found.reward};
-  promoWrite(st);
-  wallet+=found.reward;showWin(found.reward);persist();SFX.win();inp.value='';
-  renderPromo();const wonLabel=promoGemLabel(found.reward);say('Code applied! +'+wonLabel+' added to your wallet.',true);toast('Promo code applied: +'+wonLabel);
-  if(typeof renderAdminPromos==='function')renderAdminPromos();
+  if(!promoToken()){say('Verify your Roblox account to redeem a promo code.',false);SFX.error();return}
+  if(btn){btn.disabled=true;btn.textContent='Redeeming...'}
+  try{
+   const r=await promoPost({action:'redeem',code});
+   const reward=Math.max(0,Math.floor(+r.reward||0));
+   if(r.gems!=null){wallet=typeof tmBalance==='function'?tmBalance(r.gems):Math.max(0,Math.floor(+r.gems||0))}else if(reward){wallet+=reward}
+   if(reward)try{showWin(reward)}catch(e){}
+   persist();SFX.win();inp.value='';
+   if(Array.isArray(r.codes))PROMO_STATE=r.codes;
+   renderPromo();if(typeof renderAdminPromos==='function')renderAdminPromos(true);
+   const wonLabel=promoGemLabel(reward);say('Code applied! +'+wonLabel+' added to your wallet.',true);toast('Promo code applied: +'+wonLabel);
+  }catch(e){
+   say((e&&e.message)||'Could not redeem that code.',false);SFX.error();
+   try{promoRefresh()}catch(x){}
+  }finally{if(btn){btn.disabled=false;btn.textContent='Redeem'}}
 }
 let admPromoSig=null;
 function admPromoSay(t,ok){const m=document.getElementById('admPromoMsg');if(m){m.textContent=t;m.className='adm-msg '+(ok?'ok':'err')}}
 function renderAdminPromos(force){
  const host=document.getElementById('admPromoList');if(!host)return;
- const st=promoRead(),codes=promoCodes(st),me=promoPersonKey();
- const sig=codes.map(c=>c.code+':'+c.reward+':'+(c.limit||0)+':'+promoUseCount(st,c.code)+':'+(promoStatus(st,c.code,c.limit,me).claimed?'*':'')).join('|');
+ const codes=promoUiCodes();
+ const sig=codes.map(c=>c.code+':'+c.reward+':'+(c.limit||0)+':'+c.used+':'+(c.claimed?'*':'')+':'+(c.expired?'x':'')).join('|');
  if(!force&&sig===admPromoSig)return;
  admPromoSig=sig;
  host.innerHTML=codes.length?codes.map(c=>{
-  const s=promoStatus(st,c.code,c.limit,me),claimed=s.claimed,limit=s.limit,used=s.used,expired=s.expired;
+  const expired=!!c.expired||(c.limit>0&&c.used>=c.limit&&!c.claimed),claimed=!!c.claimed,limit=c.limit,used=c.used;
   const badges=(limit>0?' <em class="limit">'+used+' / '+limit+' USES</em>':'')+(expired?' <em class="expired">EXPIRED</em>':claimed?' <em class="used">USED</em>':'');
   return '<div class="adm-promo-row"><div class="adm-promo-info"><b>'+extEsc(c.code)+'</b><span>'+GEM+' '+promoGemLabel(c.reward)+badges+'</span></div><button class="btn sm dark" onclick="admPromoRemove(\''+c.code+'\')">Remove</button></div>';
  }).join(''):'<small class="muted">No promo codes yet. Add one above.</small>';
 }
-function admPromoAdd(){
+async function admPromoAdd(){
  const ci=document.getElementById('admPromoCode'),ri=document.getElementById('admPromoReward'),qi=document.getElementById('admPromoQty');
  const code=String(ci?ci.value:'').trim().toUpperCase(),reward=promoParseReward(ri?ri.value:''),limit=promoParseQty(qi?qi.value:'');
  if(!PROMO_CODE_RE.test(code)){admPromoSay('Use 3 to 24 letters, numbers, _ or -.',false);SFX.error();return}
  if(!reward){admPromoSay('Enter a reward like 10m, 500k or 1b.',false);SFX.error();return}
  if(reward>PROMO_MAX_REWARD){admPromoSay('That reward is too large.',false);SFX.error();return}
  if(limit<0){admPromoSay('Enter a quantity of 1 to '+PROMO_MAX_USES+', or leave it blank for unlimited.',false);SFX.error();return}
- const st=promoRead();
- if(promoCodes(st).some(c=>c.code===code)){admPromoSay('Code '+code+' already exists.',false);SFX.error();return}
- st.codes.push({code,reward,created:Date.now(),limit});
- promoWrite(st);
- if(ci)ci.value='';if(ri)ri.value='';if(qi)qi.value='';
- admPromoSay('Created '+code+' for '+promoGemLabel(reward)+(limit>0?' with a limit of '+limit+' use'+(limit===1?'':'s'):'')+'.',true);
- SFX.win();toast('Promo code created: '+code);
- renderAdminPromos(true);renderPromo();
+ if(!promoToken()){admPromoSay('Verify as an owner to create promo codes.',false);SFX.error();return}
+ try{
+  const r=await promoPost({action:'create',code,reward,limit});
+  if(ci)ci.value='';if(ri)ri.value='';if(qi)qi.value='';
+  if(Array.isArray(r.codes))PROMO_STATE=r.codes;
+  admPromoSay('Created '+code+' for '+promoGemLabel(reward)+(limit>0?' with a limit of '+limit+' use'+(limit===1?'':'s'):'')+'.',true);
+  SFX.win();toast('Promo code created: '+code);
+  renderAdminPromos(true);renderPromo();
+ }catch(e){admPromoSay((e&&e.message)||'Could not create the promo code.',false);SFX.error()}
 }
-function admPromoRemove(code){
+async function admPromoRemove(code){
  code=String(code||'').trim().toUpperCase();
- const st=promoRead(),before=st.codes.length;
- st.codes=st.codes.filter(c=>!(c&&String(c.code||'').trim().toUpperCase()===code));
- if(st.codes.length===before){toast('Promo code not found');return}
- if(st.redeemed)delete st.redeemed[code];
- if(st.claims)delete st.claims[code];
- promoWrite(st);
- admPromoSay('Removed '+code+'.',true);
- SFX.click();toast('Promo code removed: '+code);
- renderAdminPromos(true);renderPromo();
+ try{
+  const r=await promoPost({action:'remove',code});
+  if(Array.isArray(r.codes))PROMO_STATE=r.codes;
+  admPromoSay('Removed '+code+'.',true);
+  SFX.click();toast('Promo code removed: '+code);
+  renderAdminPromos(true);renderPromo();
+ }catch(e){toast((e&&e.message)||'Promo code not found')}
 }
 
 /* ===== Level rewards: 10 daily cases, one every 20 levels ===== */

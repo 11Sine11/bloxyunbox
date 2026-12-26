@@ -730,6 +730,39 @@ check('owner collects held gems into their wallet', r.status === 200 && r.json.o
 r = await call('/api/bank/collect', { method: 'POST', headers: OWNER_SESSION, body: {} });
 check('collecting an empty bank is refused', r.status === 400 && r.json.error === 'nothing_to_collect', r.json);
 
+// ── shared promo codes ──
+r = await call('/api/promo', { method: 'POST', headers: TEST_SESSION, body: { action: 'create', code: 'TESTPROMO', reward: 1000000, limit: 2 } });
+check('only an owner can create a promo code', r.status === 403 && r.json.error === 'owner_only', r.json);
+r = await call('/api/promo', { method: 'POST', headers: OWNER_SESSION, body: { action: 'create', code: 'TESTPROMO', reward: 1000000, limit: 2 } });
+check('owner creates a shared promo code', r.status === 200 && r.json.ok === true && r.json.created === 'TESTPROMO' && r.json.codes.some(c => c.code === 'TESTPROMO' && c.reward === 1000000 && c.limit === 2 && c.used === 0), r.json);
+r = await call('/api/promo', { method: 'POST', headers: OWNER_SESSION, body: { action: 'create', code: 'TESTPROMO', reward: 1000000, limit: 2 } });
+check('a duplicate promo code is refused', r.status === 409 && r.json.error === 'code_exists', r.json);
+r = await call('/api/promo');
+check('the public promo list shows the code', r.status === 200 && r.json.ok === true && r.json.codes.some(c => c.code === 'TESTPROMO' && c.reward === 1000000 && c.limit === 2), r.json);
+r = await call('/api/promo', { method: 'POST', body: { action: 'redeem', code: 'TESTPROMO' } });
+check('redeeming a promo code needs a verified session', r.status === 401 && r.json.error === 'verify_required', r.json);
+const caGemsBeforePromo = (await call('/api/wallet', { headers: CA_AUTH })).json.wallet.gems;
+r = await call('/api/promo', { method: 'POST', headers: CA_SESSION, body: { action: 'redeem', code: 'testpromo' } });
+check('redeeming a promo code adds its gems to the wallet', r.status === 200 && r.json.ok === true && r.json.reward === 1000000 && r.json.gems === caGemsBeforePromo + 1000000, r.json);
+r = await call('/api/wallet', { headers: CA_AUTH });
+check('the wallet balance includes the promo reward', r.json.wallet.gems === caGemsBeforePromo + 1000000, r.json.wallet.gems);
+r = await call('/api/promo', { method: 'POST', headers: CA_SESSION, body: { action: 'redeem', code: 'TESTPROMO' } });
+check('one player cannot redeem the same promo code twice', r.status === 409 && r.json.error === 'already_redeemed', r.json);
+r = await call('/api/promo', { headers: CA_SESSION });
+const claimedPromo = r.json.codes.find(c => c.code === 'TESTPROMO');
+check('the promo list marks the code as claimed for that player', claimedPromo && claimedPromo.claimed === true && claimedPromo.used === 1, claimedPromo);
+r = await call('/api/promo', { method: 'POST', headers: TEST_SESSION, body: { action: 'redeem', code: 'TESTPROMO' } });
+check('a second player can redeem the code under its limit', r.status === 200 && r.json.ok === true && r.json.reward === 1000000, r.json);
+r = await call('/api/promo', { method: 'POST', headers: OWNER_SESSION, body: { action: 'remove', code: 'TESTPROMO' } });
+check('an owner can remove a promo code', r.status === 200 && r.json.ok === true && !r.json.codes.some(c => c.code === 'TESTPROMO'), r.json);
+r = await call('/api/promo', { method: 'POST', headers: CA_SESSION, body: { action: 'redeem', code: 'TESTPROMO' } });
+check('a removed promo code is invalid', r.status === 404 && r.json.error === 'invalid_code', r.json);
+r = await call('/api/promo', { method: 'POST', headers: OWNER_SESSION, body: { action: 'create', code: 'PROMOONE', reward: 500000, limit: 1 } });
+r = await call('/api/promo', { method: 'POST', headers: CA_SESSION, body: { action: 'redeem', code: 'PROMOONE' } });
+check('a limited promo code works for its first player', r.status === 200 && r.json.reward === 500000, r.json);
+r = await call('/api/promo', { method: 'POST', headers: TEST_SESSION, body: { action: 'redeem', code: 'PROMOONE' } });
+check('a limited promo code expires after its last use', r.status === 409 && r.json.error === 'expired', r.json);
+
 // ── live RAP feed without a fixture: D1 snapshot, then deposit priced from the snapshot ──
 const envLive = { ...env };
 delete envLive.PET_VALUES_JSON;

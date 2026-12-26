@@ -1,4 +1,4 @@
-const SITE_VERSION='3.64';
+const SITE_VERSION='3.65';
 const BUILTIN_OWNERS = ['PIZZABOT_123'];
 const OWNER_MAX = 100;
 const TESTER_MAX = 100;
@@ -2617,6 +2617,102 @@ async function handleWalletGame(request, env) {
   ).bind(robloxId, username, statWin, statLoss, statPayout, statPayout, statNow).run();
   return json({ ok: true, added: split, bank: bankPublic(await bankRow(env)) });
 }
+/* ---------- promo codes: shared across all players ---------- */
+let promoSchemaReady = false;
+const PROMO_MAX_REWARD = 1e15;
+const PROMO_MAX_USES = 1000000;
+async function ensurePromoSchema(env) {
+  if (promoSchemaReady) return;
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS promo_codes (code TEXT PRIMARY KEY COLLATE NOCASE, reward INTEGER NOT NULL, max_uses INTEGER NOT NULL DEFAULT 0, created_by TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL)").run();
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS promo_claims (code TEXT NOT NULL COLLATE NOCASE, roblox_id TEXT NOT NULL, amount INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, PRIMARY KEY (code, roblox_id))').run();
+  promoSchemaReady = true;
+}
+async function promoState(env, session) {
+  const rows = await env.DB.prepare('SELECT c.code, c.reward, c.max_uses, c.created_at, (SELECT COUNT(*) FROM promo_claims p WHERE p.code = c.code) AS used FROM promo_codes c ORDER BY c.created_at ASC').all();
+  const mine = {};
+  if (session) {
+    const cr = await env.DB.prepare('SELECT code, amount, created_at FROM promo_claims WHERE roblox_id = ?').bind(String(session.id)).all();
+    for (const r of cr.results || []) mine[String(r.code || '').toUpperCase()] = { amount: walletInt(r.amount), at: walletInt(r.created_at) };
+  }
+  const codes = (rows.results || []).map((r) => {
+    const code = String(r.code || '');
+    const reward = Math.max(0, Math.min(PROMO_MAX_REWARD, walletInt(r.reward)));
+    const limit = Math.max(0, walletInt(r.max_uses));
+    const used = Math.max(0, walletInt(r.used));
+    const claim = mine[code.toUpperCase()] || null;
+    return { code, reward, limit, used, claimed: !!claim, expired: limit > 0 && used >= limit && !claim && false, created_at: walletInt(r.created_at) };
+  }).map((c) => ({ ...c, expired: c.limit > 0 && c.used >= c.limit && !c.claimed }));
+  return { ok: true, shared: true, codes };
+}
+async function handlePromo(request, env, url) {
+  if (!env.DB) return json({ ok: false, error: 'promo_unavailable', message: 'Promo codes are not available right now.' }, 503);
+  try {
+    await ensurePromoSchema(env);
+    const readOpt = async () => { try { return await readSession(env, request); } catch (error) { return null; } };
+    if (request.method === 'GET') {
+      const session = request.headers.get('Authorization') ? await readOpt() : null;
+      return json(await promoState(env, session));
+    }
+    if (request.method !== 'POST') return json({ ok: false, error: 'method_not_allowed', message: 'Method not allowed.' }, 405);
+    if (!originOk(request, url)) return json({ ok: false, error: 'forbidden_origin', message: 'Promo changes must come from the site.' }, 403);
+    let body;
+    try { body = await request.json(); } catch (error) { return json({ ok: false, error: 'bad_request', message: 'Invalid request.' }, 400); }
+    const action = String((body && body.action) || '');
+    const now = Date.now();
+    if (action === 'create' || action === 'remove') {
+      const auth = await bankOwner(request, env);
+      if (auth.error) return auth.error;
+      const code = String((body && body.code) || '').trim().toUpperCase();
+      if (!/^[A-Z0-9_-]{3,24}$/.test(code)) return json({ ok: false, error: 'bad_code', message: 'Use 3 to 24 letters, numbers, _ or -.' }, 400);
+      if (action === 'create') {
+        const reward = Math.floor(Number(body && body.reward) || 0);
+        if (!Number.isFinite(reward) || reward <= 0) return json({ ok: false, error: 'bad_reward', message: 'Enter a reward like 10m, 500k or 1b.' }, 400);
+        if (reward > PROMO_MAX_REWARD) return json({ ok: false, error: 'bad_reward', message: 'That reward is too large.' }, 400);
+        const limit = Math.floor(Number(body && body.limit) || 0);
+        if (!Number.isFinite(limit) || limit < 0 || limit > PROMO_MAX_USES) return json({ ok: false, error: 'bad_limit', message: 'Enter a quantity of 1 to ' + PROMO_MAX_USES + ', or leave it blank for unlimited.' }, 400);
+        const exists = await env.DB.prepare('SELECT code FROM promo_codes WHERE code = ?').bind(code).first();
+        if (exists) return json({ ok: false, error: 'code_exists', message: 'Code ' + code + ' already exists.' }, 409);
+        await env.DB.prepare('INSERT INTO promo_codes (code, reward, max_uses, created_by, created_at) VALUES (?, ?, ?, ?, ?)').bind(code, reward, limit, String(auth.session.name || ''), now).run();
+        const state = await promoState(env, auth.session);
+        return json({ ...state, created: code });
+      }
+      const del = await env.DB.prepare('DELETE FROM promo_codes WHERE code = ?').bind(code).run();
+      if (!(del && del.meta && Number(del.meta.changes) > 0)) return json({ ok: false, error: 'not_found', message: 'Promo code not found.' }, 404);
+      await env.DB.prepare('DELETE FROM promo_claims WHERE code = ?').bind(code).run();
+      const state = await promoState(env, auth.session);
+      return json({ ...state, removed: code });
+    }
+    if (action === 'redeem') {
+      const session = await readOpt();
+      if (!session) return json({ ok: false, error: 'verify_required', message: 'Verify your Roblox account to redeem a promo code.' }, 401);
+      const code = String((body && body.code) || '').trim().toUpperCase();
+      const row = await env.DB.prepare('SELECT code, reward, max_uses FROM promo_codes WHERE code = ?').bind(code).first();
+      if (!row) return json({ ok: false, error: 'invalid_code', message: 'Invalid promo code' }, 404);
+      const reward = Math.max(0, Math.min(PROMO_MAX_REWARD, walletInt(row.reward)));
+      if (reward <= 0) return json({ ok: false, error: 'invalid_code', message: 'Invalid promo code' }, 404);
+      const limit = Math.max(0, walletInt(row.max_uses));
+      const existing = await env.DB.prepare('SELECT amount FROM promo_claims WHERE code = ? AND roblox_id = ?').bind(String(row.code), String(session.id)).first();
+      if (existing) return json({ ok: false, error: 'already_redeemed', message: 'You already redeemed ' + String(row.code) + '.' }, 409);
+      const usedRow = await env.DB.prepare('SELECT COUNT(*) AS n FROM promo_claims WHERE code = ?').bind(String(row.code)).first();
+      const used = Math.max(0, walletInt(usedRow && usedRow.n));
+      if (limit > 0 && used >= limit) return json({ ok: false, error: 'expired', message: 'Promo code ' + String(row.code) + ' has expired. It reached its limit of ' + limit + ' use' + (limit === 1 ? '' : 's') + '.' }, 409);
+      if (!walletConfigured(env)) return walletNotConfigured();
+      await ensureWalletSchema(env);
+      await walletEnsureUser(env, String(session.id), session.name);
+      const ins = await env.DB.prepare('INSERT INTO promo_claims (code, roblox_id, amount, created_at) SELECT ?, ?, ?, ? WHERE (SELECT max_uses FROM promo_codes WHERE code = ?) = 0 OR (SELECT COUNT(*) FROM promo_claims WHERE code = ?) < (SELECT max_uses FROM promo_codes WHERE code = ?)').bind(String(row.code), String(session.id), reward, now, String(row.code), String(row.code), String(row.code)).run();
+      if (!(ins && ins.meta && Number(ins.meta.changes) > 0)) return json({ ok: false, error: 'expired', message: 'Promo code ' + String(row.code) + ' has expired.' }, 409);
+      await env.DB.prepare('UPDATE wallet_users SET gems = gems + ? WHERE roblox_id = ?').bind(reward, String(session.id)).run();
+      const u = await env.DB.prepare('SELECT gems FROM wallet_users WHERE roblox_id = ?').bind(String(session.id)).first();
+      const gems = walletInt(u && u.gems);
+      const state = await promoState(env, session);
+      return json({ ...state, redeemed: code, reward, gems });
+    }
+    return json({ ok: false, error: 'bad_action', message: 'Unknown action.' }, 400);
+  } catch (error) {
+    return json({ ok: false, error: 'promo_unavailable', message: 'Promo codes are not available right now.' }, 503);
+  }
+}
+
 async function handleProfile(request, env, url) {
   if (request.method !== 'GET') return json({ ok: false, error: 'method_not_allowed' }, 405);
   const name = cleanWalletName(url.searchParams.get('name') || '');
@@ -3451,6 +3547,7 @@ export default {
       return handleAffiliates(request, env, url);
     }
     if (url.pathname === '/api/profile') return await handleProfile(request, env, url);
+    if (url.pathname === '/api/promo') return await handlePromo(request, env, url);
     if (url.pathname === '/api/bank' || url.pathname === '/api/bank/collect') return await handleBank(request, env, url);
     const walletResponse = await handleWalletRoute(request, env, url);
     if (walletResponse) return walletResponse;

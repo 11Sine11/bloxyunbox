@@ -425,6 +425,7 @@ check('admin panel has a Bank section with held and lifetime totals', html.inclu
 check('game results report to the shared pool and bank', html.includes("walletApi('/api/wallet/game'") && html.includes("{stakeType:stakedPets.length?'pets':'gems'}") && html.includes("gameReport('dice',stake,win?gross:0") && html.includes("gameReport('dice',Math.max(0,+j.stake||0),res.hostWin?0:rawPot"));
 check('profile modal loads shared stats for every player', html.includes('function pfFetchProfile(name)') && html.includes("fetch('/api/profile?name='") && html.includes('PF_REMOTE'));
 check('color dice forfeits report stats for host and guest', html.includes("gameReport('dice',stake,0,{mode:cdMatchPetStake?'pets':'gems'})") && html.includes("gameReport('dice',gst,0,{mode:'gems'})"));
+check('promo codes load and redeem through the shared server', html.includes("fetch('/api/promo'") && html.includes("promoPost({action:'redeem',code})") && html.includes("promoPost({action:'create',code,reward,limit})"));
 
 // ── upgrader pool: catalogue pets not held in a wallet show in the item pool ──
 const upStart = html.indexOf('const UX_MAXBET=');
