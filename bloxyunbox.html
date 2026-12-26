@@ -82,14 +82,13 @@
         try { sig.addEventListener('abort', entry.onAbort); } catch (e) {}
       }
       (pending[key] = pending[key] || []).push(entry);
-      schedule(/(^|&)after=/.test(queryOf(url)));                 /* chat catch-up: no waiting */
+      schedule();
     });
   }
 
-  function schedule(urgent) {
-    if (busy) return;
-    if (timer) { if (!urgent) return; clearTimeout(timer); timer = null; }
-    var wait = urgent ? 0 : Math.max(0, currentGap() - (Date.now() - lastBatchAt));
+  function schedule() {
+    if (busy || timer) return;
+    var wait = Math.max(0, currentGap() - (Date.now() - lastBatchAt));
     timer = setTimeout(function () { timer = null; run(); }, wait);
   }
 
@@ -107,22 +106,35 @@
   function run() {
     var list = entries().filter(function (e) { return !e.done; });
     if (!list.length) return;
-    var byPart = {}, headers = { Accept: 'application/json' };
+    var byPart = {}, cursors = {}, headers = { Accept: 'application/json' };
     for (var i = 0; i < list.length; i++) {
-      if (!byPart[list[i].part]) byPart[list[i].part] = list[i].url;
-      var h = list[i].init && list[i].init.headers;
+      var entry = list[i], part = entry.part;
+      var h = entry.init && entry.init.headers;
       if (h && typeof h === 'object') for (var name in h) { if (!(name in headers) && h[name]) headers[name] = h[name]; }
+      var u = null;
+      try { u = new URL(normUrl(entry.url), location.href); } catch (e) { continue; }
+      if (!byPart[part]) { byPart[part] = 1; cursors[part] = {}; }
+      var pp = PASS[part] || [];
+      for (var k = 0; k < pp.length; k++) {
+        var pname = pp[k], raw = u.searchParams.get(pname);
+        if (!cursors[part][pname]) cursors[part][pname] = { all: false, min: null, first: null };
+        var c = cursors[part][pname];
+        if (raw === null || raw === '') { c.all = true; continue; }
+        if (c.first === null) c.first = raw;
+        var num = Number(raw);
+        if (isFinite(num)) c.min = c.min === null ? num : Math.min(c.min, num);
+      }
     }
     var names = Object.keys(byPart);
     if (!names.length) return;
     var qs = ['parts=' + encodeURIComponent(names.join(','))];
     for (var n = 0; n < names.length; n++) {
-      var nm = names[n], u = null;
-      try { u = new URL(normUrl(byPart[nm]), location.href); } catch (e) { continue; }
-      var pp = PASS[nm] || [];
-      for (var k = 0; k < pp.length; k++) {
-        var v = u.searchParams.get(pp[k]);
-        if (v !== null && v !== '') qs.push(nm + '_' + pp[k] + '=' + encodeURIComponent(v));
+      var nm = names[n], params = PASS[nm] || [];
+      for (var m = 0; m < params.length; m++) {
+        var cur = cursors[nm][params[m]];
+        if (!cur || cur.all) continue;             /* someone wants the full list: send no cursor */
+        var val = cur.min !== null ? String(cur.min) : cur.first;  /* oldest cursor: nobody misses rows */
+        if (val) qs.push(nm + '_' + params[m] + '=' + encodeURIComponent(val));
       }
     }
     busy = true;
@@ -151,7 +163,7 @@
         } else {
           fallbackAll();
         }
-        if (Object.keys(pending).length) schedule(false);
+        if (Object.keys(pending).length) schedule();
       });
   }
 
@@ -210,7 +222,7 @@
       if (document.hidden) return;
       lastInput = Date.now();
       lastBatchAt = 0;
-      schedule(false);
+      schedule();
     });
   } catch (e) {}
 })();

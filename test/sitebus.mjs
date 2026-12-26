@@ -88,6 +88,23 @@ calls.length = 0;
 const pin2 = await sandbox.window.fetch('/api/pin', { cache: 'no-store' });
 check('slow part served from cache', calls.length === 0 && (await pin2.json()).ok === true, calls.length);
 
+// 3b. two callers on the same part: the oldest cursor is sent so nobody misses rows
+calls.length = 0;
+reply = () => ({ status: 200, body: { ok: true, now: 9, results: { live: { status: 200, body: { ok: true, rows: [] } } } } });
+await Promise.all([
+  sandbox.window.fetch('/api/live?since=500', { cache: 'no-store' }),
+  sandbox.window.fetch('/api/live?since=200', { cache: 'no-store' })
+]);
+check('oldest live cursor is the one sent', calls.length === 1 && /live_since=200/.test(calls[0].url), calls.map(c => c.url));
+
+// 3c. if any caller wants the full list, the cursor is dropped for everyone
+calls.length = 0;
+await Promise.all([
+  sandbox.window.fetch('/api/live?since=900', { cache: 'no-store' }),
+  sandbox.window.fetch('/api/live', { cache: 'no-store' })
+]);
+check('full-list caller drops the cursor for everyone', calls.length === 1 && !/live_since/.test(calls[0].url), calls.map(c => c.url));
+
 // 4. a write goes straight to the network and clears the read cache
 calls.length = 0;
 reply = () => ({ status: 200, body: { ok: true } });
