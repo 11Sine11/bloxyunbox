@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="2.0"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="2.1"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -2569,7 +2569,6 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
 <div class="adm-grid">
 <div class="card adm"><h3><svg class="ic " aria-hidden="true"><use href="#i-gem"/></svg>Test gems</h3><p class="muted">Add gems to test the games. Test gems can't be withdrawn, so they never become real gems.</p><div class="adm-read"><svg class="ic gem" aria-hidden="true"><use href="#i-gem"/></svg><b id="admBal">0</b><small id="admBalRaw"></small></div><input id="admAmt" type="text" placeholder="Amount, e.g. 20m" autocomplete="off" spellcheck="false"><div class="adm-row"><button class="btn sm blue" onclick="admBal('add')">Add</button><button class="btn sm" onclick="admBal('set')">Set to</button><button class="btn sm dark" onclick="admBal('sub')">Remove</button></div><div class="adm-row"><button class="btn sm dark" onclick="admBal('add',1000000.0)">+1m</button><button class="btn sm dark" onclick="admBal('add',10000000.0)">+10m</button><button class="btn sm dark" onclick="admBal('add',100000000.0)">+100m</button><button class="btn sm dark" onclick="admBal('add',1000000000.0)">+1b</button></div><small class="adm-msg" id="admBalMsg" role="status" aria-live="polite"></small></div>
 <div class="card adm hidden" id="admTmCard"><h3><svg class="ic " aria-hidden="true"><use href="#i-gem"/></svg>Test money</h3><p class="muted">Give gems that can't be withdrawn, so players can test games. Remove them to let the player withdraw normal gems again.</p><div class="adm-tm-form"><input id="admTmName" type="text" placeholder="Roblox username" maxlength="20" autocomplete="off" spellcheck="false" aria-label="Roblox username" onkeydown="if(event.key==='Enter')admTestMoneyGive()"><input id="admTmAmt" type="text" inputmode="decimal" placeholder="Gems, e.g. 10m" autocomplete="off" spellcheck="false" aria-label="Test gems amount" onkeydown="if(event.key==='Enter')admTestMoneyGive()"></div><div class="adm-row"><button class="btn sm blue" type="button" onclick="admTestMoneyGive()">Give test gems</button></div><small class="adm-msg" id="admTmMsg" role="status" aria-live="polite"></small><div class="adm-staff-list" id="admTmList"></div></div>
-<div class="card adm" id="admRigCard"><h3><svg class="ic " aria-hidden="true"><use href="#i-shield"/></svg>Rigged players</h3><p class="muted">Players on this list lose every round and match in every game until you remove them.</p><input id="admRigName" placeholder="Roblox username" maxlength="20" autocomplete="off" spellcheck="false" aria-label="Roblox username" onkeydown="if(event.key==='Enter')admRigAdd()"><div class="adm-row"><button class="btn sm blue" type="button" onclick="admRigAdd()">Rig player</button></div><small class="adm-msg" id="admRigMsg" role="status" aria-live="polite"></small><div class="adm-staff-list" id="admRigList"></div></div>
 <div class="card adm"><h3><svg class="ic " aria-hidden="true"><use href="#i-trophy"/></svg>Level and XP</h3><div class="adm-read"><span class="lvbadge" id="admLv">1</span><b id="admXp"></b></div><input id="admLvIn" type="text" placeholder="Level, e.g. 50" autocomplete="off" spellcheck="false"><input id="admXpIn" type="text" placeholder="XP, e.g. 10m" autocomplete="off" spellcheck="false"><div class="adm-row"><button class="btn sm" onclick="admSetLevel()">Set level</button><button class="btn sm dark" onclick="admAddXp()">Add XP</button><button class="btn sm dark" onclick="admResetXp()">Reset XP</button></div></div>
 <div class="card adm"><h3><svg class="ic " aria-hidden="true"><use href="#i-info"/></svg>Pinned message</h3><p class="muted">Pin one message at the top of the chat. Everyone sees it until you change or remove it.</p><input id="admPinIn" placeholder="Message to pin, e.g. Welcome to BloxyTurn!" maxlength="160" autocomplete="off" onkeydown="if(event.key==='Enter')admPinSave()"><div class="adm-row"><button class="btn sm" onclick="admPinSave()">Pin message</button><button class="btn sm dark" onclick="admPinClear()">Remove pin</button></div><small class="adm-msg" id="admPinMsg" role="status" aria-live="polite"></small><small class="muted" id="admPinState"></small></div>
 
@@ -2598,7 +2597,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v2.0</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v2.1</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -2738,7 +2737,6 @@ function bjDealerPlay(){if(bjPhase!=='play')return;bjWait=true;bjCur=Math.min(bj
  const step=()=>{if(bjPhase!=='dealer')return;if(live&&bjVal(bjDealer)<17){bjDealer.push(bjDraw());SFX.card();bjRender();setTimeout(step,650)}else bjSettle(false)};setTimeout(step,650)}
 function bjSettle(nat){if(bjPhase==='idle')return;const d=bjVal(bjDealer);let pay=0,tot=0;
  bjHands.forEach(h=>{const v=bjVal(h.c);tot+=h.bet;const r=v>21?0:nat&&v===21&&d!==21?2.5:(d>21||v>d)?2:v===d?1:0;pay+=Math.floor(h.bet*r)});
- if(rigged())pay=0;
  wallet+=pay;const net=pay-tot;
  if(net>0){bjMsg('WIN!','win');SFX.win();showWin(pay)}else if(net===0){bjMsg('PUSH!','push');SFX.click()}else{bjMsg('LOSS!','lose');SFX.lose()}
  logBet('blackjack',tot,pay);addWager(tot);bjPhase='idle';bjHide=false;bjWait=false;pendingBetClear('blackjack');persist();bjRender()}
@@ -3548,65 +3546,16 @@ function ownerChanged(){try{staffSyncChat()}catch(e){extLogErr(e)}try{rbxApply()
 function admOwnerResult(res){admNote(document.getElementById('admOwnerMsg'),res.msg,res.ok);if(res.ok){ownerChanged();let out=res.msg;if(!ownerAccess())out+=' Verify as an owner to reopen the admin panel.';try{toast(out)}catch(e){}}}
 async function admOwnerAdd(){const inp=document.getElementById('admOwnerName');const res=await ownerAdd(inp?inp.value:'');if(res.ok&&inp)inp.value='';admOwnerResult(res)}
 async function admOwnerRemove(name){admOwnerResult(await ownerRemove(name))}
-function admAccessSync(){const ok=ownerAccess();document.querySelectorAll('[data-p=admin]').forEach(e=>{e.classList.toggle('hidden',!ok);if(ok)e.removeAttribute('aria-hidden');else e.setAttribute('aria-hidden','true')});if(!ok){const admin=document.getElementById('admin'),viewing=!!(admin&&!admin.classList.contains('hidden'));if(viewing){try{page('home')}catch(e){}try{toast('Only owners can open the admin panel.')}catch(e){}}}try{bankAccessSync()}catch(e){}const rc=document.getElementById('admRigCard');if(rc){const rok=bankAccess();rc.classList.toggle('hidden',!rok);if(!rok)rigList=[]}}
+function admAccessSync(){const ok=ownerAccess();document.querySelectorAll('[data-p=admin]').forEach(e=>{e.classList.toggle('hidden',!ok);if(ok)e.removeAttribute('aria-hidden');else e.setAttribute('aria-hidden','true')});if(!ok){const admin=document.getElementById('admin'),viewing=!!(admin&&!admin.classList.contains('hidden'));if(viewing){try{page('home')}catch(e){}try{toast('Only owners can open the admin panel.')}catch(e){}}}try{bankAccessSync()}catch(e){}}
 function renderAdminOwner(){
  const listEl=document.getElementById('admOwnerList');if(!listEl)return;
  const list=ownerLoad();listEl.innerHTML='';
  if(!list.length){const e=document.createElement('small');e.className='adm-staff-empty';e.textContent='No owner yet. Type a player name above.';listEl.appendChild(e)}
  else list.forEach(o=>{const row=document.createElement('div');row.className='adm-staff-row';const b=document.createElement('b');const nm=document.createElement('span');nm.textContent=o.name;b.append(admAvEl(o.name),nm,ownerTagEl());if(ownerBuiltin(o.name)){const tag=document.createElement('small');tag.className='muted';tag.textContent='Site owner';row.append(b,tag)}else{const btn=document.createElement('button');btn.type='button';btn.className='btn sm dark';btn.textContent='Remove';btn.addEventListener('click',()=>admOwnerRemove(o.name));row.append(b,btn)}listEl.appendChild(row)});
 }
-var RIG_ME=false, rigList=[], rigBusy=false, rigSyncBusy=false;
-function rigged(){return RIG_ME===true}
-function rigAdmSay(t,ok){admNote(document.getElementById('admRigMsg'),t,ok)}
-function renderAdminRig(){
- const card=document.getElementById('admRigCard');if(card)card.classList.toggle('hidden',!bankAccess());
- const host=document.getElementById('admRigList');if(!host)return;
- if(!bankAccess()){rigList=[];host.innerHTML='';return}
- host.innerHTML='';
- if(!rigList.length){const e=document.createElement('small');e.className='adm-staff-empty';e.textContent='No rigged players yet. Type a Roblox username above.';host.appendChild(e);return}
- rigList.forEach(u=>{const name=typeof u==='string'?u:String(u&&u.name||'');if(!name)return;
-  const row=document.createElement('div');row.className='adm-staff-row';
-  const b=document.createElement('b'),nm=document.createElement('span');nm.textContent=name;b.append(admAvEl(name),nm);
-  const btn=document.createElement('button');btn.type='button';btn.className='btn sm dark';btn.textContent='Remove';btn.setAttribute('aria-label','Remove '+name+' from the rig list');btn.addEventListener('click',()=>admRigRemove(name));
-  row.append(b,btn);host.appendChild(row);
- });
-}
-async function rigSync(){
- if(rigSyncBusy)return false;
- const s=typeof sessionLoad==='function'?sessionLoad():null;
- if(!s||!s.token){RIG_ME=false;return false}
- rigSyncBusy=true;
- try{
-  const r=await fetch('/api/rig',{cache:'no-store',headers:{'Accept':'application/json','Authorization':'Bearer '+s.token}});
-  const d=await r.json().catch(()=>null);
-  if(r.ok&&d&&d.ok===true){RIG_ME=d.active===true;const canSee=d.canManage===true&&typeof bankAccess==='function'&&bankAccess();if(canSee&&Array.isArray(d.list)){rigList=d.list;try{renderAdminRig()}catch(e){}}else if(!canSee){rigList=[]}return true}
- }catch(e){}finally{rigSyncBusy=false}
- return false;
-}
-async function admRigAdd(){
- if(rigBusy)return;const inp=document.getElementById('admRigName'),name=String(inp?inp.value:'').trim();
- if(!TM_NAME_RE.test(name)){rigAdmSay('Enter a Roblox username (3 to 20 letters, numbers or _).',false);try{SFX.error()}catch(e){}if(inp)try{inp.focus()}catch(e){}return}
- rigBusy=true;
- try{
-  const r=await fetch('/api/rig',{method:'POST',headers:authHeaders({'Content-Type':'application/json','Accept':'application/json'}),body:JSON.stringify({action:'add',name:name})});
-  const d=await r.json().catch(()=>null);
-  if(r.ok&&d&&d.ok===true){rigList=Array.isArray(d.list)?d.list:[];if(typeof d.active==='boolean')RIG_ME=d.active;if(inp)inp.value='';rigAdmSay(name+' will now lose every match. Remove them to stop.',true);try{SFX.click()}catch(e){}renderAdminRig();return}
-  rigAdmSay((d&&d.message)||'Could not rig that player.',false);try{SFX.error()}catch(e){}
- }catch(e){rigAdmSay('Could not reach the server. Nothing was changed.',false);try{SFX.error()}catch(e){}}finally{rigBusy=false}
-}
-async function admRigRemove(name){
- if(rigBusy||!name)return;rigBusy=true;
- try{
-  const r=await fetch('/api/rig',{method:'POST',headers:authHeaders({'Content-Type':'application/json','Accept':'application/json'}),body:JSON.stringify({action:'remove',name:name})});
-  const d=await r.json().catch(()=>null);
-  if(r.ok&&d&&d.ok===true){rigList=Array.isArray(d.list)?d.list:[];if(typeof d.active==='boolean')RIG_ME=d.active;rigAdmSay(name+' is no longer rigged.',true);try{SFX.click()}catch(e){}renderAdminRig();return}
-  rigAdmSay((d&&d.message)||'Could not remove that player.',false);try{SFX.error()}catch(e){}
- }catch(e){rigAdmSay('Could not reach the server. Nothing was changed.',false);try{SFX.error()}catch(e){}}finally{rigBusy=false}
-}
-setInterval(function(){try{rigSync()}catch(e){}},5000);
 function admRender(){const el=id=>document.getElementById(id);if(!el('admBal'))return;const L=levelInfo();
  el('admBal').textContent=short(typeof tmHeldShown==='function'?tmHeldShown():0);el('admBalRaw').textContent='test gems · '+fmt(wallet)+' balance';el('admLv').textContent=L.lv;el('admXp').textContent=L.maxed?'MAX':(short(L.rest)+' / '+short(L.need)+' XP');
- if(typeof renderAdminPromos==='function')renderAdminPromos();try{renderAdminPin();renderAdminStaff();renderAdminDev();renderAdminTester();renderAdminOwner();renderAdminTestMoney();renderAdminRig()}catch(e){extLogErr(e)}}
+ if(typeof renderAdminPromos==='function')renderAdminPromos();try{renderAdminPin();renderAdminStaff();renderAdminDev();renderAdminTester();renderAdminOwner();renderAdminTestMoney()}catch(e){extLogErr(e)}}
 function admInit(){try{bankAccessSync()}catch(e){}if(!ADMIN_ENABLED){document.querySelectorAll('[data-p=admin]').forEach(e=>e.remove());document.getElementById('admin')?.remove();return}admAccessSync()}
 function bankAccess(){return !!(authUser&&authUser.name&&ownerBuiltin(authUser.name))}
 function bankAccessSync(){
@@ -3811,7 +3760,7 @@ function pendingBetTick(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',pendingBetBoot);else pendingBetBoot();
 setInterval(pendingBetTick,PENDING_BET_BEAT_MS);
 window.addEventListener('pageshow',e=>{if(e.persisted&&Object.keys(pendingBets).length&&!pendingBetRead(pendingTabId()))try{location.reload()}catch(x){}});
-function page(p){try{mzWinHide()}catch(e){}try{document.body.classList.remove('sb-open')}catch(e){}if(rbxGate(p))return;if(p==='coinflip'&&typeof cfOpenPop==='function'){cfOpenPop();return}if(p==='dice'&&typeof cdOpenPop==='function'){cdOpenPop();return}if(p==='bank'&&!bankAccess()){try{bankAccessSync()}catch(e){}toast('This bank is private.');return}if(p==='admin'&&ADMIN_ENABLED&&!ownerAccess()){const a=document.getElementById('admin'),viewing=!!(a&&!a.classList.contains('hidden'));try{admAccessSync()}catch(e){}if(!viewing)toast('Only owners can open the admin panel.');return}document.querySelectorAll('main > section').forEach(s=>s.classList.add('hidden'));document.getElementById(p).classList.remove('hidden');document.querySelectorAll('[data-p]').forEach(b=>b.classList.toggle('active',b.dataset.p===p));closeDD();placeFeed(p);if(p==='blackjack')bjRender();if(p==='mines'){if(!active)buildBoard();renderMineTabs();updateMinePanel();mzSyncSetup()}if(p==='wallet'){renderWallet();try{tmSyncMe()}catch(e){}}if(p==='cases')renderCases();if(p==='marketplace')renderMarketplace();if(p==='bank'){try{bankSync()}catch(e){}}if(p==='admin'){admRender();try{tmAdmSync()}catch(e){}try{rigSync()}catch(e){}try{promoRefresh()}catch(e){}}if(p==='levelrewards'&&typeof renderLevelRewards==='function')renderLevelRewards();if(p==='affiliates'&&typeof renderAffiliates==='function')renderAffiliates();if(p==='dice'&&typeof cdRenderMenu==='function'){cdRenderMenu();cdRenderWatch()}if(p==='leaderboard'&&typeof renderLeaderboard==='function')renderLeaderboard();if(p==='giveaways'&&typeof gvEnter==='function')gvEnter();scrollTo(0,0)}
+function page(p){try{mzWinHide()}catch(e){}try{document.body.classList.remove('sb-open')}catch(e){}if(rbxGate(p))return;if(p==='coinflip'&&typeof cfOpenPop==='function'){cfOpenPop();return}if(p==='dice'&&typeof cdOpenPop==='function'){cdOpenPop();return}if(p==='bank'&&!bankAccess()){try{bankAccessSync()}catch(e){}toast('This bank is private.');return}if(p==='admin'&&ADMIN_ENABLED&&!ownerAccess()){const a=document.getElementById('admin'),viewing=!!(a&&!a.classList.contains('hidden'));try{admAccessSync()}catch(e){}if(!viewing)toast('Only owners can open the admin panel.');return}document.querySelectorAll('main > section').forEach(s=>s.classList.add('hidden'));document.getElementById(p).classList.remove('hidden');document.querySelectorAll('[data-p]').forEach(b=>b.classList.toggle('active',b.dataset.p===p));closeDD();placeFeed(p);if(p==='blackjack')bjRender();if(p==='mines'){if(!active)buildBoard();renderMineTabs();updateMinePanel();mzSyncSetup()}if(p==='wallet'){renderWallet();try{tmSyncMe()}catch(e){}}if(p==='cases')renderCases();if(p==='marketplace')renderMarketplace();if(p==='bank'){try{bankSync()}catch(e){}}if(p==='admin'){admRender();try{tmAdmSync()}catch(e){}try{promoRefresh()}catch(e){}}if(p==='levelrewards'&&typeof renderLevelRewards==='function')renderLevelRewards();if(p==='affiliates'&&typeof renderAffiliates==='function')renderAffiliates();if(p==='dice'&&typeof cdRenderMenu==='function'){cdRenderMenu();cdRenderWatch()}if(p==='leaderboard'&&typeof renderLeaderboard==='function')renderLeaderboard();if(p==='giveaways'&&typeof gvEnter==='function')gvEnter();scrollTo(0,0)}
 function val(id,n){document.getElementById(id).value=n}
 /* ---- wallet: filters, sorting, selection, deposits/withdrawals and the gem wager requirement ---- */
 let walletSort='high',walletSel=new Set();
@@ -5172,8 +5121,7 @@ function cdRollRound(){
  document.getElementById('cdRoundLabel').textContent='Round '+rollNo+' • Roll #'+rollNo;
  document.getElementById('cdBanner').textContent='';cdAnnounce('');
  let rolls=Array.from({length:4},()=>CD_COLORS[Math.random()*CD_COLORS.length|0]);
- if(rigged()&&!cdJoined){const safeRolls=CD_COLORS.filter(c=>!player.includes(c));rolls=Array.from({length:4},()=>safeRolls[Math.random()*safeRolls.length|0]||CD_COLORS[0]);const aiSafe=CD_COLORS.filter(c=>ai.includes(c)&&!player.includes(c));if(aiSafe.length)rolls[0]=aiSafe[0]}
- cdPaintDiceStates([],-1);cdPublishLive();SFX.spin(3);
+  cdPaintDiceStates([],-1);cdPublishLive();SFX.spin(3);
  const landed=[];const at=(ms,fn)=>{cdRollTimers.push(setTimeout(fn,ms))};
  for(let i=0;i<4;i++){
   at(i*CD_STEP_MS,()=>{cdPaintDiceStates(landed,i);if(SFX.tick)SFX.tick()});
@@ -5183,7 +5131,7 @@ function cdRollRound(){
   cdRollTimers=[];
      if(cdPendingGuestCancel){cdPendingGuestCancel=false;cdBusy=false;const st=cdMatchStake;cdMatchStake=0;cdMatchSettled=true;if(st>0)cdWaitingStake=st;cdWaitingPetItems=cdMatchPetItems.slice();cdMatchPetItems=[];cdMatchPetStake=false;cdCancelStartToWaiting();return}
   cdPaintDiceStates(rolls,-1);
-  let pc=rolls.filter(c=>player.includes(c)).length,ac=rolls.filter(c=>ai.includes(c)).length;if(rigged()&&!cdJoined){if(ac<=0)ac=1;if(pc>=ac)pc=Math.max(0,ac-1)}cdRound++;
+  let pc=rolls.filter(c=>player.includes(c)).length,ac=rolls.filter(c=>ai.includes(c)).length;cdRound++;
   const real=cdRealGuest,realName=real?real.name:'',oppWord=realName||'Opponent';
   const an=cdArenaNames(),winRoundName=pc>ac?an.you:an.opp;
   if(pc>ac){cdYou++;SFX.win()}
@@ -5257,7 +5205,7 @@ function startMines(){if(rbxNeedVerify())return;if(active)return;mzWinHide();
  document.getElementById('mineStart').style.display='none';document.getElementById('mineCashout').style.display='block';mzLock(true);buildBoard();renderMineTabs();toast('Round started')}
 function mzEnd(){if(mineAuto){clearTimeout(mineAuto);mineAuto=null}pendingBetClear('mines');active=false;mzLock(false);document.getElementById('mineCashout').style.display='none';document.getElementById('mineStart').style.display='block';updateMinePanel();renderMineTabs()}
 function reveal(i,b){if(!active){if(!b.disabled)toast('Place a bet to start');return}if(b.classList.contains('good')||b.classList.contains('bad'))return;
- if(rigged()||mines.includes(i)){b.classList.add('bad');b.setAttribute('aria-label','Mine');b.innerHTML=BOMB;SFX.bomb();logBet('mines',mineStake,0);addWager(mineStake);document.querySelectorAll('#board .tile').forEach((x,j)=>{x.disabled=true;if(mines.includes(j)&&j!==i){x.classList.add('bad','dim');x.setAttribute('aria-label','Mine');x.innerHTML=BOMB}});mzEnd();return toast('You hit a mine!')}
+ if(mines.includes(i)){b.classList.add('bad');b.setAttribute('aria-label','Mine');b.innerHTML=BOMB;SFX.bomb();logBet('mines',mineStake,0);addWager(mineStake);document.querySelectorAll('#board .tile').forEach((x,j)=>{x.disabled=true;if(mines.includes(j)&&j!==i){x.classList.add('bad','dim');x.setAttribute('aria-label','Mine');x.innerHTML=BOMB}});mzEnd();return toast('You hit a mine!')}
  b.classList.add('good');b.setAttribute('aria-label','Diamond');b.innerHTML=GEM;found++;SFX.gem(found);updateMinePanel();renderMineTabs();if(found===mzT()-mineN){mzLock(true);document.querySelectorAll('#board .tile').forEach(x=>{x.disabled=true});if(mineAuto)clearTimeout(mineAuto);mineAuto=setTimeout(()=>{mineAuto=null;cashout()},400)}}
 function revealMines(){document.querySelectorAll('#board .tile').forEach((tile,i)=>{tile.disabled=true;if(mines.includes(i)){tile.classList.remove('good');tile.classList.add('bad','dim');tile.setAttribute('aria-label','Mine');tile.innerHTML=BOMB}else if(!tile.classList.contains('good')){tile.classList.add('safe-reveal');tile.setAttribute('aria-label','Safe tile');tile.innerHTML=MARK}})}
 function mzWinPop(mult,payout){const e=document.getElementById('mineWin');if(!e)return;e.innerHTML='<b>'+mult+'x</b><span>'+GEM+short(payout)+'</span>';e.classList.remove('show');void e.offsetWidth;e.classList.add('show')}
@@ -5467,11 +5415,9 @@ function upgrade(){
  if(uxT==='pets'&&(!uxTargetPets.length||uxTargetPets.some(t=>!uxGroups().some(x=>x.id===t.id))))return toast('One of those pets is no longer in the pool');
  const targetPets=uxT==='pets'?uxTargetPets.map(x=>({id:x.id,name:x.name,value:+x.value||0,asset:x.asset||'',qty:Math.max(1,Math.floor(+x.qty||1))})):[];
  const z=uxZoneNow();
- const rigLoss=rigged();
  let finalAngle=Math.random()*360;
- if(rigLoss){const gap=Math.max(1,(100-z.size)/2);finalAngle=((z.start+z.size+gap)%100)*3.6}
  const roll=finalAngle/3.6;
- const win=rigLoss?false:(((roll-z.start)%100+100)%100<=z.size);
+ const win=(((roll-z.start)%100+100)%100<=z.size);
  const stakedPets=uxS==='pets'?uxMyPets().filter(x=>uxPetSel.has(x.id)):[];
  try{if(typeof uxPendingAdd==='function')uxPendingAdd(uxS==='pets'?stakedPets:[])}catch(e){}
  upgradeSpinning=true;clearTimeout(uxRollTimer);uxRollTimer=0;SFX.spin&&SFX.spin(3.2);
@@ -5621,7 +5567,7 @@ function csOpen(){
   if(wallet<cost)return toast('Not enough RAP');
   wallet-=cost;pendingBetSet('cases',{stake:cost});persist();
  csSpinning=true;document.getElementById('csView').classList.add('busy');document.getElementById('csResult').innerHTML='';
- const picks=Array.from({length:n},()=>rigged()?pool[0]:csPick(pool)),dur=csSpeed==='fast'?2400:5600,box=document.getElementById('csReels');
+ const picks=Array.from({length:n},()=>csPick(pool)),dur=csSpeed==='fast'?2400:5600,box=document.getElementById('csReels');
  const W=60,winAt=48;box.className='cs-reels n'+n;
  box.innerHTML=picks.map(()=>`<div class="cs-reel"><div class="cs-track"></div><i class="cs-ptr"></i></div>`).join('');
  const reels=[...box.querySelectorAll('.cs-reel')];
@@ -5632,7 +5578,6 @@ function csOpen(){
  SFX.spin(dur/1000);
  setTimeout(()=>{
   let total=picks.reduce((s,p)=>s+p.value,0);
-  if(rigged())total=Math.min(total,Math.max(0,cost-1));
   reels.forEach((r,i)=>r.querySelectorAll('.cs-pc')[winAt]?.classList.add('win'));
   wallet+=total;showWin(total);const bp=picks.reduce((a,b)=>b.value>a.value?b:a,picks[0]);logBet('cases',cost,total,total>0?{n:bp.name,a:bp.asset||''}:null);addWager(cost);pendingBetClear('cases');persist()
   SFX.caseOpen(total>=cost);
@@ -5771,10 +5716,10 @@ async function rbxRefreshAvatar(){const u=rbxGet();if(!u)return;const avs=await 
 document.getElementById('rbxModal').addEventListener('click',e=>{if(e.target.id==='rbxModal')rbxClose()});
 try{rbxApply()}catch(e){}
 try{rbxRefreshAvatar()}catch(e){}try{pinSync()}catch(e){}
-try{authSync().then(()=>{try{rbxApply()}catch(e){}try{ownerRemoteSync()}catch(e){}try{testerRemoteSync()}catch(e){}try{renderPin()}catch(e){}try{rigSync()}catch(e){}try{admAccessSync()}catch(e){}try{if(typeof gvSync==='function')gvSync()}catch(e){}})}catch(e){}
+try{authSync().then(()=>{try{rbxApply()}catch(e){}try{ownerRemoteSync()}catch(e){}try{testerRemoteSync()}catch(e){}try{renderPin()}catch(e){}try{admAccessSync()}catch(e){}try{if(typeof gvSync==='function')gvSync()}catch(e){}})}catch(e){}
 /* Chat start-up is wrapped and also runs from its own script below, so a boot error cannot stop shared chat (v2.47) */
 try{chatStart()}catch(e){}
-document.addEventListener('visibilitychange',function(){if(!document.hidden){try{ownerRemoteSync()}catch(e){}try{testerRemoteSync()}catch(e){}try{pinSync()}catch(e){}try{chatPoll(false)}catch(e){}try{if(typeof gvSync==='function')gvSync()}catch(e){}try{rigSync()}catch(e){}try{tmSyncMe()}catch(e){}}});
+document.addEventListener('visibilitychange',function(){if(!document.hidden){try{ownerRemoteSync()}catch(e){}try{testerRemoteSync()}catch(e){}try{pinSync()}catch(e){}try{chatPoll(false)}catch(e){}try{if(typeof gvSync==='function')gvSync()}catch(e){}try{tmSyncMe()}catch(e){}}});
 /* ===== Verify by joining a Roblox group ===== */
 var RBX_GROUP_URL='https://www.roblox.com/communities/15251123'; /* Roblox group */
 var RBX_GROUP_CONFIG_URL='https://www.roblox.com/communities/configure?id=15251123'; /* group settings: description and shout */
@@ -5788,6 +5733,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'2.1',date:'December 26, 2026',summary:'Remove an old admin tool'},
   {version:'2.0',date:'December 26, 2026',summary:'Restrict certain admin tools to the site owner'},
   {version:'1.9',date:'December 26, 2026',summary:'Fix wallet pet icons with server pet thumbnails'},
   {version:'1.8',date:'December 26, 2026',summary:'Keep Recent games feed alive and clear stale entries'},
@@ -7341,7 +7287,6 @@ function cdGuestRender(e,force){
 function cdGuestFinish(res,force){
  const j=cdJoined;if(!j||(j.finished&&!force))return;
  if(force)j.sig='';
- if(rigged()&&res&&!res.hostWin)res=Object.assign({},res,{hostWin:true,forfeit:res.forfeit,guestScore:Math.min(+res.guestScore||0,Math.max(0,(+res.hostScore||0)-1))});
  j.finished=true;j.result=res;j.missingSince=0;
  const rawPot=Math.max(0,+res.pot||0),netPot=rawPot;
  if(!j.paid){j.paid=true;try{gameReport('dice',Math.max(0,+j.stake||0),res.hostWin?0:rawPot,{mode:'gems'})}catch(e){}try{const gst=Math.max(0,+j.stake||0);addWager(gst);logBet('dice',gst,res.hostWin?0:netPot);persist()}catch(e){}if(!res.hostWin){try{wallet+=netPot;persist()}catch(e){}if(res.synthetic){try{localStorage.setItem('bloxyCdForfeitPaidV1:'+j.ownerTab+':'+String(j.gameNo||''),'1')}catch(e){}}}}
@@ -8386,7 +8331,6 @@ html.guest-locked #rbxModal{z-index:100000}
     r.opp = a.guest || 'Player'; r.oppAvatar = a.guestAvatar || ''; r.phase = 'flipping';
     publish(r); cfPaintRoom();
     flipResult(function (result) {
-      if(rigged())result=r.side==='heads'?'tails':'heads';
       r.result = result; r.phase = 'done'; r.settled = true;
       r.win = (result === r.side); r.pay = r.win ? r.total * 2 : 0;
       if (r.win) wallet += r.pay;
@@ -8404,8 +8348,8 @@ html.guest-locked #rbxModal{z-index:100000}
     if (!r || !r.joined || r.settled) return;
     var res = read(SK)[r.code];
     if (!res) return;
-    r.settled = true; r.phase = 'done'; r.result = rigged()?(r.side==='heads'?'tails':'heads'):res.result;
-    r.win = rigged()?false:!!res.guestWon; r.pay = r.win ? (+res.total || 0) * 2 : 0;
+    r.settled = true; r.phase = 'done'; r.result = res.result;
+    r.win = !!res.guestWon; r.pay = r.win ? (+res.total || 0) * 2 : 0;
     if (r.win) wallet += r.pay;
     log(r); cfPaintRoom(); cfRenderLobby();
   }
