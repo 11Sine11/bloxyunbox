@@ -718,6 +718,8 @@ r = await call('/api/wallet/game', { method: 'POST', headers: CA_AUTH, body: { g
 check('coinflip PvP losses stay with the winner', r.json.bank.held === 1840000 && r.json.bank.pool === 1260000, r.json.bank);
 r = await call('/api/wallet/game', { method: 'POST', headers: CA_AUTH, body: { game: 'dice', stake: 10000000, payout: 0, mode: 'gems' } });
 check('lost color dice stakes do not go to the bank or pool', r.json.bank.held === 1840000 && r.json.bank.pool === 1260000, r.json.bank);
+r = await call('/api/upgrader/pets');
+check('upgrader pool shows shared pool gems as gem stock', r.status === 200 && r.json.ok === true && r.json.gems === 1260000, r.json.gems);
 r = await call('/api/profile?name=cancelall');
 check('profile stats track every reported game for the player', r.status === 200 && r.json.ok === true && r.json.found === true && r.json.profile.played === 8 && r.json.profile.wins === 2 && r.json.profile.losses === 6 && r.json.profile.total_won === 39900000 && r.json.profile.best === 20000000, r.json);
 r = await call('/api/profile?name=NoSuchPlayer');

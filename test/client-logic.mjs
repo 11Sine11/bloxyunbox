@@ -458,6 +458,7 @@ const upPoolTest = vm.runInContext("uxPoolOk=true;uxPool=[{id:'huge-cat',name:'H
 check('upgrader pool lists unowned bot stock copies and lost stakes', upPoolTest === 'golden-huge-cat:1:20,huge-cat:3:10,titanic-hippomint:1:7', upPoolTest);
 const upGuard = vm.runInContext("uxPoolOk=false;uxPool=[{id:'huge-cat',name:'Huge Cat',value:10,asset:'1',count:3}];uxStash=[];uxGroups().length", upCtx);
 check('upgrader pool hides bot stock until the pool list is confirmed', upGuard === 0, upGuard);
+check('upgrader pool has a gem stock card like the pet cards', html.includes('ux-pc-gem') && html.includes('Gems in stock') && html.includes('uxGemStock') && html.includes('function uxGemCardHtml()'));
 const upFair = vm.runInContext("uxS='gems';uxT='gems';uxStakeAmt=1;uxTargetAmt=1e12;const c=uxCalc();[c.ch,(c.ch/100)*c.t/c.s]", upCtx);
 check('upgrader win chance has no floor that pays more than the stake', upFair[0] > 0 && upFair[0] < 0.001 && Math.abs(upFair[1] - 0.9) < 1e-6, upFair);
 const pendStart = html.indexOf('const UX_PENDING_KEY=');

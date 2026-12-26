@@ -1,4 +1,4 @@
-const SITE_VERSION='3.77';
+const SITE_VERSION='3.78';
 const BUILTIN_OWNERS = ['PIZZABOT_123'];
 const OWNER_MAX = 100;
 const TESTER_MAX = 100;
@@ -2582,7 +2582,8 @@ async function handleUpgraderPets(env) {
       if (left > 0) pets.push({ id: item.id, name: item.name, value: item.value, asset: item.asset, count: left });
     }
     pets.sort(function (a, b) { return b.value - a.value; });
-    return json({ ok: true, pets: pets });
+    const economy = await bankRow(env);
+    return json({ ok: true, pets: pets, gems: walletInt(economy && economy.pool_gems) });
   } catch (e) {
     return json({ ok: false, error: 'upgrader_pool_unavailable', message: 'The item pool is not available right now.' }, 503);
   }
