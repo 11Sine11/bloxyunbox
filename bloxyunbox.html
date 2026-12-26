@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.54"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.55"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -2598,7 +2598,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.54</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.55</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -4461,7 +4461,7 @@ function shopParseValue(s){const m=String(s||'').replace(/,/g,'').trim().match(/
 function shopNormListing(x,now){
  if(!x||typeof x!=='object')return null;const name=String(x.name||'').trim();if(!name||/^gems?$/i.test(name)||x.type==='gem')return null;
  const variant=String(x.variant||shopVarPrefix(name)||'Normal').trim(),cosmic=shopCosmicFind(name,variant);
- const asset=String(x.asset||(cosmic&&cosmic.asset)||'').replace(/\D/g,''),cat=shopCatFull(x.cat)||(cosmic&&cosmic.cat)||shopCatFromName(name);
+ const asset=String(x.asset||(cosmic&&cosmic.asset)||(typeof walletPetAsset==='function'?walletPetAsset({name:name}):'')||'').replace(/\D/g,''),cat=shopCatFull(x.cat)||(cosmic&&cosmic.cat)||shopCatFromName(name);
  const stock=Math.max(1,Math.min(9999,Math.floor(+x.stock||1))),price=cosmic&&cosmic.value>0?cosmic.value:Math.max(0,Math.floor(+x.price||+x.value||0));
  const created=Number.isFinite(+x.listedAt)?+x.listedAt:(Number.isFinite(+x.created)?+x.created:now),seller=String(x.seller||'Guest').slice(0,32)||'Guest';
  const cleanId=String(x.id||'').replace(/[^A-Za-z0-9_-]/g,'').slice(0,80);
@@ -4525,6 +4525,27 @@ function shopArtHtml(name,variant,asset){
 function shopPaintThumbs(){
  const paint=sel=>{document.querySelectorAll(sel).forEach(card=>{const asset=card.dataset.asset;if(!asset||typeof cdImgCache==='undefined')return;const safe=cdSafeImg(cdImgCache[asset]);if(!safe)return;const art=card.querySelector('.shop-art,.shop-own-art');if(!art||art.querySelector('img'))return;art.innerHTML='<img src="'+extEsc(safe)+'" alt="" loading="eager" draggable="false" referrerpolicy="no-referrer" onerror="shopImgFail(this)">'})};
  paint('#marketListings .shop-card');paint('#marketSellItems .shop-own-item');
+}
+let shopArtCatTried=false;
+function shopArtNeed(rows){
+ if(typeof document==='undefined')return;
+ const now=Date.now();
+ let unknown=false;
+ (rows||[]).forEach(function(r){const l=r&&r.l;if(l&&!l.asset&&l.name&&!(WALLET_PET_ASSET_MAP[walletPetNameKey(l.name)]))unknown=true});
+ if(unknown&&!shopArtCatTried&&typeof walletPetCatalogLoad==='function'&&!walletPetAssetLoad&&!(now-(+walletPetAssetRetryAt||0)<600000)){
+  shopArtCatTried=true;
+  const p=walletPetCatalogLoad();
+  if(p&&typeof p.then==='function')p.then(function(ok){
+   if(!ok){shopArtCatTried=false;return}
+   try{marketListings=marketListings.map(function(x){return shopNormListing(x,Date.now())}).filter(Boolean)}catch(e){}
+   try{renderMarketplace()}catch(e){}
+  }).catch(function(){shopArtCatTried=false});
+ }
+ const extra=[];
+ try{document.querySelectorAll('#marketListings .shop-card, #marketSellItems .shop-own-item').forEach(function(c){const a=String((c.dataset||{}).asset||'');if(a&&typeof cdImgCache!=='undefined'&&!cdImgCache[a]&&!(shopThumbTried[a]&&now-shopThumbTried[a]<600000))extra.push(a)})}catch(e){}
+ if(!extra.length||typeof cdFetchThumbs!=='function')return;
+ const ids=[...new Set(extra)];ids.forEach(function(a){shopThumbTried[a]=now});
+ cdFetchThumbs(ids).then(function(){ids.forEach(function(a){delete shopThumbTried[a]});try{const sec=document.getElementById('marketplace');if(sec&&!sec.classList.contains('hidden'))shopPaintThumbs()}catch(e){}}).catch(function(){ids.forEach(function(a){delete shopThumbTried[a]})});
 }
 function shopRequestThumbs(rows){
  if(typeof cdFetchThumbs!=='function'||typeof cdImgCache==='undefined')return;
@@ -4591,11 +4612,12 @@ function renderMarketplace(){
  if(sell){
   const avail=items.map((x,i)=>({...x,_i:i})).filter(x=>x.type!=='gem'&&x.name&&!marketListings.some(l=>l.ownerItemId&&l.ownerItemId===x.id&&l.seller===me));
   sell.innerHTML=avail.map(x=>{
-   const variant=shopVarPrefix(x.name)||'Normal',cosmic=shopCosmicFind(x.name,variant),price=cosmic&&cosmic.value>0?cosmic.value:Math.max(0,Math.floor(+x.value||0)),asset=String(x.asset||(cosmic&&cosmic.asset)||'').replace(/\D/g,'');
+   const variant=shopVarPrefix(x.name)||'Normal',cosmic=shopCosmicFind(x.name,variant),price=cosmic&&cosmic.value>0?cosmic.value:Math.max(0,Math.floor(+x.value||0)),asset=String(x.asset||(cosmic&&cosmic.asset)||(typeof walletPetAsset==='function'?walletPetAsset({name:x.name}):'')||'').replace(/\D/g,'');
    return '<div class="shop-own-item" data-shop-name="'+escapeMarket(x.name)+'" data-asset="'+escapeMarket(asset)+'"><span class="shop-own-art">'+shopArtHtml(x.name,variant,asset)+'</span><div class="shop-own-info"><b class="petname">'+escapeMarket(x.name)+'</b><small>'+(price>0?'Auto price '+GEM+' '+shopShort(price)+' · you get '+shopShort(price)+' gems':'No Cosmic Value for this pet yet')+'</small></div><button type="button" class="shop-listbtn" onclick="listMarketPet('+x._i+')"'+(price>0?'':' disabled')+'>List · '+GEM+' '+shopShort(price)+'</button></div>';
   }).join('');
  }
  shopRequestThumbs(rows);
+ try{shopArtNeed(rows)}catch(e){}
  if(!shopLiveTried){shopLiveTried=true;setTimeout(()=>{shopFetchCosmicLive().catch(()=>{})},500)}
 }
 async function listMarketPet(i){
@@ -4604,7 +4626,7 @@ async function listMarketPet(i){
  const name=String(pet.name||'Pet').trim(),variant=shopVarPrefix(name)||'Normal',cosmic=shopCosmicFind(name,variant);
  const price=cosmic&&cosmic.value>0?cosmic.value:Math.max(0,Math.floor(+pet.value||0));
  if(!(price>0))return toast('Find a pet with a Cosmic Value before listing it');
- const asset=String(pet.asset||(cosmic&&cosmic.asset)||'').replace(/\D/g,''),petUid=String(pet.id||'');
+ const asset=String(pet.asset||(cosmic&&cosmic.asset)||(typeof walletPetAsset==='function'?walletPetAsset({name:name}):'')||'').replace(/\D/g,''),petUid=String(pet.id||'');
  if(!petUid)return toast('This pet is not in your shared wallet yet. Refresh your wallet and try again.');
  try{
   const d=await walletApi('/api/market',{method:'POST',body:{action:'list',pet_uid:petUid,name,variant,value:price,asset}});
@@ -5752,6 +5774,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'3.55',date:'December 26, 2026',summary:'Shop pet cards show the real pet icon'},
   {version:'3.54',date:'December 26, 2026',summary:'Giveaway cards and banner show the pet icon'},
   {version:'3.53',date:'December 26, 2026',summary:'Test gems do not count on the leaderboard'},
   {version:'3.52',date:'December 26, 2026',summary:'Giveaway prize pet is locked to one live giveaway'},

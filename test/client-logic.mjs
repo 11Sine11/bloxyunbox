@@ -569,6 +569,14 @@ check('leaderboard loads avatars for shared rows by Roblox id', html.includes('f
 
 const tmAct = (() => { const s = html.indexOf('function tmActive(){'), e = html.indexOf('function tmWithdrawMsg(){', s); return s === -1 ? '' : html.slice(s, e); })();
 check('test gems do not count on the leaderboard', tmAct.includes('tmMe.applied') && html.includes("if(typeof tmActive==='function'&&tmActive())return;\n lbEnsurePeriod(Date.now());") && html.includes("if(you&&typeof tmActive==='function'&&tmActive())continue;") && html.includes("try{if(typeof lbResetSelf==='function')lbResetSelf()}catch(e){}"));
+const slA = html.indexOf('function shopNormListing(x,now){'), slB = html.indexOf('function shopEnsureLoaded(){', slA);
+if (slA < 0 || slB < 0) throw new Error('shop listing normalizer not found');
+const slCtx = { shopVarPrefix: () => 'Normal', shopCosmicFind: () => ({ name: 'Huge Solstice Phoenix', variant: 'Normal', value: 19700000, cat: 'h', asset: '' }), shopCatFull: () => '', shopCatFromName: () => 'h', walletPetAsset: (x) => (/solstice/i.test(String((x && x.name) || '')) ? '113732930672253' : '') };
+vm.createContext(slCtx);
+vm.runInContext(html.slice(slA, slB), slCtx);
+const slRow = vm.runInContext("shopNormListing({name:'Huge Solstice Phoenix', variant:'Normal', value:19700000, asset:'', stock:1, seller:'Tester', listedAt:1}, 2)", slCtx);
+check('Shop listing without an asset gets the pet icon by name', slRow && slRow.asset === '113732930672253' && slRow.price === 19700000 && html.includes("(typeof walletPetAsset==='function'?walletPetAsset({name:name}):'')") && html.split("walletPetAsset({name:name})").length - 1 === 2 && html.includes("walletPetAsset({name:x.name})") && html.includes('function shopArtNeed(rows){') && html.includes('try{shopArtNeed(rows)}catch(e){}'), slRow);
+
 const gvA = html.indexOf('function gvPetArtHtml(g){'), gvB = html.indexOf('function gvRenderBanner(){', gvA);
 if (gvA < 0 || gvB < 0) throw new Error('giveaway pet icon helpers not found');
 const gvIconCtx = { extEsc: (v) => String(v == null ? '' : v).replace(/[&<>"]/g, (c) => '&#' + c.charCodeAt(0) + ';'), cdImgCache: { '12345': 'https://tr.rbxcdn.com/pet.png' }, cdSafeImg: (u) => String(u || ''), walletPetAsset: (x) => String((x && x.asset) || '') || (/triumphant/i.test(String((x && x.name) || '')) ? '12345' : '') };
