@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="2.4"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="2.5"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -2597,7 +2597,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v2.4</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v2.5</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -5733,6 +5733,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'2.5',date:'December 26, 2026',summary:'Show player avatars on the shared leaderboard'},
   {version:'2.4',date:'December 26, 2026',summary:'Share leaderboard and keep owners off it'},
   {version:'2.3',date:'December 26, 2026',summary:'Clean up site tools and reset update notes'},
 ];
@@ -7551,7 +7552,8 @@ function lbRanking(now){
   if(g.total<=0)continue;
   const you=g.ids.some(id=>lbIsSelfEntry(id,g.name,self));
   if(lbIsOwnerName(g.name))continue;
-  rows.push({id:g.id,ids:g.ids,name:g.name,avatar:g.avatar,avatarFull:g.avatarFull,rbxId:g.rbxId,lv:you?levelInfo().lv:g.lv,total:g.total,you,updatedAt:g.updatedAt});
+  const gav=lbAvGet(g.rbxId);
+  rows.push({id:g.id,ids:g.ids,name:g.name,avatar:g.avatar||gav.a,avatarFull:g.avatarFull||gav.f,rbxId:g.rbxId,lv:you?levelInfo().lv:g.lv,total:g.total,you,updatedAt:g.updatedAt});
  }
  const month=lbMonthKey(now);
  if(LB_SHARED&&LB_SHARED.month===month){
@@ -7563,9 +7565,11 @@ function lbRanking(now){
     if((+s.total||0)>hit.total)hit.total=Math.floor(+s.total);
     if((+s.lv||0)>hit.lv)hit.lv=Math.floor(+s.lv);
     if(!hit.rbxId&&rbx)hit.rbxId=rbx;
+    const hav=rbx?lbAvGet(rbx):null;if(hav){if(!hit.avatar&&hav.a)hit.avatar=hav.a;if(!hit.avatarFull&&hav.f)hit.avatarFull=hav.f}
    }else{
     const you=!!((rbx&&self.rbxId&&rbx===String(self.rbxId))||nm===String(self.name||'').toLowerCase());
-    rows.push({id:'shared:'+(rbx||nm),ids:[],name:String(s.name||'Guest'),avatar:'',avatarFull:'',rbxId:rbx,lv:Math.max(1,Math.floor(+s.lv||1)),total:Math.max(0,Math.floor(+s.total||0)),you,updatedAt:+s.updatedAt||0});
+    const sav=lbAvGet(rbx);
+    rows.push({id:'shared:'+(rbx||nm),ids:[],name:String(s.name||'Guest'),avatar:sav.a||(you&&self.avatar?String(self.avatar):''),avatarFull:sav.f||(you&&self.avatarFull?String(self.avatarFull):''),rbxId:rbx,lv:Math.max(1,Math.floor(+s.lv||1)),total:Math.max(0,Math.floor(+s.total||0)),you,updatedAt:+s.updatedAt||0});
    }
   }
  }
@@ -7581,23 +7585,70 @@ function lbAvatarHtml(p,cls,full){
  const img=src?'<img src="'+escapeMarket(src)+'" alt="" loading="lazy" data-fb="'+escapeMarket(fb)+'" onerror="'+err+'">':'';
  return '<span class="'+cls+(src?' has-img':'')+(isFull?' is-full':'')+'" style="background:'+fdHue(name)+'"><b>'+escapeMarket(initial)+'</b>'+img+'</span>';
 }
-/* Fetch a missing full-body thumbnail for returning podium rows that stored a Roblox id. */
-const lbFullAvatarReq={};
-function lbBackfillFullAvatars(rows){
- if(typeof rbxAvatarFull!=='function')return;
+/* Shared leaderboard rows only carry a Roblox id, so load their thumbnails from Roblox in batches and cache them here. */
+const LB_AV_KEY='bloxyLbAvV1',LB_AV_TTL=7*24*60*60*1000,lbAvMem={},lbAvReqA={},lbAvReqF={},lbAvMissA={},lbAvMissF={};
+let lbAvLoaded=false;
+function lbAvLoad(){
+ try{const o=JSON.parse(localStorage.getItem(LB_AV_KEY)||'{}');if(o&&typeof o==='object'){for(const id of Object.keys(o)){const c=o[id];if(c&&typeof c==='object'&&(c.a||c.f))lbAvMem[id]={a:String(c.a||''),f:String(c.f||''),t:+c.t||0}}}}catch(e){}
+}
+function lbAvGet(id){
+ id=String(id||'');if(!id)return {a:'',f:''};
+ if(!lbAvLoaded){lbAvLoaded=true;lbAvLoad()}
+ const c=lbAvMem[id];
+ if(!c)return {a:'',f:''};
+ if(c.t&&Date.now()-c.t>LB_AV_TTL){delete lbAvMem[id];return {a:'',f:''}}
+ return c;
+}
+function lbAvPersist(){
+ try{
+  const o={};let n=0;
+  for(const k of Object.keys(lbAvMem)){const v=lbAvMem[k];if(!v||(!v.a&&!v.f))continue;o[k]={a:v.a||'',f:v.f||'',t:v.t||0};n++}
+  while(n>120){let old='',ot=Infinity;for(const k of Object.keys(o)){if(o[k].t<ot){ot=o[k].t;old=k}}if(!old)break;delete o[old];n--}
+  localStorage.setItem(LB_AV_KEY,JSON.stringify(o));
+ }catch(e){}
+}
+function lbAvSave(id,a,f){
+ id=String(id||'');if(!id)return;
+ const prev=lbAvGet(id),c={a:a||prev.a||'',f:f||prev.f||'',t:Date.now()};
+ if(!c.a&&!c.f)return;
+ lbAvMem[id]=c;
+}
+async function lbThumbBatch(kind,ids,size){
+ const out={};if(!ids.length||typeof rbxJson!=='function')return out;
+ try{
+  const d=await rbxJson('https://thumbnails.roblox.com/v1/users/'+kind+'?userIds='+ids.join(',')+'&size='+size+'&format=Png&isCircular=false');
+  for(const a of (d&&d.data)||[]){if(a&&a.state==='Completed'&&a.imageUrl&&a.targetId!=null)out[String(a.targetId)]=a.imageUrl}
+ }catch(e){}
+ return out;
+}
+function lbBackfillAvatars(rows){
+ if(typeof rbxJson!=='function')return;
+ const now=Date.now(),aIds=[],fIds=[],seenA={},seenF={};
  for(const r of rows){
-  if(!r||r.avatarFull||!r.rbxId)continue;
-  const id=String(r.rbxId);if(Object.prototype.hasOwnProperty.call(lbFullAvatarReq,id))continue;
-  lbFullAvatarReq[id]='';
-  rbxAvatarFull(id).then(url=>{
-   lbFullAvatarReq[id]=url||'';if(!url)return;
-   let changed=false;const raw=lbRawPlayers();
-   for(const k of Object.keys(raw)){if(String(raw[k].rbxId||'')===id&&!raw[k].avatarFull){raw[k].avatarFull=url;try{localStorage.setItem(LB_PREFIX+k,JSON.stringify(raw[k]))}catch(e){}changed=true}}
-   if(changed){try{renderLeaderboard()}catch(e){}}
-  }).catch(()=>{});
+  if(!r||!r.rbxId)continue;
+  const id=String(r.rbxId);
+  if(!r.avatar&&!seenA[id]&&!lbAvReqA[id]&&!(lbAvMissA[id]>now)){seenA[id]=1;aIds.push(id)}
+  if(r.rank<=3&&!r.avatarFull&&!seenF[id]&&!lbAvReqF[id]&&!(lbAvMissF[id]>now)){seenF[id]=1;fIds.push(id)}
+ }
+ if(aIds.length){
+  for(const id of aIds)lbAvReqA[id]=1;
+  lbThumbBatch('avatar-headshot',aIds,'150x150').then(m=>{
+   let any=false;
+   for(const id of aIds){delete lbAvReqA[id];const u=m[id]||'';if(!u){lbAvMissA[id]=Date.now()+60*1000;continue}lbAvSave(id,u,'');any=true}
+   if(!any)return;
+   lbAvPersist();try{renderLeaderboard()}catch(e){}
+  }).catch(()=>{for(const id of aIds){delete lbAvReqA[id];lbAvMissA[id]=Date.now()+60*1000}});
+ }
+ if(fIds.length){
+  for(const id of fIds)lbAvReqF[id]=1;
+  lbThumbBatch('avatar',fIds,'420x420').then(m=>{
+   let any=false;
+   for(const id of fIds){delete lbAvReqF[id];const u=m[id]||'';if(!u){lbAvMissF[id]=Date.now()+60*1000;continue}lbAvSave(id,'',u);any=true}
+   if(!any)return;
+   lbAvPersist();try{renderLeaderboard()}catch(e){}
+  }).catch(()=>{for(const id of fIds){delete lbAvReqF[id];lbAvMissF[id]=Date.now()+60*1000}});
  }
 }
-
 function lbPodHtml(row,rank){
  const place=lbPlace(rank);
  if(!row)return '<div class="lb-pod r'+rank+' is-empty" data-rank="'+rank+'"><div class="lb-pod-stage"><div class="lb-pod-pillar" aria-hidden="true"><span class="lb-pod-place">'+place+'</span><span class="lb-pod-placelbl">PLACE</span></div></div><div class="lb-pod-card"><span class="lb-pod-snowcap" aria-hidden="true"></span><div class="lb-pod-id"><span class="lb-pod-meta"><b class="lb-pod-name">Open slot</b><small class="lb-pod-lv">NO PLAYER</small></span></div><div class="lb-pod-wager">'+GEM+'<b>—</b><small>WAGERED</small></div></div></div>';
@@ -7613,7 +7664,7 @@ function renderLeaderboard(){
  const now=Date.now();lbEnsurePeriod(now);lbEnsureSelf(now);
  const rows=lbRanking(now),top=[null,null,null,null];rows.slice(0,3).forEach(r=>{top[r.rank]=r});
  const podium=document.getElementById('lbPodium');if(podium)podium.innerHTML=lbPodHtml(top[1],1)+lbPodHtml(top[2],2)+lbPodHtml(top[3],3);
- try{lbBackfillFullAvatars(rows.slice(0,3))}catch(e){}
+ try{lbBackfillAvatars(rows.slice(0,100))}catch(e){}
  const strip=document.getElementById('lbPrizeStrip');if(strip)strip.innerHTML='';
  const list=document.getElementById('lbRows');if(list)list.innerHTML=rows.map(lbRowHtml).join('');
  const empty=document.getElementById('lbEmpty');if(empty)empty.classList.toggle('hidden',rows.length>0);
