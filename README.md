@@ -10,8 +10,8 @@ This repo is the live site. The live site runs on Freebuff Sites: commit the cha
 
 | File | What it is |
 | --- | --- |
-| `bloxyunbox.html` | The whole site page: UI, styles, games, wallet, chat, Roblox sign-in lock and changelog (v3.49) |
-| `bloxyunbox-site-src/worker.js` | Cloudflare Worker: shared chat, owner list, Roblox verification sessions, pins, giveaways, test gems, shared wallet, creator codes and bot API (v3.49) |
+| `bloxyunbox.html` | The whole site page: UI, styles, games, wallet, chat, Roblox sign-in lock and changelog (v3.51) |
+| `bloxyunbox-site-src/worker.js` | Cloudflare Worker: shared chat, owner list, Roblox verification sessions, pins, giveaways, test gems, shared wallet, creator codes and bot API (v3.51) |
 | `bloxyunbox-site-src/build.mjs` | Checks that the page, the worker and the changelog show the same version, then copies the page to `bloxyunbox-site-src/assets/index.html` |
 | `bloxyunbox-site-src/manifest.json` | Freebuff Sites deploy manifest: Worker entrypoint plus static assets with single-page-app fallback |
 | `wrangler.toml` | Cloudflare Worker config for the GitHub Actions deploy: Worker `bloxyturn`, static assets, single-page-app fallback |
@@ -71,7 +71,7 @@ node test/client-logic.mjs
 
 Both need Node 22.5 or newer (they use `node:sqlite`).
 
-Check after deploy: `GET /api/version` must answer `{"ok":true,"version":"3.49"}`.
+Check after deploy: `GET /api/version` must answer `{"ok":true,"version":"3.51"}`.
 
 ## Branches
 

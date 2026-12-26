@@ -444,7 +444,7 @@ check('giveaway min level over 50 is blocked on the page', gvEl('gvFormMsg').tex
 gvEl('gvHours').value = '12'; gvEl('gvLevel').value = '10';
 await gvv('gvCreate()');
 const gvSent = gvPosts[0] || {};
-check('giveaway start sends only the wallet pet, 12 hours and level 10 (the Worker reads the value)', gvPosts.length === 1 && gvSent.action === 'create' && gvSent.pet === 'pet-1' && gvSent.hours === 12 && gvSent.level === 10 && gvSent.role === 'owner' && !('title' in gvSent) && !('value' in gvSent), gvSent);
+check('giveaway start sends only the wallet pet, 12 hours and level 10 (the Worker reads the value)', gvPosts.length === 1 && gvSent.action === 'create' && gvSent.pet === 'pet-1' && gvSent.hours === 12 && gvSent.level === 10 && !('role' in gvSent) && !('title' in gvSent) && !('value' in gvSent), gvSent);
 check('giveaway form resets the item and value after start', prizeSel.value === '' && gvEl('gvValue').value === '' && gvToasts.some((t) => /Giveaway is live/.test(t)), { sel: prizeSel.value, val: gvEl('gvValue').value, toasts: gvToasts });
 gvEl('gvFormMsg').textContent = '';
 await gvv('gvCreate()');
@@ -455,6 +455,15 @@ check('giveaway item removed from the wallet is caught on start', gvEl('gvFormMs
 gvPets = [{ id: 'pet-0', name: 'Zero Pet', value: 0, type: 'pet' }];
 gvv('gvFillPrizes()');
 check('a wallet with only zero-value pets offers none', /No pets with a value in your wallet/.test(prizeSel.innerHTML) && !/Zero Pet/.test(prizeSel.innerHTML), prizeSel.innerHTML.slice(0, 120));
+gvCtx.ownerAccess = () => false; gvCtx.ownerIs = () => false;
+gvPets = [{ id: 'pet-3', name: 'Huge Dog', value: 5000000, type: 'pet' }];
+gvEl('gvFormMsg').textContent = '';
+await gvv('gvHostOpen()');
+check('a player who is not an owner gets the host form', gvv('gvHostState()') === '' && gvEl('gvForm').classList.contains('on'), { state: gvv('gvHostState()'), on: gvEl('gvForm').classList.contains('on') });
+prizeSel.value = 'pet-3'; gvv('gvPrizeSync()'); gvEl('gvHours').value = '24'; gvEl('gvLevel').value = '1';
+await gvv('gvCreate()');
+const gvHostSent = gvPosts[1] || {};
+check('a non-owner host sends the giveaway without an owner role', gvPosts.length === 2 && gvHostSent.action === 'create' && gvHostSent.pet === 'pet-3' && gvHostSent.hours === 24 && gvHostSent.level === 1 && !('role' in gvHostSent), gvHostSent);
 
 check('page withdraw asks for trade delivery only', !html.includes("transport:'mailbox'") && html.includes("jobs.push({type:'gems',amount:gems,transport:'trade'})"));
 check('withdraw notes show the 2 minute 30 second trade timeout', html.includes('If the trade is not readied in 2 minutes 30 seconds') && !html.includes('not readied in 60 seconds'));

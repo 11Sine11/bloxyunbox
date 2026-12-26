@@ -642,8 +642,14 @@ const OWNER_AUTH = { Authorization: 'Bearer ' + r.json.token };
 const ownerPet = r.json.wallet && r.json.wallet.pets[0];
 check('owner wallet has a pet with a checked value', !!(ownerPet && ownerPet.uid && ownerPet.value === 24767558), ownerPet);
 
+const testerWallet = await call('/api/wallet', { headers: AUTH });
+const testerPet = ((testerWallet.json.wallet || {}).pets || []).find((p) => p.name === 'Huge Cat');
 r = await call('/api/giveaways', { method: 'POST', headers: TEST_SESSION, body: { action: 'create', pet: ownerPet.uid, hours: 24, level: 1 } });
-check('non-owner cannot host a giveaway', r.status === 403 && r.json.error === 'role_required', r.json);
+check('a giveaway cannot use a pet from another wallet', r.status === 400 && r.json.error === 'pet_not_in_wallet', r.json);
+
+r = await call('/api/giveaways', { method: 'POST', headers: TEST_SESSION, body: { action: 'create', pet: testerPet && testerPet.uid, hours: 24, level: 1 } });
+const gvHost = ((r.json && r.json.giveaways) || []).find((g) => g.host === 'Tester');
+check('any verified player can host a giveaway with a pet from their own wallet', r.status === 200 && r.json.ok === true && !!gvHost && gvHost.role === 'host' && gvHost.title === 'Huge Cat' && gvHost.value === 15545636114 && /live/i.test(r.json.message || ''), gvHost || r.json);
 
 r = await call('/api/giveaways', { method: 'POST', headers: OWNER_SESSION, body: { action: 'create', pet: ownerPet.uid, hours: 73, level: 1 } });
 check('giveaway over 72 hours is refused', r.status === 400 && r.json.error === 'bad_hours' && /1 and 72/.test(r.json.message || ''), r.json);

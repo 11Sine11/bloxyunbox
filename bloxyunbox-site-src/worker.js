@@ -1,4 +1,4 @@
-const SITE_VERSION='3.49';
+const SITE_VERSION='3.51';
 const BUILTIN_OWNERS = ['PIZZABOT_123'];
 const OWNER_MAX = 100;
 const TESTER_MAX = 100;
@@ -1407,10 +1407,7 @@ async function handleGiveaways(request, env, url) {
     const isOwner = owners.owners.some(function (o) { return o.name.toLowerCase() === session.name.toLowerCase(); });
     const now = Date.now();
     if (action === 'create') {
-      if (!isOwner) {
-        return json({ ok: false, error: 'role_required', message: 'Only owners can host giveaways. Ask an owner to add your Roblox name.' }, 403);
-      }
-      /* Hosts pick a pet from their wallet: the Worker checks it is still owned and reads its name and value. */
+      /* Any verified player can host. Hosts pick a pet from their wallet: the Worker checks it is still owned and reads its name and value. */
       const petUid = cleanWalletKey(body && body.pet);
       if (!petUid) return json({ ok: false, error: 'pet_required', message: 'Choose a prize item from your wallet first.' }, 400);
       await ensureWalletSchema(env);
@@ -1443,7 +1440,8 @@ async function handleGiveaways(request, env, url) {
         await env.DB.prepare('DELETE FROM giveaways WHERE ends_at < ?').bind(now - GIVEAWAY_KEEP_MS).run();
       } catch (pruneError) {}
       const created = await giveawaysPayload(env, session);
-      created.message = 'Giveaway is live on the Home banner!';
+      const featured = created.giveaways.find(function (g) { return g.role === 'owner'; }) || created.giveaways[0] || null;
+      created.message = (featured && String(featured.host || '').toLowerCase() === session.name.toLowerCase()) ? 'Giveaway is live on the Home banner!' : 'Your giveaway is live on the Giveaways page!';
       return json(created);
     }
     const id = Math.floor(Number(body && body.id) || 0);
