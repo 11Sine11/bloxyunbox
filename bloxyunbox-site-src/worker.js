@@ -1,4 +1,4 @@
-const SITE_VERSION='1.3';
+const SITE_VERSION='1.4';
 const BUILTIN_OWNERS = ['PIZZABOT_123'];
 const OWNER_MAX = 100;
 const TESTER_MAX = 100;
@@ -2042,6 +2042,7 @@ async function ensureWalletSchema(env) {
     ),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS wallet_bot_stock (bot TEXT NOT NULL, pet TEXT NOT NULL, pt INTEGER NOT NULL DEFAULT 0, sh INTEGER NOT NULL DEFAULT 0, qty INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL, PRIMARY KEY (bot, pet, pt, sh))'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS wallet_bot_held (pet TEXT NOT NULL, pt INTEGER NOT NULL DEFAULT 0, sh INTEGER NOT NULL DEFAULT 0, qty INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL, PRIMARY KEY (pet, pt, sh))'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS wallet_bot_gems (bot TEXT PRIMARY KEY, gems INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL)'),
     env.DB.prepare(
       'CREATE TABLE IF NOT EXISTS wallet_bot_logs (id INTEGER PRIMARY KEY AUTOINCREMENT, bot TEXT NOT NULL, at INTEGER NOT NULL, level TEXT, tag TEXT, msg TEXT)'
     ),
@@ -2550,8 +2551,13 @@ async function handleBotInventory(request, env) {
   for (const row of rows) {
     stmts.push(env.DB.prepare('INSERT INTO wallet_bot_stock (bot, pet, pt, sh, qty, updated_at) VALUES (?, ?, ?, ?, ?, ?)').bind(row[0], row[1], row[2], row[3], row[4], row[5]));
   }
+  let reportedGems = null;
+  if (body && body.gems !== undefined) {
+    reportedGems = Math.max(0, Math.min(1000000000000, walletInt(body.gems)));
+    stmts.push(env.DB.prepare('INSERT INTO wallet_bot_gems (bot, gems, updated_at) VALUES (?, ?, ?) ON CONFLICT(bot) DO UPDATE SET gems = excluded.gems, updated_at = excluded.updated_at').bind(name, reportedGems, now));
+  }
   await env.DB.batch(stmts);
-  return json({ ok: true, types: rows.length, at: now });
+  return json({ ok: true, types: rows.length, gems: reportedGems, at: now });
 }
 
 /* Cancel every queued or sent withdrawal (refunds the holds) and clear both queue kinds. */
@@ -2632,6 +2638,7 @@ async function handleUpgraderPets(env) {
   if (!walletConfigured(env)) return json({ ok: false, error: 'wallet_not_configured', message: 'The shared wallet is not set up yet.' }, 503);
   try {
     await ensureWalletSchema(env);
+    await ensureBankSchema(env);
     const values = await getPetValues(env);
     if (!values || !values.pets) throw new Error('values_unavailable');
     const totals = await upgraderStockTotals(env, values);
@@ -2647,8 +2654,8 @@ async function handleUpgraderPets(env) {
       if (left > 0) pets.push({ id: item.id, name: item.name, value: item.value, asset: item.asset, count: left });
     }
     pets.sort(function (a, b) { return b.value - a.value; });
-    const economy = await bankRow(env);
-    return json({ ok: true, pets: pets, gems: walletInt(economy && economy.pool_gems) });
+    const gemRow = await env.DB.prepare('SELECT COALESCE(SUM(gems), 0) AS gems FROM wallet_bot_gems').first();
+    return json({ ok: true, pets: pets, gems: walletInt(gemRow && gemRow.gems) });
   } catch (e) {
     return json({ ok: false, error: 'upgrader_pool_unavailable', message: 'The item pool is not available right now.' }, 503);
   }

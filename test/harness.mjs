@@ -438,7 +438,7 @@ check('wallet holds exactly the eleven credited pets', vw.pets.length === 11 && 
 // ── upgrader pool: bot inventory H/T/G stacks minus copies held in wallets ──
 r = await call('/api/bot/inventory', {
   method: 'POST', headers: BOT,
-  body: { bot: 'BloxyDep1', version: 'bloxy-1.4', pets: [
+  body: { bot: 'BloxyDep1', version: 'bloxy-1.4', gems: 4321000, pets: [
     { name: 'Huge Cat', pt: 2, sh: false, count: 1 },
     { name: 'Huge Cat', pt: 1, sh: false, count: 3 },
     { name: 'Gargantuan Meebo In A Spaceship', pt: 0, sh: false, count: 3 },
@@ -447,10 +447,11 @@ r = await call('/api/bot/inventory', {
     { name: 'Titanic Hippomint', pt: 1, sh: true, count: 1 },
   ] },
 });
-check('bot inventory report accepted', r.status === 200 && r.json.ok === true && r.json.types === 6, r.json);
+check('bot inventory report accepted with real gems', r.status === 200 && r.json.ok === true && r.json.types === 6 && r.json.gems === 4321000, r.json);
 r = await call('/api/upgrader/pets');
 const upPets = r.json.pets || [];
 const upFind = (name) => upPets.find((p) => p.name === name);
+check('upgrader gem stock shows the gems the bot reported', r.json.gems === 4321000, r.json.gems);
 check('upgrader pool shows bot inventory copies minus wallet copies',
   r.status === 200 && r.json.ok === true && upPets.length === 3 &&
   upFind('Gargantuan Meebo In A Spaceship') && upFind('Gargantuan Meebo In A Spaceship').count === 3 && upFind('Gargantuan Meebo In A Spaceship').value > 0 && upFind('Gargantuan Meebo In A Spaceship').asset === '555' &&
@@ -770,7 +771,7 @@ const NODEP_AUTH = { Authorization: 'Bearer ' + r.json.token };
 r = await call('/api/wallet/game', { method: 'POST', headers: NODEP_AUTH, body: { game: 'mines', stake: 5000000, payout: 0 } });
 check('gems that did not come from a deposit do not count when lost', r.status === 200 && r.json.bank.held === 840000 && r.json.bank.pool === 1260000, r.json.bank);
 r = await call('/api/upgrader/pets');
-check('upgrader pool shows shared pool gems as gem stock', r.status === 200 && r.json.ok === true && r.json.gems === 1260000, r.json.gems);
+check('upgrader gem stock stays the bot inventory gems, not the bank pool', r.status === 200 && r.json.ok === true && r.json.gems === 4321000 && r.json.gems !== 1260000, r.json.gems);
 r = await call('/api/profile?name=cancelall');
 check('profile stats track every reported game for the player', r.status === 200 && r.json.ok === true && r.json.found === true && r.json.profile.played === 8 && r.json.profile.wins === 2 && r.json.profile.losses === 6 && r.json.profile.total_won === 40900000 && r.json.profile.best === 20000000, r.json);
 r = await call('/api/profile?name=NoSuchPlayer');
