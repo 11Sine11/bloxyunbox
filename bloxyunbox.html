@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.66"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.67"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -2578,7 +2578,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.66</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.67</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -3974,7 +3974,7 @@ function copyBotName(u){try{navigator.clipboard.writeText(u);toast('Copied @'+u)
         +'<div><b>2</b><span>Open a trade with the bot from the account you verified with.</span></div>'
         +'<div><b>3</b><span>The bot adds your payout and readies up. Accept it and you are paid.</span></div>'
         +'</div>'
-        +'<div class="wlt-botnote">Your balance is held the moment you withdraw. If the trade is not readied in 60 seconds the bot cancels and waits for you to open it again.</div>'
+        +'<div class="wlt-botnote">Your balance is held the moment you withdraw. If the trade is not readied in 2 minutes 30 seconds the bot cancels and waits for you to open it again.</div>'
         +'<div class="wlt-warn"><b>Beware of bot impersonators.</b> Only trade @'+wn+'. Nobody from BloxyTurn will ever ask you to trade another account.</div>';
       el.classList.remove('hidden');
     }).catch(()=>el.classList.add('hidden'));
@@ -4094,7 +4094,7 @@ function depositBotsRender(force){
       + '<div><b>2</b><span>Open a trade with the bot from the account you verified with.</span></div>'
       + '<div><b>3</b><span>Trade your pets or gems to the bot. They are added when the bot confirms the trade.</span></div>'
       + '</div>'
-      + '<div class="wlt-botnote">Your items are added to your wallet the moment the bot confirms. If the trade is not readied in 60 seconds the bot cancels and waits for you to open it again.</div>'
+      + '<div class="wlt-botnote">Your items are added to your wallet the moment the bot confirms. If the trade is not readied in 2 minutes 30 seconds the bot cancels and waits for you to open it again.</div>'
       + '<div class="wlt-warn"><b>Beware of bot impersonators.</b> Only trade @' + escapeMarket(wn) + '. Nobody from BloxyTurn will ever ask you to trade another account.</div>'
       + '</div>');
   }).catch(function(){
@@ -5524,6 +5524,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'3.67',date:'December 25, 2026',summary:'Extend bot trade timeout to 2 minutes 30 seconds'},
   {version:'3.66',date:'December 25, 2026',summary:'Harden promo code redeem and owner checks'},
   {version:'3.65',date:'December 25, 2026',summary:'Share promo codes across all players'},
   {version:'3.64',date:'December 25, 2026',summary:'Record Color Dice forfeit stats for host and guest'},
