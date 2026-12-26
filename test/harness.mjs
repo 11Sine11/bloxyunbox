@@ -642,8 +642,14 @@ const OWNER_AUTH = { Authorization: 'Bearer ' + r.json.token };
 const ownerPet = r.json.wallet && r.json.wallet.pets[0];
 check('owner wallet has a pet with a checked value', !!(ownerPet && ownerPet.uid && ownerPet.value === 24767558), ownerPet);
 
+const testerWallet = await call('/api/wallet', { headers: AUTH });
+const testerPet = ((testerWallet.json.wallet || {}).pets || []).find((p) => p.name === 'Huge Cat');
 r = await call('/api/giveaways', { method: 'POST', headers: TEST_SESSION, body: { action: 'create', pet: ownerPet.uid, hours: 24, level: 1 } });
-check('non-owner cannot host a giveaway', r.status === 403 && r.json.error === 'role_required', r.json);
+check('a giveaway cannot use a pet from another wallet', r.status === 400 && r.json.error === 'pet_not_in_wallet', r.json);
+
+r = await call('/api/giveaways', { method: 'POST', headers: TEST_SESSION, body: { action: 'create', pet: testerPet && testerPet.uid, hours: 24, level: 1 } });
+const gvHost = ((r.json && r.json.giveaways) || []).find((g) => g.host === 'Tester');
+check('any verified player can host a giveaway with a pet from their own wallet', r.status === 200 && r.json.ok === true && !!gvHost && gvHost.role === 'host' && gvHost.title === 'Huge Cat' && gvHost.value === 15545636114 && /live/i.test(r.json.message || ''), gvHost || r.json);
 
 r = await call('/api/giveaways', { method: 'POST', headers: OWNER_SESSION, body: { action: 'create', pet: ownerPet.uid, hours: 73, level: 1 } });
 check('giveaway over 72 hours is refused', r.status === 400 && r.json.error === 'bad_hours' && /1 and 72/.test(r.json.message || ''), r.json);
@@ -664,6 +670,9 @@ r = await call('/api/giveaways', { method: 'POST', headers: OWNER_SESSION, body:
 const gvPet = ((r.json && r.json.giveaways) || []).find((g) => g.role === 'owner' && g.value === 24767558);
 check('giveaway uses the wallet pet name and value and caps the min level at 50', r.status === 200 && r.json.ok === true && !!gvPet && gvPet.title === 'Huge Bandana Shiba' && gvPet.minLevel === 50 && gvPet.endsAt > Date.now() + 23 * 3600000, gvPet || r.json);
 
+r = await call('/api/giveaways', { method: 'POST', headers: OWNER_SESSION, body: { action: 'create', pet: ownerPet.uid, hours: 12, level: 1 } });
+check('the same wallet pet cannot back a second live giveaway', r.status === 400 && r.json.error === 'pet_in_giveaway', r.json);
+
 r = await call('/api/wallet/sync', { method: 'POST', headers: OWNER_AUTH, body: { gems: 0, wagered: 0, username: 'Pizzabot_123', pets: [{ uid: ownerPet.uid, name: ownerPet.name, variant: ownerPet.variant, value: 0 }] } });
 const ownerKept = (r.json.wallet && r.json.wallet.pets || []).find((p) => p.uid === ownerPet.uid);
 check('sync cannot rewrite an existing pet value', r.status === 200 && ownerKept && ownerKept.value === 24767558, ownerKept);
@@ -674,6 +683,11 @@ db.prepare('UPDATE wallet_pets SET value = 24767558 WHERE uid = ?').run(ownerPet
 
 r = await call('/api/giveaways');
 check('public giveaway list shows the wallet pet giveaway', r.status === 200 && (r.json.giveaways || []).some((g) => g.title === 'Huge Bandana Shiba' && g.value === 24767558 && g.minLevel === 50), (r.json.giveaways || []).map((g) => g.title));
+
+r = await call('/api/wallet/withdraw', { method: 'POST', headers: AUTH, body: { type: 'pet', pet_uid: testerPet.uid, transport: 'trade' } });
+check('a host can withdraw the pet that backs their giveaway', r.status === 200 && r.json.ok === true, r.json);
+r = await call('/api/giveaways');
+check('withdrawing the prize pet ends that live giveaway', !(r.json.giveaways || []).some((g) => g.host === 'Tester') && (r.json.giveaways || []).some((g) => g.host === 'Pizzabot_123'), (r.json.giveaways || []).map((g) => g.host + ':' + g.title));
 
 // ── tester role: shared list, owners assign and remove it from the admin panel ──
 r = await call('/api/testers');
@@ -909,14 +923,24 @@ const TB = await mkWallet('7007201', 'TestBlocker');
 await call('/api/bot/deposit', { method: 'POST', headers: BOT, body: { deposits: [{ uuid: 'tb-pet0', roblox_id: '7007201', username: 'TestBlocker', pet: 'Huge Bandana Shiba', pt: 0, sh: false, source: 'trade' }] } });
 await call('/api/bot/deposit', { method: 'POST', headers: BOT, body: { deposits: [{ uuid: 'tb-g1', roblox_id: '7007201', username: 'TestBlocker', qty: 5000000, source: 'trade' }] } });
 await call('/api/wallet/sync', { method: 'POST', headers: TB.auth, body: { gems: 5000000, wagered: 5000000, pets: [] } });
+r = await call('/api/leaderboard', { method: 'POST', headers: TB.session, body: { amount: 4321, month: '2099-01', lv: 2 } });
+check('leaderboard records a wager before test gems', r.status === 200 && r.json.ok === true && r.json.total === 4321, r.json);
 r = await call('/api/testmoney', { method: 'POST', headers: OWNER_SESSION, body: { action: 'give', name: 'TestBlocker', amount: 1000000 } });
 check('owner gives test gems to the blocker account', r.json.ok === true && (r.json.users || []).some((u) => u.name === 'TestBlocker' && u.amount === 1000000), r.json);
+r = await call('/api/leaderboard', { method: 'POST', headers: TB.session, body: { amount: 777777, month: '2099-01', lv: 5 } });
+check('test gems block leaderboard wagers on the server', r.status === 200 && r.json.ok === true && r.json.skipped === 'test_gems' && r.json.total === 0, r.json);
+r = await call('/api/leaderboard?month=2099-01');
+check('leaderboard hides a player who has test gems', r.status === 200 && r.json.ok === true && !((r.json.rows || []).some((x) => /TestBlocker/i.test(x.name))) && (r.json.rows || []).some((x) => x.name === 'Tester'), r.json.rows);
 r = await call('/api/wallet/withdraw', { method: 'POST', headers: TB.auth, body: { type: 'gems', amount: 1000000, transport: 'trade' } });
 check('test gems block gem withdrawal on the server', r.status === 400 && r.json.error === 'test_gems', r.json);
 const tbPet0 = (await call('/api/wallet', { headers: TB.auth })).json.wallet.pets[0];
 r = await call('/api/wallet/withdraw', { method: 'POST', headers: TB.auth, body: { type: 'pet', pet_uid: tbPet0.uid, transport: 'trade' } });
 check('test gems block pet withdrawal on the server', r.status === 400 && r.json.error === 'test_gems', r.json);
 await call('/api/testmoney', { method: 'POST', headers: OWNER_SESSION, body: { action: 'remove', name: 'TestBlocker' } });
+r = await call('/api/leaderboard?month=2099-01');
+check('removing test gems clears old test-money leaderboard totals', r.status === 200 && !((r.json.rows || []).some((x) => /TestBlocker/i.test(x.name))), r.json.rows);
+r = await call('/api/leaderboard', { method: 'POST', headers: TB.session, body: { amount: 1000, month: '2099-01', lv: 2 } });
+check('real wagers count again after test gems are removed', r.status === 200 && r.json.ok === true && r.json.total === 1000, r.json);
 r = await call('/api/wallet/withdraw', { method: 'POST', headers: TB.auth, body: { type: 'gems', amount: 1000000, transport: 'trade' } });
 check('gem withdrawal works after test gems are removed', r.json.ok === true && r.json.wallet.gems === 4000000, r.json);
 await call('/api/bot/deposit', { method: 'POST', headers: BOT, body: { deposits: [{ uuid: 'tb-pet-1', roblox_id: '7007201', username: 'TestBlocker', pet: 'Huge Bandana Shiba', pt: 0, sh: false, source: 'trade' }] } });

@@ -8,3 +8,8 @@ node_modules/
 *.log
 .DS_Store
 Thumbs.db
+
+# Local env files (Hostless/Turso values and bot keys)
+.env
+.env.*
+!.env.example

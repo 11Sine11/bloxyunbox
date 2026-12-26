@@ -1,4 +1,4 @@
-const SITE_VERSION='3.50';
+const SITE_VERSION='3.56';
 const BUILTIN_OWNERS = ['PIZZABOT_123'];
 const OWNER_MAX = 100;
 const TESTER_MAX = 100;
@@ -51,7 +51,7 @@ const SCHEMA_TESTERS = 'CREATE TABLE IF NOT EXISTS testers (name TEXT PRIMARY KE
 const SCHEMA_CHAT_MESSAGES = "CREATE TABLE IF NOT EXISTS chat_messages (id INTEGER PRIMARY KEY AUTOINCREMENT, author TEXT NOT NULL DEFAULT '', name TEXT NOT NULL, lv INTEGER NOT NULL DEFAULT 1, avatar TEXT NOT NULL DEFAULT '', text TEXT NOT NULL, reply_id TEXT NOT NULL DEFAULT '', reply_name TEXT NOT NULL DEFAULT '', reply_text TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL)";
 const SCHEMA_CHAT_TIMEOUTS = 'CREATE TABLE IF NOT EXISTS chat_timeouts (timeout_key TEXT PRIMARY KEY, ends_at INTEGER NOT NULL, created_at INTEGER NOT NULL)';
 const SCHEMA_SITE_PIN = "CREATE TABLE IF NOT EXISTS site_pin (id INTEGER PRIMARY KEY CHECK (id = 1), text TEXT NOT NULL, at INTEGER NOT NULL, by TEXT NOT NULL DEFAULT '')";
-const SCHEMA_GIVEAWAYS = "CREATE TABLE IF NOT EXISTS giveaways (id INTEGER PRIMARY KEY AUTOINCREMENT, host TEXT NOT NULL, title TEXT NOT NULL, value INTEGER NOT NULL DEFAULT 0, min_level INTEGER NOT NULL DEFAULT 1, ends_at INTEGER NOT NULL, created_at INTEGER NOT NULL, ended_at INTEGER)";
+const SCHEMA_GIVEAWAYS = "CREATE TABLE IF NOT EXISTS giveaways (id INTEGER PRIMARY KEY AUTOINCREMENT, host TEXT NOT NULL, title TEXT NOT NULL, value INTEGER NOT NULL DEFAULT 0, min_level INTEGER NOT NULL DEFAULT 1, ends_at INTEGER NOT NULL, created_at INTEGER NOT NULL, ended_at INTEGER, pet_uid TEXT NOT NULL DEFAULT '')";
 const SCHEMA_GIVEAWAY_ENTRIES = "CREATE TABLE IF NOT EXISTS giveaway_entries (giveaway_id INTEGER NOT NULL, user_id TEXT NOT NULL, name TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, PRIMARY KEY (giveaway_id, user_id))";
 const SCHEMA_TESTMONEY = "CREATE TABLE IF NOT EXISTS test_money (name TEXT PRIMARY KEY COLLATE NOCASE, amount INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL, updated_by TEXT NOT NULL DEFAULT '', rev INTEGER NOT NULL DEFAULT 0)";
 const SCHEMA_POLL_BUDGET = 'CREATE TABLE IF NOT EXISTS poll_budget (day TEXT PRIMARY KEY, n INTEGER NOT NULL DEFAULT 0)';
@@ -1339,7 +1339,26 @@ async function ensureGiveawaysSchema(env) {
   if (giveawaysSchemaReady) return;
   await env.DB.prepare(SCHEMA_GIVEAWAYS).run();
   await env.DB.prepare(SCHEMA_GIVEAWAY_ENTRIES).run();
+  /* Older giveaway tables get the prize pet column here. */
+  try { await env.DB.prepare("ALTER TABLE giveaways ADD COLUMN pet_uid TEXT NOT NULL DEFAULT ''").run(); } catch (e) {}
   giveawaysSchemaReady = true;
+}
+
+/* A prize pet can back only one live giveaway; when the pet leaves the wallet its giveaway ends. */
+async function giveawayEndForPet(env, petUid) {
+  const uid = cleanWalletKey(petUid);
+  if (!uid) return;
+  try {
+    await ensureGiveawaysSchema(env);
+    const live = await env.DB.prepare('SELECT id FROM giveaways WHERE pet_uid = ? AND ended_at IS NULL').bind(uid).all();
+    const ids = (live.results || []).map(function (r) { return Number(r.id) || 0; }).filter(function (n) { return n > 0; });
+    if (!ids.length) return;
+    const now = Date.now();
+    for (const id of ids) {
+      await env.DB.prepare('UPDATE giveaways SET ended_at = ? WHERE id = ? AND ended_at IS NULL').bind(now, id).run();
+      await env.DB.prepare('DELETE FROM giveaway_entries WHERE giveaway_id = ?').bind(id).run();
+    }
+  } catch (e) {}
 }
 
 async function giveawaysPayload(env, session) {
@@ -1379,11 +1398,13 @@ async function giveawaysPayload(env, session) {
       joined: joined.has(id),
     };
   });
+  const featRow = rows.find(function (row) { return ownerSet.has(String(row.host || '').toLowerCase()); }) || rows[0] || null;
+  const featuredId = featRow ? (Number(featRow.id) || 0) : 0;
   let viewer = { verified: false, name: '', owner: false };
   if (session) {
     viewer = { verified: true, name: session.name, owner: ownerSet.has(session.name.toLowerCase()) };
   }
-  return { ok: true, shared: true, now: now, giveaways: giveaways, viewer: viewer };
+  return { ok: true, shared: true, now: now, featured: featuredId, giveaways: giveaways, viewer: viewer };
 }
 
 async function handleGiveaways(request, env, url) {
@@ -1409,10 +1430,7 @@ async function handleGiveaways(request, env, url) {
     const isOwner = owners.owners.some(function (o) { return o.name.toLowerCase() === session.name.toLowerCase(); });
     const now = Date.now();
     if (action === 'create') {
-      if (!isOwner) {
-        return json({ ok: false, error: 'role_required', message: 'Only owners can host giveaways. Ask an owner to add your Roblox name.' }, 403);
-      }
-      /* Hosts pick a pet from their wallet: the Worker checks it is still owned and reads its name and value. */
+      /* Any verified player can host. Hosts pick a pet from their wallet: the Worker checks it is still owned and reads its name and value. */
       const petUid = cleanWalletKey(body && body.pet);
       if (!petUid) return json({ ok: false, error: 'pet_required', message: 'Choose a prize item from your wallet first.' }, 400);
       await ensureWalletSchema(env);
@@ -1421,6 +1439,8 @@ async function handleGiveaways(request, env, url) {
       if (!pet) return json({ ok: false, error: 'pet_not_in_wallet', message: 'That item is no longer in your wallet. Pick it again.' }, 400);
       const petValue = walletInt(pet.value);
       if (petValue <= 0) return json({ ok: false, error: 'pet_no_value', message: 'That item has no value in your wallet. Pick another item.' }, 400);
+      const busy = await env.DB.prepare('SELECT id FROM giveaways WHERE pet_uid = ? AND ended_at IS NULL AND ends_at > ? LIMIT 1').bind(petUid, now).first();
+      if (busy) return json({ ok: false, error: 'pet_in_giveaway', message: 'That item is already the prize of a live giveaway. End that giveaway first.' }, 400);
       const title = cleanChatText(pet.name, GIVEAWAY_TITLE_MAX + 1).slice(0, GIVEAWAY_TITLE_MAX) || 'Prize';
       const value = Math.min(petValue, GIVEAWAY_VALUE_MAX);
       const hours = Math.floor(Number(body && body.hours) || 0);
@@ -1437,15 +1457,16 @@ async function handleGiveaways(request, env, url) {
         return json({ ok: false, error: 'host_limit', message: 'You can host up to 3 live giveaways at once.' }, 400);
       }
       const endsAt = now + hours * 3600000;
-      await env.DB.prepare('INSERT INTO giveaways (host, title, value, min_level, ends_at, created_at, ended_at) VALUES (?, ?, ?, ?, ?, ?, NULL)')
-        .bind(session.name, title, value, minLevel, endsAt, now)
+      await env.DB.prepare('INSERT INTO giveaways (host, title, value, min_level, ends_at, created_at, ended_at, pet_uid) VALUES (?, ?, ?, ?, ?, ?, NULL, ?)')
+        .bind(session.name, title, value, minLevel, endsAt, now, petUid)
         .run();
       try {
         await env.DB.prepare('DELETE FROM giveaway_entries WHERE giveaway_id IN (SELECT id FROM giveaways WHERE ends_at < ?)').bind(now - GIVEAWAY_KEEP_MS).run();
         await env.DB.prepare('DELETE FROM giveaways WHERE ends_at < ?').bind(now - GIVEAWAY_KEEP_MS).run();
       } catch (pruneError) {}
       const created = await giveawaysPayload(env, session);
-      created.message = 'Giveaway is live on the Home banner!';
+      const featured = created.giveaways.find(function (g) { return Number(g.id) === Number(created.featured); });
+      created.message = (featured && String(featured.host || '').toLowerCase() === session.name.toLowerCase()) ? 'Giveaway is live on the Home banner!' : 'Your giveaway is live on the Giveaways page!';
       return json(created);
     }
     const id = Math.floor(Number(body && body.id) || 0);
@@ -1536,6 +1557,14 @@ async function testMoneyRow(env, name) {
   return { name: name, amount: 0, rev: 0, updatedAt: 0, by: '' };
 }
 
+/* Test money must never sit on the leaderboard: clear the player's rows when an owner gives or removes test gems. */
+async function testMoneyClearBoard(env, name) {
+  try {
+    await ensureLeaderboardSchema(env);
+    await env.DB.prepare('DELETE FROM leaderboard WHERE lower(name) = lower(?)').bind(String(name || '')).run();
+  } catch (error) {}
+}
+
 async function testMoneyUsers(env) {
   const result = await env.DB.prepare(
     'SELECT name, amount, rev, updated_at, updated_by FROM test_money WHERE amount > 0 ORDER BY amount DESC, name COLLATE NOCASE ASC LIMIT 500'
@@ -1601,12 +1630,14 @@ async function handleTestMoney(request, env, url) {
       await env.DB.prepare(
         'INSERT INTO test_money (name, amount, rev, updated_at, updated_by) VALUES (?, ?, ?, ?, ?) ON CONFLICT(name) DO UPDATE SET amount = excluded.amount, rev = excluded.rev, updated_at = excluded.updated_at, updated_by = excluded.updated_by'
       ).bind(current.name || name, next, rev, at, session.name).run();
+      await testMoneyClearBoard(env, current.name || name);
       return json(await testMoneyPayload(env, session, true));
     }
     if (action === 'remove') {
       await env.DB.prepare(
         'INSERT INTO test_money (name, amount, rev, updated_at, updated_by) VALUES (?, 0, ?, ?, ?) ON CONFLICT(name) DO UPDATE SET amount = 0, rev = excluded.rev, updated_at = excluded.updated_at, updated_by = excluded.updated_by'
       ).bind(current.name || name, rev, at, session.name).run();
+      await testMoneyClearBoard(env, current.name || name);
       return json(await testMoneyPayload(env, session, true));
     }
     return json({ ok: false, error: 'bad_action', message: 'Unknown test money action.' }, 400);
@@ -2784,6 +2815,7 @@ async function handleUpgraderLose(request, env) {
     const del = await env.DB.prepare("DELETE FROM wallet_pets WHERE uid = ? AND roblox_id = ? AND status = 'owned'").bind(uid, robloxId).run();
     if (!walletChanges(del)) continue;
     removed += 1;
+    await giveawayEndForPet(env, uid);
     try { await walletHoldAsideIfMissing(env, row, totals); } catch (e) {}
   }
   if (removed > 0) {
@@ -3156,6 +3188,7 @@ async function handleWalletSync(request, env) {
     const del = await env.DB.prepare("DELETE FROM wallet_pets WHERE uid = ? AND roblox_id = ? AND status = 'owned'").bind(uid, robloxId).run();
     if (!walletChanges(del)) continue;
     petsChanged = true;
+    await giveawayEndForPet(env, uid);
     if (hold && row) {
       if (!holdValuesTried) {
         holdValuesTried = true;
@@ -3203,7 +3236,7 @@ async function handleWalletSync(request, env) {
     /* Deposited pets are server-owned: only consume, upgrader loss or a withdrawal removes them. */
     if (uid.indexOf('dep-') === 0) continue;
     const del = await env.DB.prepare('DELETE FROM wallet_pets WHERE uid = ? AND roblox_id = ?').bind(uid, robloxId).run();
-    if (walletChanges(del)) petsChanged = true;
+    if (walletChanges(del)) { petsChanged = true; await giveawayEndForPet(env, uid); }
   }
 
   const walletChanged = gems !== rawPrevGems || wagered !== prevWagered;
@@ -3279,6 +3312,7 @@ async function handleWalletWithdraw(request, env) {
       await env.DB.prepare("UPDATE wallet_pets SET status = 'owned' WHERE uid = ? AND roblox_id = ? AND status = 'withdrawing'").bind(petUid, robloxId).run();
       throw e;
     }
+    await giveawayEndForPet(env, petUid);
     await env.DB.prepare('UPDATE wallet_users SET sync_rev = sync_rev + 1 WHERE roblox_id = ?').bind(robloxId).run();
     const queue = await walletQueueJoin(env, 'withdraw', robloxId, wallet.username);
     return json({ ok: true, withdrawal: { id, type: 'pet', transport, bot }, wallet: await walletLoad(env, robloxId), queue });
@@ -3477,6 +3511,7 @@ async function handleMarket(request, env, url) {
         try { await env.DB.prepare("UPDATE wallet_pets SET status = 'owned' WHERE uid = ? AND roblox_id = ? AND status = 'listed'").bind(uid, robloxId).run(); } catch (x) {}
         throw err;
       }
+      await giveawayEndForPet(env, uid);
       return json({ ok: true, listing: { id, name: String(pet.name), variant, value: price, price, stock: 1, asset, seller: String(sellerRow.username || 'Guest'), listedAt: now, updatedAt: now }, listings: await marketListingsPayload(env), wallet: await walletLoad(env, robloxId) });
     }
     if (action === 'cancel') {
@@ -3822,6 +3857,14 @@ async function ensureLeaderboardSchema(env) {
   await env.DB.prepare('CREATE INDEX IF NOT EXISTS leaderboard_month_total ON leaderboard (month, total DESC)').run();
   leaderboardSchemaReady = true;
 }
+async function leaderboardTestMoneyNames(env) {
+  const set = new Set();
+  try {
+    const res = await env.DB.prepare('SELECT name FROM test_money WHERE amount > 0').all();
+    for (const row of ((res && res.results) || [])) set.add(String(row.name || '').toLowerCase());
+  } catch (error) {}
+  return set;
+}
 async function handleLeaderboard(request, env, url) {
   if (!env.DB) return json({ ok: false, error: 'leaderboard_unavailable' }, 503);
   const cleanMonth = (v) => {
@@ -3841,6 +3884,7 @@ async function handleLeaderboard(request, env, url) {
       const month = cleanMonth(url.searchParams.get('month')) || new Date().toISOString().slice(0, 7);
       const result = await env.DB.prepare('SELECT player_key, name, rbx_id, lv, total, updated_at FROM leaderboard WHERE month = ? ORDER BY total DESC, updated_at ASC LIMIT 200').bind(month).all();
       const hidden = await ownerSet();
+      for (const n of await leaderboardTestMoneyNames(env)) hidden.add(n);
       const rows = ((result && result.results) || [])
         .filter((row) => !hidden.has(String(row.name || '').toLowerCase()))
         .slice(0, 100)
@@ -3857,6 +3901,11 @@ async function handleLeaderboard(request, env, url) {
     if (!(amount > 0)) return json({ ok: true, total: 0 });
     const month = cleanMonth(body && body.month) || new Date().toISOString().slice(0, 7);
     const lv = Math.max(1, Math.min(200, Math.floor(Number(body && body.lv) || 1)));
+    try {
+      if ((await testMoneyRow(env, session.name)).amount > 0) {
+        return json({ ok: true, month, total: 0, skipped: 'test_gems' });
+      }
+    } catch (error) {}
     const now = Date.now();
     await env.DB.prepare('INSERT INTO leaderboard (month, player_key, name, rbx_id, lv, total, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(month, player_key) DO UPDATE SET name = excluded.name, lv = excluded.lv, total = leaderboard.total + excluded.total, updated_at = excluded.updated_at')
       .bind(month, String(session.id), session.name, String(session.id), lv, amount, now).run();

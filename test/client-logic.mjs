@@ -444,7 +444,7 @@ check('giveaway min level over 50 is blocked on the page', gvEl('gvFormMsg').tex
 gvEl('gvHours').value = '12'; gvEl('gvLevel').value = '10';
 await gvv('gvCreate()');
 const gvSent = gvPosts[0] || {};
-check('giveaway start sends only the wallet pet, 12 hours and level 10 (the Worker reads the value)', gvPosts.length === 1 && gvSent.action === 'create' && gvSent.pet === 'pet-1' && gvSent.hours === 12 && gvSent.level === 10 && gvSent.role === 'owner' && !('title' in gvSent) && !('value' in gvSent), gvSent);
+check('giveaway start sends only the wallet pet, 12 hours and level 10 (the Worker reads the value)', gvPosts.length === 1 && gvSent.action === 'create' && gvSent.pet === 'pet-1' && gvSent.hours === 12 && gvSent.level === 10 && !('role' in gvSent) && !('title' in gvSent) && !('value' in gvSent), gvSent);
 check('giveaway form resets the item and value after start', prizeSel.value === '' && gvEl('gvValue').value === '' && gvToasts.some((t) => /Giveaway is live/.test(t)), { sel: prizeSel.value, val: gvEl('gvValue').value, toasts: gvToasts });
 gvEl('gvFormMsg').textContent = '';
 await gvv('gvCreate()');
@@ -455,6 +455,15 @@ check('giveaway item removed from the wallet is caught on start', gvEl('gvFormMs
 gvPets = [{ id: 'pet-0', name: 'Zero Pet', value: 0, type: 'pet' }];
 gvv('gvFillPrizes()');
 check('a wallet with only zero-value pets offers none', /No pets with a value in your wallet/.test(prizeSel.innerHTML) && !/Zero Pet/.test(prizeSel.innerHTML), prizeSel.innerHTML.slice(0, 120));
+gvCtx.ownerAccess = () => false; gvCtx.ownerIs = () => false;
+gvPets = [{ id: 'pet-3', name: 'Huge Dog', value: 5000000, type: 'pet' }];
+gvEl('gvFormMsg').textContent = '';
+await gvv('gvHostOpen()');
+check('a player who is not an owner gets the host form', gvv('gvHostState()') === '' && gvEl('gvForm').classList.contains('on'), { state: gvv('gvHostState()'), on: gvEl('gvForm').classList.contains('on') });
+prizeSel.value = 'pet-3'; gvv('gvPrizeSync()'); gvEl('gvHours').value = '24'; gvEl('gvLevel').value = '1';
+await gvv('gvCreate()');
+const gvHostSent = gvPosts[1] || {};
+check('a non-owner host sends the giveaway without an owner role', gvPosts.length === 2 && gvHostSent.action === 'create' && gvHostSent.pet === 'pet-3' && gvHostSent.hours === 24 && gvHostSent.level === 1 && !('role' in gvHostSent), gvHostSent);
 
 check('page withdraw asks for trade delivery only', !html.includes("transport:'mailbox'") && html.includes("jobs.push({type:'gems',amount:gems,transport:'trade'})"));
 check('withdraw notes show the 2 minute 30 second trade timeout', html.includes('If the trade is not readied in 2 minutes 30 seconds') && !html.includes('not readied in 60 seconds'));
@@ -557,6 +566,25 @@ check('rig feature is fully removed from the page', !/rigged\s*\(|admRig|RIG_ME|
 
 check('leaderboard loads shared rows and hides owners', html.includes("fetch('/api/leaderboard?month='+encodeURIComponent(month)") && html.includes('function lbIsOwnerName(name)') && html.includes('if(lbIsOwnerName(g.name))continue;') && html.includes('if(!s||!(+s.total>0)||lbIsOwnerName(s.name))continue;') && html.includes('lbPushWager(n)') && html.includes('Standings are shared across players'));
 check('leaderboard loads avatars for shared rows by Roblox id', html.includes('function lbAvGet(id)') && html.includes('function lbBackfillAvatars(rows)') && html.includes("lbThumbBatch('avatar-headshot',aIds,'150x150')") && html.includes("lbThumbBatch('avatar',fIds,'420x420')") && html.includes('const sav=lbAvGet(rbx);') && html.includes('avatar:sav.a||') && html.includes('avatarFull:sav.f||') && !html.includes('lbAvApplyShared') && !html.includes('lbBackfillFullAvatars'));
+
+const tmAct = (() => { const s = html.indexOf('function tmActive(){'), e = html.indexOf('function tmWithdrawMsg(){', s); return s === -1 ? '' : html.slice(s, e); })();
+check('test gems do not count on the leaderboard', tmAct.includes('tmMe.applied') && html.includes("if(typeof tmActive==='function'&&tmActive())return;\n lbEnsurePeriod(Date.now());") && html.includes("if(you&&typeof tmActive==='function'&&tmActive())continue;") && html.includes("try{if(typeof lbResetSelf==='function')lbResetSelf()}catch(e){}"));
+const slA = html.indexOf('function shopNormListing(x,now){'), slB = html.indexOf('function shopEnsureLoaded(){', slA);
+if (slA < 0 || slB < 0) throw new Error('shop listing normalizer not found');
+const slCtx = { shopVarPrefix: () => 'Normal', shopCosmicFind: () => ({ name: 'Huge Solstice Phoenix', variant: 'Normal', value: 19700000, cat: 'h', asset: '' }), shopCatFull: () => '', shopCatFromName: () => 'h', walletPetAsset: (x) => (/solstice/i.test(String((x && x.name) || '')) ? '113732930672253' : '') };
+vm.createContext(slCtx);
+vm.runInContext(html.slice(slA, slB), slCtx);
+const slRow = vm.runInContext("shopNormListing({name:'Huge Solstice Phoenix', variant:'Normal', value:19700000, asset:'', stock:1, seller:'Tester', listedAt:1}, 2)", slCtx);
+check('Shop listing without an asset gets the pet icon by name', slRow && slRow.asset === '113732930672253' && slRow.price === 19700000 && html.includes("(typeof walletPetAsset==='function'?walletPetAsset({name:name}):'')") && html.split("walletPetAsset({name:name})").length - 1 === 2 && html.includes("walletPetAsset({name:x.name})") && html.includes('function shopArtNeed(rows){') && html.includes('try{shopArtNeed(rows)}catch(e){}'), slRow);
+
+const gvA = html.indexOf('function gvPetArtHtml(g){'), gvB = html.indexOf('function gvRenderBanner(){', gvA);
+if (gvA < 0 || gvB < 0) throw new Error('giveaway pet icon helpers not found');
+const gvIconCtx = { extEsc: (v) => String(v == null ? '' : v).replace(/[&<>"]/g, (c) => '&#' + c.charCodeAt(0) + ';'), cdImgCache: { '12345': 'https://tr.rbxcdn.com/pet.png' }, cdSafeImg: (u) => String(u || ''), walletPetAsset: (x) => String((x && x.asset) || '') || (/triumphant/i.test(String((x && x.name) || '')) ? '12345' : '') };
+vm.createContext(gvIconCtx);
+vm.runInContext(html.slice(gvA, gvB), gvIconCtx);
+const gvHit = vm.runInContext("gvPetArtHtml({title:'Huge Triumphant Eagle'})", gvIconCtx);
+const gvMiss = vm.runInContext("gvPetArtHtml({title:'Mystery Prize'})", gvIconCtx);
+check('giveaway cards and banner show the pet icon instead of a gift', /<img src="https:\/\/tr\.rbxcdn\.com\/pet\.png"/.test(gvHit) && /data-asset="12345"/.test(gvHit) && !/<img/.test(gvMiss) && /#i-gift/.test(gvMiss) && /data-asset=""/.test(gvMiss) && html.includes('+gvPetArtHtml(g)+') && html.split('+gvPetArtHtml(g)+').length - 1 === 2 && html.includes("document.querySelectorAll('#gvList .gv-pimg, #homeGive .gv-pimg')") && html.includes('try{gvArtNeed(live)}catch(e){}') && html.includes('try{gvArtNeed([g])}catch(e){}'), { gvHit, gvMiss });
 
 console.log(failures ? `\n${failures} FAILED` : '\nall client checks passed');
 process.exit(failures ? 1 : 0);

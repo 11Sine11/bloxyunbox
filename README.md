@@ -10,8 +10,8 @@ This repo is the live site. The live site runs on Freebuff Sites: commit the cha
 
 | File | What it is |
 | --- | --- |
-| `bloxyunbox.html` | The whole site page: UI, styles, games, wallet, chat, Roblox sign-in lock and changelog (v3.49) |
-| `bloxyunbox-site-src/worker.js` | Cloudflare Worker: shared chat, owner list, Roblox verification sessions, pins, giveaways, test gems, shared wallet, creator codes and bot API (v3.49) |
+| `bloxyunbox.html` | The whole site page: UI, styles, games, wallet, chat, Roblox sign-in lock and changelog (v3.52) |
+| `bloxyunbox-site-src/worker.js` | Cloudflare Worker: shared chat, owner list, Roblox verification sessions, pins, giveaways, test gems, shared wallet, creator codes and bot API (v3.52) |
 | `bloxyunbox-site-src/build.mjs` | Checks that the page, the worker and the changelog show the same version, then copies the page to `bloxyunbox-site-src/assets/index.html` |
 | `bloxyunbox-site-src/manifest.json` | Freebuff Sites deploy manifest: Worker entrypoint plus static assets with single-page-app fallback |
 | `wrangler.toml` | Cloudflare Worker config for the GitHub Actions deploy: Worker `bloxyturn`, static assets, single-page-app fallback |
@@ -62,6 +62,14 @@ On Freebuff Sites, add the two secrets in Sites → Secrets. On the Cloudflare W
 
 The page unlocks code creation after 5 games played. A player who creates a code gets a share link like `https://bloxyturn.freebuff.site/?code=CODE`. Players who open that link, or type the code on the Affiliates page, support the creator: 1% of each of their wagers goes to the creator, and they show on the creator's player count. Codes, supporters, the leaderboard and earnings live in the shared database (`DB`), so codes and share links work on any device; claiming moves earnings into the shared wallet. Without `DB` (or without a live verification session) the page keeps codes, the link and earnings in this browser only.
 
+## Hostless deploy (Node + Turso)
+
+The site can also run on Hostless as a normal Node app. `server.mjs` runs the same `worker.js` fetch handler and serves the built page from `assets/index.html`. The database is Turso (SQLite over HTTP); set `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` (the Worker already uses these when `DB` is not bound).
+
+Hostless settings: start command `node server.mjs`, port `PORT` (Hostless sets it; default 3000), health check `/api/version`. The app needs env vars `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `BOT_API_KEY`, `WALLET_SECRET`, `SESSION_SECRET`. The free Hostless plan gives 0.5 vCPU, 1 GB RAM and no request cap; Turso Free gives 5 GB and 10 million row writes a month.
+
+Deploy from a local folder (no Git push needed): create one app with `sourceUpload: true` and `containerPort: 3000`, then upload a tar.gz of the app folder (package.json, server.mjs, worker.js, assets/index.html, Dockerfile, hostless.yaml) to `POST https://api.hostless.cloud/v1/apps/<name>/deployments/source`. Use `hostless.yaml` for the build, start command and `/api/version` health check. The bot and the page API use the app URL (`https://<name>.hostless.app`).
+
 ## Tests
 
 ```bash
@@ -71,7 +79,7 @@ node test/client-logic.mjs
 
 Both need Node 22.5 or newer (they use `node:sqlite`).
 
-Check after deploy: `GET /api/version` must answer `{"ok":true,"version":"3.49"}`.
+Check after deploy: `GET /api/version` must answer `{"ok":true,"version":"3.52"}`.
 
 ## Branches
 
