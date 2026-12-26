@@ -21,7 +21,7 @@ Without both secrets the site keeps using the local browser wallet and every wal
 ## Configure the script
 
 ```lua
-local API_BASE = "https://bloxyturn.freebuff.site"
+local API_BASE = "https://bloxyturn.bloxyturn.workers.dev"
 local API_KEY  = "the BOT_API_KEY you set"
 local BOT_NAME = (game:GetService("Players").LocalPlayer.Name)  -- leave as is
 ```
@@ -76,5 +76,13 @@ Turn `DEBUG_MAIL = true` and `DEBUG_TRADE = true` once, then off:
 3. **Catalogue coverage.** The Worker ships the 119 pets the site already prices. Any
    other pet is refused at trade time. Replace `COSMIC_CATALOG` in `worker.js` with a
    fuller export to widen it.
-4. **TradingCmds.** Works through `require` on Delta and through `getgc` on Solara (open
-   a trade UI once). If both fail the bot mirrors trade events instead and says so.
+4. **TradingCmds.** Works through `require` on Delta. If `require` fails the bot mirrors
+   the game's own trade events instead and says so in the log.
+
+   v1.2 stopped scanning the game's memory by default: v1.1 walked `getgc(true)` and then
+   **called** every table's `Get()` looking for the save module, which froze and closed
+   Roblox on Volcano (and closed the executor with it). The scan is now opt-in with
+   `ALLOW_GC_SCAN = true`, runs in slices that yield every 500 entries, and never calls a
+   function it finds. Leave it `false` on mobile. If a mobile executor cannot reach
+   TradingCmds through `require`, the bot still runs on mirrored trade events; on a desktop
+   executor you can flip `ALLOW_GC_SCAN` on to search memory safely.

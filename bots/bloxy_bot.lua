@@ -1,5 +1,5 @@
 --[[
-	BloxyTurn deposit + withdraw bot  (PS99)  v1.1
+	BloxyTurn deposit + withdraw bot  (PS99)  v1.2
 	------------------------------------------------------------------
 	One script, both transports, both directions:
 
@@ -13,6 +13,13 @@
 
 	Run it on the bot account (executor -> paste -> execute).
 	Every account runs the SAME file; only the CONFIG block changes.
+
+	v1.2 (crash fix): this script no longer walks the game's memory. v1.1 called
+	getgc(true) and then called every table's Get() to hunt for the save module; on
+	Volcano that froze and closed Roblox. Now the save is found by shape, only when
+	ALLOW_GC_SCAN is turned on, in slices that yield, and never by calling anything.
+	The log panel lives in PlayerGui, the first save read runs in its own thread so a
+	slow require cannot stall the bot, and a watchdog reports stalls instead of dying.
 --]]
 
 print("BLOXYTURN BOT STARTING")
@@ -20,11 +27,11 @@ print("BLOXYTURN BOT STARTING")
 -- =====================================================================
 -- CONFIG  (edit these three, everything else has a sane default)
 -- =====================================================================
-local API_BASE = "https://bloxyturn.freebuff.site"  -- your site (the Worker serves the bot API)
+local API_BASE = "https://bloxyturn.bloxyturn.workers.dev"  -- your site (the Worker serves the bot API)
 local API_KEY  = "CHANGE_ME_TO_YOUR_BOT_KEY"        -- must equal the BOT_API_KEY Worker secret
 local BOT_NAME = (game:GetService("Players").LocalPlayer and game:GetService("Players").LocalPlayer.Name) or "BloxyBot1"
 
-local VERSION        = "bloxy-1.1"
+local VERSION        = "bloxy-1.2"
 local ROLE           = "both"     -- "both" | "deposit" | "withdraw"
 local WITHDRAW_VIA   = "both"     -- "trade" | "mailbox" | "both"  (what this account may deliver)
 local MAIL_TITLE     = "BloxyTurn - Withdrawal"
@@ -39,6 +46,11 @@ local STATE_FILE       = "bloxy_bot_state.json"
 local GEM_CAP          = 1000000000000  -- 1T: from here the bot reports "inventory full"
 local DEBUG_TRADE      = false    -- log every item the trade state exposes
 local DEBUG_MAIL       = false    -- log every text label found in each mail
+local ALLOW_GC_SCAN    = false    -- memory scan for the save/trade modules. KEEP FALSE on mobile:
+                                  -- getgc() is what closed Roblox on Volcano. Turn on only to
+                                  -- debug on a desktop executor, and it stays sliced + call-free.
+local GC_SCAN_MAX      = 40000    -- how many memory entries a scan may look at (when enabled)
+local SHOW_PANEL       = true     -- on-screen log panel (PlayerGui, safe on mobile)
 
 -- =====================================================================
 -- Services / single-instance guard
@@ -59,11 +71,15 @@ GENV.__BLOXY_BOT_STAMP = os.clock()
 -- On-screen panel + log  (every line also goes to the site's /admin console)
 -- =====================================================================
 local panelLines, panelLabel = {}, nil
-pcall(function()
+if SHOW_PANEL then pcall(function()
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "BloxyBot"
 	gui.ResetOnSpawn = false
-	gui.Parent = (typeof(gethui) == "function" and gethui()) or game:GetService("CoreGui")
+	gui.DisplayOrder = 999
+	-- PlayerGui first: writing into CoreGui is what makes some mobile clients unhappy
+	local holder = (LP and LP:FindFirstChild("PlayerGui")) or (typeof(gethui) == "function" and gethui()) or nil
+	if not holder then return end
+	gui.Parent = holder
 	local f = Instance.new("Frame")
 	f.Size = UDim2.new(0.92, 0, 0.30, 0)
 	f.Position = UDim2.new(0.04, 0, 0.02, 0)
@@ -82,7 +98,7 @@ pcall(function()
 	panelLabel.Font = Enum.Font.Code
 	panelLabel.Text = ""
 	panelLabel.Parent = f
-end)
+end) end
 
 local function screen(s)
 	table.insert(panelLines, tostring(s):sub(1, 150))
@@ -228,8 +244,30 @@ local function startSaveMirror()
 		net.ChildAdded:Connect(consider)
 	end)
 end
+-- Bounded, yielding, CALL-FREE memory peek: only looks for the shape of save data.
+-- v1.1 called every table's Get() here, which is what took Volcano down.
+local saveScanTries = 0
+local function safeScanSave()
+	if not ALLOW_GC_SCAN then return nil end
+	if saveScanTries >= 3 then return nil end     -- stop hunting after 3 passes, mirror takes over
+	saveScanTries = saveScanTries + 1
+	if typeof(getgc) ~= "function" then return nil end
+	local okList, list = pcall(function() return getgc(true) end)
+	if not okList or type(list) ~= "table" then return nil end
+	local cap = math.min(#list, GC_SCAN_MAX)
+	for i = 1, cap do
+		local v = list[i]
+		if type(v) == "table" and looksLikeSave(v) then return v end
+		if i % 500 == 0 then task.wait() end   -- never stall the client for more than a slice
+	end
+	return nil
+end
+
+local saveTrying = false
 local function GetSave()
 	if not saveMod then
+		if saveTrying then error("save module still loading (first read is in progress)") end
+		saveTrying = true
 		local mod
 		local function try(f)
 			local ok, m = pcall(f)
@@ -243,19 +281,15 @@ local function GetSave()
 			try(function() return getrenv().require(save) end)
 			if not mod then try(function() return require(save) end) end
 		end
-		if not mod and typeof(getgc) == "function" then
-			pcall(function()
-				for _, v in ipairs(getgc(true)) do
-					if type(v) == "table" and typeof(rawget(v, "Get")) == "function" then
-						local okG, data = pcall(v.Get)
-						if okG and looksLikeSave(data) then mod = v break end
-					end
-				end
-			end)
+		if not mod then
+			local found = safeScanSave()
+			if found then mod = found end
 		end
+		saveTrying = false
 		saveMod = mod
 	end
 	if saveMod then
+		if looksLikeSave(saveMod) then return saveMod end   -- shape match: it is the data itself
 		local ok, d = pcall(saveMod.Get)
 		if ok and looksLikeSave(d) then return d end
 	end
@@ -358,10 +392,15 @@ local function gameRequire(mod)
 end
 
 local function findTradingCmdsInGC()
+	if not ALLOW_GC_SCAN then return nil, "memory scan off (ALLOW_GC_SCAN=false)" end
 	if typeof(getgc) ~= "function" then return nil, "getgc not available" end
 	local best, bestScore = nil, 0
 	local ok, err = pcall(function()
-		for _, v in ipairs(getgc(true)) do
+		local list = getgc(true)
+		local cap = math.min(#list, GC_SCAN_MAX)
+		for i = 1, cap do
+			local v = list[i]
+			if i % 500 == 0 then task.wait() end
 			if type(v) == "table" then
 				local score = 0
 				if typeof(rawget(v, "GetState")) == "function" then score += 4 end
@@ -1254,6 +1293,7 @@ end
 -- =====================================================================
 -- Background threads: log shipping + heartbeat (never blocked by mail/trade work)
 -- =====================================================================
+local lastTick = os.clock()
 local gemsCache = nil
 task.spawn(function()
 	while true do
@@ -1306,6 +1346,18 @@ task.spawn(function()
 	end
 end)
 
+-- Watchdog: if the main loop ever stops ticking we say so instead of hanging quietly.
+task.spawn(function()
+	while true do
+		task.wait(20)
+		local stalled = os.clock() - lastTick
+		if stalled > 90 then
+			screen(("watchdog: main loop stalled %ds (stage %s)"):format(math.floor(stalled), STAGE))
+			wlog("WATCHDOG", ("main loop stalled %ds at stage %s"):format(math.floor(stalled), STAGE))
+		end
+	end
+end)
+
 -- =====================================================================
 -- Self test + main loop
 -- =====================================================================
@@ -1313,8 +1365,8 @@ local function selfTest()
 	log("SELFTEST", ("executor: request=%s writefile=%s readfile=%s"):format(
 		tostring(typeof(request) == "function"), tostring(typeof(writefile) == "function"), tostring(typeof(readfile) == "function")))
 	log("SELFTEST", ("bot=%s placeId=%s role=%s via=%s"):format(BOT_NAME, tostring(game.PlaceId), ROLE, WITHDRAW_VIA))
-	local gems = currentGems()
-	if gems == nil then wlog("SELFTEST", "cannot read gems: Save module did not load (wrong game / not loaded yet)")
+	local gems = gemsCache
+	if gems == nil then wlog("SELFTEST", "gems not read yet - the heartbeat thread reports them once the save loads")
 	else log("SELFTEST", "bot gems = " .. tostring(gems)) end
 	local netOk = pcall(function()
 		local n = RS:WaitForChild("Network", 5)
@@ -1343,6 +1395,12 @@ local function main()
 	if not game:IsLoaded() then game.Loaded:Wait() end
 	task.wait(5)
 
+	-- First save read in its own thread: a slow require can then never stall the bot.
+	task.spawn(function()
+		local okP, errP = pcall(GetSave)
+		if not okP then screen("save read: " .. tostring(errP):sub(1, 90)) end
+	end)
+
 	if ROLE ~= "deposit" then
 		setStage("finding TradingCmds")
 		local maxAttempts = IS_SOLARA and 20 or 8
@@ -1358,7 +1416,10 @@ local function main()
 			task.wait(2)
 		end
 		if not TC then startMirror() end
-		if not TC and not Mirror.on then wlog("TRADE", "trade engine unavailable: " .. tostring(lastErr)) end
+		if not TC and not Mirror.on then
+			wlog("TRADE", "trade engine unavailable: " .. tostring(lastErr))
+			log("TRADE", "on a desktop executor you can set ALLOW_GC_SCAN = true to search memory for TradingCmds; on mobile leave it off")
+		end
 	end
 
 	setStage("selftest")
@@ -1368,6 +1429,7 @@ local function main()
 	local nextWithdraw, nextDeposit = os.clock(), os.clock() + 5
 	while true do
 		GENV.__BLOXY_BOT_STAMP = os.clock()
+		lastTick = os.clock()
 		local now = os.clock()
 		if ROLE ~= "deposit" then
 			if not TC then pcall(ensureTradingCmds) end
