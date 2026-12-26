@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.63"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.64"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -2578,7 +2578,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.63</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.64</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -4824,6 +4824,7 @@ function cdBackLobby(){
         const fr=[...document.querySelectorAll('#cdDice .cd-die')].map(d=>CD_COLORS.find(c=>d.classList.contains(c))).filter(Boolean),n=Math.max(1,cdRound+1);
         cdPublishWatchDone(Object.assign(cdWatchDoneEntry(),{hostWon:false,round:n,ai:cdRounds,roundLog:cdRoundLog.concat([{round:n,rolls:fr.length===4?fr:['red','blue','green','yellow'],hostMatches:0,guestMatches:0,hostScore:cdYou,guestScore:cdRounds,hostColors:cdPlayerColors.slice(),guestColors:cdAiColors.slice(),winner:'guest',final:true,forfeit:true}]),history:cdHistory.concat(['Round '+n+': you left the match — '+cdBotName()+' wins by forfeit'])}));
       }
+      try{gameReport('dice',stake,0,{mode:cdMatchPetStake?'pets':'gems'})}catch(e){}
       addWager(stake);logBet('dice',stake,0);cdMatchStake=0;cdMatchSettled=true;cdMatchPetStake=false;cdMatchPetItems=[];cdRealGuest=null;persist()}
   }
   cdCountdownStop();cdCancelAuto();cdRollClearTimers();cdClearPending();cdWaitingPetItems=[];cdMatchPetItems=[];cdMatchPetStake=false;cdLastPetStake=false;cdLastPetItems=[];cdGuestOppItems=[];cdRoomPhase='waiting';cdRealGuest=null;cdLastWasReal=false;cdAiPet=null;cdAiColors=[];cdLastOppName='';
@@ -5523,6 +5524,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'3.64',date:'December 25, 2026',summary:'Record Color Dice forfeit stats for host and guest'},
   {version:'3.63',date:'December 25, 2026',summary:'Save player profile stats on the server'},
   {version:'3.62',date:'December 25, 2026',summary:'Fix Color Dice gem rake on guest wins and bank collect'},
   {version:'3.61',date:'December 25, 2026',summary:'Add shared site pool and owner bank from game profits'},
@@ -7126,6 +7128,7 @@ function cdGuestLeave(){
  }else if(e){
   if(!window.confirm('Leaving now forfeits your '+cdStakeLabel(j.stake)+' game amount. Leave the match?'))return;
   try{localStorage.setItem(CD_ACTION_KEY,JSON.stringify({ownerTab:j.ownerTab,fromTab:CD_TAB_ID,action:'forfeit',ts:Date.now()}))}catch(x){}
+  try{const gst=Math.max(0,+j.stake||0);gameReport('dice',gst,0,{mode:'gems'});addWager(gst);logBet('dice',gst,0);persist()}catch(x){}
   toast('You left the match');
  }
  cdJoined=null;cdGuestSig='';cdExitJoinedRoom();
