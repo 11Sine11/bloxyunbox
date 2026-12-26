@@ -1,0 +1,15 @@
+build:
+  system: auto
+  command: "npm install --omit=dev"
+start_command: "node server.mjs"
+scaling:
+  min_replicas: 1
+  max_replicas: 1
+  min_cpu: 0.1
+  max_cpu: 0.5
+  min_memory: 128
+  max_memory: 512
+health_check:
+  type: http
+  http_path: "/api/version"
+  interval_in_seconds: 30

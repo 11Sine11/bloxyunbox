@@ -4,6 +4,11 @@
   "type": "module",
   "scripts": {
     "build": "node bloxyunbox-site-src/build.mjs",
-    "test": "node test/harness.mjs && node test/client-logic.mjs && node test/v346.mjs"
+    "test": "node test/harness.mjs && node test/client-logic.mjs && node test/v346.mjs",
+    "start": "node server.mjs"
+  },
+  "main": "server.mjs",
+  "engines": {
+    "node": ">=22"
   }
 }
