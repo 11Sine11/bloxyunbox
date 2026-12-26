@@ -450,7 +450,7 @@ const upCtx = {
   console, localStorage: { getItem: () => null, setItem() {}, removeItem() {} }, items: [],
   cdSlug: (n) => String(n || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''),
   fetch: async () => ({ ok: false }), walletApi: async () => ({ ok: true, held: [] }), SFX: { click() {}, tick() {} },
-  toast() {},
+  GEM: '<gem>', short: (n) => String(n), IC: (n) => '<svg>' + n + '</svg>', toast() {},
 };
 vm.createContext(upCtx);
 vm.runInContext(html.slice(upStart, upEnd), upCtx, { filename: 'upgrader-pool.js' });
@@ -459,6 +459,10 @@ check('upgrader pool lists unowned bot stock copies and lost stakes', upPoolTest
 const upGuard = vm.runInContext("uxPoolOk=false;uxPool=[{id:'huge-cat',name:'Huge Cat',value:10,asset:'1',count:3}];uxStash=[];uxGroups().length", upCtx);
 check('upgrader pool hides bot stock until the pool list is confirmed', upGuard === 0, upGuard);
 check('upgrader pool has a gem stock card like the pet cards', html.includes('ux-pc-gem') && html.includes('Gems in stock') && html.includes('uxGemStock') && html.includes('function uxGemCardHtml()'));
+const upGemCard = vm.runInContext("uxPoolOk=true;uxGemStock=249222644416;uxGemCardHtml()", upCtx);
+check('upgrader gem stock card renders the gem icon, label and amount', upGemCard.includes('ux-pc-gem') && upGemCard.includes('<svg>gem</svg>') && upGemCard.includes('Gems in stock') && upGemCard.includes('<gem> 249222644416'), upGemCard);
+const upGemHidden = vm.runInContext("uxPoolOk=false;uxGemStock=100;uxGemCardHtml()", upCtx);
+check('upgrader gem stock card hides until the pool is confirmed', upGemHidden === '', upGemHidden);
 const upFair = vm.runInContext("uxS='gems';uxT='gems';uxStakeAmt=1;uxTargetAmt=1e12;const c=uxCalc();[c.ch,(c.ch/100)*c.t/c.s]", upCtx);
 check('upgrader win chance has no floor that pays more than the stake', upFair[0] > 0 && upFair[0] < 0.001 && Math.abs(upFair[1] - 0.9) < 1e-6, upFair);
 const pendStart = html.indexOf('const UX_PENDING_KEY=');

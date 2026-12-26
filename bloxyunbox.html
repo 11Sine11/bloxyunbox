@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.78"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.79"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -2591,7 +2591,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.78</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.79</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -5300,7 +5300,7 @@ function uxRenderPool(){
  uxLoadPool();
  const groups=uxGroups(),all=uxPoolList(groups),vis=all.slice(0,uxShown);uxEl('uxPoolCount').textContent='· '+groups.reduce((a,x)=>a+x.count,0)+' pets';const gemCard=uxGemCardHtml();
  if(!groups.length){
-  if(uxQuery)body.innerHTML='<div class="ux-locked"><p>No pets match your search.</p></div>';
+  if(uxQuery)body.innerHTML=(gemCard?'<div class="ux-poolgrid">'+gemCard+'</div>':'')+'<div class="ux-locked"><p>No pets match your search.</p></div>';
   else if(uxPoolBusy)body.innerHTML='<div class="ux-locked"><p>Loading the item pool…</p></div>';
   else if(!uxPoolOk)body.innerHTML='<div class="ux-locked"><p>The item pool is not available right now. Try again in a moment.</p></div>';
   else body.innerHTML=(gemCard?'<div class="ux-poolgrid">'+gemCard+'</div>':'')+'<div class="ux-locked"><div class="ux-lockico"><svg class="ic" aria-hidden="true"><use href="#i-chest"/></svg></div><h4>No pets in the pool yet</h4><p>Huge, Titanic and Gargantuan pets in the bot inventory that are not in a wallet are here. Pet stakes that lose an upgrade are added too.</p></div>';
@@ -5320,7 +5320,7 @@ function bindUpgradeZone(){const w=uxEl('uxRingWrap');if(!w||w.dataset.bound)ret
  w.addEventListener('pointerdown',e=>{if(upgradeSpinning)return;drag=true;w.setPointerCapture(e.pointerId);set(e);e.preventDefault()});
  w.addEventListener('pointermove',e=>{if(drag&&!upgradeSpinning)set(e)});
  const stop=()=>drag=false;w.addEventListener('pointerup',stop);w.addEventListener('pointercancel',stop);
- uxEl('uxPoolBody').addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.ux-pc');if(b)uxPickPool(b.dataset.id)})}
+ uxEl('uxPoolBody').addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.ux-pc');if(b&&b.dataset.id)uxPickPool(b.dataset.id)})}
 function updateUpgradeZone(){uxRefresh()}
 function updateUpgradePreview(){uxRefresh()}
 function setMulti(){}function setMultiSlider(){}
@@ -5647,6 +5647,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'3.79',date:'December 26, 2026',summary:'Keep the gem stock card visible in Upgrader search'},
   {version:'3.78',date:'December 26, 2026',summary:'Add a gem stock icon to the Upgrader item pool'},
   {version:'3.77',date:'December 26, 2026',summary:'Restrict private bank to the verified site owner'},
   {version:'3.76',date:'December 26, 2026',summary:'Move bank to a private page and show held pets'},
