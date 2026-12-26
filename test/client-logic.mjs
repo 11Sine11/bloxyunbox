@@ -554,5 +554,7 @@ check('wallet pet icons load from the same-site asset route first', walletCatalo
 
 check('rig feature is fully removed from the page', !/rigged\s*\(|admRig|RIG_ME|api\/rig|rigged_users/i.test(html));
 
+check('leaderboard loads shared rows and hides owners', html.includes("fetch('/api/leaderboard?month='+encodeURIComponent(month)") && html.includes('function lbIsOwnerName(name)') && html.includes('if(lbIsOwnerName(g.name))continue;') && html.includes('if(!s||!(+s.total>0)||lbIsOwnerName(s.name))continue;') && html.includes('lbPushWager(n)') && html.includes('Standings are shared across players'));
+
 console.log(failures ? `\n${failures} FAILED` : '\nall client checks passed');
 process.exit(failures ? 1 : 0);

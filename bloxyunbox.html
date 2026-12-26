@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="2.3"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="2.4"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -2468,11 +2468,11 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
 <section id="leaderboard" class="hidden lb">
  <div class="lb-head">
   <div>
-   <div class="lb-eyebrow">LEADERBOARD</div> <h1><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg>Leaderboards</h1> <p class="lb-sub">Most wagered across all games this month. Standings are saved in this browser only.</p>
+   <div class="lb-eyebrow">LEADERBOARD</div> <h1><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg>Leaderboards</h1> <p class="lb-sub">Most wagered across all games this month. Standings are shared across players. Owners are not shown.</p>
   </div>
   <div class="lb-refresh" id="lbRefresh" title="The board refreshes every 30 seconds">
    <span class="lb-refresh-ring" aria-hidden="true"><svg class="ic"><use href="#i-clock"/></svg></span>
-   <span><small>THIS BROWSER · AUTO-REFRESH</small><b id="lbRefreshText">Refreshes in 30s</b></span>
+   <span><small>LIVE · AUTO-REFRESH</small><b id="lbRefreshText">Refreshes in 30s</b></span>
   </div>
  </div>
  <div class="lb-summary">
@@ -2512,7 +2512,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
   <div class="lb-podium" id="lbPodium"></div>
  </div>
  <div class="lb-board">
-  <div class="lb-board-head"><h3><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg>Top Wagerers</h3><span class="muted" id="lbBoardNote">This month · saved in this browser</span></div>
+  <div class="lb-board-head"><h3><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg>Top Wagerers</h3><span class="muted" id="lbBoardNote">This month · live leaderboard</span></div>
   <div class="lb-thead" id="lbThead"><span>RANK</span><span>PLAYER</span><span>WAGERED</span></div>
   <div class="lb-rows" id="lbRows"></div>
   <div class="lb-empty" id="lbEmpty"><svg class="ic big" aria-hidden="true"><use href="#i-trophy"/></svg><h3>No wagers on the board yet</h3><p>Wager on any game to take the first spot. The board resets on the 1st of each month.</p><button class="btn" onclick="page('upgrader')"><svg class="ic" aria-hidden="true"><use href="#i-upgrade"/></svg>Play Upgrader</button></div>
@@ -2597,7 +2597,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v2.3</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v2.4</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -3542,7 +3542,7 @@ async function ownerRemoteSync(){try{const r=await fetch('/api/owners',{cache:'n
 async function ownerAdd(name){const n=ownerNorm(name);if(!n)return{ok:false,msg:'Type a player name first.'};const list=ownerLoad();if(list.some(o=>o.name.toLowerCase()===n.toLowerCase()))return{ok:false,msg:n+' already has the OWNER role.'};if(list.length>=OWNER_MAX)return{ok:false,msg:'The owner list is full.'};const remote=await ownerRemoteChange('add',n);if(remote&&remote.deny)return{ok:false,msg:remote.msg};if(remote&&remote.ok)return{ok:true,msg:n+' is now an OWNER. They will see Admin after they verify as '+n+'.'};list.push({name:n,at:Date.now()});if(!ownerSave(list))return{ok:false,msg:'Could not save owners in this browser.'};return{ok:true,msg:n+' is now an OWNER in this browser only.'}}
 async function ownerRemove(name){const n=ownerNorm(name).toLowerCase(),list=ownerLoad(),hit=list.find(o=>o.name.toLowerCase()===n);if(!hit)return{ok:false,msg:'That player is not an owner.'};if(ownerBuiltin(hit.name))return{ok:false,msg:'The site owner role cannot be removed.'};const remote=await ownerRemoteChange('remove',hit.name);if(remote&&remote.deny)return{ok:false,msg:remote.msg};if(remote&&remote.ok)return{ok:true,msg:'Removed the OWNER role from '+hit.name+'.'};if(!ownerSave(list.filter(o=>o.name.toLowerCase()!==n)))return{ok:false,msg:'Could not save owners in this browser.'};return{ok:true,msg:'Removed the OWNER role from '+hit.name+' in this browser only.'}}
 function ownerAccess(){return !!(authUser&&authUser.name&&Array.isArray(ownerServerNames)&&ownerServerNames.some(n=>String(n).toLowerCase()===authUser.name.toLowerCase()))}
-function ownerChanged(){try{staffSyncChat()}catch(e){extLogErr(e)}try{rbxApply()}catch(e){extLogErr(e)}try{admAccessSync()}catch(e){extLogErr(e)}try{renderAdminOwner()}catch(e){extLogErr(e)}try{renderAdminStaff()}catch(e){extLogErr(e)}}
+function ownerChanged(){try{staffSyncChat()}catch(e){extLogErr(e)}try{rbxApply()}catch(e){extLogErr(e)}try{admAccessSync()}catch(e){extLogErr(e)}try{renderAdminOwner()}catch(e){extLogErr(e)}try{if(typeof renderLeaderboard==='function')renderLeaderboard()}catch(e){extLogErr(e)}try{renderAdminStaff()}catch(e){extLogErr(e)}}
 function admOwnerResult(res){admNote(document.getElementById('admOwnerMsg'),res.msg,res.ok);if(res.ok){ownerChanged();let out=res.msg;if(!ownerAccess())out+=' Verify as an owner to reopen the admin panel.';try{toast(out)}catch(e){}}}
 async function admOwnerAdd(){const inp=document.getElementById('admOwnerName');const res=await ownerAdd(inp?inp.value:'');if(res.ok&&inp)inp.value='';admOwnerResult(res)}
 async function admOwnerRemove(name){admOwnerResult(await ownerRemove(name))}
@@ -5733,6 +5733,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'2.4',date:'December 26, 2026',summary:'Share leaderboard and keep owners off it'},
   {version:'2.3',date:'December 26, 2026',summary:'Clean up site tools and reset update notes'},
 ];
 const SITE_VERSION=(document.querySelector('meta[name="site-version"]')||{}).content||SITE_CHANGELOG[0].version;
@@ -7464,6 +7465,7 @@ function lbRecordWager(n){
  const now=Date.now(),self=lbSelf(),key=lbDayKey(now),p=lbPlayers(now)[self.id]||{name:self.name,avatar:self.avatar,avatarFull:self.avatarFull,rbxId:self.rbxId,lv:self.lv,days:{},updatedAt:now};
  p.days[key]=Math.max(0,Math.floor(+p.days[key]||0))+n;p.name=self.name;p.avatar=self.avatar;p.avatarFull=self.avatarFull;p.rbxId=self.rbxId;p.lv=self.lv;p.updatedAt=now;lbSaveSelf(p);
  if(typeof renderLeaderboard==='function')renderLeaderboard();
+ lbPushWager(n);
 }
 function lbSetSelfTotal(total){
  total=Math.max(0,Math.floor(+total||0));lbEnsurePeriod(Date.now());lbMarkSeeded();const now=Date.now(),self=lbSelf();
@@ -7517,12 +7519,55 @@ function lbEnsurePeriod(now){
  lbNextRefresh=Math.max(lbNextRefresh,now+LB_REFRESH_MS);
  return res;
 }
+let LB_SHARED=null,lbFetchBusy=false,lbFetchTimer=null;
+function lbIsOwnerName(name){try{return typeof ownerIs==='function'&&ownerIs(name)}catch(e){return false}}
+function lbSharedMonth(){return lbMonthKey(Date.now())}
+async function lbFetch(force){
+ if(lbFetchBusy&&!force)return false;
+ lbFetchBusy=true;
+ try{
+  const month=lbSharedMonth();
+  const r=await fetch('/api/leaderboard?month='+encodeURIComponent(month),{cache:'no-store'});
+  const d=await r.json().catch(()=>null);
+  if(r.ok&&d&&d.ok===true&&Array.isArray(d.rows)){
+   LB_SHARED={month:String(d.month||month),rows:d.rows};
+   try{renderLeaderboard()}catch(e){}
+   return true;
+  }
+ }catch(e){}finally{lbFetchBusy=false}
+ return false;
+}
+function lbPushWager(n){
+ n=Math.floor(+n||0);if(!(n>0))return;
+ const token=typeof authToken==='function'?authToken():'';
+ if(!token)return;
+ try{
+  fetch('/api/leaderboard',{method:'POST',keepalive:true,headers:authHeaders({'Content-Type':'application/json','Accept':'application/json'}),body:JSON.stringify({amount:n,month:lbSharedMonth(),lv:levelInfo().lv})}).then(r=>r.json().catch(()=>null)).then(d=>{if(d&&d.ok){clearTimeout(lbFetchTimer);lbFetchTimer=setTimeout(()=>{try{lbFetch(true)}catch(e){}},400)}}).catch(()=>{});
+ }catch(e){}
+}
 function lbRanking(now){
  const o=lbPlayers(now),self=lbSelf(),rows=[];
  for(const g of lbMergePlayers(o)){
   if(g.total<=0)continue;
   const you=g.ids.some(id=>lbIsSelfEntry(id,g.name,self));
+  if(lbIsOwnerName(g.name))continue;
   rows.push({id:g.id,ids:g.ids,name:g.name,avatar:g.avatar,avatarFull:g.avatarFull,rbxId:g.rbxId,lv:you?levelInfo().lv:g.lv,total:g.total,you,updatedAt:g.updatedAt});
+ }
+ const month=lbMonthKey(now);
+ if(LB_SHARED&&LB_SHARED.month===month){
+  for(const s of LB_SHARED.rows){
+   if(!s||!(+s.total>0)||lbIsOwnerName(s.name))continue;
+   const rbx=String(s.rbxId||''),nm=String(s.name||'Guest').toLowerCase();
+   let hit=rows.find(r=>(rbx&&r.rbxId&&String(r.rbxId)===rbx)||(String(r.name||'').toLowerCase()===nm));
+   if(hit){
+    if((+s.total||0)>hit.total)hit.total=Math.floor(+s.total);
+    if((+s.lv||0)>hit.lv)hit.lv=Math.floor(+s.lv);
+    if(!hit.rbxId&&rbx)hit.rbxId=rbx;
+   }else{
+    const you=!!((rbx&&self.rbxId&&rbx===String(self.rbxId))||nm===String(self.name||'').toLowerCase());
+    rows.push({id:'shared:'+(rbx||nm),ids:[],name:String(s.name||'Guest'),avatar:'',avatarFull:'',rbxId:rbx,lv:Math.max(1,Math.floor(+s.lv||1)),total:Math.max(0,Math.floor(+s.total||0)),you,updatedAt:+s.updatedAt||0});
+   }
+  }
  }
  rows.sort((a,b)=>b.total-a.total||b.updatedAt-a.updatedAt||a.name.localeCompare(b.name)||a.id.localeCompare(b.id));
  rows.forEach((r,i)=>{r.rank=i+1});
@@ -7579,13 +7624,13 @@ function renderLeaderboard(){
  if(statT)statT.textContent=bjF(totalWagered);
  const arenaTotal=document.getElementById('lbArenaTotal');if(arenaTotal)arenaTotal.innerHTML=GEM+'<b>'+Math.round(totalWagered).toLocaleString('en-US')+'</b>'+GEM;
  const me=rows.find(r=>r.you);if(statR)statR.textContent=me?'#'+me.rank:'—';
- const note=document.getElementById('lbBoardNote');if(note)note.textContent=rows.length?'This month · saved in this browser':'Wager to join · saved in this browser';
+ const note=document.getElementById('lbBoardNote');if(note)note.textContent=rows.length?'This month · live leaderboard':'Wager to join · live leaderboard';
  const rt=document.getElementById('lbRefreshText');if(rt){const left=Math.max(0,Math.ceil((lbNextRefresh-Date.now())/1000));rt.textContent=left>0?'Refreshes in '+left+'s':'Refreshing…'}
 }
 function lbTick(){
  const now=Date.now(),month=lbMonthKey(now);
  if(month!==lbSeenMonth){lbEnsurePeriod(now);try{renderLeaderboard()}catch(e){extLogErr(e)}}
- if(now>=lbNextRefresh){lbNextRefresh=now+LB_REFRESH_MS;try{renderLeaderboard()}catch(e){extLogErr(e)}return}
+ if(now>=lbNextRefresh){lbNextRefresh=now+LB_REFRESH_MS;try{lbFetch(true)}catch(e){extLogErr(e)}try{renderLeaderboard()}catch(e){extLogErr(e)}return}
  const rt=document.getElementById('lbRefreshText');
  if(rt){const left=Math.max(1,Math.ceil((lbNextRefresh-now)/1000));rt.textContent='Refreshes in '+left+'s'}
 }
@@ -7598,7 +7643,7 @@ function bootExtras(){
  try{affHandleUrlCode();renderAffiliates()}catch(e){extLogErr(e)}
  try{cdRenderLive();cdRefreshIdentity();cdRenderWatch()}catch(e){extLogErr(e)}
  lbNextRefresh=Date.now()+LB_REFRESH_MS;
- try{lbEnsurePeriod(Date.now());lbMigrate();renderLeaderboard()}catch(e){extLogErr(e)}
+ try{lbEnsurePeriod(Date.now());lbMigrate();lbFetch(true);renderLeaderboard()}catch(e){extLogErr(e)}
  try{renderPin();renderAdminPin();renderAdminStaff()}catch(e){extLogErr(e)}
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bootExtras);else bootExtras();

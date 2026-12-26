@@ -1,4 +1,4 @@
-const SITE_VERSION='2.3';
+const SITE_VERSION='2.4';
 const BUILTIN_OWNERS = ['PIZZABOT_123'];
 const OWNER_MAX = 100;
 const TESTER_MAX = 100;
@@ -3655,6 +3655,59 @@ async function handleValues(request, env, url) {
   return json({ ok: true, count: out.length, total: rows.length, source: data.source, updated: data.at, pets: out });
 }
 
+/* ---- Monthly leaderboard shared by all players, owners hidden ---- */
+let leaderboardSchemaReady = false;
+async function ensureLeaderboardSchema(env) {
+  if (leaderboardSchemaReady) return;
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS leaderboard (month TEXT NOT NULL, player_key TEXT NOT NULL, name TEXT NOT NULL, rbx_id TEXT NOT NULL DEFAULT \'\', lv INTEGER NOT NULL DEFAULT 1, total INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL, PRIMARY KEY (month, player_key))').run();
+  await env.DB.prepare('CREATE INDEX IF NOT EXISTS leaderboard_month_total ON leaderboard (month, total DESC)').run();
+  leaderboardSchemaReady = true;
+}
+async function handleLeaderboard(request, env, url) {
+  if (!env.DB) return json({ ok: false, error: 'leaderboard_unavailable' }, 503);
+  const cleanMonth = (v) => {
+    const m = String(v == null ? '' : v).trim();
+    return /^\d{4}-(0[1-9]|1[0-2])$/.test(m) ? m : '';
+  };
+  const ownerSet = async () => {
+    const owners = await ownersPayload(env);
+    const set = new Set();
+    for (const o of (owners.owners || [])) set.add(String(o.name || '').toLowerCase());
+    for (const n of BUILTIN_OWNERS) set.add(String(n).toLowerCase());
+    return set;
+  };
+  try {
+    await ensureLeaderboardSchema(env);
+    if (request.method === 'GET') {
+      const month = cleanMonth(url.searchParams.get('month')) || new Date().toISOString().slice(0, 7);
+      const result = await env.DB.prepare('SELECT player_key, name, rbx_id, lv, total, updated_at FROM leaderboard WHERE month = ? ORDER BY total DESC, updated_at ASC LIMIT 200').bind(month).all();
+      const hidden = await ownerSet();
+      const rows = ((result && result.results) || [])
+        .filter((row) => !hidden.has(String(row.name || '').toLowerCase()))
+        .slice(0, 100)
+        .map((row) => ({ name: String(row.name || 'Player'), rbxId: String(row.rbx_id || ''), lv: Math.max(1, Math.min(200, Math.floor(Number(row.lv) || 1))), total: Math.max(0, Math.floor(Number(row.total) || 0)), updatedAt: Math.floor(Number(row.updated_at) || 0) }));
+      return json({ ok: true, month, shared: true, rows });
+    }
+    if (request.method !== 'POST') return json({ ok: false, error: 'method_not_allowed', message: 'Method not allowed.' }, 405);
+    if (!originOk(request, url)) return json({ ok: false, error: 'forbidden_origin', message: 'Leaderboard changes must come from the site.' }, 403);
+    let body;
+    try { body = await request.json(); } catch (error) { return json({ ok: false, error: 'bad_request', message: 'Invalid request.' }, 400); }
+    const session = await readSession(env, request);
+    if (!session) return json({ ok: false, error: 'verify_required', message: 'Verify your Roblox account to join the leaderboard.' }, 401);
+    const amount = Math.max(0, Math.min(1e15, Math.floor(Number(body && body.amount) || 0)));
+    if (!(amount > 0)) return json({ ok: true, total: 0 });
+    const month = cleanMonth(body && body.month) || new Date().toISOString().slice(0, 7);
+    const lv = Math.max(1, Math.min(200, Math.floor(Number(body && body.lv) || 1)));
+    const now = Date.now();
+    await env.DB.prepare('INSERT INTO leaderboard (month, player_key, name, rbx_id, lv, total, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(month, player_key) DO UPDATE SET name = excluded.name, lv = excluded.lv, total = leaderboard.total + excluded.total, updated_at = excluded.updated_at')
+      .bind(month, String(session.id), session.name, String(session.id), lv, amount, now).run();
+    const row = await env.DB.prepare('SELECT total FROM leaderboard WHERE month = ? AND player_key = ?').bind(month, String(session.id)).first();
+    return json({ ok: true, month, total: Math.max(0, Math.floor(Number(row && row.total) || 0)) });
+  } catch (error) {
+    return json({ ok: false, error: 'leaderboard_failed', message: 'The leaderboard is not available right now.' }, 500);
+  }
+}
+
 /* ---- Affiliates: creator codes shared across devices ---- */
 const AFFILIATE_CODE_RE = /^[A-Z0-9_]{3,16}$/;
 const AFFILIATE_BOARD_MAX = 15;
@@ -3953,6 +4006,9 @@ export default {
     }
     if (url.pathname === '/api/upgrader/pets') {
       return await handleUpgraderPets(env);
+    }
+    if (url.pathname === '/api/leaderboard') {
+      return await handleLeaderboard(request, env, url);
     }
     if (url.pathname === '/api/affiliates') {
       return handleAffiliates(request, env, url);

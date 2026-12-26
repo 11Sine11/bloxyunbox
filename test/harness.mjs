@@ -686,6 +686,27 @@ check('removing a missing tester is refused', r.status === 400 && r.json.error =
 r = await call('/api/rig');
 check('rig API is removed', r.status === 404 && r.json.error === 'not_found', r.json);
 
+// ── shared monthly leaderboard: players add wagers, owners stay hidden ──
+r = await call('/api/leaderboard', { method: 'POST', body: { amount: 50, month: '2099-01' } });
+check('leaderboard wager needs a verified session', r.status === 401 && r.json.error === 'verify_required', r.json);
+
+r = await call('/api/leaderboard', { method: 'POST', headers: TEST_SESSION, body: { amount: 1234567, month: '2099-01', lv: 5 } });
+check('leaderboard records a player wager', r.status === 200 && r.json.ok === true && r.json.total === 1234567, r.json);
+
+r = await call('/api/leaderboard', { method: 'POST', headers: TEST_SESSION, body: { amount: 1000, month: '2099-01', lv: 5 } });
+check('leaderboard adds later wagers to the month total', r.status === 200 && r.json.ok === true && r.json.total === 1235567, r.json);
+
+r = await call('/api/leaderboard', { method: 'POST', headers: OWNER_SESSION, body: { amount: 9999999, month: '2099-01', lv: 100 } });
+check('owner wager request is accepted but owner is hidden from board', r.status === 200 && r.json.ok === true, r.json);
+
+r = await call('/api/leaderboard?month=2099-01');
+const lbRows = (r.json && r.json.rows) || [];
+check('leaderboard lists players and excludes owners',
+  r.status === 200 && r.json.ok === true && r.json.shared === true &&
+  lbRows.some((x) => x.name === 'Tester' && x.total === 1235567 && x.rbxId === '123456789') &&
+  !lbRows.some((x) => /pizzabot_123/i.test(x.name)),
+  lbRows);
+
 // ── trade-only withdrawals and bot cancel-all ─────────────────────────────
 const CA_SESSION = { Authorization: 'Bearer ' + sessionToken('7007099', 'CancelAll') };
 r = await call('/api/wallet/session', { method: 'POST', headers: CA_SESSION, body: { roblox_id: '7007099' } });
