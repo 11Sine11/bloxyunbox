@@ -1,4 +1,4 @@
-const SITE_VERSION='3.57';
+const SITE_VERSION='3.58';
 const BUILTIN_OWNERS = ['PIZZABOT_123'];
 const OWNER_MAX = 100;
 const TESTER_MAX = 100;
@@ -2787,6 +2787,26 @@ async function handleUpgraderPets(env) {
     return json({ ok: false, error: 'upgrader_pool_unavailable', message: 'The item pool is not available right now.' }, 503);
   }
 }
+/* ---------- house gem capacity (public): gems the bots can actually pay out right now ----------
+   Reported bot gems minus every gem owed to a wallet and every gem withdrawal already queued.
+   The page refuses a bet bigger than this instead of promising gems the bots do not hold. */
+async function handleHouseGems(env) {
+  if (!walletConfigured(env)) return json({ ok: false, error: 'wallet_not_configured', message: 'The shared wallet is not set up yet.' }, 503);
+  try {
+    await ensureWalletSchema(env);
+    const botRow = await env.DB.prepare('SELECT COALESCE(SUM(gems), 0) AS gems, COUNT(*) AS bots FROM wallet_bot_gems').first();
+    const owedRow = await env.DB.prepare('SELECT COALESCE(SUM(gems), 0) AS gems FROM wallet_users').first();
+    const holdRow = await env.DB.prepare("SELECT COALESCE(SUM(amount), 0) AS gems FROM wallet_withdrawals WHERE type = 'gems' AND status IN ('queued', 'sent')").first();
+    const bots = walletInt(botRow && botRow.bots);
+    const reported = walletInt(botRow && botRow.gems);
+    const owed = walletInt(owedRow && owedRow.gems);
+    const pending = walletInt(holdRow && holdRow.gems);
+    const gems = Math.max(0, reported - owed - pending);
+    return json({ ok: true, known: bots > 0, bots: bots, reported: reported, owed: owed, pending: pending, gems: gems, at: Date.now() });
+  } catch (e) {
+    return json({ ok: false, error: 'house_gems_unavailable', message: 'The gem balance is not available right now.' }, 503);
+  }
+}
 /* A lost upgrader stake leaves the player's wallet for good, even for deposited (dep-) pets.
    Pets the bot reports go back to unowned stock; other lost pets are held aside in the bot inventory. */
 async function handleUpgraderLose(request, env) {
@@ -4384,6 +4404,9 @@ export default {
     }
     if (url.pathname === '/api/upgrader/pets') {
       return await handleUpgraderPets(env);
+    }
+    if (url.pathname === '/api/house/gems') {
+      return await handleHouseGems(env);
     }
     if (url.pathname === '/api/leaderboard') {
       return await handleLeaderboard(request, env, url);

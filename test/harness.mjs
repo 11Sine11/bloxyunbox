@@ -459,6 +459,16 @@ r = await call('/api/upgrader/pets');
 const upPets = r.json.pets || [];
 const upFind = (name) => upPets.find((p) => p.name === name);
 check('upgrader gem stock shows the gems the bot reported', r.json.gems === 4321000, r.json.gems);
+const houseRes = await call('/api/house/gems');
+const house = houseRes.json || {};
+const houseOwed = db.prepare('SELECT COALESCE(SUM(gems), 0) AS gems FROM wallet_users').get().gems;
+const houseHold = db.prepare("SELECT COALESCE(SUM(amount), 0) AS gems FROM wallet_withdrawals WHERE type = 'gems' AND status IN ('queued', 'sent')").get().gems;
+check('house gems report what the bots hold, what wallets are owed and what is left',
+  houseRes.status === 200 && house.ok === true && house.known === true && house.bots === 1 && house.reported === 4321000 &&
+  house.owed === houseOwed && house.pending === houseHold && house.gems === Math.max(0, 4321000 - houseOwed - houseHold),
+  { house, houseOwed, houseHold });
+const houseOff = await worker.fetch(new Request(origin + '/api/house/gems', { headers: { Origin: origin } }), { DB, SESSION_SECRET });
+check('house gems answers wallet_not_configured when the shared wallet is off', houseOff.status === 503 && (await houseOff.json()).error === 'wallet_not_configured', houseOff.status);
 check('upgrader pool shows bot inventory copies minus wallet copies',
   r.status === 200 && r.json.ok === true && upPets.length === 3 &&
   upFind('Gargantuan Meebo In A Spaceship') && upFind('Gargantuan Meebo In A Spaceship').count === 3 && upFind('Gargantuan Meebo In A Spaceship').value > 0 && upFind('Gargantuan Meebo In A Spaceship').asset === '555' &&
