@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.61"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.62"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -2578,7 +2578,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.61</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.62</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -3561,6 +3561,9 @@ async function admBankCollect(){
  if(!authToken()){admBankNote('Verify as an owner to collect from the bank.',false);return}
  admBankBusy=true;
  try{
+  let flush=Promise.resolve();
+  try{if(typeof walletPushNow==='function'&&(walletSyncTimer||walletSyncBusy||walletSyncQueued)){walletPushNow();flush=new Promise(function(res){var n=0;(function wait(){if(!walletSyncBusy||n++>40)return res();setTimeout(wait,25)})()})}}catch(e){}
+  await flush.catch(function(){});
   const r=await fetch('/api/bank/collect',{method:'POST',headers:authHeaders({'Content-Type':'application/json','Accept':'application/json'}),body:'{}'});
   const d=await r.json().catch(()=>null);
   if(!r.ok||!d||d.ok!==true){admBankNote((d&&d.message)||'Could not collect the bank.',false);return}
@@ -4666,7 +4669,7 @@ function cdPersistGuestPending(){
  const key=cdPendingKey();
  try{
   if(cdJoined&&cdJoined.ownerTab){
-   localStorage.setItem(key,JSON.stringify({phase:'guest',ownerTab:CD_TAB_ID,stake:cdJoined.stake,rounds:cdJoined.rounds,colors:cdJoined.colors,gameNo:cdJoined.gameNo,joined:{ownerTab:cdJoined.ownerTab,stake:cdJoined.stake,rounds:cdJoined.rounds,colors:cdJoined.colors,guestName:cdJoined.guestName,host:cdJoined.host,gameNo:cdJoined.gameNo,startedAt:cdJoined.startedAt,finished:!!cdJoined.finished,result:cdJoined.result||null,paid:!!cdJoined.paid,hasStarted:!!cdJoined.hasStarted,colorsLocked:!!cdJoined.colorsLocked,gemStake:cdJoined.gemStake!==false}}));
+   localStorage.setItem(key,JSON.stringify({phase:'guest',ownerTab:CD_TAB_ID,stake:cdJoined.stake,rounds:cdJoined.rounds,colors:cdJoined.colors,gameNo:cdJoined.gameNo,joined:{ownerTab:cdJoined.ownerTab,stake:cdJoined.stake,rounds:cdJoined.rounds,colors:cdJoined.colors,guestName:cdJoined.guestName,host:cdJoined.host,gameNo:cdJoined.gameNo,startedAt:cdJoined.startedAt,finished:!!cdJoined.finished,result:cdJoined.result||null,paid:!!cdJoined.paid,hasStarted:!!cdJoined.hasStarted,colorsLocked:!!cdJoined.colorsLocked}}));
   }else{
    const raw=localStorage.getItem(key);if(raw){let q=null;try{q=JSON.parse(raw)}catch(e){}if(q&&q.phase==='guest')localStorage.removeItem(key)}
   }
@@ -4685,7 +4688,7 @@ function cdRestorePending(){
     const jColors=Array.isArray(j.colors)?j.colors.filter(c=>CD_COLORS.includes(c)).slice(0,2):[];
     if(!jColors.length){cdClearPending();return false}
     const hColors=Array.isArray(j.host&&j.host.colors)?j.host.colors.filter(c=>CD_COLORS.includes(c)).slice(0,2):[];
-    cdJoined={ownerTab:String(j.ownerTab),stake:stake,rounds:rounds,colors:jColors,guestName:String(j.guestName||'Guest'),host:{name:String((j.host&&j.host.name)||'Host'),avatar:typeof(j.host&&j.host.avatar)==='string'?j.host.avatar:'',colors:hColors},gameNo:String(j.gameNo||p.gameNo||'00000'),gemStake:j.gemStake!==false,startedAt:+j.startedAt||Date.now(),finished:!!j.finished,result:j.result||null,paid:!!j.paid,hasStarted:!!j.hasStarted,colorsLocked:!!(j.colorsLocked||j.hasStarted),missingSince:0,sig:''};
+    cdJoined={ownerTab:String(j.ownerTab),stake:stake,rounds:rounds,colors:jColors,guestName:String(j.guestName||'Guest'),host:{name:String((j.host&&j.host.name)||'Host'),avatar:typeof(j.host&&j.host.avatar)==='string'?j.host.avatar:'',colors:hColors},gameNo:String(j.gameNo||p.gameNo||'00000'),startedAt:+j.startedAt||Date.now(),finished:!!j.finished,result:j.result||null,paid:!!j.paid,hasStarted:!!j.hasStarted,colorsLocked:!!(j.colorsLocked||j.hasStarted),missingSince:0,sig:''};
     cdWaitingStake=0;cdMatchStake=0;cdMatchSettled=true;cdLastStake=stake;cdLastWasReal=true;cdRealGuest=null;cdAiPet=null;cdRounds=rounds;cdCreateRounds=rounds;cdPlayerColors=[...jColors];cdCreateColors=[...jColors];cdAiColors=[...hColors];cdGameNo=cdJoined.gameNo;cdRoomPhase=cdJoined.finished?'done':'waiting';
     cdCancelAuto();cdCloseCreate();document.getElementById('cdLobby').classList.add('hidden');document.getElementById('cdWaitingPanel').classList.remove('hidden');
     cdPaintBoard(CD_DICE_IDLE);cdPaintMyColors();cdSetRoomHead();cdSyncRoom();
@@ -5520,6 +5523,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'3.62',date:'December 25, 2026',summary:'Fix Color Dice gem rake on guest wins and bank collect'},
   {version:'3.61',date:'December 25, 2026',summary:'Add shared site pool and owner bank from game profits'},
   {version:'3.60',date:'December 25, 2026',summary:'Label the target remove button on the upgrader'},
   {version:'3.59',date:'December 25, 2026',summary:'Remove the selected target pet on the upgrader'},
@@ -6465,13 +6469,13 @@ function cdOwnLiveEntry(){
    let canc=false;try{const a=JSON.parse(localStorage.getItem(CD_ACTION_KEY)||'null');if(a&&a.ownerTab===CD_TAB_ID&&a.action==='cancel'&&a.fromTab===cur.guest.tab&&Date.now()-(+a.ts||0)<5000)canc=true}catch(e){}
    if(!canc){guest=cur.guest;guestColors=Array.isArray(cur.guestColors)?cur.guestColors:[]}
   }
-  return {ownerTab:CD_TAB_ID,kind:'tab',status:'waiting',host,guest,guestColors,gemStake:cdWaitingPetItems.length===0,stake:cdWaitingStake,rounds:cdRounds,gameNo:cdGameNo,inviteCode:(document.getElementById('cdInviteCode')||{}).textContent||'',colors:[...cdPlayerColors],aiColors,startAt,round:0,you:0,ai:0,dice:[],petItems:cdWaitingPetItems.slice(),history:[],banner:starting?'Match starting':'Waiting for an opponent',roundLabel:starting?'MATCH STARTS IN':'Waiting for 1 player',updatedAt:Date.now()};
+  return {ownerTab:CD_TAB_ID,kind:'tab',status:'waiting',host,guest,guestColors,stake:cdWaitingStake,rounds:cdRounds,gameNo:cdGameNo,inviteCode:(document.getElementById('cdInviteCode')||{}).textContent||'',colors:[...cdPlayerColors],aiColors,startAt,round:0,you:0,ai:0,dice:[],petItems:cdWaitingPetItems.slice(),history:[],banner:starting?'Match starting':'Waiting for an opponent',roundLabel:starting?'MATCH STARTS IN':'Waiting for 1 player',updatedAt:Date.now()};
  }
  if(cdActiveMatch()){
   const dice=[...document.querySelectorAll('#cdDice .cd-die')].map(d=>CD_COLORS.find(c=>d.classList.contains(c))).filter(Boolean);
   const banner=document.getElementById('cdBanner'),rl=document.getElementById('cdRoundLabel'),tl=document.getElementById('cdTally');
   const guest=cdRealGuest?{name:cdRealGuest.name,avatar:cdRealGuest.avatar||'',ai:false,tab:cdRealGuest.tab}:{name:cdBotName(),avatar:'',ai:true,pet:cdAiPet?cdAiPet.id:'',petData:cdAiPet?cdPetData(cdAiPet):null};
-  return {ownerTab:CD_TAB_ID,kind:'tab',status:cdBusy?'rolling':'playing',host,guest,gemStake:!cdMatchPetStake,stake:cdMatchStake,rounds:cdRounds,gameNo:cdGameNo,colors:[...cdPlayerColors],aiColors:[...cdAiColors],round:cdRound,you:cdYou,ai:cdAi,dice:cdBusy?dice.slice(0,4):(dice.length===4?dice:(cdLastRound&&Array.isArray(cdLastRound.rolls)&&cdLastRound.rolls.length===4?cdLastRound.rolls.slice():['red','blue','green','yellow'])),petItems:(cdMatchPetStake&&cdMatchPetItems.length?cdMatchPetItems.slice():(cdLastPetItems||[]).slice()),history:[...cdHistory],roundLog:cdRoundLog.slice(-40),banner:banner?banner.textContent:'',roundLabel:rl?rl.textContent:'',tally:tl?tl.textContent:'',lastRound:cdLastRound?{round:cdLastRound.round,hostMatches:cdLastRound.hostMatches,guestMatches:cdLastRound.guestMatches,winner:cdLastRound.winner,hostScore:cdLastRound.hostScore||0,guestScore:cdLastRound.guestScore||0,rolls:(cdLastRound.rolls||[]).slice(),hostColors:(cdLastRound.hostColors||[]).slice(),guestColors:(cdLastRound.guestColors||[]).slice(),final:!!cdLastRound.final}:null,updatedAt:Date.now()};
+  return {ownerTab:CD_TAB_ID,kind:'tab',status:cdBusy?'rolling':'playing',host,guest,stake:cdMatchStake,rounds:cdRounds,gameNo:cdGameNo,colors:[...cdPlayerColors],aiColors:[...cdAiColors],round:cdRound,you:cdYou,ai:cdAi,dice:cdBusy?dice.slice(0,4):(dice.length===4?dice:(cdLastRound&&Array.isArray(cdLastRound.rolls)&&cdLastRound.rolls.length===4?cdLastRound.rolls.slice():['red','blue','green','yellow'])),petItems:(cdMatchPetStake&&cdMatchPetItems.length?cdMatchPetItems.slice():(cdLastPetItems||[]).slice()),history:[...cdHistory],roundLog:cdRoundLog.slice(-40),banner:banner?banner.textContent:'',roundLabel:rl?rl.textContent:'',tally:tl?tl.textContent:'',lastRound:cdLastRound?{round:cdLastRound.round,hostMatches:cdLastRound.hostMatches,guestMatches:cdLastRound.guestMatches,winner:cdLastRound.winner,hostScore:cdLastRound.hostScore||0,guestScore:cdLastRound.guestScore||0,rolls:(cdLastRound.rolls||[]).slice(),hostColors:(cdLastRound.hostColors||[]).slice(),guestColors:(cdLastRound.guestColors||[]).slice(),final:!!cdLastRound.final}:null,updatedAt:Date.now()};
  }
  return null;
 }
@@ -6962,7 +6966,7 @@ function cdJoinLive(key){
  st=cdReadLiveStore();e=st[key];
  if(!e||e.status!=='waiting'||e.guest){wallet+=stake;persist();return toast('That game is no longer open')}
  e.guest=guest;e.guestColors=gcols;e.updatedAt=Date.now();st[key]=e;cdWriteLiveStore(st);
- cdJoined={ownerTab:String(key),stake:stake,rounds:rounds,colors:gcols,guestName:gname,host:{name:hostName,avatar:(e.host&&e.host.avatar)||'',colors:hostColors},gameNo:e.gameNo||'00000',gemStake:e.gemStake!==false,startedAt:Date.now(),finished:false,hasStarted:false,colorsLocked:false,missingSince:0,sig:''};
+ cdJoined={ownerTab:String(key),stake:stake,rounds:rounds,colors:gcols,guestName:gname,host:{name:hostName,avatar:(e.host&&e.host.avatar)||'',colors:hostColors},gameNo:e.gameNo||'00000',startedAt:Date.now(),finished:false,hasStarted:false,colorsLocked:false,missingSince:0,sig:''};
  cdGuestOppItems=pkNormSnap((e&&e.petItems)||[]);cdLastPetItems=[];cdPlayerColors=[...gcols];cdCreateColors=[...gcols];cdCreateRounds=rounds;cdRounds=rounds;cdAiColors=[...hostColors];cdAiPet=null;cdWaitingStake=0;cdMatchStake=0;cdMatchSettled=true;cdLastStake=stake;cdGameNo=cdJoined.gameNo;cdRoomPhase='waiting';cdLastWasReal=true;
  const codeEl=document.getElementById('cdInviteCode');if(codeEl)codeEl.textContent=e.inviteCode||('DICE-'+String(cdGameNo).slice(-4));
  cdCancelAuto();cdCloseCreate();
@@ -6996,7 +7000,7 @@ function cdGuestRender(e,force){
   if(Array.isArray(e.aiColors)&&e.aiColors.length){const gc=e.aiColors.filter(c=>CD_COLORS.includes(c)).slice(0,2);if(gc.length)j.colors=gc}
   if(counting||active){j.colorsLocked=true;try{cdPersistGuestPending()}catch(x){}}
  }
- if(e.gameNo)j.gameNo=String(e.gameNo);if(e.rounds)j.rounds=Math.max(1,Math.min(3,+e.rounds||j.rounds));if(e.gemStake!==undefined)j.gemStake=e.gemStake!==false;
+ if(e.gameNo)j.gameNo=String(e.gameNo);if(e.rounds)j.rounds=Math.max(1,Math.min(3,+e.rounds||j.rounds));
  cdPlayerColors=[...j.colors];cdAiColors=[...j.host.colors];cdRounds=j.rounds;cdGameNo=j.gameNo;
  if(active){cdCountdownStop();cdRoomPhase='playing';if(!j.hasStarted){j.hasStarted=true;cdPersistGuestPending()}}
  else if(counting){j.missingSince=0;cdRoomPhase='starting'}
@@ -7047,8 +7051,8 @@ function cdGuestFinish(res,force){
  const j=cdJoined;if(!j||(j.finished&&!force))return;
  if(force)j.sig='';
  j.finished=true;j.result=res;j.missingSince=0;
- const rawPot=Math.max(0,+res.pot||0),gemStake=j.gemStake!==false,rake=gemStake&&rawPot>0?gameRake5(rawPot):0,netPot=rawPot-rake;
- if(!j.paid){j.paid=true;if(!res.hostWin){try{wallet+=netPot;persist()}catch(e){}try{gameReport('dice',Math.max(0,+j.stake||0),rawPot,{mode:gemStake?'gems':'pets'})}catch(e){}if(res.synthetic){try{localStorage.setItem('bloxyCdForfeitPaidV1:'+j.ownerTab+':'+String(j.gameNo||''),'1')}catch(e){}}}}
+ const rawPot=Math.max(0,+res.pot||0),rake=rawPot>0?gameRake5(rawPot):0,netPot=rawPot-rake;
+ if(!j.paid){j.paid=true;if(!res.hostWin){try{wallet+=netPot;persist()}catch(e){}try{gameReport('dice',Math.max(0,+j.stake||0),rawPot,{mode:'gems'})}catch(e){}if(res.synthetic){try{localStorage.setItem('bloxyCdForfeitPaidV1:'+j.ownerTab+':'+String(j.gameNo||''),'1')}catch(e){}}}}
  cdPersistGuestPending();
  try{const all=JSON.parse(localStorage.getItem(CD_RESULT_KEY)||'{}')||{};if(all[CD_TAB_ID]&&all[CD_TAB_ID].ownerTab===j.ownerTab){delete all[CD_TAB_ID];localStorage.setItem(CD_RESULT_KEY,JSON.stringify(all))}}catch(e){}
  const guestWon=!res.hostWin,gs=Math.max(0,+res.guestScore||0),hs=Math.max(0,+res.hostScore||0);
