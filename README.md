@@ -10,8 +10,8 @@ This repo is the live site. A push to `main` deploys the Worker `bloxyturn` to C
 
 | File | What it is |
 | --- | --- |
-| `bloxyunbox.html` | The whole site page: UI, styles, games, wallet, chat, Roblox sign-in lock and changelog (v2.5) |
-| `bloxyunbox-site-src/worker.js` | Cloudflare Worker: shared chat, owner list, Roblox verification sessions, pins, giveaways, test gems, shared wallet, creator codes and bot API (v2.5) |
+| `bloxyunbox.html` | The whole site page: UI, styles, games, wallet, chat, Roblox sign-in lock and changelog (v3.46) |
+| `bloxyunbox-site-src/worker.js` | Cloudflare Worker: shared chat, owner list, Roblox verification sessions, pins, giveaways, test gems, shared wallet, creator codes and bot API (v3.46) |
 | `bloxyunbox-site-src/build.mjs` | Checks that the page, the worker and the changelog show the same version, then copies the page to `bloxyunbox-site-src/assets/index.html` |
 | `bloxyunbox-site-src/manifest.json` | Freebuff Sites deploy manifest: Worker entrypoint plus static assets with single-page-app fallback |
 | `wrangler.toml` | Cloudflare Worker config for the GitHub Actions deploy: Worker `bloxyturn`, static assets, single-page-app fallback |
@@ -19,6 +19,7 @@ This repo is the live site. A push to `main` deploys the Worker `bloxyturn` to C
 | `bots/README.md` | Bot setup: secrets, config and first-run checklist |
 | `test/harness.mjs` | Local test of the wallet, bot API and verification routes against an in-memory database |
 | `test/client-logic.mjs` | Local test of the page wallet and level code against the real worker |
+| `test/v346.mjs` | Local test for v3.46: level curve, creator codes and photos, Call a bot on both games |
 
 ## Build
 

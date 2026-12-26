@@ -1,4 +1,4 @@
-const SITE_VERSION='3.32';
+const SITE_VERSION='3.46';
 const BUILTIN_OWNERS = ['PIZZABOT_123'];
 const OWNER_MAX = 100;
 const TESTER_MAX = 100;
@@ -3496,6 +3496,37 @@ async function robloxAvatar(id) {
   return botAvatarCache.url;
 }
 
+/* Roblox headshot by user id, cached per id for an hour. The affiliate board
+   asks for this so it does not depend on the public CORS proxies. */
+const avatarCache = new Map();
+async function robloxAvatarById(id) {
+  const key = String(id == null ? '' : id).trim();
+  if (!/^\d+$/.test(key)) return null;
+  const now = Date.now();
+  const hit = avatarCache.get(key);
+  if (hit && now - hit.at < 3600000) return hit.url || null;
+  try {
+    const u = 'https://thumbnails.roblox.com/v1/users/avatar-headshot?userIds=' + encodeURIComponent(key) + '&size=150x150&format=Png&isCircular=true';
+    const d = await robloxJson(u);
+    const first = d && Array.isArray(d.data) ? d.data[0] : null;
+    if (first && first.imageUrl) {
+      if (avatarCache.size > 500) avatarCache.delete(avatarCache.keys().next().value);
+      avatarCache.set(key, { at: now, url: String(first.imageUrl) });
+      return String(first.imageUrl);
+    }
+  } catch (error) {}
+  if (avatarCache.size > 500) avatarCache.delete(avatarCache.keys().next().value);
+  avatarCache.set(key, { at: now, url: '' });
+  return null;
+}
+
+async function handleAvatar(request, env, url) {
+  const id = String(url.searchParams.get('id') || '').trim();
+  if (!/^\d+$/.test(id)) return json({ ok: false, error: 'bad_id' }, 400);
+  const avatar = await robloxAvatarById(id);
+  return json({ ok: true, id, url: avatar || '' }, 200, { 'Cache-Control': 'public, max-age=3600' });
+}
+
 async function handleBotListWithProfile(env) {
   const res = await handleBotList(env);
   try {
@@ -3713,6 +3744,24 @@ const AFFILIATE_CODE_RE = /^[A-Z0-9_]{3,16}$/;
 const AFFILIATE_BOARD_MAX = 15;
 const AFFILIATE_EVENT_KEEP_MS = 14 * 24 * 60 * 60 * 1000;
 const AFFILIATE_MAX_WAGER = 1e15;
+/* ---- level curve: identical to LEVEL_STEP in bloxyunbox.html ----
+   Level n to n+1 needs n x LEVEL_STEP wagered. 3x easier than the old 425M. */
+const LEVEL_MAX = 200;
+const LEVEL_STEP = Math.round(425e6 / 3);
+function levelTotalWagered(lv) {
+  const n = Math.max(1, Math.min(LEVEL_MAX, Math.floor(Number(lv) || 1)));
+  return n <= 1 ? 0 : LEVEL_STEP * (n - 1) * n / 2;
+}
+function levelFromWagered(total) {
+  const sum = Math.max(0, walletInt(total));
+  let lv = 1;
+  while (lv < LEVEL_MAX && sum >= levelTotalWagered(lv + 1)) lv += 1;
+  const base = levelTotalWagered(lv), next = lv >= LEVEL_MAX ? 0 : levelTotalWagered(lv + 1);
+  const need = next ? next - base : 0;
+  const rest = next ? Math.max(0, sum - base) : 0;
+  return { lv, rest, need, pct: next ? Math.min(100, Math.floor(rest / need * 100)) : 100, maxed: lv >= LEVEL_MAX };
+}
+
 let affiliatesSchemaReady = false;
 
 async function ensureAffiliatesSchema(env) {
@@ -3724,6 +3773,7 @@ async function ensureAffiliatesSchema(env) {
     env.DB.prepare('CREATE TABLE IF NOT EXISTS affiliate_events (id TEXT PRIMARY KEY, roblox_id TEXT NOT NULL, code TEXT NOT NULL, amount INTEGER NOT NULL DEFAULT 0, cut INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL)'),
     env.DB.prepare('CREATE INDEX IF NOT EXISTS affiliate_supporters_code ON affiliate_supporters (code)'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS affiliate_counted (roblox_id TEXT PRIMARY KEY, code TEXT NOT NULL, amount INTEGER NOT NULL DEFAULT 0)'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS site_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)'),
   ];
   if (typeof env.DB.batch === 'function') await env.DB.batch(stmts);
   else for (const s of stmts) await s.run();
@@ -3737,10 +3787,14 @@ function affNormCode(value) {
 function affiliateRow(row, session) {
   if (!row) return null;
   const earned = walletInt(row.earned), claimed = walletInt(row.claimed);
+  /* Level always comes from the creator's own wagered, so the 3x easier curve
+     applies to codes that were created before the change. */
+  const ownerWagered = row.owner_wagered == null ? null : walletInt(row.owner_wagered);
   return {
     code: String(row.code || ''),
     creator: String(row.creator || ''),
-    lv: walletInt(row.lv) || 1,
+    roblox_id: String(row.roblox_id || ''),
+    lv: ownerWagered == null ? (walletInt(row.lv) || 1) : levelFromWagered(ownerWagered).lv,
     players: walletInt(row.players),
     wagered: walletInt(row.wagered),
     earned,
@@ -3750,36 +3804,53 @@ function affiliateRow(row, session) {
   };
 }
 
+const AFFILIATE_CUT = 0.01;
+/* How much wagering can earn a creator, measured against what the supporter really
+   deposited. 1x (the old rule) stopped paying out as soon as a player wagered past
+   their deposit, which is why codes looked dead. 20x plus a 100M floor for players
+   who never deposited keeps the payout honest without letting a fake wagered total
+   farm gems. */
+const AFFILIATE_WAGER_CAP_MULT = 20;
+const AFFILIATE_WAGER_CAP_FLOOR = 100e6;
+
+/* 1% of every wager a supporter makes. The cut is worked out on the running total
+   so small wagers are not lost to rounding, and the counted total only ever moves
+   forward, so a repeat sync can never pay twice. */
 async function affiliateCreditWager(env, robloxId, delta, deposited) {
-  if (!(delta > 0) || !(deposited > 0)) return 0;
+  if (!(delta > 0)) return 0;
   await ensureAffiliatesSchema(env);
   const sup = await env.DB.prepare('SELECT code FROM affiliate_supporters WHERE roblox_id = ?').bind(String(robloxId)).first();
   if (!sup) return 0;
   const owner = await env.DB.prepare('SELECT code, roblox_id FROM affiliates WHERE code = ?').bind(String(sup.code)).first();
   if (!owner || String(owner.roblox_id) === String(robloxId)) return 0;
-  const maxCount = Math.min(1e15, Math.max(0, walletInt(deposited)));
+  const cap = Math.min(1e15, Math.max(AFFILIATE_WAGER_CAP_FLOOR, walletInt(deposited) * AFFILIATE_WAGER_CAP_MULT));
   const cur = await env.DB.prepare('SELECT amount FROM affiliate_counted WHERE roblox_id = ?').bind(String(robloxId)).first();
-  const room = Math.max(0, maxCount - walletInt(cur && cur.amount));
-  const countedDelta = Math.min(delta, room);
-  if (!(countedDelta > 0)) return 0;
+  const before = walletInt(cur && cur.amount);
+  const after = Math.min(cap, before + delta);
+  const added = after - before;
+  if (!(added > 0)) return 0;
+  const cut = Math.max(0, Math.floor(after * AFFILIATE_CUT) - Math.floor(before * AFFILIATE_CUT));
   const counted = await env.DB.prepare(
-    'INSERT INTO affiliate_counted (roblox_id, code, amount) VALUES (?, ?, ?) ON CONFLICT(roblox_id) DO UPDATE SET amount = amount + excluded.amount, code = excluded.code WHERE affiliate_counted.amount + excluded.amount <= ?'
-  ).bind(String(robloxId), String(owner.code), countedDelta, maxCount).run();
+    'INSERT INTO affiliate_counted (roblox_id, code, amount) VALUES (?, ?, ?) ON CONFLICT(roblox_id) DO UPDATE SET amount = excluded.amount, code = excluded.code WHERE affiliate_counted.amount < excluded.amount'
+  ).bind(String(robloxId), String(owner.code), after).run();
   if (!walletChanges(counted)) return 0;
-  const cut = Math.floor(countedDelta * 0.01);
-  if (!(cut > 0)) return 0;
   const pi = await env.DB.prepare('INSERT OR IGNORE INTO affiliate_players (code, roblox_id, created_at) VALUES (?, ?, ?)').bind(String(owner.code), String(robloxId), Date.now()).run();
   const first = walletChanges(pi) ? 1 : 0;
-  await env.DB.prepare('UPDATE affiliates SET wagered = wagered + ?, earned = earned + ?, players = players + ? WHERE code = ?').bind(countedDelta, cut, first, String(owner.code)).run();
+  await env.DB.prepare('UPDATE affiliates SET wagered = wagered + ?, earned = earned + ?, players = players + ? WHERE code = ?').bind(added, cut, first, String(owner.code)).run();
   return cut;
 }
 
 async function affiliateState(env, session) {
-  const rows = await env.DB.prepare('SELECT code, roblox_id, creator, lv, players, wagered, earned, claimed FROM affiliates ORDER BY earned DESC, wagered DESC, created_at ASC LIMIT ?').bind(AFFILIATE_BOARD_MAX).all();
+  const boardSql = 'SELECT a.code, a.roblox_id, a.creator, a.lv, a.players, a.wagered, a.earned, a.claimed, w.wagered AS owner_wagered'
+    + ' FROM affiliates a LEFT JOIN wallet_users w ON w.roblox_id = a.roblox_id'
+    + ' ORDER BY a.earned DESC, a.wagered DESC, a.created_at ASC LIMIT ?';
+  const rows = await env.DB.prepare(boardSql).bind(AFFILIATE_BOARD_MAX).all();
   const board = (rows.results || []).map((r) => affiliateRow(r, session));
   let me = null, supported = null;
   if (session) {
-    const own = await env.DB.prepare('SELECT code, roblox_id, creator, lv, players, wagered, earned, claimed FROM affiliates WHERE roblox_id = ?').bind(session.id).first();
+    const ownSql = 'SELECT a.code, a.roblox_id, a.creator, a.lv, a.players, a.wagered, a.earned, a.claimed, w.wagered AS owner_wagered'
+      + ' FROM affiliates a LEFT JOIN wallet_users w ON w.roblox_id = a.roblox_id WHERE a.roblox_id = ?';
+    const own = await env.DB.prepare(ownSql).bind(session.id).first();
     me = affiliateRow(own, session);
     const sup = await env.DB.prepare('SELECT a.code, a.creator FROM affiliate_supporters s JOIN affiliates a ON a.code = s.code WHERE s.roblox_id = ?').bind(session.id).first();
     if (sup) supported = { code: String(sup.code), creator: String(sup.creator) };
@@ -3787,17 +3858,41 @@ async function affiliateState(env, session) {
   return { ok: true, shared: true, verified: !!session, board, me, supported };
 }
 
+let affLevelsReady = false;
+
+/* The stored lv column was frozen when a code was made, under the old curve.
+   Rewrite it once from each creator's own wagered so the column matches what
+   the 3x easier curve says. Nothing else on the row is touched. */
+async function ensureAffiliateLevels(env) {
+  if (affLevelsReady) return;
+  try {
+    const done = await env.DB.prepare("SELECT value FROM site_meta WHERE key = 'affiliate_levels_v346'").first();
+    if (!done) {
+      const rows = await env.DB.prepare('SELECT a.code, a.lv, w.wagered AS owner_wagered FROM affiliates a LEFT JOIN wallet_users w ON w.roblox_id = a.roblox_id').all();
+      for (const row of rows.results || []) {
+        const lv = levelFromWagered(walletInt(row.owner_wagered)).lv;
+        if (walletInt(row.lv) === lv) continue;
+        await env.DB.prepare('UPDATE affiliates SET lv = ? WHERE code = ?').bind(lv, String(row.code)).run();
+      }
+      await env.DB.prepare("INSERT INTO site_meta (key, value) VALUES ('affiliate_levels_v346', '1') ON CONFLICT(key) DO UPDATE SET value = excluded.value").run();
+    }
+    affLevelsReady = true;
+  } catch (error) {}
+}
+
 async function handleAffiliates(request, env, url) {
   if (!env.DB) return json({ ok: false, error: 'affiliates_not_configured', message: 'Creator codes are not available right now.' }, 503);
   try {
     await ensureAffiliatesSchema(env);
+    await ensureAffiliateLevels(env);
     const readOpt = async () => { try { return await readSession(env, request); } catch (error) { return null; } };
     if (request.method === 'GET') {
       const code = affNormCode(url.searchParams.get('code'));
       if (code) {
-        const row = await env.DB.prepare('SELECT code, creator, lv, players, wagered, earned FROM affiliates WHERE code = ?').bind(code).first();
+        const row = await env.DB.prepare('SELECT a.code, a.roblox_id, a.creator, a.lv, a.players, a.wagered, a.earned, w.wagered AS owner_wagered FROM affiliates a LEFT JOIN wallet_users w ON w.roblox_id = a.roblox_id WHERE a.code = ?').bind(code).first();
         if (!row) return json({ ok: false, error: 'code_not_found', message: 'Affiliate code not found.' }, 404);
-        return json({ ok: true, shared: true, code: { code: String(row.code), creator: String(row.creator), lv: walletInt(row.lv) || 1, players: walletInt(row.players), wagered: walletInt(row.wagered), earned: walletInt(row.earned) } });
+        const card = affiliateRow(row, null);
+        return json({ ok: true, shared: true, code: { code: card.code, roblox_id: card.roblox_id, creator: card.creator, lv: card.lv, players: card.players, wagered: card.wagered, earned: card.earned } });
       }
       const session = request.headers.get('Authorization') ? await readOpt() : null;
       return json(await affiliateState(env, session));
@@ -4024,6 +4119,7 @@ export default {
     if (url.pathname === '/api/affiliates') {
       return handleAffiliates(request, env, url);
     }
+    if (url.pathname === '/api/avatar') return await handleAvatar(request, env, url);
     if (url.pathname === '/api/profile') return await handleProfile(request, env, url);
     if (url.pathname === '/api/promo') return await handlePromo(request, env, url);
     if (url.pathname === '/api/bank') return await handleBank(request, env, url);

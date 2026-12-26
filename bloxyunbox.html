@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.32"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.46"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -2164,6 +2164,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
         <div class="cdx-banner cdd-banner hidden" id="cdBanner"></div>
         <div class="cd-sr" id="cdAnnounce" role="status" aria-live="polite" aria-atomic="true"></div>
         <div class="cdx-stake" id="cdWaitingStake">Game amount: 10M gems</div>
+        <button type="button" class="cd-coral-btn cdx-callbot" id="cdCallBotBtn" onclick="cdCallBot()">Call a bot</button>
         <div class="cdx-tally hidden" id="cdTally"></div>
       </div>
       <div class="cdd-side cdd-opp cdx-side cdx-opp" aria-label="Opponent status">
@@ -2597,7 +2598,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.32</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.46</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -2809,9 +2810,13 @@ document.addEventListener('DOMContentLoaded',renderFeed);
 document.addEventListener('click',e=>{if(e.target.closest('.chip,.tab,.mine-counts button,.bet-row button,.mine-multi,.gc,.gamecard'))SFX.click()});
 document.addEventListener('input',e=>{if(e.target.matches('input[type=range]'))SFX.tick()});
 
-/* ---- level / xp: level 1 = 0 wagered. Level n to n+1 needs n x 425M wagered (1 to 2 = 425M, 2 to 3 = 850M, 3 to 4 = 1.275B, ..., 199 to 200 = 84.575B); max level 200 ---- */
+/* ---- level / xp: level 1 = 0 wagered. Level n to n+1 needs n x LEVEL_STEP wagered.
+   LEVEL_STEP is 425M / 3, so every level is 3x easier than before (1 to 2 = 141.67M,
+   2 to 3 = 283.33M, ..., 199 to 200 = 28.19B); max level 200. The level and the xp
+   bar are both read from the wagered total, so nobody loses progress: everyone keeps
+   their wagered and lands on the level that total now earns. ---- */
 let wagered=+(localStorage.wagered||0);if(!Number.isFinite(wagered)||wagered<0)wagered=0;
-const LEVEL_MAX=200,LEVEL_STEP=425e6;
+const LEVEL_MAX=200,LEVEL_STEP=Math.round(425e6/3);
 const levelNeed=lv=>LEVEL_STEP*lv; /* wagered needed to go from level lv to lv+1: 425M for level 1, 850M for level 2, ... */
 const levelTotal=lv=>lv<=1?0:LEVEL_STEP*(lv-1)*lv/2; /* total wagered needed to reach level lv */
 function levelFromTotal(total){
@@ -4799,6 +4804,7 @@ function cdRefreshIdentity(){
   cdRenderRecent();
   if(typeof cdRenderLive==='function')cdRenderLive();
   if(typeof cdRenderWatch==='function')cdRenderWatch();
+  try{if(typeof cdSyncCallBotBtn==='function')cdSyncCallBotBtn()}catch(e){}
 }
 function cdPendingKey(){return CD_PENDING_KEY+':'+CD_TAB_ID}
 function cdClearPending(){
@@ -5733,6 +5739,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'3.46',date:'December 26, 2026',summary:'Levels 3x easier, creator photos, Call a bot on dice'},
   {version:'3.32',date:'December 26, 2026',summary:'Online counter and a Call a bot button on coinflip'},
   {version:'3.31',date:'December 25, 2026',summary:'Recent games shows every player, not just yours'},
   {version:'3.30',date:'December 25, 2026',summary:'Deposits priced from live PS99 RAP, gems credited 1:1'},
@@ -6517,6 +6524,49 @@ document.addEventListener('keydown',e=>{
 });
 
 /* ===== Creator codes / affiliates ===== */
+/* Creator photos: reuse the leaderboard photo cache (lbAvGet/lbThumbBatch) and fall
+   back to the Worker's own /api/avatar for ids the proxy cannot reach, so every row
+   shows the creator's real Roblox headshot instead of a letter. */
+const AFF_AV_KEY='bloxyAffAvatarsV1';
+let AFF_AV={},AFF_AV_BUSY=false;
+try{const raw=JSON.parse(localStorage.getItem(AFF_AV_KEY)||'{}');if(raw&&typeof raw==='object'&&!Array.isArray(raw))AFF_AV=raw}catch(e){AFF_AV={}}
+function affAvatarFresh(id){const hit=AFF_AV[String(id||'')];return !!hit&&Date.now()-(+hit.at||0)<86400000}
+function affAvatarUrl(row){
+ const id=String((row&&row.roblox_id)||'');
+ if(row&&row.mine){const u=typeof rbxGet==='function'?rbxGet():null;if(u&&u.avatar)return String(u.avatar)}
+ if(id&&typeof lbAvGet==='function'){const c=lbAvGet(id);if(c&&c.a)return String(c.a)}
+ const hit=id?AFF_AV[id]:null;
+ return hit&&hit.url?String(hit.url):'';
+}
+function affAvatarResolved(id){
+ id=String(id||'');if(!id)return true;
+ if(typeof lbAvGet==='function'){const c=lbAvGet(id);if(c&&c.a)return true}
+ return affAvatarFresh(id);
+}
+function affAvatarFetch(rows){
+ if(AFF_AV_BUSY)return;
+ const need=[];
+ for(const r of rows||[]){const id=String((r&&r.roblox_id)||'');if(!id||affAvatarResolved(id)||need.indexOf(id)>=0)continue;need.push(id);if(need.length>=25)break}
+ if(!need.length)return;
+ AFF_AV_BUSY=true;
+ const batch=(typeof lbThumbBatch==='function')?lbThumbBatch('avatar-headshot',need.slice(0,25),'150x150').catch(()=>({})):Promise.resolve({});
+ batch.then(m=>{
+  const left=[];
+  for(const id of need){
+   const u=(m&&m[id])||'';
+   if(u){if(typeof lbAvSave==='function')lbAvSave(id,u,'');AFF_AV[id]={url:String(u),at:Date.now()}}
+   else left.push(id);
+  }
+  try{if(typeof lbAvPersist==='function')lbAvPersist()}catch(e){}
+  return Promise.all(left.slice(0,12).map(id=>fetch('/api/avatar?id='+encodeURIComponent(id),{cache:'force-cache',headers:{'Accept':'application/json'}})
+   .then(r=>r.json().catch(()=>null)).then(d=>{AFF_AV[id]={url:(d&&d.ok&&d.url)?String(d.url):'',at:Date.now()}})
+   .catch(()=>{AFF_AV[id]={url:'',at:Date.now()}})));
+ }).then(()=>{
+  AFF_AV_BUSY=false;
+  try{localStorage.setItem(AFF_AV_KEY,JSON.stringify(AFF_AV))}catch(e){}
+  paintAffiliates._sig='';try{paintAffiliates()}catch(e){}
+ }).catch(()=>{AFF_AV_BUSY=false});
+}
 const AFF_KEY='bloxyAffiliateV1',AFF_QUEUE_KEY='bloxyAffQueueV1',AFF_PENDING_KEY='bloxyAffPendingCode';
 let AFF_LIVE=false,AFF_STATE=null,AFF_REFRESHING=false,AFF_REFRESH_AT=0,AFF_FLUSHING=false,AFF_OFFLINE=false,AFF_APPLYING=false,AFF_MSG=null,AFF_TXT={create:null,supp:null};
 function affNorm(c){return String(c||'').trim().toUpperCase()}
@@ -6558,6 +6608,22 @@ function affApi(path,opts){
  return fetch(path,{method:o.method||'GET',headers:headers,cache:'no-store',body:o.body?JSON.stringify(o.body):undefined})
   .then(r=>r.json().catch(()=>({})).then(j=>{if(!r.ok||j.ok===false){const e=new Error(j.message||j.error||('HTTP '+r.status));e.code=j.error;throw e}return j}));
 }
+/* If the support call could not reach the Worker (dead session, offline), the
+   choice is kept here and re-sent as soon as a verified session works again, so a
+   creator does not lose a supporter who used their link. */
+const AFF_RETRY_KEY='bloxyAffSupportRetry';
+function affRetrySet(code){try{const v=affNorm(code);if(v)localStorage.setItem(AFF_RETRY_KEY,v);else localStorage.removeItem(AFF_RETRY_KEY)}catch(e){}}
+function affRetryCode(){try{return affNorm(localStorage.getItem(AFF_RETRY_KEY)||'')}catch(e){return''}}
+function affRetryFlush(){
+ const code=affRetryCode();if(!code)return;
+ const tok=affToken();if(!tok)return;
+ if(AFF_LIVE&&AFF_STATE&&AFF_STATE.supported&&affNorm(AFF_STATE.supported.code)===code){affRetrySet('');return}
+ affApi('/api/affiliates',{method:'POST',token:tok,body:{action:'support',code}}).then(r=>{
+  affRetrySet('');affApplyState(r);paintAffiliates();
+ }).catch(e=>{
+  if(e&&e.code&&(e.code==='code_not_found'||e.code==='self_support'||e.code==='bad_code'||e.code==='code_taken'))affRetrySet('');
+ });
+}
 function affStorePending(code){try{if(code)localStorage.setItem(AFF_PENDING_KEY,code);else localStorage.removeItem(AFF_PENDING_KEY)}catch(e){}}
 function affPendingCode(){try{return affNorm(localStorage.getItem(AFF_PENDING_KEY)||'')}catch(e){return''}}
 function affCleanUrl(){try{const u=new URL(location.href);if(u.searchParams.has('code')||u.searchParams.has('aff')){u.searchParams.delete('code');u.searchParams.delete('aff');history.replaceState(null,'',u.pathname+u.search+u.hash)}}catch(e){}}
@@ -6573,7 +6639,7 @@ function affRefresh(force){
  const now=Date.now();
  if(AFF_REFRESHING||(!force&&now-AFF_REFRESH_AT<1500))return Promise.resolve(false);
  AFF_REFRESHING=true;AFF_REFRESH_AT=now;
- return affApi('/api/affiliates').then(r=>{AFF_REFRESHING=false;if(r&&r.verified===false){AFF_OFFLINE=false;if(AFF_LIVE||AFF_STATE){AFF_LIVE=false;AFF_STATE=null}paintAffiliates();return false}affApplyState(r);affFlushWagers();paintAffiliates();return true})
+  affApi('/api/affiliates').then(r=>{AFF_REFRESHING=false;if(r&&r.verified===false){AFF_OFFLINE=false;if(AFF_LIVE||AFF_STATE){AFF_LIVE=false;AFF_STATE=null}paintAffiliates();return false}affApplyState(r);affFlushWagers();try{affRetryFlush()}catch(e){}paintAffiliates();return true})
   .catch(e=>{AFF_REFRESHING=false;if(e&&e.code==='affiliates_not_configured'){AFF_OFFLINE=true;AFF_LIVE=false;AFF_STATE=null;paintAffiliates();affFlushWagers()}return false});
 }
 function affView(){
@@ -6638,7 +6704,7 @@ function affLocalSetSupport(code,say){
  if(!owner){say('Creator code not found.',false);SFX.error();return}
  if(owner.mine){say('You cannot support your own code from this tab.',false);SFX.error();return}
  if(affSupportedCodeLocal()===code){say('You already support '+code+'.',true);return}
- affSessionSet(code);st.supported=code;affSave(st);
+ affSessionSet(code);st.supported=code;affSave(st);affRetrySet(code);
  say('You now support '+code+'. 1% of every wager you make goes to '+owner.creator+'.',true);
  paintAffiliates();SFX.join();toast('You now support '+code+' by '+owner.creator);
 }
@@ -6730,7 +6796,7 @@ function affApplyPending(){
   const st=affRead(),owner=affFindOwner(code,st);
   if(!owner){affCleanUrl();setTimeout(()=>toast('Affiliate code not found: '+code),350);return}
   if(owner.mine&&affOwnerTab()===CD_TAB_ID){setTimeout(()=>toast('You cannot support your own code from this tab.'),350);return}
-  affSessionSet(code);st.supported=code;affSave(st);
+  affSessionSet(code);st.supported=code;affSave(st);affRetrySet(code);
   AFF_TXT.supp={t:'You now support '+code+'. 1% of every wager you make goes to '+owner.creator+'.',ok:true};
   affCleanUrl();setTimeout(()=>toast('You now support '+code+' by '+owner.creator),350);
   paintAffiliates();
@@ -6761,7 +6827,7 @@ function paintAffiliates(){
  const cl=document.getElementById('affCopyLinkBtn');if(cl){cl.disabled=!v.myCode;cl.title=v.myCode?'Copy your affiliate link':'Create your code first'}
  const flash=AFF_MSG&&AFF_MSG.until>Date.now()&&affNorm(AFF_MSG.code)===affNorm(v.myCode)?AFF_MSG:null;
  const createTxt=flash?{t:flash.t,ok:true}:AFF_TXT.create,suppTxt=AFF_TXT.supp;
- const sig=JSON.stringify([v.live,v.myCode,my?[my.players,my.wagered,my.earned,my.claimed,my.creator]:null,gp,supOwner?[supOwner.code,supOwner.creator,supOwner.mine]:null,createTxt?[createTxt.t,createTxt.ok]:null,suppTxt?[suppTxt.t,suppTxt.ok]:null,v.rows.map(r=>[r.code,r.players,r.wagered,r.earned,r.creator,r.lv,r.mine])]);
+ const sig=JSON.stringify([v.live,v.myCode,my?[my.players,my.wagered,my.earned,my.claimed,my.creator]:null,gp,supOwner?[supOwner.code,supOwner.creator,supOwner.mine]:null,createTxt?[createTxt.t,createTxt.ok]:null,suppTxt?[suppTxt.t,suppTxt.ok]:null,v.rows.map(r=>[r.code,r.players,r.wagered,r.earned,r.creator,r.lv,r.mine,affAvatarUrl(r)])]);
  if(paintAffiliates._sig===sig)return;paintAffiliates._sig=sig;
  const act=document.activeElement,actId=act&&act.id?String(act.id):'',keep={};
  ['affCodeInput','affSupportInput'].forEach(id=>{const el=document.getElementById(id);if(el)keep[id]={v:el.value,s:el.selectionStart,e:el.selectionEnd}});
@@ -6798,7 +6864,8 @@ function paintAffiliates(){
   const rows=v.rows.slice().sort((a,b)=>(+b.earned||0)-(+a.earned||0)||(+b.wagered||0)-(+a.wagered||0)).slice(0,15);
   board.innerHTML='<div class="aff-board-head"><h3>'+IC('trophy')+' Top creator codes</h3><span>Ranked by gems earned via affiliate codes</span></div>'+
    '<div class="aff-table-head"><span>#</span><span>CODE</span><span>CREATOR</span><span>PLAYERS</span><span class="aff-col-wagered">WAGERED</span><span>EARNED</span></div>'+
-   (rows.length?rows.map((r,i)=>'<div class="aff-row'+(r.mine?' mine':'')+'"><span class="aff-rank'+(i<3?' r'+(i+1):'')+'">'+(i+1)+'</span><span class="aff-row-code" title="'+extEsc(r.code)+'">'+extEsc(r.code)+'</span><span class="aff-row-creator">'+extAvatarHtml(r.creator,r.mine&&u&&u.avatar?u.avatar:'','aff-av')+'<span style="min-width:0"><b>'+extEsc(r.creator)+(r.mine?' <em>YOU</em>':'')+'</b><small>Level '+extEsc(r.lv||'—')+'</small></span></span><span class="aff-row-players">'+Math.max(0,Math.floor(+r.players||0))+'</span><span class="aff-row-wagered aff-col-wagered">'+GEM+' '+extShort(r.wagered||0)+'</span><span class="aff-row-earned">'+GEM+' '+extShort(r.earned||0)+'</span></div>').join(''):'<div class="aff-empty">No creator codes yet. Create your code to be the first on the board.</div>');
+   (rows.length?rows.map((r,i)=>'<div class="aff-row'+(r.mine?' mine':'')+'"><span class="aff-rank'+(i<3?' r'+(i+1):'')+'">'+(i+1)+'</span><span class="aff-row-code" title="'+extEsc(r.code)+'">'+extEsc(r.code)+'</span><span class="aff-row-creator">'+extAvatarHtml(r.creator,affAvatarUrl(r),'aff-av')+'<span style="min-width:0"><b>'+extEsc(r.creator)+(r.mine?' <em>YOU</em>':'')+'</b><small>Level '+extEsc(r.lv||'—')+'</small></span></span><span class="aff-row-players">'+Math.max(0,Math.floor(+r.players||0))+'</span><span class="aff-row-wagered aff-col-wagered">'+GEM+' '+extShort(r.wagered||0)+'</span><span class="aff-row-earned">'+GEM+' '+extShort(r.earned||0)+'</span></div>').join(''):'<div class="aff-empty">No creator codes yet. Create your code to be the first on the board.</div>');
+  try{affAvatarFetch(rows)}catch(e){}
  }
 }
 
@@ -7210,6 +7277,45 @@ function cdPublishResult(winner,stake,pot){
   all[g.tab]={ownerTab:CD_TAB_ID,guestTab:g.tab,hostWin:winner==='host',gameNo:cdGameNo,rounds:cdRounds,hostScore:cdYou,guestScore:cdAi,dice:diceFinal,history:cdHistory.slice(),roundLog:cdRoundLog.slice(),finalRound:cdRound,stake:Math.floor(+stake||0),pot:Math.floor(+pot||0),ts:now};
   localStorage.setItem(CD_RESULT_KEY,JSON.stringify(all));
  }catch(e){}
+}
+/* Seat a random bot in the waiting room and start the match. The stake and the
+   rounds are the ones already set for the room, so nothing is charged twice. */
+function cdCallBot(){
+ if(typeof rbxNeedVerify==='function'&&rbxNeedVerify())return;
+ if(cdJoined||cdRealGuest||cdActiveMatch())return;
+ if(cdRoomPhase==='starting'||cdRoomPhase==='playing')return;
+ if(!(cdWaitingStake>0))return toast('Set a game amount first');
+ const pet=cdPickPet();
+ cdAiPet=pet;
+ cdAiColors=cdAiPick(true);
+ const stake=cdWaitingStake,rounds=Math.max(1,Math.min(3,+cdRounds||3)),colors=(cdPlayerColors||[]).slice();
+ cdRoomPhase='starting';
+ cdCloseCreate();
+ const lob=document.getElementById('cdLobby');if(lob)lob.classList.add('hidden');
+ const wp=document.getElementById('cdWaitingPanel');if(wp)wp.classList.remove('hidden');
+ try{cdPaintMyColors()}catch(e){}
+ try{cdRenderOpponentCard({ai:true,name:cdBotName(pet),pet:pet,colors:cdAiColors})}catch(e){}
+ try{cdSetRoomHead()}catch(e){}
+ try{cdSetHistory([],0)}catch(e){}
+ try{cdUpdateWagers()}catch(e){}
+ try{cdUpdateStakeLabels()}catch(e){}
+ try{cdRefreshIdentity()}catch(e){}
+ try{cdSyncRoom()}catch(e){}
+ try{cdPublishLive()}catch(e){}
+ try{cdSyncCallBotBtn()}catch(e){}
+ cdStartCountdown(Date.now()+CD_START_SECONDS*1000,()=>{
+  if(cdRoomPhase!=='starting'||cdRealGuest||!(cdWaitingStake>0))return;
+  cdBeginMatch(stake,rounds,colors);
+  cdAnnounce(cdBotName(pet)+' joined the game. First to '+rounds+' round wins.');
+ });
+ cdAnnounce(cdBotName(pet)+' joined the game. Match starts in '+CD_START_SECONDS+' seconds.');
+ toast(cdBotName(pet)+' joined your Color Dice game');
+}
+/* The button only belongs on an open seat that is still waiting for a player. */
+function cdSyncCallBotBtn(){
+ const b=document.getElementById('cdCallBotBtn');if(!b)return;
+ const open=cdWaitingStake>0&&!cdRealGuest&&!cdJoined&&cdRoomPhase!=='starting'&&cdRoomPhase!=='playing'&&!cdActiveMatch();
+ b.classList.toggle('hidden',!open);
 }
 function cdHostStartReal(e){
  try{
@@ -8409,7 +8515,8 @@ html.guest-locked #rbxModal{z-index:100000}
 
   // no bots anywhere
   window.cfAutoBot = function () {};
-  window.cfCallBot = function () { toast('Coinflip is player vs player now. Wait for someone to join.'); };
+  /* cfCallBot stays the real one from the game script: the Call a bot button
+     below depends on it to seat a random bot and flip the coin. */
 
   function publish(room) {
     if (!room || !room.code) return;
@@ -9772,6 +9879,7 @@ body.pf-lock{overflow:hidden}
 .cdx-status{font-size:12px;letter-spacing:1.7px;font-weight:1000;color:#a6a0c7;margin-bottom:12px;min-height:16px;text-transform:uppercase;text-align:center}
 .cdx-banner{font-size:clamp(15px,1.8vw,20px);font-weight:1000;color:#fff;margin:-2px 0 12px;min-height:24px;text-align:center;line-height:1.25}
 .cdx-stake{display:none!important}
+#cdCallBotBtn{margin:12px auto 0;min-height:38px;font-size:13px}
 .cdx-tally{margin-top:12px;max-width:380px;font-size:10.5px;line-height:1.5;color:#a39cc4;font-weight:800;text-align:center}
 .cdx-opp{gap:0}
 .cdx-orb{width:124px;height:124px;border:2px dashed #4d466e;border-radius:50%;display:grid;place-items:center;margin:0 auto 18px;color:#7a739c;font-size:22px;font-weight:1000;letter-spacing:4px;background:radial-gradient(circle,#25203f66,transparent 70%);flex:0 0 auto}

@@ -999,14 +999,14 @@ r = await call('/api/affiliates', { method: 'POST', headers: AFFS.session, body:
 check('client-reported affiliate wagers are retired', r.json.ok === true && r.json.credited === 0, r.json);
 await call('/api/wallet/sync', { method: 'POST', headers: AFFS.auth, body: { gems: 0, wagered: 1000000, pets: [] } });
 r = await call('/api/affiliates', { headers: AFFO.session });
-check('no affiliate earnings without a real deposit', (r.json.me && r.json.me.earned) === 0, r.json.me);
+check('a supporter with no deposit still counts up to the floor', (r.json.me && r.json.me.earned) === 10000 && r.json.me.wagered === 1000000, r.json.me);
 await call('/api/bot/deposit', { method: 'POST', headers: BOT, body: { deposits: [{ uuid: 'aff-dep-1', roblox_id: '7007210', username: 'AffSupporter', qty: 1000000, source: 'trade' }] } });
 await call('/api/wallet/sync', { method: 'POST', headers: AFFS.auth, body: { gems: 1000000, wagered: 1e15, pets: [] } });
 r = await call('/api/affiliates', { headers: AFFO.session });
-check('affiliate earnings from fake wagers are capped by the real deposit', r.json.me && r.json.me.earned === 10000 && r.json.me.wagered === 1000000, r.json.me);
+check('fake wagers are capped at 20x the deposit, with a 100M floor', r.json.me && r.json.me.earned === 1000000 && r.json.me.wagered === 100000000, r.json.me);
 const affOwnerBefore = (await call('/api/wallet', { headers: AFFO.auth })).json.wallet.gems;
 r = await call('/api/affiliates', { method: 'POST', headers: AFFO.session, body: { action: 'claim' } });
-check('affiliate claim cannot exceed the capped earnings', r.json.ok === true && r.json.claimed === 10000 && r.json.gems === affOwnerBefore + 10000, { claimed: r.json.claimed, gems: r.json.gems });
+check('affiliate claim cannot exceed the capped earnings', r.json.ok === true && r.json.claimed === 1000000 && r.json.gems === affOwnerBefore + 1000000, { claimed: r.json.claimed, gems: r.json.gems });
 
 const NOOP = await mkWallet('7007211', 'NoopUser');
 await call('/api/wallet/sync', { method: 'POST', headers: NOOP.auth, body: { gems: 10000000, wagered: 10000000, pets: [] } });

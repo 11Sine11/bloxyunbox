@@ -1,0 +1,231 @@
+// Focused checks for v3.46: affiliate attribution, affiliate avatars, the 3x easier
+// level curve, and the Call a bot buttons.
+// Run: node test/v346.mjs
+import { DatabaseSync } from 'node:sqlite';
+import { createHmac } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+import worker from '../bloxyunbox-site-src/worker.js';
+
+const db = new DatabaseSync(':memory:');
+class Stmt {
+  constructor(sql) { this.sql = sql; this.params = []; }
+  bind(...params) { const s = new Stmt(this.sql); s.params = params; return s; }
+  async first() { const row = db.prepare(this.sql).get(...this.params); return row === undefined ? null : row; }
+  async all() { return { results: db.prepare(this.sql).all(...this.params) }; }
+  async run() { const info = db.prepare(this.sql).run(...this.params); return { meta: { last_row_id: Number(info.lastInsertRowid), changes: Number(info.changes) } }; }
+}
+const DB = { prepare: (sql) => new Stmt(sql), batch: async (stmts) => Promise.all(stmts.map((s) => s.run())) };
+
+const SESSION_SECRET = 'test-session-secret-0123456789abcdef';
+function sessionToken(id, name) {
+  const body = Buffer.from(JSON.stringify({ id: String(id), name: String(name), exp: Date.now() + 3600000 })).toString('base64url');
+  return body + '.' + createHmac('sha256', SESSION_SECRET).update(body).digest('base64url');
+}
+
+/* Roblox lookups stay offline. */
+const realFetch = globalThis.fetch;
+globalThis.fetch = async (input, init) => {
+  const u = String(typeof input === 'string' ? input : input.url);
+  if (u.startsWith('https://users.roblox.com/v1/users/')) {
+    const id = u.split('/').pop();
+    return new Response(JSON.stringify({ id: Number(id), name: 'Player' + id, displayName: 'Player' + id }), { headers: { 'Content-Type': 'application/json' } });
+  }
+  if (u.startsWith('https://thumbnails.roblox.com/')) {
+    const id = new URL(u).searchParams.get('userIds');
+    return new Response(JSON.stringify({ data: [{ state: 'Completed', imageUrl: 'https://example.test/av-' + id + '.png' }] }), { headers: { 'Content-Type': 'application/json' } });
+  }
+  if (u.startsWith('https://ps99.biggamesapi.io/')) return new Response('{}', { status: 503 });
+  return realFetch(input, init);
+};
+
+const env = {
+  DB,
+  BOT_API_KEY: 'test-bot-key',
+  WALLET_SECRET: 'test-wallet-secret',
+  SESSION_SECRET,
+  ASSETS: { fetch: async () => new Response('<html>asset</html>', { headers: { 'Content-Type': 'text/html' } }) },
+};
+
+const origin = 'https://bloxyunbox.test';
+let failures = 0;
+function check(name, ok, extra) {
+  if (!ok) failures += 1;
+  console.log((ok ? 'PASS  ' : 'FAIL  ') + name + (extra !== undefined ? '  ' + JSON.stringify(extra).slice(0, 240) : ''));
+}
+async function call(path, { method = 'GET', body, headers = {} } = {}) {
+  if (path === '/api/wallet/sync' && body && body.rev === undefined && headers.Authorization) {
+    const wr = await call('/api/wallet', { headers });
+    if (wr.status === 200 && wr.json && wr.json.wallet) body = { ...body, rev: wr.json.wallet.rev };
+  }
+  const req = new Request(origin + path, {
+    method,
+    headers: { 'Content-Type': 'application/json', Origin: origin, ...headers },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const res = await worker.fetch(req, env);
+  const text = await res.text();
+  let json = null;
+  try { json = JSON.parse(text); } catch (e) {}
+  return { status: res.status, json, text };
+}
+
+const A = { Authorization: 'Bearer ' + sessionToken('9001', 'CodeOwner') };
+const B = { Authorization: 'Bearer ' + sessionToken('9002', 'Supporter') };
+
+/* wallet tokens (robloxId.signature) are what /api/wallet/sync accepts */
+async function walletAuth(headers, id, name) {
+  const r = await call('/api/wallet/session', { method: 'POST', headers, body: { roblox_id: id, username: name } });
+  if (!r.json || !r.json.token) throw new Error('wallet session failed: ' + JSON.stringify(r.json));
+  return { Authorization: 'Bearer ' + r.json.token };
+}
+const AW = await walletAuth(A, '9001', 'CodeOwner');
+const BW = await walletAuth(B, '9002', 'Supporter');
+
+// ── creator code + a supporter who never deposited ────────────────────────
+let r = await call('/api/affiliates', { method: 'POST', headers: A, body: { action: 'create', code: 'MYCODE', lv: 10 } });
+check('creator makes a code', r.status === 200 && r.json.me && r.json.me.code === 'MYCODE', r.json && r.json.me);
+
+r = await call('/api/affiliates', { method: 'POST', headers: B, body: { action: 'support', code: 'MYCODE' } });
+check('supporter supports the code', r.status === 200 && r.json.supported && r.json.supported.code === 'MYCODE', r.json && r.json.supported);
+
+/* The supporter really deposits, then wagers. This is the case that used to be
+   dropped: the creator's counters never moved past 1x the deposit. */
+await call('/api/bot/deposit', { method: 'POST', headers: { 'X-Bot-Key': 'test-bot-key' }, body: { deposits: [{ uuid: 'aff-dep-1', roblox_id: '9002', username: 'Supporter', qty: 1000000000, source: 'trade' }] } });
+r = await call('/api/wallet/sync', { method: 'POST', headers: BW, body: { gems: 400000000, wagered: 400000000, username: 'Supporter', pets: [] } });
+check('supporter wallet syncs', r.status === 200, { status: r.status, err: r.json && r.json.error });
+
+r = await call('/api/affiliates', { headers: A });
+let mine = r.json && r.json.me;
+check('a supporter using the code moves the counters', !!mine && mine.wagered === 400000000, mine);
+check('affiliate earns 1% of that wager', !!mine && mine.earned === 4000000, mine);
+check('affiliate shows the supporter as a player', !!mine && mine.players === 1, mine);
+
+/* Past the old 1x deposit cap, wagering keeps counting. */
+r = await call('/api/wallet/sync', { method: 'POST', headers: BW, body: { gems: 400000000, wagered: 900000000, username: 'Supporter', pets: [] } });
+r = await call('/api/affiliates', { headers: A });
+check('affiliate keeps counting past the old deposit cap', r.json.me.wagered === 900000000 && r.json.me.earned === 9000000, r.json.me);
+
+/* A repeat sync with the same wagered must not double count. */
+await call('/api/wallet/sync', { method: 'POST', headers: BW, body: { gems: 400000000, wagered: 900000000, username: 'Supporter', pets: [] } });
+r = await call('/api/affiliates', { headers: A });
+check('repeat sync does not double count', r.json.me.wagered === 900000000, r.json.me);
+
+/* A supporter who never deposited still counts, up to the floor (100M wagered). */
+const C = { Authorization: 'Bearer ' + sessionToken('9003', 'NoDeposit') };
+await call('/api/affiliates', { method: 'POST', headers: C, body: { action: 'support', code: 'MYCODE' } });
+const CW = await walletAuth(C, '9003', 'NoDeposit');
+await call('/api/wallet/sync', { method: 'POST', headers: CW, body: { gems: 400000000, wagered: 400000000, username: 'NoDeposit', pets: [] } });
+r = await call('/api/affiliates', { headers: A });
+check('a supporter with no deposit still counts up to the floor', r.json.me.wagered === 1000000000 && r.json.me.earned === 10000000, r.json.me);
+
+/* Someone supporting their own code must never earn from themselves. */
+await call('/api/affiliates', { method: 'POST', headers: A, body: { action: 'support', code: 'MYCODE' } });
+await call('/api/wallet/sync', { method: 'POST', headers: AW, body: { gems: 1000000000, wagered: 1000000000, username: 'CodeOwner', pets: [] } });
+r = await call('/api/affiliates', { headers: A });
+check('self support never earns', r.json.me.wagered === 1000000000, r.json.me);
+
+// ── board rows carry the creator's Roblox id so the page can show a photo ──
+r = await call('/api/affiliates', { headers: A });
+const row = (r.json.board || []).find((x) => x.code === 'MYCODE');
+check('board row has roblox_id', !!row && String(row.roblox_id) === '9001', row);
+check('board level follows the creator wagered (1B -> level 4 at 3x)', !!row && row.lv === 4, row && { lv: row.lv, wagered: row.wagered });
+
+/* The creator's own level follows their wallet wagered under the 3x easier curve. */
+await call('/api/wallet/sync', { method: 'POST', headers: AW, body: { gems: 1000000000, wagered: 4250000000, username: 'CodeOwner', pets: [] } });
+r = await call('/api/affiliates', { headers: A });
+const row2 = (r.json.board || []).find((x) => x.code === 'MYCODE');
+check('board level is recomputed from wagered (4.25B -> level 8 at 3x)', !!row2 && row2.lv === 8, row2 && { lv: row2.lv, wagered: row2.wagered });
+
+// ── photos ────────────────────────────────────────────────────────────────
+r = await call('/api/avatar?id=9001');
+check('avatar endpoint returns a headshot for a Roblox id', r.status === 200 && r.json.ok === true && /^https:\/\//.test(String(r.json.url)), r.json);
+r = await call('/api/avatar?id=not-a-number');
+check('avatar endpoint rejects a bad id', r.status === 400, r.json);
+
+// ── the page: level curve, coinflip bot, colour dice bot ──────────────────
+const html = readFileSync(new URL('../bloxyunbox.html', import.meta.url), 'utf8');
+
+function block(src, startMarker) {
+  const start = src.indexOf(startMarker);
+  if (start < 0) throw new Error('missing: ' + startMarker);
+  let i = src.indexOf('{', start), depth = 0;
+  for (; i < src.length; i += 1) {
+    const ch = src[i];
+    if (ch === '{') depth += 1;
+    else if (ch === '}') { depth -= 1; if (depth === 0) return src.slice(start, i + 1); }
+  }
+  throw new Error('unbalanced: ' + startMarker);
+}
+
+/* levelFromTotal + its constants, exactly as the page ships them */
+const lvlSrc = html.slice(html.indexOf('const LEVEL_MAX='), html.indexOf('function levelInfo()'));
+const lvlCtx = vm.createContext({});
+vm.runInContext(lvlSrc, lvlCtx);
+const levelFromTotal = vm.runInContext('levelFromTotal', lvlCtx);
+const levelTotal = vm.runInContext('levelTotal', lvlCtx);
+const step = vm.runInContext('LEVEL_STEP', lvlCtx);
+check('level step is a third of 425M', step === Math.round(425e6 / 3), step);
+check('level 1 to 2 needs a third of the old 425M', levelTotal(2) === Math.round(425e6 / 3), levelTotal(2));
+check('a level 10 wallet (19.125B) is now level 16', levelFromTotal(425e6 * 45).lv === 16, levelFromTotal(425e6 * 45));
+check('xp rest is measured inside the new level', levelFromTotal(levelTotal(16)).lv === 16 && levelFromTotal(levelTotal(16)).rest === 0, levelFromTotal(levelTotal(16)));
+check('max level is still 200', levelFromTotal(1e15).lv === 200 && levelFromTotal(1e15).maxed === true, levelFromTotal(1e15));
+
+check('board photos reuse the leaderboard avatar cache', html.includes('const c=lbAvGet(id)') && html.includes("lbThumbBatch('avatar-headshot'") && html.includes('/api/avatar?id='));
+check('board row repaints when a photo arrives', html.includes('affAvatarUrl(r)]'));
+
+/* Coinflip: no later script may replace the real call-a-bot function. */
+check('coinflip call bot is not stubbed out', !/window\.cfCallBot\s*=\s*function\s*\(\s*\)\s*\{\s*toast\(/.test(html));
+check('coinflip call bot exists', html.includes('function cfCallBot()'));
+
+/* Run the shipped cfCallBot against stubs: it must flip a bot game without throwing. */
+const cfSrc = block(html, 'function cfCallBot()');
+const calls = { wager: 0, log: 0, persist: 0, paint: 0 };
+const room = { code: 'CF1', side: 'heads', gems: 1000000, total: 1000000, pets: [], phase: 'waiting' };
+const cfCtx = vm.createContext({
+  cfRoom: room, cfBusy: false, CF_BOTS: ['bot_one', 'bot_two'], cfBotTimer: 0,
+  cfEl: () => null, cfPaintRoom: () => { calls.paint += 1; }, cfRenderLobby: () => {},
+  cfHist: [], cfSaveHist: () => {}, cfSavePending: () => {}, cfOpenRooms: [],
+  wallet: 0, addWager: () => { calls.wager += 1; }, logBet: () => { calls.log += 1; },
+  persist: () => { calls.persist += 1; }, showWin: () => {}, SFX: {}, toast: () => {},
+  petConsumeAdd: () => {}, setTimeout: (fn) => { if (fn) fn(); return 0; }, clearTimeout: () => {},
+  Math: Math, console: console,
+});
+vm.runInContext(cfSrc + '\nthis.__run = cfCallBot;', cfCtx);
+let cfErr = null;
+try { vm.runInContext('__run()', cfCtx); } catch (e) { cfErr = e; }
+check('coinflip call bot runs without throwing', !cfErr, cfErr && String(cfErr));
+check('coinflip call bot picked a bot and flipped', !!(room.opp && room.phase === 'done'), { opp: room.opp, phase: room.phase });
+check('coinflip call bot counted the wager and the bet', calls.wager === 1 && calls.log === 1, calls);
+
+/* Colour Dice: the button is in the waiting room and the function starts a bot match. */
+check('colour dice has a call a bot button', /id="cdCallBotBtn"[^>]*onclick="cdCallBot\(\)"/.test(html), (html.match(/id="cdCallBotBtn"[^>]*/) || [])[0]);
+check('colour dice call bot function exists', html.includes('function cdCallBot()'));
+const cdSrc = block(html, 'function cdCallBot()');
+const cdCalls = { begin: null, countdown: 0, toast: [] };
+const cdCtx = vm.createContext({
+  rbxNeedVerify: () => false,
+  cdWaitingStake: 10000000, cdRealGuest: null, cdJoined: null, cdRoomPhase: 'waiting',
+  cdActiveMatch: () => false, cdPickPet: () => ({ id: 'huge-cat', name: 'Huge Cat', value: 5 }),
+  cdAiPick: () => ['red', 'blue'], CD_START_SECONDS: 4, cdPlayerColors: ['green', 'yellow'],
+  cdRounds: 3, cdBotName: () => 'Bot Huge Cat',
+  cdPaintMyColors: () => {}, cdSetRoomHead: () => {}, cdRenderOpponentCard: () => {},
+  cdRefreshIdentity: () => {}, cdSetHistory: () => {}, cdUpdateWagers: () => {},
+  cdUpdateStakeLabels: () => {}, cdSyncRoom: () => {}, cdPublishLive: () => {},
+  cdAnnounce: () => {}, cdStartCountdown: (until, done) => { cdCalls.countdown += 1; cdCalls.done = done; },
+  cdBeginMatch: (stake, rounds, colors) => { cdCalls.begin = { stake, rounds, colors }; },
+  cdCloseCreate: () => {}, cdSetRoomPhase: () => {}, document: { getElementById: () => null },
+  toast: (t) => cdCalls.toast.push(t), setTimeout: () => 0, Math: Math, console: console,
+  cdWaitingPetItems: [], cdAiPet: null, cdAiColors: [], cdRoomPhaseRef: null,
+});
+vm.runInContext(cdSrc + '\nthis.__run = cdCallBot;', cdCtx);
+let cdErr = null;
+try { vm.runInContext('__run()', cdCtx); } catch (e) { cdErr = e; }
+check('colour dice call bot runs without throwing', !cdErr, cdErr && String(cdErr));
+check('colour dice call bot starts a countdown', cdCalls.countdown === 1, cdCalls.countdown);
+let beginErr = null;
+try { cdCalls.done && cdCalls.done(); } catch (e) { beginErr = e; }
+check('colour dice bot match starts with the waiting stake', !beginErr && cdCalls.begin && cdCalls.begin.stake === 10000000 && cdCalls.begin.rounds === 3, cdCalls.begin);
+
+console.log(failures ? '\n' + failures + ' FAILED' : '\nall checks passed');
+process.exit(failures ? 1 : 0);

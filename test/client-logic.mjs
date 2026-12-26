@@ -376,27 +376,28 @@ const lvlCtx = {
 vm.createContext(lvlCtx);
 vm.runInContext(html.slice(lvlStart, lvlEnd), lvlCtx, { filename: 'level-block.js' });
 const lv = (expr) => vm.runInContext(expr, lvlCtx);
-check('level 1 to 2 needs 425M wagered', lv('levelNeed(1)') === 425000000 && lv('levelTotal(2)') === 425000000, { need1: lv('levelNeed(1)'), total2: lv('levelTotal(2)') });
-check('level 2 to 3 needs 850M more (1.275B total)', lv('levelNeed(2)') === 850000000 && lv('levelTotal(3)') === 1275000000, { need2: lv('levelNeed(2)'), total3: lv('levelTotal(3)') });
-check('level 3 to 4 needs 1.275B more (2.55B total)', lv('levelNeed(3)') === 1275000000 && lv('levelTotal(4)') === 2550000000, { need3: lv('levelNeed(3)'), total4: lv('levelTotal(4)') });
-check('each level needs 425M more than the level before', lv('levelNeed(50) - levelNeed(49)') === 425000000 && lv('levelNeed(100) - levelNeed(99)') === 425000000, { d50: lv('levelNeed(50) - levelNeed(49)') });
-check('level 199 to 200 needs 84.575B', lv('levelNeed(199)') === 84575000000 && lv('levelTotal(200) - levelTotal(199)') === 84575000000, { need199: lv('levelNeed(199)'), diff: lv('levelTotal(200) - levelTotal(199)') });
-check('level 200 needs 8.4575T wagered in total', lv('levelTotal(200)') === 8457500000000, lv('levelTotal(200)'));
-check('425M wagered is level 2 with 850M to go', (() => { const L = lv('levelFromTotal(425000000)'); return L.lv === 2 && L.rest === 0 && L.need === 850000000 && L.pct === 0 && !L.maxed; })(), lv('JSON.stringify(levelFromTotal(425000000))'));
-check('just under 1.275B is level 2 at 99%', (() => { const L = lv('levelFromTotal(1274999999)'); return L.lv === 2 && L.rest === 849999999 && L.need === 850000000 && L.pct === 99; })(), lv('JSON.stringify(levelFromTotal(1274999999))'));
-check('1.275B wagered is level 3', (() => { const L = lv('levelFromTotal(1275000000)'); return L.lv === 3 && L.rest === 0 && L.need === 1275000000; })(), lv('JSON.stringify(levelFromTotal(1275000000))'));
-check('just under 8.4575T is level 199 at 99%', (() => { const L = lv('levelFromTotal(8457499999999)'); return L.lv === 199 && L.rest === 84574999999 && L.need === 84575000000 && L.pct === 99; })(), lv('JSON.stringify(levelFromTotal(8457499999999))'));
-check('8.4575T wagered reaches max level 200', (() => { const L = lv('levelFromTotal(8457500000000)'); return L.lv === 200 && L.maxed === true && L.pct === 100 && L.need === 0; })(), lv('JSON.stringify(levelFromTotal(8457500000000))'));
+const STEP = Math.round(425e6 / 3); /* the page's LEVEL_STEP: 3x easier than 425M */
+check('level 1 to 2 needs a third of 425M', lv('levelNeed(1)') === STEP && lv('levelTotal(2)') === STEP, { need1: lv('levelNeed(1)') });
+check('level 2 to 3 needs two steps more', lv('levelNeed(2)') === 2 * STEP && lv('levelTotal(3)') === 3 * STEP, { need2: lv('levelNeed(2)'), total3: lv('levelTotal(3)') });
+check('level 3 to 4 needs three steps more', lv('levelNeed(3)') === 3 * STEP && lv('levelTotal(4)') === 6 * STEP, { need3: lv('levelNeed(3)'), total4: lv('levelTotal(4)') });
+check('each level needs one step more than the level before', lv('levelNeed(50) - levelNeed(49)') === STEP && lv('levelNeed(100) - levelNeed(99)') === STEP, { d50: lv('levelNeed(50) - levelNeed(49)') });
+check('level 199 to 200 needs 199 steps', lv('levelNeed(199)') === 199 * STEP && lv('levelTotal(200) - levelTotal(199)') === 199 * STEP, { need199: lv('levelNeed(199)') });
+check('level 200 needs 19900 steps in total (2.82T)', lv('levelTotal(200)') === STEP * 19900, lv('levelTotal(200)'));
+check('a level total lands exactly on that level', (() => { const L = lv('levelFromTotal(' + 3 * STEP + ')'); return L.lv === 3 && L.rest === 0 && L.need === 3 * STEP && L.pct === 0 && !L.maxed; })(), lv('JSON.stringify(levelFromTotal(' + 3 * STEP + '))'));
+check('just under the next level is 99%', (() => { const L = lv('levelFromTotal(' + (6 * STEP - 1) + ')'); return L.lv === 3 && L.rest === 3 * STEP - 1 && L.need === 3 * STEP && L.pct === 99; })(), lv('JSON.stringify(levelFromTotal(' + (6 * STEP - 1) + '))'));
+check('the old level 10 total is now level 16', lv('levelFromTotal(19125000000)').lv === 16, lv('JSON.stringify(levelFromTotal(19125000000))'));
+check('just under max is level 199 at 99%', (() => { const L = lv('levelFromTotal(' + (STEP * 19900 - 1) + ')'); return L.lv === 199 && L.pct === 99 && L.maxed === false; })(), lv('JSON.stringify(levelFromTotal(' + (STEP * 19900 - 1) + '))'));
+check('the max total reaches level 200', (() => { const L = lv('levelFromTotal(' + STEP * 19900 + ')'); return L.lv === 200 && L.maxed === true && L.pct === 100 && L.need === 0; })(), lv('JSON.stringify(levelFromTotal(' + STEP * 19900 + '))'));
 
 // the visible level-rewards text is built from the same functions
-lv('wagered=425000000;renderLevel()');
+lv('wagered=' + 3 * STEP + ';renderLevel()');
 const prog2 = lvlEl('lrProgress').textContent;
-check('level progress shows what the next level needs', /^Level 2: 0 \/ 850m wagered · 850m more to level 3$/.test(prog2), prog2);
+check('level progress shows what the next level needs', /^Level 3: 0 \/ 425m wagered · 425m more to level 4$/.test(prog2), prog2);
 check('level rewards page has no footnote', !html.includes('id="lrFoot"') && !html.includes('lr-footnote') && !html.includes('Unlocked cases open') && lvlEl('lrFoot').textContent === '', lvlEl('lrFoot').textContent);
-lv('wagered=8372925000000;renderLevel()');
-check('level 199 progress shows 84.58b to level 200', lvlEl('lrProgress').textContent === 'Level 199: 0 / 84.58b wagered · 84.58b more to level 200' && Number(lvlEl('topLv').textContent) === 199, lvlEl('lrProgress').textContent);
-lv('wagered=8457500000000;renderLevel()');
-check('max level shows in progress', lvlEl('lrProgress').textContent === 'Max level reached · 8.46t wagered in total' && Number(lvlEl('topLv').textContent) === 200, lvlEl('lrProgress').textContent);
+lv('wagered=' + STEP * 19701 + ';renderLevel()');
+check('level 199 progress shows 28.19b to level 200', lvlEl('lrProgress').textContent === 'Level 199: 0 / 28.19b wagered · 28.19b more to level 200' && Number(lvlEl('topLv').textContent) === 199, lvlEl('lrProgress').textContent);
+lv('wagered=' + STEP * 19900 + ';renderLevel()');
+check('max level shows in progress', lvlEl('lrProgress').textContent === 'Max level reached · 2.82t wagered in total' && Number(lvlEl('topLv').textContent) === 200, lvlEl('lrProgress').textContent);
 
 // ── giveaway host form: pick a wallet pet, checked value, 1-72 hours, level 1-50 ──
 const gvStart = html.indexOf('/* ===== Giveaways: shared live list');

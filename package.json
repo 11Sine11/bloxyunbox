@@ -4,6 +4,6 @@
   "type": "module",
   "scripts": {
     "build": "node bloxyunbox-site-src/build.mjs",
-    "test": "node test/harness.mjs && node test/client-logic.mjs"
+    "test": "node test/harness.mjs && node test/client-logic.mjs && node test/v346.mjs"
   }
 }
