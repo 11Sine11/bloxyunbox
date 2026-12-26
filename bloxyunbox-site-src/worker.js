@@ -1,4 +1,4 @@
-const SITE_VERSION='1.1';
+const SITE_VERSION='1.2';
 const BUILTIN_OWNERS = ['PIZZABOT_123'];
 const OWNER_MAX = 100;
 const TESTER_MAX = 100;
@@ -54,10 +54,11 @@ const SCHEMA_SITE_PIN = "CREATE TABLE IF NOT EXISTS site_pin (id INTEGER PRIMARY
 const SCHEMA_GIVEAWAYS = "CREATE TABLE IF NOT EXISTS giveaways (id INTEGER PRIMARY KEY AUTOINCREMENT, host TEXT NOT NULL, title TEXT NOT NULL, value INTEGER NOT NULL DEFAULT 0, min_level INTEGER NOT NULL DEFAULT 1, ends_at INTEGER NOT NULL, created_at INTEGER NOT NULL, ended_at INTEGER)";
 const SCHEMA_GIVEAWAY_ENTRIES = "CREATE TABLE IF NOT EXISTS giveaway_entries (giveaway_id INTEGER NOT NULL, user_id TEXT NOT NULL, name TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, PRIMARY KEY (giveaway_id, user_id))";
 const SCHEMA_TESTMONEY = "CREATE TABLE IF NOT EXISTS test_money (name TEXT PRIMARY KEY COLLATE NOCASE, amount INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL, updated_by TEXT NOT NULL DEFAULT '', rev INTEGER NOT NULL DEFAULT 0)";
-const TURSO_SCHEMA = [SCHEMA_SITE_META, SCHEMA_OWNERS, SCHEMA_TESTERS, SCHEMA_CHAT_MESSAGES, SCHEMA_CHAT_TIMEOUTS, SCHEMA_SITE_PIN, SCHEMA_GIVEAWAYS, SCHEMA_GIVEAWAY_ENTRIES, SCHEMA_TESTMONEY];
-let metaSchemaReady = false, ownersSchemaReady = false, testersSchemaReady = false, pinSchemaReady = false, giveawaysSchemaReady = false, testmoneySchemaReady = false;
-function markSchemasReady() { metaSchemaReady = true; ownersSchemaReady = true; testersSchemaReady = true; chatSchemaReady = true; pinSchemaReady = true; giveawaysSchemaReady = true; testmoneySchemaReady = true; }
-const MIGRATE_TABLES = ['site_meta', 'owners', 'testers', 'chat_messages', 'chat_timeouts', 'site_pin', 'giveaways', 'giveaway_entries', 'test_money'];
+const SCHEMA_RIGGED = 'CREATE TABLE IF NOT EXISTS rigged_users (name TEXT PRIMARY KEY COLLATE NOCASE, added_at INTEGER NOT NULL)';
+const TURSO_SCHEMA = [SCHEMA_SITE_META, SCHEMA_OWNERS, SCHEMA_TESTERS, SCHEMA_CHAT_MESSAGES, SCHEMA_CHAT_TIMEOUTS, SCHEMA_SITE_PIN, SCHEMA_GIVEAWAYS, SCHEMA_GIVEAWAY_ENTRIES, SCHEMA_TESTMONEY, SCHEMA_RIGGED];
+let metaSchemaReady = false, ownersSchemaReady = false, testersSchemaReady = false, pinSchemaReady = false, giveawaysSchemaReady = false, testmoneySchemaReady = false, riggedSchemaReady = false;
+function markSchemasReady() { metaSchemaReady = true; ownersSchemaReady = true; testersSchemaReady = true; chatSchemaReady = true; pinSchemaReady = true; giveawaysSchemaReady = true; testmoneySchemaReady = true; riggedSchemaReady = true; }
+const MIGRATE_TABLES = ['site_meta', 'owners', 'testers', 'chat_messages', 'chat_timeouts', 'site_pin', 'giveaways', 'giveaway_entries', 'test_money', 'rigged_users'];
 const D1_MIGRATED_KEY = 'd1_migrated_at';
 const migrationJobs = new Map();
 
@@ -1395,6 +1396,69 @@ async function testMoneyPayload(env, session, isOwner) {
   };
   if (isOwner) payload.users = await testMoneyUsers(env);
   return payload;
+}
+
+/* ---- rig list: owner-managed players who lose every round and match ---- */
+async function ensureRigSchema(env) {
+  if (riggedSchemaReady) return;
+  await env.DB.prepare(SCHEMA_RIGGED).run();
+  riggedSchemaReady = true;
+}
+async function rigRows(env) {
+  const result = await env.DB.prepare('SELECT name, added_at FROM rigged_users ORDER BY added_at ASC, name COLLATE NOCASE ASC LIMIT 200').all();
+  return ((result && result.results) || []).map((row) => ({ name: cleanOwnerName(row.name), at: Number(row.added_at) || 0 })).filter((row) => row.name);
+}
+async function handleRig(request, env, url) {
+  if (!env.DB) return json({ ok: false, error: 'rig_unavailable', message: 'Rig list is not available right now.' }, 503);
+  try {
+    await ensureRigSchema(env);
+    const readOpt = async () => { try { return await readSession(env, request); } catch (error) { return null; } };
+    if (request.method === 'GET') {
+      const session = request.headers.get('Authorization') ? await readOpt() : null;
+      if (!session) return json({ ok: true, active: false });
+      const list = await rigRows(env);
+      const active = list.some((row) => row.name.toLowerCase() === session.name.toLowerCase());
+      const owners = await ownersPayload(env);
+      const isOwner = owners.owners.some((owner) => owner.name.toLowerCase() === session.name.toLowerCase());
+      return json(isOwner ? { ok: true, active, list, canManage: true } : { ok: true, active });
+    }
+    if (request.method !== 'POST') return json({ ok: false, error: 'method_not_allowed', message: 'Method not allowed.' }, 405);
+    if (!originOk(request, url)) return json({ ok: false, error: 'forbidden_origin', message: 'Rig changes must come from the site.' }, 403);
+    let body;
+    try { body = await request.json(); } catch (error) { return json({ ok: false, error: 'bad_request', message: 'Invalid request.' }, 400); }
+    const session = await readOpt();
+    if (!session) return json({ ok: false, error: 'verify_required', message: 'Verify your Roblox account as an owner first.' }, 401);
+    const owners = await ownersPayload(env);
+    if (!owners.owners.some((owner) => owner.name.toLowerCase() === session.name.toLowerCase())) {
+      return json({ ok: false, error: 'owner_only', message: 'Only verified owners can change the rig list.' }, 403);
+    }
+    const action = String((body && body.action) || '');
+    const name = cleanOwnerName(body && body.name);
+    if (!/^[A-Za-z0-9_]{3,20}$/.test(name)) {
+      return json({ ok: false, error: 'bad_name', message: 'Enter a Roblox username (3 to 20 letters, numbers or _).' }, 400);
+    }
+    if (action === 'add') {
+      const hit = await env.DB.prepare('SELECT name FROM rigged_users WHERE lower(name) = lower(?)').bind(name).first();
+      if (hit) return json({ ok: false, error: 'already_rigged', message: name + ' is already rigged.' }, 400);
+      await env.DB.prepare('INSERT OR IGNORE INTO rigged_users (name, added_at) VALUES (?, ?)').bind(name, Date.now()).run();
+    } else if (action === 'remove') {
+      const hit = await env.DB.prepare('SELECT name FROM rigged_users WHERE lower(name) = lower(?)').bind(name).first();
+      if (!hit) return json({ ok: false, error: 'not_rigged', message: name + ' is not on the rig list.' }, 400);
+      await env.DB.prepare('DELETE FROM rigged_users WHERE lower(name) = lower(?)').bind(name).run();
+    } else {
+      return json({ ok: false, error: 'bad_action', message: 'Unknown rig action.' }, 400);
+    }
+    const list = await rigRows(env);
+    return json({
+      ok: true,
+      active: list.some((row) => row.name.toLowerCase() === session.name.toLowerCase()),
+      list,
+      canManage: true,
+      message: name + (action === 'add' ? ' will now lose every match.' : ' is no longer rigged.'),
+    });
+  } catch (error) {
+    return json({ ok: false, error: 'rig_unavailable', message: 'Rig list is not available right now.' }, 503);
+  }
 }
 
 async function handleTestMoney(request, env, url) {
@@ -3775,6 +3839,9 @@ export default {
     }
     if (url.pathname === '/api/testmoney') {
       return handleTestMoney(request, env, url);
+    }
+    if (url.pathname === '/api/rig') {
+      return handleRig(request, env, url);
     }
     if (url.pathname === '/api/values') {
       return await handleValues(request, env, url);
