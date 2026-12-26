@@ -732,7 +732,7 @@ check('collecting an empty bank is refused', r.status === 400 && r.json.error ==
 
 // ── shared promo codes ──
 r = await call('/api/promo', { method: 'POST', headers: TEST_SESSION, body: { action: 'create', code: 'TESTPROMO', reward: 1000000, limit: 2 } });
-check('only an owner can create a promo code', r.status === 403 && r.json.error === 'owner_only', r.json);
+check('only an owner can create a promo code', r.status === 403 && r.json.error === 'owner_only' && /promo codes/.test(r.json.message), r.json);
 r = await call('/api/promo', { method: 'POST', headers: OWNER_SESSION, body: { action: 'create', code: 'TESTPROMO', reward: 1000000, limit: 2 } });
 check('owner creates a shared promo code', r.status === 200 && r.json.ok === true && r.json.created === 'TESTPROMO' && r.json.codes.some(c => c.code === 'TESTPROMO' && c.reward === 1000000 && c.limit === 2 && c.used === 0), r.json);
 r = await call('/api/promo', { method: 'POST', headers: OWNER_SESSION, body: { action: 'create', code: 'TESTPROMO', reward: 1000000, limit: 2 } });
