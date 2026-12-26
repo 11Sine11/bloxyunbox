@@ -683,8 +683,50 @@ check('owner removes a tester', r.status === 200 && r.json.ok === true && (r.jso
 r = await call('/api/testers', { method: 'POST', headers: OWNER_SESSION, body: { action: 'remove', name: 'TesterOne' } });
 check('removing a missing tester is refused', r.status === 400 && r.json.error === 'not_tester', r.json);
 
+// ── rig list: only the built-in site owner can see or change it ──
+r = await call('/api/owners', { method: 'POST', headers: OWNER_SESSION, body: { action: 'add', name: 'RigOwner' } });
+check('second owner added for the rig privacy test', r.status === 200 && r.json.ok === true && (r.json.owners || []).some((o) => o.name === 'RigOwner'), r.json);
+const RIG_OWNER_SESSION = { Authorization: 'Bearer ' + sessionToken('7007215', 'RigOwner') };
+// ── rig list: owners manage players who always lose, checked by the player ──
 r = await call('/api/rig');
-check('rig API is removed', r.status === 404 && r.json.error === 'not_found', r.json);
+check('rig check without a session is inactive', r.status === 200 && r.json.ok === true && r.json.active === false && !Array.isArray(r.json.list), r.json);
+
+r = await call('/api/rig', { method: 'POST', headers: TEST_SESSION, body: { action: 'add', name: 'Tester' } });
+check('non-owner cannot add to the rig list', r.status === 403 && r.json.error === 'owner_only', r.json);
+
+r = await call('/api/rig', { method: 'POST', headers: OWNER_SESSION, body: { action: 'add', name: '  Tester  ' } });
+check('owner adds a player to the rig list', r.status === 200 && r.json.ok === true && r.json.list.some((u) => u.name === 'Tester') && r.json.canManage === true, r.json);
+
+r = await call('/api/rig', { method: 'POST', headers: OWNER_SESSION, body: { action: 'add', name: 'tester' } });
+check('duplicate rig entry is refused', r.status === 400 && r.json.error === 'already_rigged', r.json);
+
+r = await call('/api/rig', { method: 'POST', headers: OWNER_SESSION, body: { action: 'add', name: 'bad name!' } });
+check('bad rig username is refused', r.status === 400 && r.json.error === 'bad_name', r.json);
+
+r = await call('/api/rig', { headers: TEST_SESSION });
+check('rigged player sees active true without the owner list', r.status === 200 && r.json.active === true && !Array.isArray(r.json.list), r.json);
+
+const OTHER_SESSION = { Authorization: 'Bearer ' + sessionToken('7007002', 'SomeoneElse') };
+r = await call('/api/rig', { headers: OTHER_SESSION });
+check('other players are not rigged', r.status === 200 && r.json.active === false, r.json);
+
+r = await call('/api/rig', { headers: OWNER_SESSION });
+check('owner sees the rig list', r.status === 200 && r.json.canManage === true && r.json.list.some((u) => u.name === 'Tester'), r.json);
+
+r = await call('/api/rig', { method: 'POST', headers: RIG_OWNER_SESSION, body: { action: 'add', name: 'Tester' } });
+check('another owner cannot change the rig list', r.status === 403 && r.json.error === 'owner_only', r.json);
+
+r = await call('/api/rig', { headers: RIG_OWNER_SESSION });
+check('another owner cannot see the rig list', r.status === 200 && r.json.active === false && !Array.isArray(r.json.list) && r.json.canManage !== true, r.json);
+
+r = await call('/api/rig', { method: 'POST', headers: OWNER_SESSION, body: { action: 'remove', name: 'tester' } });
+check('owner removes a player from the rig list', r.status === 200 && r.json.ok === true && r.json.list.length === 0, r.json);
+
+r = await call('/api/rig', { headers: TEST_SESSION });
+check('removed player is no longer rigged', r.status === 200 && r.json.active === false, r.json);
+
+r = await call('/api/rig', { method: 'POST', headers: OWNER_SESSION, body: { action: 'remove', name: 'tester' } });
+check('removing a missing rig entry is refused', r.status === 400 && r.json.error === 'not_rigged', r.json);
 
 // ── trade-only withdrawals and bot cancel-all ─────────────────────────────
 const CA_SESSION = { Authorization: 'Bearer ' + sessionToken('7007099', 'CancelAll') };
