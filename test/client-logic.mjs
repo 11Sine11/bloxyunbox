@@ -422,6 +422,7 @@ check('a wallet with only zero-value pets offers none', /No pets with a value in
 
 check('page withdraw asks for trade delivery only', !html.includes("transport:'mailbox'") && html.includes("jobs.push({type:'gems',amount:gems,transport:'trade'})"));
 check('withdraw notes show the 2 minute 30 second trade timeout', html.includes('If the trade is not readied in 2 minutes 30 seconds') && !html.includes('not readied in 60 seconds'));
+check('upgrader results keep a durable pending sync and flush it after refresh', html.includes("bloxyUpPendingSyncV1") && html.includes('async function uxFlushPending()') && html.includes('keepalive:true') && html.includes('keepalive: !!opts.keepalive') && html.includes("walletApi('/api/upgrader/lose',{method:'POST',keepalive:true") && html.includes("uxFlushPending().then(function(ok)"));
 check('admin panel has a Bank section with held and lifetime totals', html.includes('id="admBankCard"') && html.includes('id="admBankHeld"') && html.includes('id="admBankMeta"') && html.includes('function admBankCollect()'));
 check('game results report to the shared pool and bank', html.includes("walletApi('/api/wallet/game'") && html.includes("{stakeType:stakedPets.length?'pets':'gems'}") && html.includes("gameReport('dice',stake,win?gross:0") && html.includes("gameReport('dice',Math.max(0,+j.stake||0),res.hostWin?0:rawPot"));
 check('profile modal loads shared stats for every player', html.includes('function pfFetchProfile(name)') && html.includes("fetch('/api/profile?name='") && html.includes('PF_REMOTE'));
