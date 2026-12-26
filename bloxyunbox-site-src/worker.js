@@ -1,4 +1,4 @@
-const SITE_VERSION='3.48';
+const SITE_VERSION='3.49';
 const BUILTIN_OWNERS = ['PIZZABOT_123'];
 const OWNER_MAX = 100;
 const TESTER_MAX = 100;
@@ -947,17 +947,21 @@ async function handleChat(request, env, url) {
    description (About) or the group shout instead. This is only safe while no other member
    can edit the description or shout (no admins). */
 async function rbxGroupApi(path) {
-  for (const host of RBX_GROUP_API) {
-    const c = new AbortController();
-    const t = setTimeout(() => c.abort(), 6000);
-    try {
-      const r = await fetch(host + path, { cache: 'no-store', signal: c.signal, headers: { Accept: 'application/json' } });
-      if (!r.ok) continue;
-      const d = await r.json();
-      if (d && !Array.isArray(d.errors)) return d;
-    } catch (error) {
-    } finally {
-      clearTimeout(t);
+  /* Roblox sometimes fails fast from Workers; try both hosts twice before giving up. */
+  for (let pass = 0; pass < 2; pass++) {
+    if (pass) await new Promise((ok) => setTimeout(ok, 250));
+    for (const host of RBX_GROUP_API) {
+      const c = new AbortController();
+      const t = setTimeout(() => c.abort(), 6000);
+      try {
+        const r = await fetch(host + path, { cache: 'no-store', signal: c.signal, headers: { Accept: 'application/json' } });
+        if (!r.ok) continue;
+        const d = await r.json();
+        if (d && !Array.isArray(d.errors)) return d;
+      } catch (error) {
+      } finally {
+        clearTimeout(t);
+      }
     }
   }
   return null;
