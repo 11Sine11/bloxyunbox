@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.52"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.53"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -2598,7 +2598,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.52</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.53</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -3610,6 +3610,7 @@ function tmHeldShown(){return Math.min(tmHeld(),Math.max(0,Math.floor(wallet)))}
 function tmBalance(g){return Math.max(0,Math.floor(+g||0))+tmHeld()}
 function tmRealGems(){const h=tmHeld();if(h>0&&tmMe&&tmMe.base!=null&&isFinite(+tmMe.base))return Math.max(0,Math.floor(+tmMe.base));return Math.max(0,Math.floor(wallet)-h)}
 function tmHeldClamp(){const h=tmHeld();if(h>0&&Math.floor(wallet)<h){tmMe.held=Math.max(0,Math.floor(wallet));tmMeSave()}}
+function tmActive(){const h=typeof tmHeld==='function'?tmHeld():0;if(h>0)return true;const a=Math.max(0,Math.floor(+((typeof tmMe==='object'&&tmMe)?tmMe.applied:0)||0));if(!a)return false;let u=null;try{u=typeof rbxGet==='function'?rbxGet():null}catch(e){}return !(u&&u.name&&tmMe.name&&String(u.name).toLowerCase()!==String(tmMe.name).toLowerCase())}
 function tmWithdrawMsg(){const tg=tmHeldShown();return tg>0?('You have '+short(tg)+' test gems. Test gems can\'t be withdrawn. Ask an owner to remove them first.'):'Test gems can\'t be withdrawn. Ask an owner to remove them first.'}
 function tmReloadMe(){tmMe=tmMeLoad();try{renderWallet()}catch(e){}try{walletSyncUI()}catch(e){}}
 /* Apply the shared test-money state to this browser's wallet. Gems are added once and stay non-withdrawable (held) until an owner removes them (amount drops or rev rewinds). */
@@ -3626,6 +3627,7 @@ function tmApply(name,amount,rev){
  st.rev=rev;tmMeSave();
  if(changed){
   try{persist()}catch(e){}try{walletSyncUI()}catch(e){}
+  try{if(typeof lbResetSelf==='function')lbResetSelf()}catch(e){}
   if(gave>0){try{toast('You got '+short(gave)+' test gems. They can\'t be withdrawn.')}catch(e){}}
   else if(removed>0){try{toast('Your test gems were removed. You can withdraw normal gems again.')}catch(e){}}
  }
@@ -5750,6 +5752,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'3.53',date:'December 26, 2026',summary:'Test gems do not count on the leaderboard'},
   {version:'3.52',date:'December 26, 2026',summary:'Giveaway prize pet is locked to one live giveaway'},
   {version:'3.51',date:'December 26, 2026',summary:'Anyone can host a giveaway with a wallet pet'},
   {version:'3.50',date:'December 26, 2026',summary:'Withdraw button joins the withdraw queue'},
@@ -7709,6 +7712,7 @@ function lbEnsureSelf(now){
 }
 function lbRecordWager(n){
  n=Math.floor(+n||0);if(!(n>0))return;
+ if(typeof tmActive==='function'&&tmActive())return;
  lbEnsurePeriod(Date.now());
  lbMarkSeeded();
  const now=Date.now(),self=lbSelf(),key=lbDayKey(now),p=lbPlayers(now)[self.id]||{name:self.name,avatar:self.avatar,avatarFull:self.avatarFull,rbxId:self.rbxId,lv:self.lv,days:{},updatedAt:now};
@@ -7800,6 +7804,7 @@ function lbRanking(now){
   if(g.total<=0)continue;
   const you=g.ids.some(id=>lbIsSelfEntry(id,g.name,self));
   if(lbIsOwnerName(g.name))continue;
+  if(you&&typeof tmActive==='function'&&tmActive())continue;
   const gav=lbAvGet(g.rbxId);
   rows.push({id:g.id,ids:g.ids,name:g.name,avatar:g.avatar||gav.a,avatarFull:g.avatarFull||gav.f,rbxId:g.rbxId,lv:you?levelInfo().lv:g.lv,total:g.total,you,updatedAt:g.updatedAt});
  }

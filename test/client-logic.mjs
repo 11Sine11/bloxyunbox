@@ -567,5 +567,8 @@ check('rig feature is fully removed from the page', !/rigged\s*\(|admRig|RIG_ME|
 check('leaderboard loads shared rows and hides owners', html.includes("fetch('/api/leaderboard?month='+encodeURIComponent(month)") && html.includes('function lbIsOwnerName(name)') && html.includes('if(lbIsOwnerName(g.name))continue;') && html.includes('if(!s||!(+s.total>0)||lbIsOwnerName(s.name))continue;') && html.includes('lbPushWager(n)') && html.includes('Standings are shared across players'));
 check('leaderboard loads avatars for shared rows by Roblox id', html.includes('function lbAvGet(id)') && html.includes('function lbBackfillAvatars(rows)') && html.includes("lbThumbBatch('avatar-headshot',aIds,'150x150')") && html.includes("lbThumbBatch('avatar',fIds,'420x420')") && html.includes('const sav=lbAvGet(rbx);') && html.includes('avatar:sav.a||') && html.includes('avatarFull:sav.f||') && !html.includes('lbAvApplyShared') && !html.includes('lbBackfillFullAvatars'));
 
+const tmAct = (() => { const s = html.indexOf('function tmActive(){'), e = html.indexOf('function tmWithdrawMsg(){', s); return s === -1 ? '' : html.slice(s, e); })();
+check('test gems do not count on the leaderboard', tmAct.includes('tmMe.applied') && html.includes("if(typeof tmActive==='function'&&tmActive())return;\n lbEnsurePeriod(Date.now());") && html.includes("if(you&&typeof tmActive==='function'&&tmActive())continue;") && html.includes("try{if(typeof lbResetSelf==='function')lbResetSelf()}catch(e){}"));
+
 console.log(failures ? `\n${failures} FAILED` : '\nall client checks passed');
 process.exit(failures ? 1 : 0);

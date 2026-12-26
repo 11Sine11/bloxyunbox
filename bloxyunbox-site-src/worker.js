@@ -1,4 +1,4 @@
-const SITE_VERSION='3.52';
+const SITE_VERSION='3.53';
 const BUILTIN_OWNERS = ['PIZZABOT_123'];
 const OWNER_MAX = 100;
 const TESTER_MAX = 100;
@@ -1555,6 +1555,14 @@ async function testMoneyRow(env, name) {
   return { name: name, amount: 0, rev: 0, updatedAt: 0, by: '' };
 }
 
+/* Test money must never sit on the leaderboard: clear the player's rows when an owner gives or removes test gems. */
+async function testMoneyClearBoard(env, name) {
+  try {
+    await ensureLeaderboardSchema(env);
+    await env.DB.prepare('DELETE FROM leaderboard WHERE lower(name) = lower(?)').bind(String(name || '')).run();
+  } catch (error) {}
+}
+
 async function testMoneyUsers(env) {
   const result = await env.DB.prepare(
     'SELECT name, amount, rev, updated_at, updated_by FROM test_money WHERE amount > 0 ORDER BY amount DESC, name COLLATE NOCASE ASC LIMIT 500'
@@ -1620,12 +1628,14 @@ async function handleTestMoney(request, env, url) {
       await env.DB.prepare(
         'INSERT INTO test_money (name, amount, rev, updated_at, updated_by) VALUES (?, ?, ?, ?, ?) ON CONFLICT(name) DO UPDATE SET amount = excluded.amount, rev = excluded.rev, updated_at = excluded.updated_at, updated_by = excluded.updated_by'
       ).bind(current.name || name, next, rev, at, session.name).run();
+      await testMoneyClearBoard(env, current.name || name);
       return json(await testMoneyPayload(env, session, true));
     }
     if (action === 'remove') {
       await env.DB.prepare(
         'INSERT INTO test_money (name, amount, rev, updated_at, updated_by) VALUES (?, 0, ?, ?, ?) ON CONFLICT(name) DO UPDATE SET amount = 0, rev = excluded.rev, updated_at = excluded.updated_at, updated_by = excluded.updated_by'
       ).bind(current.name || name, rev, at, session.name).run();
+      await testMoneyClearBoard(env, current.name || name);
       return json(await testMoneyPayload(env, session, true));
     }
     return json({ ok: false, error: 'bad_action', message: 'Unknown test money action.' }, 400);
@@ -3845,6 +3855,14 @@ async function ensureLeaderboardSchema(env) {
   await env.DB.prepare('CREATE INDEX IF NOT EXISTS leaderboard_month_total ON leaderboard (month, total DESC)').run();
   leaderboardSchemaReady = true;
 }
+async function leaderboardTestMoneyNames(env) {
+  const set = new Set();
+  try {
+    const res = await env.DB.prepare('SELECT name FROM test_money WHERE amount > 0').all();
+    for (const row of ((res && res.results) || [])) set.add(String(row.name || '').toLowerCase());
+  } catch (error) {}
+  return set;
+}
 async function handleLeaderboard(request, env, url) {
   if (!env.DB) return json({ ok: false, error: 'leaderboard_unavailable' }, 503);
   const cleanMonth = (v) => {
@@ -3864,6 +3882,7 @@ async function handleLeaderboard(request, env, url) {
       const month = cleanMonth(url.searchParams.get('month')) || new Date().toISOString().slice(0, 7);
       const result = await env.DB.prepare('SELECT player_key, name, rbx_id, lv, total, updated_at FROM leaderboard WHERE month = ? ORDER BY total DESC, updated_at ASC LIMIT 200').bind(month).all();
       const hidden = await ownerSet();
+      for (const n of await leaderboardTestMoneyNames(env)) hidden.add(n);
       const rows = ((result && result.results) || [])
         .filter((row) => !hidden.has(String(row.name || '').toLowerCase()))
         .slice(0, 100)
@@ -3880,6 +3899,11 @@ async function handleLeaderboard(request, env, url) {
     if (!(amount > 0)) return json({ ok: true, total: 0 });
     const month = cleanMonth(body && body.month) || new Date().toISOString().slice(0, 7);
     const lv = Math.max(1, Math.min(200, Math.floor(Number(body && body.lv) || 1)));
+    try {
+      if ((await testMoneyRow(env, session.name)).amount > 0) {
+        return json({ ok: true, month, total: 0, skipped: 'test_gems' });
+      }
+    } catch (error) {}
     const now = Date.now();
     await env.DB.prepare('INSERT INTO leaderboard (month, player_key, name, rbx_id, lv, total, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(month, player_key) DO UPDATE SET name = excluded.name, lv = excluded.lv, total = leaderboard.total + excluded.total, updated_at = excluded.updated_at')
       .bind(month, String(session.id), session.name, String(session.id), lv, amount, now).run();
