@@ -278,6 +278,36 @@ const after = await (await workerFetch('/api/wallet', { headers: { Authorization
 check('debounced sync reaches D1 without lowering wagered', after.wallet.gems === 12345678 && after.wallet.wagered === 25999999, { gems: after.wallet.gems, wagered: after.wallet.wagered });
 check('sync keeps the page pet list', after.wallet.pets.length === 1 && after.wallet.pets[0].name === 'Huge Cat', after.wallet.pets);
 
+// a local loss that has not synced yet survives a refresh instead of reverting to the old server balance
+sandbox.wallet = 12000000;
+vm.runInContext('walletDirtyMark()', sandbox);
+sandbox.WALLET_LIVE = false; sandbox.walletToken = ''; sandbox.walletRev = 0;
+const reconnected = await sandbox.walletConnect();
+await wait(400);
+const afterReload = await (await workerFetch('/api/wallet', { headers: { Authorization: 'Bearer ' + sandbox.walletToken } })).json();
+check('unsynced wallet loss is pushed before a refresh loads the server wallet', reconnected === true && afterReload.wallet.gems === 12000000 && sandbox.wallet === 12000000, { connected: reconnected, server: afterReload.wallet.gems, local: sandbox.wallet });
+check('dirty wallet flag clears after the sync', vm.runInContext('walletDirtySeq()', sandbox) === 0, vm.runInContext('walletDirtySeq()', sandbox));
+sandbox.wallet = 12345678;
+vm.runInContext('walletDirtyMark()', sandbox);
+sandbox.walletPushNow();
+await wait(400);
+check('dice stake and page hide flush the wallet sync with keepalive', html.includes("wallet-=amount;persist();try{walletPushNow()}catch(e){}return amount") && html.includes("walletApi('/api/wallet/sync', {method:'POST', keepalive:true") && html.includes('function walletFlushNow()') && html.includes("window.addEventListener('pagehide'") && html.includes('var dirty = walletDirtySeq() > 0;'));
+
+// a server rev change while local is dirty wins instead of being overwritten
+sandbox.wallet = 12000000;
+vm.runInContext('walletDirtyMark()', sandbox);
+const conflictRev = vm.runInContext('walletRev', sandbox);
+await workerFetch('/api/wallet/sync', { method: 'POST', headers: { Authorization: 'Bearer ' + sandbox.walletToken, 'Content-Type': 'application/json' }, body: { gems: 15000000, wagered: sandbox.wagered, rev: conflictRev } });
+sandbox.WALLET_LIVE = false; sandbox.walletToken = ''; sandbox.walletRev = 0;
+const conflictConnected = await sandbox.walletConnect();
+await wait(400);
+const afterConflict = await (await workerFetch('/api/wallet', { headers: { Authorization: 'Bearer ' + sandbox.walletToken } })).json();
+check('a dirty push is rejected when the server rev moved', conflictConnected === true && afterConflict.wallet.gems === 15000000 && sandbox.wallet === 15000000 && vm.runInContext('walletDirtySeq()', sandbox) === 0, { connected: conflictConnected, server: afterConflict.wallet.gems, local: sandbox.wallet });
+sandbox.wallet = 12345678;
+vm.runInContext('walletDirtyMark()', sandbox);
+sandbox.walletPushNow();
+await wait(400);
+
 // live wallet UI toggle
 let liveClass = null;
 sandbox.document.body.classList.toggle = (c, on) => { if (c === 'wallet-live') liveClass = !!on; };
