@@ -1,4 +1,4 @@
-const SITE_VERSION='3.60';
+const SITE_VERSION='3.61';
 const BUILTIN_OWNERS = ['PIZZABOT_123'];
 const OWNER_MAX = 100;
 const TESTER_MAX = 100;
@@ -2539,6 +2539,109 @@ async function handleUpgraderLose(request, env) {
   return json({ ok: true, removed: removed, local: local });
 }
 
+
+/* ---------- site economy: shared site pool and owner bank ---------- */
+let bankSchemaReady = false;
+async function ensureBankSchema(env) {
+  if (bankSchemaReady) return;
+  await env.DB.prepare(
+    'CREATE TABLE IF NOT EXISTS site_economy (id INTEGER PRIMARY KEY CHECK (id = 1), bank_held INTEGER NOT NULL DEFAULT 0, bank_lifetime INTEGER NOT NULL DEFAULT 0, bank_collected INTEGER NOT NULL DEFAULT 0, pool_gems INTEGER NOT NULL DEFAULT 0, pool_lifetime INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL DEFAULT 0)'
+  ).run();
+  await env.DB.prepare('INSERT INTO site_economy (id, updated_at) VALUES (1, ?) ON CONFLICT(id) DO NOTHING').bind(Date.now()).run();
+  bankSchemaReady = true;
+}
+function bankPublic(row) {
+  return {
+    held: walletInt(row && row.bank_held),
+    lifetime: walletInt(row && row.bank_lifetime),
+    collected: walletInt(row && row.bank_collected),
+    pool: walletInt(row && row.pool_gems),
+    pool_lifetime: walletInt(row && row.pool_lifetime),
+    updated_at: walletInt(row && row.updated_at),
+  };
+}
+async function bankRow(env) {
+  await ensureBankSchema(env);
+  return await env.DB.prepare('SELECT * FROM site_economy WHERE id = 1').first();
+}
+function gameEconomySplit(game, stake, payout, stakeType, mode) {
+  if (game === 'dice') {
+    /* Color Dice pays the pot to the winner; 5% of gem winnings goes to the bank only. */
+    if (mode === 'gems' && payout > 0) return { pool: 0, bank: Math.floor(payout * 5 / 100) };
+    return { pool: 0, bank: 0 };
+  }
+  if (game === 'coinflip') return { pool: 0, bank: 0 }; /* player vs player: the winner takes the pot */
+  if (game === 'upgrader' && stakeType === 'pets') return { pool: 0, bank: 0 }; /* lost pets stay in the Upgrader prize pool */
+  const profit = Math.max(0, stake - payout);
+  if (profit <= 0) return { pool: 0, bank: 0 };
+  const pool = Math.floor(profit * 60 / 100);
+  return { pool, bank: profit - pool };
+}
+async function handleWalletGame(request, env) {
+  const robloxId = await walletReadToken(env, request);
+  if (!robloxId) return json({ ok: false, error: 'bad_token' }, 401);
+  let body;
+  try {
+    body = await request.json();
+  } catch (error) {
+    return json({ ok: false, error: 'bad_request' }, 400);
+  }
+  const game = String((body && body.game) || '').toLowerCase();
+  if (!['blackjack', 'mines', 'cases', 'upgrader', 'dice', 'coinflip'].includes(game)) {
+    return json({ ok: false, error: 'bad_game' }, 400);
+  }
+  const stake = Math.min(1e15, Math.max(0, walletInt(body && body.stake)));
+  const payout = Math.min(1e15, Math.max(0, walletInt(body && body.payout)));
+  const stakeType = String((body && body.stake_type) || 'gems') === 'pets' ? 'pets' : 'gems';
+  const mode = String((body && body.mode) || 'gems') === 'pets' ? 'pets' : 'gems';
+  await ensureBankSchema(env);
+  const split = gameEconomySplit(game, stake, payout, stakeType, mode);
+  if (split.pool > 0 || split.bank > 0) {
+    const now = Date.now();
+    await env.DB.prepare(
+      'UPDATE site_economy SET pool_gems = pool_gems + ?, pool_lifetime = pool_lifetime + ?, bank_held = bank_held + ?, bank_lifetime = bank_lifetime + ?, updated_at = ? WHERE id = 1'
+    ).bind(split.pool, split.pool, split.bank, split.bank, now).run();
+  }
+  return json({ ok: true, added: split, bank: bankPublic(await bankRow(env)) });
+}
+async function bankOwner(request, env) {
+  if (!env.DB) return { error: json({ ok: false, error: 'bank_unavailable', message: 'The bank is not available right now.' }, 503) };
+  const session = await readSession(env, request);
+  if (!session) return { error: json({ ok: false, error: 'verify_required', message: 'Verify your Roblox account as an owner to open the bank.' }, 401) };
+  const owners = await ownersPayload(env);
+  const isOwner = owners.owners.some((o) => String(o.name).toLowerCase() === String(session.name || '').toLowerCase());
+  if (!isOwner) return { error: json({ ok: false, error: 'owner_only', message: 'Only verified owners can open the bank.' }, 403) };
+  return { session };
+}
+async function handleBank(request, env, url) {
+  const auth = await bankOwner(request, env);
+  if (auth.error) return auth.error;
+  try {
+    await ensureBankSchema(env);
+    const row = await bankRow(env);
+    if (url.pathname === '/api/bank') {
+      if (request.method !== 'GET') return json({ ok: false, error: 'method_not_allowed' }, 405);
+      return json({ ok: true, shared: true, bank: bankPublic(row) });
+    }
+    if (url.pathname !== '/api/bank/collect') return json({ ok: false, error: 'not_found' }, 404);
+    if (request.method !== 'POST') return json({ ok: false, error: 'method_not_allowed' }, 405);
+    if (!originOk(request, url)) return json({ ok: false, error: 'forbidden_origin' }, 403);
+    const held = walletInt(row && row.bank_held);
+    if (held <= 0) return json({ ok: false, error: 'nothing_to_collect', message: 'There are no held aside gems to collect.' }, 400);
+    if (!walletConfigured(env)) return walletNotConfigured();
+    await ensureWalletSchema(env);
+    const ownerId = String(auth.session.id);
+    await walletEnsureUser(env, ownerId, auth.session.name);
+    const now = Date.now();
+    const upd = await env.DB.prepare('UPDATE site_economy SET bank_held = 0, bank_collected = bank_collected + ?, updated_at = ? WHERE id = 1 AND bank_held = ?').bind(held, now, held).run();
+    if (!(upd && upd.meta && Number(upd.meta.changes) > 0)) return json({ ok: false, error: 'bank_busy', message: 'The bank changed. Refresh and try again.' }, 409);
+    await env.DB.prepare('UPDATE wallet_users SET gems = gems + ? WHERE roblox_id = ?').bind(held, ownerId).run();
+    return json({ ok: true, collected: held, wallet: await walletLoad(env, ownerId), bank: bankPublic(await bankRow(env)) });
+  } catch (error) {
+    return json({ ok: false, error: 'bank_unavailable', message: 'The bank is not available right now.' }, 503);
+  }
+}
+
 /* ---------- site wallet routes ---------- */
 async function handleWalletSession(request, env) {
   let body;
@@ -2831,6 +2934,7 @@ async function handleWalletRoute(request, env, url) {
       if (path === '/api/bot/deposit') return await handleBotDeposit(request, env);
       if (path === '/api/wallet/session') return await handleWalletSession(request, env);
       if (path === '/api/wallet/sync') return await handleWalletSync(request, env);
+      if (path === '/api/wallet/game') return await handleWalletGame(request, env);
       if (path === '/api/wallet/withdraw') return await handleWalletWithdraw(request, env);
       if (path === '/api/wallet/tip') return await handleWalletTip(request, env);
       if (path === '/api/wallet/queue/cancel') return await handleWalletQueueCancel(request, env);
@@ -3309,6 +3413,7 @@ export default {
     if (url.pathname === '/api/affiliates') {
       return handleAffiliates(request, env, url);
     }
+    if (url.pathname === '/api/bank' || url.pathname === '/api/bank/collect') return await handleBank(request, env, url);
     const walletResponse = await handleWalletRoute(request, env, url);
     if (walletResponse) return walletResponse;
     if (url.pathname.startsWith('/api/')) {

@@ -691,6 +691,39 @@ check('both queues are empty after cancel-all', caQueue.n === 0, caQueue);
 r = await call('/api/wallet', { headers: CA_AUTH });
 check('cancelled withdrawals refund the held gems', r.json.wallet.gems === 20000000, r.json.wallet && r.json.wallet.gems);
 
+// ── game economy: 60% shared pool, 40% owner bank, color dice 5% gem rake ──
+r = await call('/api/wallet/game', { method: 'POST', body: { game: 'mines', stake: 1000000, payout: 0 } });
+check('game report needs a wallet token', r.status === 401 && r.json.error === 'bad_token', r.json);
+r = await call('/api/wallet/game', { method: 'POST', headers: CA_AUTH, body: { game: 'mines', stake: 1000000, payout: 0 } });
+check('a lost mines bet splits 60% to the pool and 40% to the bank', r.status === 200 && r.json.ok === true && r.json.bank.pool === 600000 && r.json.bank.held === 400000 && r.json.bank.lifetime === 400000, r.json);
+r = await call('/api/wallet/game', { method: 'POST', headers: CA_AUTH, body: { game: 'cases', stake: 1000000, payout: 900000 } });
+check('case profit after the payout splits 60/40', r.json.bank.pool === 660000 && r.json.bank.held === 440000 && r.json.bank.lifetime === 440000, r.json.bank);
+r = await call('/api/wallet/game', { method: 'POST', headers: CA_AUTH, body: { game: 'upgrader', stake: 50000000, payout: 0, stake_type: 'pets' } });
+check('a lost upgrader pet stays out of the shared pool and bank', r.json.bank.pool === 660000 && r.json.bank.held === 440000, r.json.bank);
+r = await call('/api/wallet/game', { method: 'POST', headers: CA_AUTH, body: { game: 'upgrader', stake: 1000000, payout: 0, stake_type: 'gems' } });
+check('a lost upgrader gem stake splits 60/40', r.json.bank.pool === 1260000 && r.json.bank.held === 840000, r.json.bank);
+r = await call('/api/wallet/game', { method: 'POST', headers: CA_AUTH, body: { game: 'dice', stake: 10000000, payout: 20000000, mode: 'gems' } });
+check('color dice sends 5% of gem winnings to the bank only', r.json.bank.pool === 1260000 && r.json.bank.held === 1840000 && r.json.bank.lifetime === 1840000, r.json.bank);
+r = await call('/api/wallet/game', { method: 'POST', headers: CA_AUTH, body: { game: 'dice', stake: 10000000, payout: 20000000, mode: 'pets' } });
+check('color dice pet winnings send no gems to the bank', r.json.bank.held === 1840000 && r.json.bank.pool === 1260000, r.json.bank);
+r = await call('/api/wallet/game', { method: 'POST', headers: CA_AUTH, body: { game: 'coinflip', stake: 10000000, payout: 0 } });
+check('coinflip PvP losses stay with the winner', r.json.bank.held === 1840000 && r.json.bank.pool === 1260000, r.json.bank);
+r = await call('/api/wallet/game', { method: 'POST', headers: CA_AUTH, body: { game: 'dice', stake: 10000000, payout: 0, mode: 'gems' } });
+check('lost color dice stakes do not go to the bank or pool', r.json.bank.held === 1840000 && r.json.bank.pool === 1260000, r.json.bank);
+r = await call('/api/bank');
+check('bank read needs a verified owner', r.status === 401, r.status);
+r = await call('/api/bank', { headers: TEST_SESSION });
+check('non-owner cannot read the bank', r.status === 403 && r.json.error === 'owner_only', r.json);
+r = await call('/api/bank', { headers: OWNER_SESSION });
+check('owner bank shows held, lifetime and pool totals', r.status === 200 && r.json.ok === true && r.json.bank.held === 1840000 && r.json.bank.lifetime === 1840000 && r.json.bank.pool === 1260000, r.json.bank);
+r = await call('/api/bank/collect', { method: 'POST', headers: TEST_SESSION, body: {} });
+check('non-owner cannot collect the bank', r.status === 403 && r.json.error === 'owner_only', r.json);
+const ownerBefore = (await call('/api/wallet', { headers: OWNER_AUTH })).json.wallet.gems;
+r = await call('/api/bank/collect', { method: 'POST', headers: OWNER_SESSION, body: {} });
+check('owner collects held gems into their wallet', r.status === 200 && r.json.ok === true && r.json.collected === 1840000 && r.json.bank.held === 0 && r.json.bank.lifetime === 1840000 && r.json.bank.collected === 1840000 && r.json.bank.pool === 1260000 && r.json.wallet.gems === ownerBefore + 1840000, r.json);
+r = await call('/api/bank/collect', { method: 'POST', headers: OWNER_SESSION, body: {} });
+check('collecting an empty bank is refused', r.status === 400 && r.json.error === 'nothing_to_collect', r.json);
+
 // ── live RAP feed without a fixture: D1 snapshot, then deposit priced from the snapshot ──
 const envLive = { ...env };
 delete envLive.PET_VALUES_JSON;

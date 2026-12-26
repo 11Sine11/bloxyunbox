@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.60"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="3.61"><title>BloxyTurn │ PS99 Wagering</title>
 <style>
 :root{--bg:#0a0625;--p:#0f0a30;--p2:#181241;--line:#261e5a;--muted:#9089bf;--red:#ed303d;--gold:#ffbd45;--green:#4bd98a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 20%,#191340,#090523 70%);color:#eaf5f8;font:14px system-ui,Arial}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:radial-gradient(#d7faff 1px,transparent 1px);background-size:90px 90px}
@@ -2548,6 +2548,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
 <div class="adm-grid">
 <div class="card adm"><h3><svg class="ic " aria-hidden="true"><use href="#i-gem"/></svg>Test gems</h3><p class="muted">Add gems to test the games. Test gems can't be withdrawn, so they never become real gems.</p><div class="adm-read"><svg class="ic gem" aria-hidden="true"><use href="#i-gem"/></svg><b id="admBal">0</b><small id="admBalRaw"></small></div><input id="admAmt" type="text" placeholder="Amount, e.g. 20m" autocomplete="off" spellcheck="false"><div class="adm-row"><button class="btn sm blue" onclick="admBal('add')">Add</button><button class="btn sm" onclick="admBal('set')">Set to</button><button class="btn sm dark" onclick="admBal('sub')">Remove</button></div><div class="adm-row"><button class="btn sm dark" onclick="admBal('add',1000000.0)">+1m</button><button class="btn sm dark" onclick="admBal('add',10000000.0)">+10m</button><button class="btn sm dark" onclick="admBal('add',100000000.0)">+100m</button><button class="btn sm dark" onclick="admBal('add',1000000000.0)">+1b</button></div><small class="adm-msg" id="admBalMsg" role="status" aria-live="polite"></small></div>
 <div class="card adm hidden" id="admTmCard"><h3><svg class="ic " aria-hidden="true"><use href="#i-gem"/></svg>Test money</h3><p class="muted">Give gems that can't be withdrawn, so players can test games. Remove them to let the player withdraw normal gems again.</p><div class="adm-tm-form"><input id="admTmName" type="text" placeholder="Roblox username" maxlength="20" autocomplete="off" spellcheck="false" aria-label="Roblox username" onkeydown="if(event.key==='Enter')admTestMoneyGive()"><input id="admTmAmt" type="text" inputmode="decimal" placeholder="Gems, e.g. 10m" autocomplete="off" spellcheck="false" aria-label="Test gems amount" onkeydown="if(event.key==='Enter')admTestMoneyGive()"></div><div class="adm-row"><button class="btn sm blue" type="button" onclick="admTestMoneyGive()">Give test gems</button></div><small class="adm-msg" id="admTmMsg" role="status" aria-live="polite"></small><div class="adm-staff-list" id="admTmList"></div></div>
+<div class="card adm" id="admBankCard"><h3><svg class="ic " aria-hidden="true"><use href="#i-gem"/></svg>Bank</h3><p class="muted">40% of lost profits from every game is held aside for the owner. 60% goes into the shared site pool. Lost Upgrader pets stay in the Upgrader prize pool. Color Dice gem winnings send 5% here.</p><div class="adm-read"><svg class="ic gem" aria-hidden="true"><use href="#i-gem"/></svg><b id="admBankHeld">0</b><small id="admBankHeldRaw">held aside</small></div><div class="adm-row"><button class="btn sm blue" type="button" onclick="admBankCollect()">Collect to wallet</button><button class="btn sm dark" type="button" onclick="admBankSync()">Refresh</button></div><small class="muted" id="admBankMeta">Total held aside: 0 · Collected: 0 · Shared site pool: 0</small><small class="adm-msg" id="admBankMsg" role="status" aria-live="polite"></small></div>
 <div class="card adm"><h3><svg class="ic " aria-hidden="true"><use href="#i-trophy"/></svg>Level and XP</h3><div class="adm-read"><span class="lvbadge" id="admLv">1</span><b id="admXp"></b></div><input id="admLvIn" type="text" placeholder="Level, e.g. 50" autocomplete="off" spellcheck="false"><input id="admXpIn" type="text" placeholder="XP, e.g. 10m" autocomplete="off" spellcheck="false"><div class="adm-row"><button class="btn sm" onclick="admSetLevel()">Set level</button><button class="btn sm dark" onclick="admAddXp()">Add XP</button><button class="btn sm dark" onclick="admResetXp()">Reset XP</button></div></div>
 <div class="card adm"><h3><svg class="ic " aria-hidden="true"><use href="#i-info"/></svg>Pinned message</h3><p class="muted">Pin one message at the top of the chat. Everyone sees it until you change or remove it.</p><input id="admPinIn" placeholder="Message to pin, e.g. Welcome to BloxyTurn!" maxlength="160" autocomplete="off" onkeydown="if(event.key==='Enter')admPinSave()"><div class="adm-row"><button class="btn sm" onclick="admPinSave()">Pin message</button><button class="btn sm dark" onclick="admPinClear()">Remove pin</button></div><small class="adm-msg" id="admPinMsg" role="status" aria-live="polite"></small><small class="muted" id="admPinState"></small></div>
 
@@ -2577,7 +2578,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.60</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v3.61</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -2778,7 +2779,7 @@ function ugIconArt(){
 }
 function feedGameIcon(g){g=String(g||'').toLowerCase();if(g==='dice'||g==='colordice')return '<svg class="pf-gico" viewBox="0 0 64 64" aria-hidden="true"><use href="#i-colordice"/></svg>';if(g==='upgrader')return '<svg class="pf-gico" viewBox="0 0 40 40" aria-hidden="true">'+ugIconArt()+'</svg>';return '<svg class="pf-gico" viewBox="0 0 40 40" aria-hidden="true">'+(PF_GART[g]||'<rect width="40" height="40" rx="11" fill="#17122e"/><use href="#i-chest" x="3" y="3" width="34" height="34"/>')+'</svg>'}
 function feedAvatar(x){let av=x.av||'';if(x.you){const u=rbxGet();if(u&&u.avatar)av=u.avatar}if(av)return '<img class="fd-av" src="'+String(av).replace(/"/g,'&quot;')+'" alt="Roblox avatar">';return '<i style="background:'+fdHue(x.name)+'">'+(x.name||'?')[0].toUpperCase()+'</i>'}
-function logBet(g,bet,pay,w){const u=rbxGet();try{if(typeof pfRecordBet==='function')pfRecordBet(g,bet,pay)}catch(e){}FEED.unshift({g,bet,pay,m:bet?pay/bet:0,name:'You',lv:levelInfo().lv,you:true,av:u&&u.avatar?u.avatar:'',t:Date.now(),w:w&&w.n?{n:String(w.n).slice(0,40),a:String(w.a||'').slice(0,24)}:null});if(FEED.length>40)FEED.pop();try{localStorage.feed=JSON.stringify(FEED)}catch(e){}gamesPlayed=Math.max(gamesPlayed||0,+(localStorage.gamesPlayed||0))+1;try{localStorage.gamesPlayed=gamesPlayed}catch(e){}renderFeed();if(typeof affiliateOnGamesPlayed==='function')affiliateOnGamesPlayed()}
+function logBet(g,bet,pay,w,opts){const u=rbxGet();try{if(typeof pfRecordBet==='function')pfRecordBet(g,bet,pay)}catch(e){}try{if(g!=='dice'&&typeof gameReport==='function')gameReport(g,bet,pay,opts||{})}catch(e){}FEED.unshift({g,bet,pay,m:bet?pay/bet:0,name:'You',lv:levelInfo().lv,you:true,av:u&&u.avatar?u.avatar:'',t:Date.now(),w:w&&w.n?{n:String(w.n).slice(0,40),a:String(w.a||'').slice(0,24)}:null});if(FEED.length>40)FEED.pop();try{localStorage.feed=JSON.stringify(FEED)}catch(e){}gamesPlayed=Math.max(gamesPlayed||0,+(localStorage.gamesPlayed||0))+1;try{localStorage.gamesPlayed=gamesPlayed}catch(e){}renderFeed();if(typeof affiliateOnGamesPlayed==='function')affiliateOnGamesPlayed()}
 function fdAgo(t){const d=Math.max(0,Math.floor((Date.now()-t)/1000));if(d<60)return'just now';if(d<3600)return Math.floor(d/60)+'m ago';if(d<86400)return Math.floor(d/3600)+'h ago';return Math.floor(d/86400)+'d ago'}
 function renderFeed(){const el=document.getElementById('feedRows');if(!el)return;let l=FEED.slice();if(feedMode==='high')l.sort((a,b)=>b.bet-a.bet);else if(feedMode==='lucky')l=l.filter(x=>x.m>=1.5).sort((a,b)=>b.m-a.m);
  el.innerHTML=l.slice(0,8).map(x=>{const pn=x.you?((rbxGet()||{}).name||'Guest'):String(x.name||'Guest');return '<div class="fd-row'+(x.you?' you':'')+'"><span class="fd-g">'+feedGameIcon(x.g)+(FEED_NAME[x.g]||String(x.g||'').toUpperCase())+'</span><span class="fd-p"><button type="button" class="fd-avbtn" data-profile="'+escapeMarket(pn)+'" title="View '+escapeMarket(pn)+' profile" aria-label="View '+escapeMarket(pn)+' profile">'+feedAvatar(x)+'</button><em>'+x.lv+'</em><button type="button" class="fd-prof" data-profile="'+escapeMarket(pn)+'" title="View '+escapeMarket(pn)+' profile">'+escapeMarket(x.name)+'</button></span><span class="fd-b">'+GEM+bjF(x.bet)+'</span><span class="fd-y '+(x.pay>0?'win':'')+'">'+GEM+bjF(x.pay)+'</span><span class="fd-now">'+fdAgo(x.t)+'</span></div>'}).join('')||'<div class="notice">No games yet. Play something and your wins and losses will show up here.</div>'}
@@ -3538,6 +3539,39 @@ function admRender(){const el=id=>document.getElementById(id);if(!el('admBal'))r
  el('admStats').textContent='Wagered '+short(wagered)+' · '+items.length+' items · '+hist.length+' history entries';
  if(typeof renderAdminPromos==='function')renderAdminPromos();try{renderAdminPin();renderAdminStaff();renderAdminDev();renderAdminTester();renderAdminOwner();renderAdminTestMoney()}catch(e){extLogErr(e)}}
 function admInit(){if(!ADMIN_ENABLED){document.querySelectorAll('[data-p=admin]').forEach(e=>e.remove());document.getElementById('admin')?.remove();return}admAccessSync()}
+let admBankBusy=false;
+function admBankShow(b){
+ const el=id=>document.getElementById(id),held=Math.max(0,Math.floor(+(b&&b.held)||0));
+ if(el('admBankHeld'))el('admBankHeld').textContent=short(held);
+ if(el('admBankHeldRaw'))el('admBankHeldRaw').textContent='held aside · '+fmt(held)+' gems';
+ if(el('admBankMeta'))el('admBankMeta').textContent='Total held aside: '+fmt(Math.max(0,Math.floor(+(b&&b.lifetime)||0)))+' gems · Collected: '+fmt(Math.max(0,Math.floor(+(b&&b.collected)||0)))+' gems · Shared site pool: '+fmt(Math.max(0,Math.floor(+(b&&b.pool)||0)))+' gems';
+}
+function admBankNote(text,ok){const m=document.getElementById('admBankMsg');if(m){m.textContent=text||'';m.className='adm-msg'+(ok?' ok':(text?' err':''))}}
+async function admBankSync(){
+ if(!authToken()){admBankNote('Verify as an owner to load the bank.',false);return}
+ try{
+  const r=await fetch('/api/bank',{cache:'no-store',headers:authHeaders({'Accept':'application/json'})});
+  const d=await r.json().catch(()=>null);
+  if(!r.ok||!d||d.ok!==true||!d.bank){admBankNote((d&&d.message)||'Could not load the bank.',false);return}
+  admBankShow(d.bank);admBankNote('',true);
+ }catch(e){admBankNote('Could not reach the bank. Try again.',false)}
+}
+async function admBankCollect(){
+ if(admBankBusy)return;
+ if(!authToken()){admBankNote('Verify as an owner to collect from the bank.',false);return}
+ admBankBusy=true;
+ try{
+  const r=await fetch('/api/bank/collect',{method:'POST',headers:authHeaders({'Content-Type':'application/json','Accept':'application/json'}),body:'{}'});
+  const d=await r.json().catch(()=>null);
+  if(!r.ok||!d||d.ok!==true){admBankNote((d&&d.message)||'Could not collect the bank.',false);return}
+  if(d.bank)admBankShow(d.bank);
+  if(d.wallet&&typeof walletApply==='function')try{walletApply(d.wallet)}catch(e){}
+  admBankNote('Collected '+fmt(Math.max(0,Math.floor(+d.collected||0)))+' gems to your wallet.',true);
+  try{toast('Bank collected: '+short(d.collected)+' gems')}catch(e){}
+ }catch(e){admBankNote('Could not reach the bank. Try again.',false)}
+ finally{admBankBusy=false}
+}
+
 /* ===== Test money: owner-given gems that can't be withdrawn until an owner removes them ===== */
 const TM_KEY='bloxyTestMoneyV1',TM_ME_KEY='bloxyTestGemsV1',TM_MAX=1e15,TM_NAME_RE=/^[A-Za-z0-9_]{3,20}$/;
 let tmUsers=[],tmShared=false,tmAdmSig='';
@@ -3708,7 +3742,7 @@ function pendingBetTick(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',pendingBetBoot);else pendingBetBoot();
 setInterval(pendingBetTick,PENDING_BET_BEAT_MS);
 window.addEventListener('pageshow',e=>{if(e.persisted&&Object.keys(pendingBets).length&&!pendingBetRead(pendingTabId()))try{location.reload()}catch(x){}});
-function page(p){try{mzWinHide()}catch(e){}try{document.body.classList.remove('sb-open')}catch(e){}if(rbxGate(p))return;if(p==='coinflip'&&typeof cfOpenPop==='function'){cfOpenPop();return}if(p==='dice'&&typeof cdOpenPop==='function'){cdOpenPop();return}if(p==='admin'&&ADMIN_ENABLED&&!ownerAccess()){const a=document.getElementById('admin'),viewing=!!(a&&!a.classList.contains('hidden'));try{admAccessSync()}catch(e){}if(!viewing)toast('Only owners can open the admin panel.');return}document.querySelectorAll('main > section').forEach(s=>s.classList.add('hidden'));document.getElementById(p).classList.remove('hidden');document.querySelectorAll('[data-p]').forEach(b=>b.classList.toggle('active',b.dataset.p===p));closeDD();placeFeed(p);if(p==='blackjack')bjRender();if(p==='mines'){if(!active)buildBoard();renderMineTabs();updateMinePanel();mzSyncSetup()}if(p==='wallet'){renderWallet();try{tmSyncMe()}catch(e){}}if(p==='cases')renderCases();if(p==='marketplace')renderMarketplace();if(p==='admin'){admRender();try{tmAdmSync()}catch(e){}}if(p==='levelrewards'&&typeof renderLevelRewards==='function')renderLevelRewards();if(p==='affiliates'&&typeof renderAffiliates==='function')renderAffiliates();if(p==='dice'&&typeof cdRenderMenu==='function'){cdRenderMenu();cdRenderWatch()}if(p==='leaderboard'&&typeof renderLeaderboard==='function')renderLeaderboard();if(p==='giveaways'&&typeof gvEnter==='function')gvEnter();scrollTo(0,0)}
+function page(p){try{mzWinHide()}catch(e){}try{document.body.classList.remove('sb-open')}catch(e){}if(rbxGate(p))return;if(p==='coinflip'&&typeof cfOpenPop==='function'){cfOpenPop();return}if(p==='dice'&&typeof cdOpenPop==='function'){cdOpenPop();return}if(p==='admin'&&ADMIN_ENABLED&&!ownerAccess()){const a=document.getElementById('admin'),viewing=!!(a&&!a.classList.contains('hidden'));try{admAccessSync()}catch(e){}if(!viewing)toast('Only owners can open the admin panel.');return}document.querySelectorAll('main > section').forEach(s=>s.classList.add('hidden'));document.getElementById(p).classList.remove('hidden');document.querySelectorAll('[data-p]').forEach(b=>b.classList.toggle('active',b.dataset.p===p));closeDD();placeFeed(p);if(p==='blackjack')bjRender();if(p==='mines'){if(!active)buildBoard();renderMineTabs();updateMinePanel();mzSyncSetup()}if(p==='wallet'){renderWallet();try{tmSyncMe()}catch(e){}}if(p==='cases')renderCases();if(p==='marketplace')renderMarketplace();if(p==='admin'){admRender();try{tmAdmSync()}catch(e){}try{admBankSync()}catch(e){}}if(p==='levelrewards'&&typeof renderLevelRewards==='function')renderLevelRewards();if(p==='affiliates'&&typeof renderAffiliates==='function')renderAffiliates();if(p==='dice'&&typeof cdRenderMenu==='function'){cdRenderMenu();cdRenderWatch()}if(p==='leaderboard'&&typeof renderLeaderboard==='function')renderLeaderboard();if(p==='giveaways'&&typeof gvEnter==='function')gvEnter();scrollTo(0,0)}
 function val(id,n){document.getElementById(id).value=n}
 /* ---- wallet: filters, sorting, selection, deposits/withdrawals and the gem wager requirement ---- */
 let walletSort='high',walletSel=new Set();
@@ -3773,6 +3807,18 @@ function walletWagerMsg(){return 'Wager '+short(wagerLeft())+' more gems before 
 function walletMaxGems(){if(rbxNeedVerify())return;if(tmHeld()>0){toast(tmWithdrawMsg());return}const amt=Math.floor(wallet);if(wagerLeft()>0){toast(walletWagerMsg());return}if(amt<1){toast('You have no gems to withdraw');return}const inp=document.getElementById('wltGemIn');if(inp)inp.value=String(amt);walletSyncUI();SFX.click()}
 /* ===== live wallet: deposits and withdrawals handled by the Roblox bots ===== */
 var WALLET_LIVE=false, walletToken='', walletSyncTimer=null, walletSyncBusy=false, walletSyncQueued=false, walletPollTimer=null;
+function gameRake5(amount){return Math.floor(Math.max(0,Math.floor(+amount||0))*5/100)}
+function gameReport(game,stake,payout,opts){
+ if(!WALLET_LIVE||!walletToken)return;
+ opts=opts||{};
+ var body={game:String(game||''),stake:Math.max(0,Math.floor(+stake||0)),payout:Math.max(0,Math.floor(+payout||0))};
+ if(opts.mode)body.mode=String(opts.mode);
+ if(opts.stakeType)body.stake_type=String(opts.stakeType);
+ try{
+  walletApi('/api/wallet/game',{method:'POST',body:body}).then(function(r){try{if(r&&r.bank&&typeof admBankShow==='function')admBankShow(r.bank)}catch(e){}}).catch(function(){});
+ }catch(e){}
+}
+
 
 function walletApi(path, opts){
   opts = opts || {};
@@ -4620,7 +4666,7 @@ function cdPersistGuestPending(){
  const key=cdPendingKey();
  try{
   if(cdJoined&&cdJoined.ownerTab){
-   localStorage.setItem(key,JSON.stringify({phase:'guest',ownerTab:CD_TAB_ID,stake:cdJoined.stake,rounds:cdJoined.rounds,colors:cdJoined.colors,gameNo:cdJoined.gameNo,joined:{ownerTab:cdJoined.ownerTab,stake:cdJoined.stake,rounds:cdJoined.rounds,colors:cdJoined.colors,guestName:cdJoined.guestName,host:cdJoined.host,gameNo:cdJoined.gameNo,startedAt:cdJoined.startedAt,finished:!!cdJoined.finished,result:cdJoined.result||null,paid:!!cdJoined.paid,hasStarted:!!cdJoined.hasStarted,colorsLocked:!!cdJoined.colorsLocked}}));
+   localStorage.setItem(key,JSON.stringify({phase:'guest',ownerTab:CD_TAB_ID,stake:cdJoined.stake,rounds:cdJoined.rounds,colors:cdJoined.colors,gameNo:cdJoined.gameNo,joined:{ownerTab:cdJoined.ownerTab,stake:cdJoined.stake,rounds:cdJoined.rounds,colors:cdJoined.colors,guestName:cdJoined.guestName,host:cdJoined.host,gameNo:cdJoined.gameNo,startedAt:cdJoined.startedAt,finished:!!cdJoined.finished,result:cdJoined.result||null,paid:!!cdJoined.paid,hasStarted:!!cdJoined.hasStarted,colorsLocked:!!cdJoined.colorsLocked,gemStake:cdJoined.gemStake!==false}}));
   }else{
    const raw=localStorage.getItem(key);if(raw){let q=null;try{q=JSON.parse(raw)}catch(e){}if(q&&q.phase==='guest')localStorage.removeItem(key)}
   }
@@ -4639,7 +4685,7 @@ function cdRestorePending(){
     const jColors=Array.isArray(j.colors)?j.colors.filter(c=>CD_COLORS.includes(c)).slice(0,2):[];
     if(!jColors.length){cdClearPending();return false}
     const hColors=Array.isArray(j.host&&j.host.colors)?j.host.colors.filter(c=>CD_COLORS.includes(c)).slice(0,2):[];
-    cdJoined={ownerTab:String(j.ownerTab),stake:stake,rounds:rounds,colors:jColors,guestName:String(j.guestName||'Guest'),host:{name:String((j.host&&j.host.name)||'Host'),avatar:typeof(j.host&&j.host.avatar)==='string'?j.host.avatar:'',colors:hColors},gameNo:String(j.gameNo||p.gameNo||'00000'),startedAt:+j.startedAt||Date.now(),finished:!!j.finished,result:j.result||null,paid:!!j.paid,hasStarted:!!j.hasStarted,colorsLocked:!!(j.colorsLocked||j.hasStarted),missingSince:0,sig:''};
+    cdJoined={ownerTab:String(j.ownerTab),stake:stake,rounds:rounds,colors:jColors,guestName:String(j.guestName||'Guest'),host:{name:String((j.host&&j.host.name)||'Host'),avatar:typeof(j.host&&j.host.avatar)==='string'?j.host.avatar:'',colors:hColors},gameNo:String(j.gameNo||p.gameNo||'00000'),gemStake:j.gemStake!==false,startedAt:+j.startedAt||Date.now(),finished:!!j.finished,result:j.result||null,paid:!!j.paid,hasStarted:!!j.hasStarted,colorsLocked:!!(j.colorsLocked||j.hasStarted),missingSince:0,sig:''};
     cdWaitingStake=0;cdMatchStake=0;cdMatchSettled=true;cdLastStake=stake;cdLastWasReal=true;cdRealGuest=null;cdAiPet=null;cdRounds=rounds;cdCreateRounds=rounds;cdPlayerColors=[...jColors];cdCreateColors=[...jColors];cdAiColors=[...hColors];cdGameNo=cdJoined.gameNo;cdRoomPhase=cdJoined.finished?'done':'waiting';
     cdCancelAuto();cdCloseCreate();document.getElementById('cdLobby').classList.add('hidden');document.getElementById('cdWaitingPanel').classList.remove('hidden');
     cdPaintBoard(CD_DICE_IDLE);cdPaintMyColors();cdSetRoomHead();cdSyncRoom();
@@ -4942,10 +4988,11 @@ function cdRollRound(){
   cdSetHistory(cdHistory,cdRound,cdRoundLog);cdSetRolls(cdRoundLog.length);
   cdBusy=false;
   if(isFinal){
-   const stake=cdMatchStake,win=cdYou>cdAi,hostPayout=win?stake*2:0,pot=real?stake*2:hostPayout;
+   const stake=cdMatchStake,win=cdYou>cdAi,gross=win?stake*2:0,gemStake=!cdMatchPetStake,rake=win&&gemStake&&gross>0?gameRake5(gross):0,hostPayout=gross-rake,pot=stake*2;
    const winnerName=win?cdArenaNames().you:(real?realName:(cdLastOppName||'Opponent'));
    const final=winnerName+' wins';
-   wallet+=hostPayout;if(win)showWin(real?pot:hostPayout);addWager(stake);logBet('dice',stake,hostPayout);
+   if(win)try{gameReport('dice',stake,gross,{mode:gemStake?'gems':'pets'})}catch(e){}
+   wallet+=hostPayout;if(win)showWin(hostPayout);addWager(stake);logBet('dice',stake,hostPayout);
     cdLastPetItems=cdMatchPetStake?cdMatchPetItems.slice():[];cdMatchStake=0;cdMatchSettled=true;cdMatchPetStake=false;cdMatchPetItems=[];cdClearPending();
    if(real){cdLastWasReal=true;cdPublishResult(win?'host':'guest',stake,pot)}
    persist();
@@ -4954,12 +5001,12 @@ function cdRollRound(){
    cdRoomPhase='done';
    cdSaveCompleted(stake,hostPayout);
    cdUpdateWagers({oppJoined:true,oppName:(real?realName:(cdLastOppName||'Opponent')),oppStake:stake});
-   cdSetArenaResult(true,{youWon:win,amount:stake*2});
+   cdSetArenaResult(true,{youWon:win,amount:hostPayout});
    cdPublishWatchDone(cdWatchDoneEntry());
    cdRealGuest=null;
    cdSyncRoom();
-   document.getElementById('cdTally').textContent=win?'Won '+cdStakeLabel(real?pot:hostPayout)+' gems · Final score '+cdYou+' – '+cdAi:'Lost '+cdStakeLabel(stake)+' gems · Final score '+cdYou+' – '+cdAi;
-   cdAnnounce(final+'. Final score '+cdYou+' to '+cdAi+'.'+(win?' You won '+cdStakeLabel(real?pot:hostPayout)+' gems.':' You lost '+cdStakeLabel(stake)+' gems.'));
+   document.getElementById('cdTally').textContent=win?'Won '+cdStakeLabel(hostPayout)+' gems · Final score '+cdYou+' – '+cdAi:'Lost '+cdStakeLabel(stake)+' gems · Final score '+cdYou+' – '+cdAi;
+   cdAnnounce(final+'. Final score '+cdYou+' to '+cdAi+'.'+(win?' You won '+cdStakeLabel(hostPayout)+' gems.':' You lost '+cdStakeLabel(stake)+' gems.'));
    cdUpdateStakeLabels();cdPublishLive();
   }else{
    cdAnnounce('Round '+cdRound+': '+roundMsg+'. Score '+cdYou+' to '+cdAi+'. Next roll starts automatically.');
@@ -5171,7 +5218,7 @@ function upgrade(){
   if(typeof walletApi==='function')walletApi('/api/upgrader/lose',{method:'POST',body:{pets:stakedPets.map(x=>({uid:x.id,name:x.name,value:+x.value||0,asset:x.asset||''}))}}).then(r=>{if(r&&r.removed>0)pushStash((r.local||[]).map(x=>({name:x.name,value:x.value})));else allLocal();uxPoolAt=0;const up=uxEl('upgrader');if(up&&!up.classList.contains('hidden')){uxRefresh();uxRenderPool()}}).catch(()=>{allLocal();uxPoolAt=0});
   else allLocal();
  }
- persist();logBet('upgrader',c.s,win?c.t:0,wpet);
+ persist();logBet('upgrader',c.s,win?c.t:0,wpet,{stakeType:stakedPets.length?'pets':'gems'});
  uxEl('uxResult').textContent='Rolling…';uxEl('uxResult').className='ux-result';
  uxEl('uxChance').textContent='…';uxEl('uxChanceLbl').textContent='ROLLING';uxEl('uxChance').className='';
  uxRefresh();
@@ -5473,6 +5520,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+  {version:'3.61',date:'December 25, 2026',summary:'Add shared site pool and owner bank from game profits'},
   {version:'3.60',date:'December 25, 2026',summary:'Label the target remove button on the upgrader'},
   {version:'3.59',date:'December 25, 2026',summary:'Remove the selected target pet on the upgrader'},
   {version:'3.58',date:'December 25, 2026',summary:'Withdraw only by trade and cancel old pending deposits'},
@@ -6417,13 +6465,13 @@ function cdOwnLiveEntry(){
    let canc=false;try{const a=JSON.parse(localStorage.getItem(CD_ACTION_KEY)||'null');if(a&&a.ownerTab===CD_TAB_ID&&a.action==='cancel'&&a.fromTab===cur.guest.tab&&Date.now()-(+a.ts||0)<5000)canc=true}catch(e){}
    if(!canc){guest=cur.guest;guestColors=Array.isArray(cur.guestColors)?cur.guestColors:[]}
   }
-  return {ownerTab:CD_TAB_ID,kind:'tab',status:'waiting',host,guest,guestColors,stake:cdWaitingStake,rounds:cdRounds,gameNo:cdGameNo,inviteCode:(document.getElementById('cdInviteCode')||{}).textContent||'',colors:[...cdPlayerColors],aiColors,startAt,round:0,you:0,ai:0,dice:[],petItems:cdWaitingPetItems.slice(),history:[],banner:starting?'Match starting':'Waiting for an opponent',roundLabel:starting?'MATCH STARTS IN':'Waiting for 1 player',updatedAt:Date.now()};
+  return {ownerTab:CD_TAB_ID,kind:'tab',status:'waiting',host,guest,guestColors,gemStake:cdWaitingPetItems.length===0,stake:cdWaitingStake,rounds:cdRounds,gameNo:cdGameNo,inviteCode:(document.getElementById('cdInviteCode')||{}).textContent||'',colors:[...cdPlayerColors],aiColors,startAt,round:0,you:0,ai:0,dice:[],petItems:cdWaitingPetItems.slice(),history:[],banner:starting?'Match starting':'Waiting for an opponent',roundLabel:starting?'MATCH STARTS IN':'Waiting for 1 player',updatedAt:Date.now()};
  }
  if(cdActiveMatch()){
   const dice=[...document.querySelectorAll('#cdDice .cd-die')].map(d=>CD_COLORS.find(c=>d.classList.contains(c))).filter(Boolean);
   const banner=document.getElementById('cdBanner'),rl=document.getElementById('cdRoundLabel'),tl=document.getElementById('cdTally');
   const guest=cdRealGuest?{name:cdRealGuest.name,avatar:cdRealGuest.avatar||'',ai:false,tab:cdRealGuest.tab}:{name:cdBotName(),avatar:'',ai:true,pet:cdAiPet?cdAiPet.id:'',petData:cdAiPet?cdPetData(cdAiPet):null};
-  return {ownerTab:CD_TAB_ID,kind:'tab',status:cdBusy?'rolling':'playing',host,guest,stake:cdMatchStake,rounds:cdRounds,gameNo:cdGameNo,colors:[...cdPlayerColors],aiColors:[...cdAiColors],round:cdRound,you:cdYou,ai:cdAi,dice:cdBusy?dice.slice(0,4):(dice.length===4?dice:(cdLastRound&&Array.isArray(cdLastRound.rolls)&&cdLastRound.rolls.length===4?cdLastRound.rolls.slice():['red','blue','green','yellow'])),petItems:(cdMatchPetStake&&cdMatchPetItems.length?cdMatchPetItems.slice():(cdLastPetItems||[]).slice()),history:[...cdHistory],roundLog:cdRoundLog.slice(-40),banner:banner?banner.textContent:'',roundLabel:rl?rl.textContent:'',tally:tl?tl.textContent:'',lastRound:cdLastRound?{round:cdLastRound.round,hostMatches:cdLastRound.hostMatches,guestMatches:cdLastRound.guestMatches,winner:cdLastRound.winner,hostScore:cdLastRound.hostScore||0,guestScore:cdLastRound.guestScore||0,rolls:(cdLastRound.rolls||[]).slice(),hostColors:(cdLastRound.hostColors||[]).slice(),guestColors:(cdLastRound.guestColors||[]).slice(),final:!!cdLastRound.final}:null,updatedAt:Date.now()};
+  return {ownerTab:CD_TAB_ID,kind:'tab',status:cdBusy?'rolling':'playing',host,guest,gemStake:!cdMatchPetStake,stake:cdMatchStake,rounds:cdRounds,gameNo:cdGameNo,colors:[...cdPlayerColors],aiColors:[...cdAiColors],round:cdRound,you:cdYou,ai:cdAi,dice:cdBusy?dice.slice(0,4):(dice.length===4?dice:(cdLastRound&&Array.isArray(cdLastRound.rolls)&&cdLastRound.rolls.length===4?cdLastRound.rolls.slice():['red','blue','green','yellow'])),petItems:(cdMatchPetStake&&cdMatchPetItems.length?cdMatchPetItems.slice():(cdLastPetItems||[]).slice()),history:[...cdHistory],roundLog:cdRoundLog.slice(-40),banner:banner?banner.textContent:'',roundLabel:rl?rl.textContent:'',tally:tl?tl.textContent:'',lastRound:cdLastRound?{round:cdLastRound.round,hostMatches:cdLastRound.hostMatches,guestMatches:cdLastRound.guestMatches,winner:cdLastRound.winner,hostScore:cdLastRound.hostScore||0,guestScore:cdLastRound.guestScore||0,rolls:(cdLastRound.rolls||[]).slice(),hostColors:(cdLastRound.hostColors||[]).slice(),guestColors:(cdLastRound.guestColors||[]).slice(),final:!!cdLastRound.final}:null,updatedAt:Date.now()};
  }
  return null;
 }
@@ -6869,7 +6917,7 @@ function cdHostPoll(){
 function cdGuestForfeit(){
  if(!cdRealGuest||cdMatchSettled||!cdMatchStake||cdBusy)return;
  cdCancelAuto();
- const stake=cdMatchStake,pot=stake*2,realName=cdRealGuest.name;
+ const stake=cdMatchStake,pot=stake*2,gemStake=!cdMatchPetStake,rake=gemStake&&pot>0?gameRake5(pot):0,net=pot-rake,realName=cdRealGuest.name;
  cdRound=Math.max(1,cdRound+1);cdYou=Math.max(cdYou,cdRounds);cdLastPetItems=cdMatchPetStake?cdMatchPetItems.slice():[];cdLastOppName=realName;
  cdHistory.push('Round '+cdRound+': '+realName+' left the match — you win by forfeit');
  const fr=[...document.querySelectorAll('#cdDice .cd-die')].map(d=>CD_COLORS.find(c=>d.classList.contains(c))).filter(Boolean);
@@ -6877,20 +6925,21 @@ function cdGuestForfeit(){
  cdLastRound=fEntry;cdRoundLog.push(fEntry);
  cdSetHistory(cdHistory,cdRound,cdRoundLog);cdSetRolls(cdRoundLog.length);
  const final=cdArenaNames().you+' wins';
- wallet+=pot;showWin(pot);addWager(stake);logBet('dice',stake,pot);
+ try{gameReport('dice',stake,pot,{mode:gemStake?'gems':'pets'})}catch(e){}
+ wallet+=net;showWin(net);addWager(stake);logBet('dice',stake,net);
  cdMatchStake=0;cdMatchSettled=true;cdMatchPetStake=false;cdMatchPetItems=[];cdClearPending();
- cdSaveCompleted(stake,pot);
+ cdSaveCompleted(stake,net);
  const ys=document.getElementById('cdYouScore'),as=document.getElementById('cdAiScore');if(ys)ys.textContent=cdYou;if(as)as.textContent=cdAi;
  document.getElementById('cdRoundLabel').textContent='Final roll #'+cdRound;
  document.getElementById('cdBanner').textContent=final;
  cdRoomPhase='done';
- cdSetArenaResult(true,{youWon:true,amount:pot});
+ cdSetArenaResult(true,{youWon:true,amount:net});
  cdPublishWatchDone(cdWatchDoneEntry());
  cdRealGuest=null;cdLastWasReal=true;
  cdSyncRoom();
- document.getElementById('cdTally').textContent=realName+' left the match · Won '+cdStakeLabel(pot)+' gems · Final score '+cdYou+' – '+cdAi;
+ document.getElementById('cdTally').textContent=realName+' left the match · Won '+cdStakeLabel(net)+' gems · Final score '+cdYou+' – '+cdAi;
  cdUpdateWagers({oppJoined:true,oppName:realName,oppStake:stake});
- cdAnnounce(final+'. '+realName+' left the match. Final score '+cdYou+' to '+cdAi+'. You won '+cdStakeLabel(pot)+' gems.');
+ cdAnnounce(final+'. '+realName+' left the match. Final score '+cdYou+' to '+cdAi+'. You won '+cdStakeLabel(net)+' gems.');
  persist();cdUpdateStakeLabels();cdPublishLive();
 }
 function cdJoinLive(key){
@@ -6913,7 +6962,7 @@ function cdJoinLive(key){
  st=cdReadLiveStore();e=st[key];
  if(!e||e.status!=='waiting'||e.guest){wallet+=stake;persist();return toast('That game is no longer open')}
  e.guest=guest;e.guestColors=gcols;e.updatedAt=Date.now();st[key]=e;cdWriteLiveStore(st);
- cdJoined={ownerTab:String(key),stake:stake,rounds:rounds,colors:gcols,guestName:gname,host:{name:hostName,avatar:(e.host&&e.host.avatar)||'',colors:hostColors},gameNo:e.gameNo||'00000',startedAt:Date.now(),finished:false,hasStarted:false,colorsLocked:false,missingSince:0,sig:''};
+ cdJoined={ownerTab:String(key),stake:stake,rounds:rounds,colors:gcols,guestName:gname,host:{name:hostName,avatar:(e.host&&e.host.avatar)||'',colors:hostColors},gameNo:e.gameNo||'00000',gemStake:e.gemStake!==false,startedAt:Date.now(),finished:false,hasStarted:false,colorsLocked:false,missingSince:0,sig:''};
  cdGuestOppItems=pkNormSnap((e&&e.petItems)||[]);cdLastPetItems=[];cdPlayerColors=[...gcols];cdCreateColors=[...gcols];cdCreateRounds=rounds;cdRounds=rounds;cdAiColors=[...hostColors];cdAiPet=null;cdWaitingStake=0;cdMatchStake=0;cdMatchSettled=true;cdLastStake=stake;cdGameNo=cdJoined.gameNo;cdRoomPhase='waiting';cdLastWasReal=true;
  const codeEl=document.getElementById('cdInviteCode');if(codeEl)codeEl.textContent=e.inviteCode||('DICE-'+String(cdGameNo).slice(-4));
  cdCancelAuto();cdCloseCreate();
@@ -6947,7 +6996,7 @@ function cdGuestRender(e,force){
   if(Array.isArray(e.aiColors)&&e.aiColors.length){const gc=e.aiColors.filter(c=>CD_COLORS.includes(c)).slice(0,2);if(gc.length)j.colors=gc}
   if(counting||active){j.colorsLocked=true;try{cdPersistGuestPending()}catch(x){}}
  }
- if(e.gameNo)j.gameNo=String(e.gameNo);if(e.rounds)j.rounds=Math.max(1,Math.min(3,+e.rounds||j.rounds));
+ if(e.gameNo)j.gameNo=String(e.gameNo);if(e.rounds)j.rounds=Math.max(1,Math.min(3,+e.rounds||j.rounds));if(e.gemStake!==undefined)j.gemStake=e.gemStake!==false;
  cdPlayerColors=[...j.colors];cdAiColors=[...j.host.colors];cdRounds=j.rounds;cdGameNo=j.gameNo;
  if(active){cdCountdownStop();cdRoomPhase='playing';if(!j.hasStarted){j.hasStarted=true;cdPersistGuestPending()}}
  else if(counting){j.missingSince=0;cdRoomPhase='starting'}
@@ -6998,7 +7047,8 @@ function cdGuestFinish(res,force){
  const j=cdJoined;if(!j||(j.finished&&!force))return;
  if(force)j.sig='';
  j.finished=true;j.result=res;j.missingSince=0;
- if(!j.paid){j.paid=true;if(!res.hostWin){try{wallet+=Math.max(0,+res.pot||0);persist()}catch(e){}if(res.synthetic){try{localStorage.setItem('bloxyCdForfeitPaidV1:'+j.ownerTab+':'+String(j.gameNo||''),'1')}catch(e){}}}}
+ const rawPot=Math.max(0,+res.pot||0),gemStake=j.gemStake!==false,rake=gemStake&&rawPot>0?gameRake5(rawPot):0,netPot=rawPot-rake;
+ if(!j.paid){j.paid=true;if(!res.hostWin){try{wallet+=netPot;persist()}catch(e){}try{gameReport('dice',Math.max(0,+j.stake||0),rawPot,{mode:gemStake?'gems':'pets'})}catch(e){}if(res.synthetic){try{localStorage.setItem('bloxyCdForfeitPaidV1:'+j.ownerTab+':'+String(j.gameNo||''),'1')}catch(e){}}}}
  cdPersistGuestPending();
  try{const all=JSON.parse(localStorage.getItem(CD_RESULT_KEY)||'{}')||{};if(all[CD_TAB_ID]&&all[CD_TAB_ID].ownerTab===j.ownerTab){delete all[CD_TAB_ID];localStorage.setItem(CD_RESULT_KEY,JSON.stringify(all))}}catch(e){}
  const guestWon=!res.hostWin,gs=Math.max(0,+res.guestScore||0),hs=Math.max(0,+res.hostScore||0);
@@ -7023,7 +7073,7 @@ function cdGuestFinish(res,force){
  const winnerName=guestWon?myName:an.opp;
  const final=winnerName+' wins';
  const banner=document.getElementById('cdBanner');if(banner)banner.textContent=final;
- const pot=Math.max(0,+res.pot||0),stake=j.stake;
+ const pot=netPot,stake=j.stake;
  const tally=document.getElementById('cdTally');if(tally)tally.textContent=guestWon?'Won '+cdStakeLabel(pot)+' gems · Final score '+gs+' – '+hs:'Lost '+cdStakeLabel(stake)+' gems · Final score '+gs+' – '+hs;
  const histRaw=Array.isArray(res.history)&&res.history.length?res.history:[res.forfeit?'Opponent left the match — you win by forfeit':'Match complete'];
  const hist=res.forfeit?histRaw:cdGuestHistory(histRaw,ownerName,j.guestName);
