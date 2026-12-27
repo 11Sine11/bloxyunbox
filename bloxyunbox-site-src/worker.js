@@ -3757,6 +3757,54 @@ async function robloxUserJson(id) {
   return null;
 }
 
+/* Roblox stopped returning descriptions from the public GetUser API in August 2026.
+   Read the profile About text from the public profile page meta tags instead. */
+function decodeHtmlText(text) {
+  return String(text || '').replace(/&(#[xX][0-9a-fA-F]+|#\d+|amp|quot|apos|lt|gt);/g, function (m, g) {
+    const k = g.toLowerCase();
+    if (k === 'amp') return '&';
+    if (k === 'quot') return '"';
+    if (k === 'apos') return "'";
+    if (k === 'lt') return '<';
+    if (k === 'gt') return '>';
+    const n = k.charAt(1) === 'x' ? parseInt(k.slice(2), 16) : parseInt(k.slice(1), 10);
+    try { return String.fromCodePoint(n); } catch (e) { return m; }
+  });
+}
+
+function metaDescriptionFromHtml(html) {
+  const s = String(html || '');
+  const re = /<meta[^>]+(?:property|name)=["'](?:og:description|description)["'][^>]*>/gi;
+  let m;
+  while ((m = re.exec(s))) {
+    const c = m[0].match(/content=["']([^"']*)["']/i);
+    if (c && c[1]) return decodeHtmlText(c[1]);
+  }
+  return '';
+}
+
+async function robloxProfileBio(id) {
+  const urls = [
+    'https://www.roblox.com/users/' + encodeURIComponent(id) + '/profile',
+    'https://www.roproxy.com/users/' + encodeURIComponent(id) + '/profile',
+  ];
+  for (const u of urls) {
+    const c = new AbortController();
+    const t = setTimeout(function () { c.abort(); }, 8000);
+    try {
+      const r = await fetch(u, { cache: 'no-store', signal: c.signal,
+        headers: { Accept: 'text/html,application/xhtml+xml', 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36' } });
+      if (!r.ok) continue;
+      const bio = metaDescriptionFromHtml(await r.text());
+      if (bio) return bio;
+    } catch (e) {
+    } finally {
+      clearTimeout(t);
+    }
+  }
+  return '';
+}
+
 async function handleRbxBio(request, env, url) {
   if (request.method !== 'POST') return json({ ok: false, error: 'method_not_allowed', message: 'Method not allowed.' }, 405);
   if (!originOk(request, url)) return json({ ok: false, error: 'forbidden_origin', message: 'Verification must come from the site.' }, 403);
@@ -3777,9 +3825,10 @@ async function handleRbxBio(request, env, url) {
     }
     const p = (await robloxUserJson(id)) || {};
     if (!p || !p.name) return json({ ok: false, error: 'roblox_unreachable', message: 'Could not read that Roblox profile. Try again in a moment.' }, 502);
-    if (!p || !p.name) return json({ ok: false, error: 'roblox_unreachable', message: 'Could not read that Roblox profile. Try again in a moment.' }, 502);
-    if (String(p.description || '').toUpperCase().indexOf(code) === -1) {
-      return json({ ok: false, error: 'code_missing', message: 'We could not find ' + code + ' in your profile About. Paste it, save, then check again.' }, 400);
+    let bio = String(p.description || '').trim();
+    if (!bio) bio = await robloxProfileBio(id);
+    if (!codeInText(bio, code)) {
+      return json({ ok: false, error: 'code_missing', message: 'We could not find ' + code + ' in your profile About. Paste it, save, then check again. If your About is private, use the group verify button instead.' }, 400);
     }
     if (!env.DB) return json({ ok: false, error: 'verify_unavailable', message: 'Verification is not available right now.' }, 503);
     const name = cleanOwnerName(p.name) || String(p.name);
