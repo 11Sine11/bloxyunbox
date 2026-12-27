@@ -29,7 +29,7 @@ node bloxyunbox-site-src/build.mjs
 
 The build fails if the page meta version, the changelog badge and `SITE_VERSION` in `worker.js` do not match. A changelog entry can not be newer than the site version. An entry has `version`, `date` and either a `summary` line or a `changes` bullet list.
 
-Versions start at `1.0` and go up by `0.1` for each update (`1.0`, `1.1`, `1.2`, ...). Do not add changelog entries by yourself. Only add the text the user gives you.
+Do not change the version number by yourself. Only change it when the user tells you which version to use. Do not add changelog entries by yourself. Only add the text the user gives you.
 
 ## Run and deploy
 
@@ -81,7 +81,7 @@ node test/client-logic.mjs
 
 Both need Node 22.5 or newer (they use `node:sqlite`).
 
-Check after deploy: `GET /api/version` must answer `{"ok":true,"version":"1.1"}`.
+Check after deploy: `GET /api/version` must answer `{"ok":true,"version":"1.0"}`.
 
 Check every change on a mobile view too (about 390 px wide) before deploy.
 
