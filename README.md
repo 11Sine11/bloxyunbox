@@ -21,6 +21,17 @@ This repo is the live site. The live site runs on Freebuff Sites: commit the cha
 | `test/client-logic.mjs` | Local test of the page wallet and level code against the real worker |
 | `test/v346.mjs` | Local test for v3.46: level curve, creator codes and photos, Call a bot on both games |
 
+## One host, one database
+
+The site must run on exactly one host: **https://bloxyturn.bloxyturn.workers.dev**.
+Every host keeps its own D1, so a copy on another host silently splits players'
+gems, pets and level (this happened with freebuff.site and hostless.app: the same
+player sat at lv 19 on one and lv 5 on another).
+
+- `tools/consolidate/merge_d1.mjs` folds other databases into the home one.
+- `bloxyunbox-site-src/canonical-host.js` sends players on any other host home.
+- `tools/consolidate/README.md` is the runbook.
+
 ## Build
 
 ```bash
