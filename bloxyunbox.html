@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="1.0"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="1.1"><title>BloxyTurn │ PS99 Wagering</title>
 <script>
 /* ===== v3.50 SiteBus: every background poll shares one request =============
    Chat, live rooms, the pin, owners, testers, the shop, giveaways, the
@@ -937,7 +937,7 @@ svg.spark{color:#fff;animation:twinkle 2.2s ease-in-out infinite;filter:drop-sha
 .fd-row .ic{width:18px;height:18px;margin:0 6px 0 0}.fd-g{display:flex;align-items:center;color:#ffd466}.fd-g .pf-gico{width:32px;height:32px;flex:none;margin-right:10px}
 .fd-p{display:flex;align-items:center;gap:8px;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.fd-p i{flex:none;width:34px;height:34px;border-radius:8px;display:grid;place-items:center;font-style:normal;font-size:15px}
 .fd-p em{flex:none;font-style:normal;background:#3b2f66;color:#b79cff;border-radius:6px;padding:2px 8px;font-size:13px}
-.fd-b{display:flex;align-items:center}.fd-m{color:#8f89b8}.fd-m.win{color:#35d98a}.fd-y{display:flex;align-items:center;color:#8f89b8;filter:grayscale(1)}.fd-y.win{color:#ffd466;filter:none}
+.fd-beat{display:block;color:#b7d3c4;font-weight:800;font-size:13px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fd-m{color:#8f89b8}.fd-m.win{color:#35d98a}.fd-y{display:flex;align-items:center;color:#8f89b8;filter:grayscale(1)}.fd-y.win{color:#ffd466;filter:none}
 .hiw{max-width:1160px;margin:50px auto 10px;text-align:center}.hiw h2{font-family:var(--hf);font-size:44px;margin:4px 0 2px}
 .hiw-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:26px;text-align:left}
 .hiw-card{background:#1b1735;border:1px solid #2c2650;border-radius:20px;padding:12px 12px 16px;display:flex;flex-direction:column}
@@ -945,7 +945,7 @@ svg.spark{color:#fff;animation:twinkle 2.2s ease-in-out infinite;filter:drop-sha
 .hiw-card h3{display:flex;align-items:center;gap:10px;font-family:var(--hf);font-size:24px;margin:16px 6px 8px}.hiw-n{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-size:15px}
 .hiw-card p{margin:0 6px 12px;color:#b3abe0;font-size:14px;line-height:1.5;flex:1}.hiw-tags{display:flex;flex-wrap:wrap;gap:6px;margin:0 6px 16px}.hiw-tags i{font-style:normal;font-size:11px;font-weight:900;background:#262046;border-radius:8px;padding:5px 9px}
 .hiw-btn{margin:0 6px;border-radius:12px;padding:12px;color:#fff;font-family:var(--hf);font-size:15px;box-shadow:0 4px #0004}.hiw-btn .ic{width:15px;height:15px;margin:0 0 0 4px}.hiw-btn:hover{filter:brightness(1.12)}
-@media(max-width:800px){.hiw-grid{grid-template-columns:1fr}.fd-head,.fd-row{grid-template-columns:1.2fr 1.4fr .9fr 1fr;padding:0 10px;font-size:13px}.fd-head span:nth-child(3),.fd-b{display:none}.fd-g .ic,.fd-g .pf-gico{display:none}}
+@media(max-width:800px){.hiw-grid{grid-template-columns:1fr}.fd-head,.fd-row{grid-template-columns:1.2fr 1.4fr .9fr 1fr;padding:0 10px;font-size:13px}.fd-head span:nth-child(3),.fd-beat{display:none}.fd-g .ic,.fd-g .pf-gico{display:none}}
 @media(max-width:700px){.bj{padding-bottom:20px}.bj-table{height:424px;border-width:8px;border-radius:36px}.bj-table:before{top:-214px;height:350px}.bj-card{width:62px;height:88px;margin-left:-36px}.bj-card b{font-size:16px;left:5px}.bj-card i{top:22px;left:6px;font-size:11px}.bj-card em{font-size:32px;top:34px}.bj-tot{right:-8px;top:-8px;padding:1px 8px;font-size:11.5px}.bj-dealer{top:26px}.bj-logo{top:164px}.bj-logo .bt-word{font-size:30px}.bj-logo .bt-word:before,.bj-logo .bt-word:after{width:30px}.bj-player{top:244px}.bj-hand{padding-bottom:30px}.bj-player .bj-hand:before{width:116px;height:38px;bottom:-4px}.bj-shoe{width:74px;height:62px;right:16px;top:16px;border-radius:11px}.bj-shoe .ic{width:30px;height:30px}.bj-card.back .ic{width:34px;height:34px}.bj-card.back small{font-size:7px;letter-spacing:.2px}.bj-shoe small{font-size:8px;letter-spacing:.3px}.bj-panel{margin-top:14px;border-radius:18px;padding:12px 14px 14px}.bj-input{flex:1 1 100%}.bj-input input{font-size:16px}#bjActions{flex:1 1 100%}.bj-dealer,.bj-player{gap:10px}.bj-player .bj-cards .bj-card:not(:first-child){margin-left:-40px}}
 @media(max-width:480px){.bj-shoe{display:none}}
 
@@ -1722,6 +1722,8 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
 .v3 .fd-head span:nth-child(4),.v3 .fd-head span:nth-child(5){text-align:right}
 .v3 .fd-row{padding:7px 10px;border-radius:10px;border-bottom:0;font-size:13px;color:#f4efe6}
 .v3 .fd-row.you{box-shadow:inset 2px 0 #ffd166}
+.v3 .feed .fd-av,.v3 .feed .fd-p i{border-radius:50%}
+.v3 .fd-beat{font-weight:800;font-size:12px;color:#b7d3c4}
 .v3 .fd-g{font-size:11.5px;font-weight:1000;letter-spacing:.4px}
 .v3 .fd-y{text-align:right;font-weight:1000;color:#9bbcab}
 .v3 .fd-y.win{color:#63e6a6}
@@ -1793,7 +1795,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
  .v3 .v3-give-main{flex-basis:calc(100% - 60px)}
  .v3 .v3-give-btn{width:100%;text-align:center}
  .v3 .fd-head,.v3 .fd-row{grid-template-columns:1.15fr 1.5fr .9fr .8fr;padding-left:8px;padding-right:8px}
- .v3 .fd-head span:nth-child(3),.v3 .fd-b{display:none}
+ .v3 .fd-head span:nth-child(3),.v3 .fd-beat{display:none}
  .v3 .fd-g .ic,.v3 .fd-g .pf-gico,.v3 .fd-g svg{display:none}
  .v3 .fd-row{font-size:12px}
  .v3 .fd-p em{display:none}
@@ -2375,7 +2377,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
 <button type="button" class="v3-tile" data-p="blackjack" onclick="page('blackjack')"><span class="v3-tag">BEAT THE DEALER</span><span class="v3-art"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cards"/></svg></span><span class="v3-pill">Blackjack</span></button>
 </div>
 </div>
-<div id="feed" class="feed"><h2 class="fd-title">Recent games</h2><div class="fd-tabs"><button class="fd-tab on" onclick="feedTab('all',this)">All games</button><button class="fd-tab" onclick="feedTab('high',this)">High rollers</button><button class="fd-tab" onclick="feedTab('lucky',this)">Lucky wins</button></div><div class="fd-head"><span>Game</span><span>Winner</span><span>Bet</span><span>Won</span><span>When</span></div><div id="feedRows"></div></div>
+<div id="feed" class="feed"><h2 class="fd-title">Recent winners</h2><div class="fd-head"><span>Game</span><span>Winner</span><span>Beat</span><span>Won</span><span>When</span></div><div id="feedRows"></div></div>
 </div>
 </section>
 <section id="blackjack" class="hidden"><div class="bj"><div class="bj-table"><div class="bj-shoe"><svg class="ic" aria-hidden="true"><use href="#i-chest"/></svg><small>BLOXY<span>TURN</span></small></div><div id="bjDealer" class="bj-dealer"></div><div class="bj-logo"><span class="bt-word"><span class="bt-a">Bloxy</span><span class="bt-b">Turn</span></span></div><div id="bjMsg" class="bj-msg" role="status" aria-live="polite"></div><div id="bjPlayer" class="bj-player"></div></div><div class="bj-panel"><div class="bj-head"><span>Bet Amount</span><span id="bjBal"></span></div><div class="bj-row"><div class="bj-input"><svg class="ic gem" aria-hidden="true"><use href="#i-gem"/></svg><input id="bjBetIn" value="1m" autocomplete="off"><button class="bj-mini" onclick="bjBetMul(.5)">½</button><button class="bj-mini" onclick="bjBetMul(2)">2x</button><button class="bj-mini" onclick="bjBetMax()">MAX</button></div><div id="bjActions"></div></div></div></div></section>
@@ -2886,7 +2888,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v1.0</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v1.1</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -3088,10 +3090,11 @@ function ugIconArt(){
 }
 function feedGameIcon(g){g=String(g||'').toLowerCase();if(g==='dice'||g==='colordice')return '<svg class="pf-gico" viewBox="0 0 64 64" aria-hidden="true"><use href="#i-colordice"/></svg>';if(g==='upgrader')return '<svg class="pf-gico" viewBox="0 0 40 40" aria-hidden="true">'+ugIconArt()+'</svg>';return '<svg class="pf-gico" viewBox="0 0 40 40" aria-hidden="true">'+(PF_GART[g]||'<rect width="40" height="40" rx="11" fill="#17122e"/><use href="#i-chest" x="3" y="3" width="34" height="34"/>')+'</svg>'}
 function feedAvatar(x){let av=x.av||'';if(x.you){const u=rbxGet();if(u&&u.avatar)av=u.avatar}if(av)return '<img class="fd-av" src="'+String(av).replace(/"/g,'&quot;')+'" alt="Roblox avatar">';return '<i style="background:'+fdHue(x.name)+'">'+(x.name||'?')[0].toUpperCase()+'</i>'}
-function logBet(g,bet,pay,w,opts){const u=rbxGet();opts=opts||{};try{if(typeof pfRecordBet==='function')pfRecordBet(g,bet,pay)}catch(e){}try{if(g!=='dice'&&typeof gameReport==='function')gameReport(g,opts.reportStake!=null?opts.reportStake:bet,opts.reportPayout!=null?opts.reportPayout:pay,opts)}catch(e){}FEED.unshift({g,bet,pay,m:bet?pay/bet:0,name:'You',lv:levelInfo().lv,you:true,av:u&&u.avatar?u.avatar:'',t:Date.now(),w:w&&w.n?{n:String(w.n).slice(0,40),a:String(w.a||'').slice(0,24)}:null});if(FEED.length>40)FEED.pop();try{localStorage.feed=JSON.stringify(FEED)}catch(e){}gamesPlayed=Math.max(gamesPlayed||0,+(localStorage.gamesPlayed||0))+1;try{localStorage.gamesPlayed=gamesPlayed}catch(e){}renderFeed();if(typeof affiliateOnGamesPlayed==='function')affiliateOnGamesPlayed()}
+function logBet(g,bet,pay,w,opts){const u=rbxGet();opts=opts||{};try{if(typeof pfRecordBet==='function')pfRecordBet(g,bet,pay)}catch(e){}try{if(g!=='dice'&&typeof gameReport==='function')gameReport(g,opts.reportStake!=null?opts.reportStake:bet,opts.reportPayout!=null?opts.reportPayout:pay,opts)}catch(e){}FEED.unshift({g,bet,pay,m:bet?pay/bet:0,name:'You',lv:levelInfo().lv,you:true,av:u&&u.avatar?u.avatar:'',t:Date.now(),w:w&&w.n?{n:String(w.n).slice(0,40),a:String(w.a||'').slice(0,24)}:null,b:opts.beat?String(opts.beat).slice(0,24):''});if(FEED.length>40)FEED.pop();try{localStorage.feed=JSON.stringify(FEED)}catch(e){}gamesPlayed=Math.max(gamesPlayed||0,+(localStorage.gamesPlayed||0))+1;try{localStorage.gamesPlayed=gamesPlayed}catch(e){}renderFeed();if(typeof affiliateOnGamesPlayed==='function')affiliateOnGamesPlayed()}
 function fdAgo(t){const d=Math.max(0,Math.floor((Date.now()-t)/1000));if(d<60)return'just now';if(d<3600)return Math.floor(d/60)+'m ago';if(d<86400)return Math.floor(d/3600)+'h ago';return Math.floor(d/86400)+'d ago'}
-function renderFeed(){const el=document.getElementById('feedRows');if(!el)return;let l=FEED.slice();if(feedMode==='high')l.sort((a,b)=>b.bet-a.bet);else if(feedMode==='lucky')l=l.filter(x=>x.m>=1.5).sort((a,b)=>b.m-a.m);
- el.innerHTML=l.slice(0,8).map(x=>{const pn=x.you?((rbxGet()||{}).name||'Guest'):String(x.name||'Guest');return '<div class="fd-row'+(x.you?' you':'')+'"><span class="fd-g">'+feedGameIcon(x.g)+(FEED_NAME[x.g]||String(x.g||'').toUpperCase())+'</span><span class="fd-p"><button type="button" class="fd-avbtn" data-profile="'+escapeMarket(pn)+'" title="View '+escapeMarket(pn)+' profile" aria-label="View '+escapeMarket(pn)+' profile">'+feedAvatar(x)+'</button><em>'+x.lv+'</em><button type="button" class="fd-prof" data-profile="'+escapeMarket(pn)+'" title="View '+escapeMarket(pn)+' profile">'+escapeMarket(x.name)+'</button></span><span class="fd-b">'+GEM+bjF(x.bet)+'</span><span class="fd-y '+(x.pay>0?'win':'')+'">'+GEM+bjF(x.pay)+'</span><span class="fd-now">'+fdAgo(x.t)+'</span></div>'}).join('')||'<div class="notice">No games yet. Play something and your wins and losses will show up here.</div>'}
+function feedBeat(x){const b=String(x&&x.b||'').trim();if(b)return b;const g=String(x&&x.g||'').toLowerCase();return (g==='dice'||g==='coinflip')?'Player':'House'}
+function renderFeed(){const el=document.getElementById('feedRows');if(!el)return;const l=FEED.filter(x=>x&&+x.pay>0&&+x.pay>+x.bet).sort((a,b)=>(+b.t||0)-(+a.t||0));
+ el.innerHTML=l.slice(0,8).map(x=>{const pn=x.you?((rbxGet()||{}).name||'Guest'):String(x.name||'Guest');return '<div class="fd-row'+(x.you?' you':'')+'"><span class="fd-g">'+feedGameIcon(x.g)+(FEED_NAME[x.g]||String(x.g||'').toUpperCase())+'</span><span class="fd-p"><button type="button" class="fd-avbtn" data-profile="'+escapeMarket(pn)+'" title="View '+escapeMarket(pn)+' profile" aria-label="View '+escapeMarket(pn)+' profile">'+feedAvatar(x)+'</button><button type="button" class="fd-prof" data-profile="'+escapeMarket(pn)+'" title="View '+escapeMarket(pn)+' profile">'+escapeMarket(x.name)+'</button></span><span class="fd-beat">'+escapeMarket(feedBeat(x))+'</span><span class="fd-y win">'+GEM+bjF(x.pay)+'</span><span class="fd-now">'+fdAgo(x.t)+'</span></div>'}).join('')||'<div class="notice">No wins yet. Winners will show up here.</div>'}
 function feedTab(m,b){feedMode=m;document.querySelectorAll('.fd-tab').forEach(x=>x.classList.toggle('on',x===b));SFX.click();renderFeed()}
 function placeFeed(p){const f=document.getElementById('feed'),h=document.getElementById(p);if(!f||!h)return;if(p==='home'){const w=h.querySelector('.v3home')||h;w.appendChild(f);f.style.display=''}else if(FEED_ICON[p]&&p!=='dice'&&p!=='coinflip'){h.appendChild(f);f.style.display=''}else f.style.display='none'}
 function pickGame(){page('home');setTimeout(()=>document.querySelector('.gcards').scrollIntoView({behavior:'smooth',block:'center'}),50)}
@@ -5476,7 +5479,7 @@ function cdRollRound(){
    const winnerName=win?cdArenaNames().you:(real?realName:(cdLastOppName||'Opponent'));
    const final=winnerName+' wins';
    try{gameReport('dice',gemStake?stake:0,win?gross:0,{mode:gemStake?'gems':'pets',petStake:gemStake?0:stake})}catch(e){}
-   wallet+=hostPayout;if(win)showWin(hostPayout);addWager(stake);logBet('dice',stake,hostPayout);
+   wallet+=hostPayout;if(win)showWin(hostPayout);addWager(stake);logBet('dice',stake,hostPayout,null,{beat:real?realName:(cdLastOppName||'Opponent')});
     cdLastPetItems=cdMatchPetStake?cdMatchPetItems.slice():[];if(cdMatchPetStake&&cdMatchPetItems.length&&typeof petConsumeAdd==='function')petConsumeAdd(cdMatchPetItems);cdMatchStake=0;cdMatchSettled=true;cdMatchPetStake=false;cdMatchPetItems=[];cdClearPending();
    if(real){cdLastWasReal=true;cdPublishResult(win?'host':'guest',stake,pot)}
    persist();
@@ -7614,7 +7617,7 @@ function cdGuestForfeit(){
  cdSetHistory(cdHistory,cdRound,cdRoundLog);cdSetRolls(cdRoundLog.length);
  const final=cdArenaNames().you+' wins';
  try{gameReport('dice',gemStake?stake:0,pot,{mode:gemStake?'gems':'pets',petStake:gemStake?0:stake})}catch(e){}
- wallet+=net;showWin(net);addWager(stake);logBet('dice',stake,net);
+ wallet+=net;showWin(net);addWager(stake);logBet('dice',stake,net,null,{beat:realName});
  if(cdMatchPetStake&&cdMatchPetItems.length&&typeof petConsumeAdd==='function')petConsumeAdd(cdMatchPetItems);
  cdMatchStake=0;cdMatchSettled=true;cdMatchPetStake=false;cdMatchPetItems=[];cdClearPending();
  cdSaveCompleted(stake,net);
@@ -7737,7 +7740,7 @@ function cdGuestFinish(res,force){
  if(force)j.sig='';
  j.finished=true;j.result=res;j.missingSince=0;
  const rawPot=Math.max(0,+res.pot||0),netPot=rawPot;
- if(!j.paid){j.paid=true;try{gameReport('dice',cdMatchPetStake?0:Math.max(0,+j.stake||0),res.hostWin?0:rawPot,{mode:cdMatchPetStake?'pets':'gems',petStake:cdMatchPetStake?Math.max(0,+j.stake||0):0})}catch(e){}try{const gst=Math.max(0,+j.stake||0);addWager(gst);logBet('dice',gst,res.hostWin?0:netPot);persist()}catch(e){}if(!res.hostWin){try{wallet+=netPot;persist()}catch(e){}if(res.synthetic){try{localStorage.setItem('bloxyCdForfeitPaidV1:'+j.ownerTab+':'+String(j.gameNo||''),'1')}catch(e){}}}}
+ if(!j.paid){j.paid=true;try{gameReport('dice',cdMatchPetStake?0:Math.max(0,+j.stake||0),res.hostWin?0:rawPot,{mode:cdMatchPetStake?'pets':'gems',petStake:cdMatchPetStake?Math.max(0,+j.stake||0):0})}catch(e){}try{const gst=Math.max(0,+j.stake||0);addWager(gst);logBet('dice',gst,res.hostWin?0:netPot,null,res.hostWin?null:{beat:(j.host&&j.host.name)||'Host'});persist()}catch(e){}if(!res.hostWin){try{wallet+=netPot;persist()}catch(e){}if(res.synthetic){try{localStorage.setItem('bloxyCdForfeitPaidV1:'+j.ownerTab+':'+String(j.gameNo||''),'1')}catch(e){}}}}
  cdPersistGuestPending();
  try{const all=JSON.parse(localStorage.getItem(CD_RESULT_KEY)||'{}')||{};if(all[CD_TAB_ID]&&all[CD_TAB_ID].ownerTab===j.ownerTab){delete all[CD_TAB_ID];localStorage.setItem(CD_RESULT_KEY,JSON.stringify(all))}}catch(e){}
  const guestWon=!res.hostWin,gs=Math.max(0,+res.guestScore||0),hs=Math.max(0,+res.hostScore||0);
@@ -8389,7 +8392,7 @@ function cfCallBot(){
   if(r.win)wallet+=r.pay;
   if(r.pets&&r.pets.length&&typeof petConsumeAdd==='function')petConsumeAdd(r.pets);
   if(typeof addWager==='function')addWager(r.total);
-  if(typeof logBet==='function')logBet('coinflip',r.total,r.pay,null,{reportStake:Math.max(0,Math.floor(+(r&&r.gems)||0)),petStake:Math.max(0,Math.max(0,Math.floor(+(r&&r.total)||0))-Math.max(0,Math.floor(+(r&&r.gems)||0)))});
+  if(typeof logBet==='function')logBet('coinflip',r.total,r.pay,null,{reportStake:Math.max(0,Math.floor(+(r&&r.gems)||0)),petStake:Math.max(0,Math.max(0,Math.floor(+(r&&r.total)||0))-Math.max(0,Math.floor(+(r&&r.gems)||0))),beat:r.opp||''});
   persist();
   cfHist.unshift({t:Date.now(),side:r.side,res:result,win:r.win,bet:r.total,pay:r.pay,opp:r.opp,items:(r.pets&&r.pets.length)||0,gems:r.gems});
   if(cfHist.length>30)cfHist.pop();cfSaveHist();
@@ -8840,7 +8843,7 @@ html.guest-locked #rbxModal{z-index:100000}
     try {
       if (room && Array.isArray(room.pets) && room.pets.length && typeof petConsumeAdd === 'function') petConsumeAdd(room.pets);
       addWager && addWager(room.total);
-      logBet('coinflip', room.total, room.pay, null, {reportStake:Math.max(0,Math.floor(+(room&&room.gems)||0)),petStake:Math.max(0,Math.max(0,Math.floor(+(room&&room.total)||0))-Math.max(0,Math.floor(+(room&&room.gems)||0)))});
+      logBet('coinflip', room.total, room.pay, null, {reportStake:Math.max(0,Math.floor(+(room&&room.gems)||0)),petStake:Math.max(0,Math.max(0,Math.floor(+(room&&room.total)||0))-Math.max(0,Math.floor(+(room&&room.gems)||0))),beat:room.opp||''});
       persist();
     } catch (e) {}
     try {

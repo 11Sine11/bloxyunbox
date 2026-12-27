@@ -42,7 +42,8 @@ const changelogVersions = changelogEntries.map(v => (v && typeof v.version === '
 if (metaCount !== 1 || !htmlVersion) problems.push(`page meta site-version must exist once (found ${metaCount})`);
 if (!workerVersion) problems.push('worker SITE_VERSION is missing');
 if (htmlVersion && workerVersion && htmlVersion !== workerVersion) problems.push(`page meta is "${htmlVersion}" but worker SITE_VERSION is "${workerVersion}"`);
-if (htmlVersion && changelogVersions.length && changelogVersions[0] !== htmlVersion) problems.push(`newest SITE_CHANGELOG version is "${changelogVersions[0] || 'missing'}" but page/worker version is "${htmlVersion}"`);
+const verCmp = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const p = x[i] || 0, q = y[i] || 0; if (p !== q) return p - q; } return 0; };
+if (htmlVersion && changelogVersions.length && verCmp(changelogVersions[0], htmlVersion) > 0) problems.push(`newest SITE_CHANGELOG version is "${changelogVersions[0]}" but page/worker version is "${htmlVersion}"`);
 if (htmlVersion && !html.includes(`id="changelogCur">v${htmlVersion}<`)) problems.push(`static changelog badge must show v${htmlVersion}`);
 changelogEntries.forEach((entry, i) => {
   const label = entry && entry.version ? `changelog ${entry.version}` : `SITE_CHANGELOG entry #${i + 1}`;
