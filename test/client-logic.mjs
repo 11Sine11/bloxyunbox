@@ -527,6 +527,7 @@ check('staked pets in games are queued for consume sync', html.includes('petCons
 check('Color Dice forfeit consumes staked pets and Shop listings use the shared server', html.includes("cdMatchPetStake&&cdMatchPetItems.length&&typeof petConsumeAdd==='function'") && !html.includes("petConsumeAdd([pet],'listing')") && html.includes("petConsumeRemove([l.ownerItemId])")===false && html.includes('shopSyncListings(d.listings)'));
 check('client sync sends wallet revision and handles stale tabs', html.includes('rev:walletRev') && html.includes("e.code === 'wallet_stale'") && html.includes('consume:consume'));
 check('test gems stay separate from synced gems', html.includes('function tmRealGems()') && html.includes("if(next>0&&cur<=0&&tmMe.base==null)tmMe.base") && html.includes('walletRev=Math.max(0,Math.floor(+r.rev)||0)'));
+check('admin test gems card has a player picker and uses the shared server', !html.includes('card adm hidden" id="admTmCard"') && html.includes('id="admTmPick"') && html.includes('function renderTmPick()') && html.includes('function admTmPickChange()') && html.includes('function tmServerSet(') && !html.includes("if(false)try{const r=await fetch('/api/testmoney'"));
 const wpStart = html.indexOf('var WALLET_PET_ASSET_KEY='), wpEnd = html.indexOf('function renderInventory(){', wpStart);
 if (wpStart < 0 || wpEnd < 0) throw new Error('wallet pet icon helper not found');
 const wpStore = new Map();

@@ -1155,6 +1155,7 @@ svg.spark{color:#fff;animation:twinkle 2.2s ease-in-out infinite;filter:drop-sha
 .adm-av img{width:100%;height:100%;object-fit:cover;display:block}
 .adm-staff-empty{font-size:12px;font-weight:800;color:#a39ed8}
 .adm-tm-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.adm-tm-pick{grid-column:1/-1;width:100%;min-width:0;margin:0;cursor:pointer;text-overflow:ellipsis}
 @media(max-width:520px){.adm-tm-form{grid-template-columns:1fr}}
 .tm-row{flex-wrap:wrap}
 .tm-amt{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:900;color:#ffd166;white-space:nowrap;margin-left:auto}
@@ -2869,8 +2870,8 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
 </div></section>
 <section id="admin" class="hidden"><div class="sectionhead"><h2><svg class="ic " aria-hidden="true"><use href="#i-shield"/></svg>Admin panel</h2><span class="muted">Owner tools</span></div>
 <div class="adm-grid">
-<div class="card adm"><h3><svg class="ic " aria-hidden="true"><use href="#i-gem"/></svg>Test gems</h3><p class="muted">Add gems to test the games. Test gems can't be withdrawn, so they never become real gems.</p><div class="adm-read"><svg class="ic gem" aria-hidden="true"><use href="#i-gem"/></svg><b id="admBal">0</b><small id="admBalRaw"></small></div><input id="admAmt" type="text" placeholder="Amount, e.g. 20m" autocomplete="off" spellcheck="false"><div class="adm-row"><button class="btn sm blue" onclick="admBal('add')">Add</button><button class="btn sm" onclick="admBal('set')">Set to</button><button class="btn sm dark" onclick="admBal('sub')">Remove</button></div><div class="adm-row"><button class="btn sm dark" onclick="admBal('add',1000000.0)">+1m</button><button class="btn sm dark" onclick="admBal('add',10000000.0)">+10m</button><button class="btn sm dark" onclick="admBal('add',100000000.0)">+100m</button><button class="btn sm dark" onclick="admBal('add',1000000000.0)">+1b</button></div><small class="adm-msg" id="admBalMsg" role="status" aria-live="polite"></small></div>
-<div class="card adm hidden" id="admTmCard"><h3><svg class="ic " aria-hidden="true"><use href="#i-gem"/></svg>Test money</h3><p class="muted">Give gems that can't be withdrawn, so players can test games. Remove them to let the player withdraw normal gems again.</p><div class="adm-tm-form"><input id="admTmName" type="text" placeholder="Roblox username" maxlength="20" autocomplete="off" spellcheck="false" aria-label="Roblox username" onkeydown="if(event.key==='Enter')admTestMoneyGive()"><input id="admTmAmt" type="text" inputmode="decimal" placeholder="Gems, e.g. 10m" autocomplete="off" spellcheck="false" aria-label="Test gems amount" onkeydown="if(event.key==='Enter')admTestMoneyGive()"></div><div class="adm-row"><button class="btn sm blue" type="button" onclick="admTestMoneyGive()">Give test gems</button></div><small class="adm-msg" id="admTmMsg" role="status" aria-live="polite"></small><div class="adm-staff-list" id="admTmList"></div></div>
+<div class="card adm"><h3><svg class="ic " aria-hidden="true"><use href="#i-gem"/></svg>My test gems</h3><p class="muted">Add gems to your own balance to test the games. Test gems can't be withdrawn, so they never become real gems.</p><div class="adm-read"><svg class="ic gem" aria-hidden="true"><use href="#i-gem"/></svg><b id="admBal">0</b><small id="admBalRaw"></small></div><input id="admAmt" type="text" placeholder="Amount, e.g. 20m" autocomplete="off" spellcheck="false"><div class="adm-row"><button class="btn sm blue" onclick="admBal('add')">Add</button><button class="btn sm" onclick="admBal('set')">Set to</button><button class="btn sm dark" onclick="admBal('sub')">Remove</button></div><div class="adm-row"><button class="btn sm dark" onclick="admBal('add',1000000.0)">+1m</button><button class="btn sm dark" onclick="admBal('add',10000000.0)">+10m</button><button class="btn sm dark" onclick="admBal('add',100000000.0)">+100m</button><button class="btn sm dark" onclick="admBal('add',1000000000.0)">+1b</button></div><small class="adm-msg" id="admBalMsg" role="status" aria-live="polite"></small></div>
+<div class="card adm" id="admTmCard"><h3><svg class="ic " aria-hidden="true"><use href="#i-gem"/></svg>Give test gems</h3><p class="muted">Pick a player from the list, or type a Roblox username. Test gems can't be withdrawn. Remove them to let the player withdraw normal gems again.</p><div class="adm-tm-form"><select id="admTmPick" class="adm-tm-pick" aria-label="Choose a player" onchange="admTmPickChange()"><option value="">Loading players...</option></select><input id="admTmName" type="text" placeholder="Roblox username" maxlength="20" autocomplete="off" spellcheck="false" aria-label="Roblox username" oninput="admTmNameInput()" onkeydown="if(event.key==='Enter')admTestMoneyGive()"><input id="admTmAmt" type="text" inputmode="decimal" placeholder="Gems, e.g. 10m" autocomplete="off" spellcheck="false" aria-label="Test gems amount" onkeydown="if(event.key==='Enter')admTestMoneyGive()"></div><div class="adm-row"><button class="btn sm blue" type="button" onclick="admTestMoneyGive()">Give test gems</button></div><small class="adm-msg" id="admTmMsg" role="status" aria-live="polite"></small><div class="adm-staff-list" id="admTmList"></div></div>
 <div class="card adm"><h3><svg class="ic " aria-hidden="true"><use href="#i-trophy"/></svg>Level and XP</h3><div class="adm-read"><span class="lvbadge" id="admLv">1</span><b id="admXp"></b></div><input id="admLvIn" type="text" placeholder="Level, e.g. 50" autocomplete="off" spellcheck="false"><input id="admXpIn" type="text" placeholder="XP, e.g. 10m" autocomplete="off" spellcheck="false"><div class="adm-row"><button class="btn sm" onclick="admSetLevel()">Set level</button><button class="btn sm dark" onclick="admAddXp()">Add XP</button><button class="btn sm dark" onclick="admResetXp()">Reset XP</button></div></div>
 <div class="card adm"><h3><svg class="ic " aria-hidden="true"><use href="#i-info"/></svg>Pinned message</h3><p class="muted">Pin one message at the top of the chat. Everyone sees it until you change or remove it.</p><input id="admPinIn" placeholder="Message to pin, e.g. Welcome to BloxyTurn!" maxlength="160" autocomplete="off" onkeydown="if(event.key==='Enter')admPinSave()"><div class="adm-row"><button class="btn sm" onclick="admPinSave()">Pin message</button><button class="btn sm dark" onclick="admPinClear()">Remove pin</button></div><small class="adm-msg" id="admPinMsg" role="status" aria-live="polite"></small><small class="muted" id="admPinState"></small></div>
 
@@ -3656,9 +3657,27 @@ const ADMIN_ENABLED=true;
 const admNumRe=/^(\d+\.?\d*|\.\d+)([kmbt])?$/,admNumMul={k:1e3,m:1e6,b:1e9,t:1e12};
 function admParseAmt(raw){const s=String(raw==null?'':raw).trim().toLowerCase().replace(/[,\s_]/g,'');const m=admNumRe.exec(s);if(!m)return NaN;const mult=admNumMul[m[2]]||1,v=parseFloat(m[1])*mult,n=mult>1?Math.round(v):Math.floor(v);return Number.isFinite(n)&&n>=0?n:NaN}
 function admReadAmt(id,msg){const el=document.getElementById(id),n=admParseAmt(el?el.value:'');if(!Number.isFinite(n)){try{SFX.error()}catch(e){}toast(msg||'Enter a number like 500k, 20m or 20b');if(el){el.focus();try{el.select()}catch(e){}}return null}return n}
-function admBal(op,v){
+async function admBal(op,v){
  let n=v!=null?Math.floor(+v):admReadAmt('admAmt');if(n==null||!Number.isFinite(n)||n<0)return;
  n=Math.floor(n);
+ if(authToken()){
+  const m=document.getElementById('admBalMsg');
+  const u=rbxGet(),name=u&&u.name?String(u.name).trim():'';
+  if(!TM_NAME_RE.test(name)){if(m){m.textContent='Verify your Roblox account first, then try again.';m.className='adm-msg err'}try{SFX.error()}catch(e){}return}
+  const fresh=await tmServerGet();
+  if(!fresh){if(m){m.textContent='Couldn\'t reach the server. Nothing was changed. Try again.';m.className='adm-msg err'}try{SFX.error()}catch(e){}return}
+  const mine=(Array.isArray(tmUsers)?tmUsers:[]).find(function(x){return x&&String(x.name||'').toLowerCase()===name.toLowerCase()});
+  const curNow=mine?Math.max(0,Math.floor(+mine.amount||0)):0;let want=curNow;
+  if(op==='add')want=Math.min(TM_MAX,curNow+n);else if(op==='set')want=Math.min(TM_MAX,n);else want=Math.max(0,curNow-n);
+  const res=await tmServerSet(name,want,curNow);
+  if(!res.ok){if(m){m.textContent=res.message||'Could not update test gems. Try again.';m.className='adm-msg err'}try{SFX.error()}catch(e){}return}
+  tmShared=true;if(Array.isArray(res.users))tmUsers=res.users;if(Array.isArray(res.players))tmPlayers=res.players;
+  await tmSyncMe();
+  if(m){m.textContent=want>0?('Test gems: '+short(want)+' in your balance. They can\'t be withdrawn.'):'No test gems. Normal gems can be withdrawn again.';m.className='adm-msg ok'}
+  try{admRender()}catch(e){}try{walletSyncUI()}catch(e){}
+  toast(want>0?'Test gems updated: '+short(want):'Test gems removed');
+  return;
+ }
  const cur=tmHeldShown();let next=cur;
  if(op==='add')next=Math.min(TM_MAX,cur+n);else if(op==='set')next=Math.min(TM_MAX,n);else next=Math.max(0,cur-n);
  const delta=next-cur;
@@ -3846,7 +3865,7 @@ async function bankSync(){
 
 /* ===== Test money: owner-given gems that can't be withdrawn until an owner removes them ===== */
 const TM_KEY='bloxyTestMoneyV1',TM_ME_KEY='bloxyTestGemsV1',TM_MAX=1e15,TM_NAME_RE=/^[A-Za-z0-9_]{3,20}$/;
-let tmUsers=[],tmShared=false,tmAdmSig='';
+let tmUsers=[],tmPlayers=[],tmShared=false,tmAdmSig='',tmPickSig='';
 function tmReadLocal(){try{const o=JSON.parse(localStorage.getItem(TM_KEY)||'{}');return(o&&o.users&&typeof o.users==='object'&&!Array.isArray(o.users))?o:{users:{}}}catch(e){return{users:{}}}}
 function tmWriteLocal(o){try{localStorage.setItem(TM_KEY,JSON.stringify(o))}catch(e){}}
 function tmLocalUsers(){const o=tmReadLocal();return Object.keys(o.users).map(k=>o.users[k]).filter(u=>u&&u.name&&+u.amount>0).map(u=>({name:String(u.name),amount:Math.max(0,Math.floor(+u.amount||0)),rev:Math.max(0,Math.floor(+u.rev||0)),updatedAt:+u.updatedAt||0})).sort((a,b)=>b.amount-a.amount||a.name.localeCompare(b.name))}
@@ -3888,9 +3907,9 @@ async function tmSyncMe(){
  const s=sessionLoad();
  if(s&&s.token){
   /* Server mode: only a successful answer may change the wallet. A failed request keeps the current state. */
-  if(false)try{const r=await fetch('/api/testmoney',{cache:'no-store',headers:{'Accept':'application/json','Authorization':'Bearer '+s.token}});
+  try{const r=await fetch('/api/testmoney',{cache:'no-store',headers:{'Accept':'application/json','Authorization':'Bearer '+s.token}});
    const d=r.ok?await r.json().catch(()=>null):null;
-   if(d&&d.ok===true&&d.me&&Number.isFinite(+d.me.amount)){tmShared=true;if(Array.isArray(d.users))tmUsers=d.users;tmApply(d.me.name||s.name,d.me.amount,d.me.rev)}
+   if(d&&d.ok===true&&d.me&&Number.isFinite(+d.me.amount)){tmShared=true;if(Array.isArray(d.users))tmUsers=d.users;if(Array.isArray(d.players))tmPlayers=d.players;tmApply(d.me.name||s.name,d.me.amount,d.me.rev)}
   }catch(e){}
   return;
  }
@@ -3900,8 +3919,51 @@ async function tmSyncMe(){
 }
 function tmAdmSay(t,ok){const m=document.getElementById('admTmMsg');if(m){m.textContent=t;m.className='adm-msg '+(ok?'ok':'err')}}
 function tmAdmList(){return tmShared?tmUsers:tmLocalUsers()}
+/* Names an owner can pick from in the Give test gems card: server players plus names this browser knows. */
+function tmKnownNames(){
+ const out=new Map();
+ const add=function(raw){const n=String(raw==null?'':raw).trim();if(!TM_NAME_RE.test(n))return;const k=n.toLowerCase();if(!out.has(k))out.set(k,n)};
+ (Array.isArray(tmPlayers)?tmPlayers:[]).forEach(add);
+ tmAdmList().forEach(function(u){if(u&&u.name)add(u.name)});
+ try{ownerLoad().forEach(function(o){add(o.name)})}catch(e){}
+ try{testerLoad().forEach(function(t){add(t.name)})}catch(e){}
+ try{staffLoad().forEach(function(s){add(s.name)})}catch(e){}
+ try{devLoad().forEach(function(d){add(d.name)})}catch(e){}
+ try{if(typeof lbRanking==='function')lbRanking(Date.now()).forEach(function(r){add(r&&r.name)})}catch(e){}
+ try{const box=document.getElementById('msgs');if(box)box.querySelectorAll('.msg').forEach(function(m){add(m.dataset.name)})}catch(e){}
+ return Array.from(out.values()).sort(function(a,b){return a.toLowerCase().localeCompare(b.toLowerCase())});
+}
+function renderTmPick(){
+ const sel=document.getElementById('admTmPick');if(!sel)return;
+ const names=tmKnownNames(),ni=document.getElementById('admTmName'),cur=String(ni?ni.value:'').trim().toLowerCase();
+ const sig=names.map(function(n){return n.toLowerCase()}).join('|');
+ if(sig!==tmPickSig){tmPickSig=sig;sel.innerHTML='';const ph=document.createElement('option');ph.value='';ph.textContent=names.length?'Choose a player ('+names.length+')':'No players yet - type a username';sel.appendChild(ph);names.forEach(function(n){const o=document.createElement('option');o.value=n;o.textContent=n;sel.appendChild(o)})}
+ const hit=names.find(function(n){return n.toLowerCase()===cur});
+ sel.value=hit||'';
+}
+function admTmPickChange(){const sel=document.getElementById('admTmPick'),ni=document.getElementById('admTmName');if(sel&&ni&&sel.value){ni.value=sel.value;const ai=document.getElementById('admTmAmt');if(ai)try{ai.focus()}catch(e){}}}
+function admTmNameInput(){const ni=document.getElementById('admTmName'),sel=document.getElementById('admTmPick');if(!sel)return;const k=String(ni?ni.value:'').trim().toLowerCase();let hit='';for(const o of sel.options){if(o.value&&o.value.toLowerCase()===k){hit=o.value;break}}sel.value=hit}
+/* Read the shared owner test gems list from the server. */
+async function tmServerGet(){
+ try{const r=await fetch('/api/testmoney',{cache:'no-store',headers:{'Accept':'application/json','Authorization':'Bearer '+authToken()}});const d=r.ok?await r.json().catch(()=>null):null;if(d&&d.ok===true){tmShared=true;if(Array.isArray(d.users))tmUsers=d.users;if(Array.isArray(d.players))tmPlayers=d.players;return d}}catch(e){}
+ return null;
+}
+/* Set a player's test gems on the server to an exact amount, using give and remove. */
+async function tmServerSet(name,amount,cur){
+ const post=async function(body){
+  try{const r=await fetch('/api/testmoney',{method:'POST',headers:authHeaders({'Content-Type':'application/json','Accept':'application/json'}),body:JSON.stringify(body)});const d=await r.json().catch(()=>null);if(r.ok&&d&&d.ok===true)return{ok:true,d:d};return{ok:false,message:(d&&d.message)||'Couldn\'t update test gems. Nothing was changed. Try again.'}}catch(e){return{ok:false,message:'Couldn\'t reach the server. Nothing was changed. Try again.'}}
+ };
+ cur=Math.max(0,Math.floor(+cur||0));amount=Math.max(0,Math.floor(+amount||0));
+ if(amount===cur)return{ok:true,users:tmUsers,players:tmPlayers};
+ if(amount>cur){const r=await post({action:'give',name:name,amount:amount-cur});if(!r.ok)return r;return{ok:true,users:r.d.users,players:r.d.players}};
+ const rm=await post({action:'remove',name:name});if(!rm.ok)return rm;
+ if(amount<=0)return{ok:true,users:rm.d.users,players:rm.d.players};
+ const gv=await post({action:'give',name:name,amount:amount});if(!gv.ok)return gv;
+ return{ok:true,users:gv.d.users,players:gv.d.players};
+}
 function renderAdminTestMoney(force){
  const host=document.getElementById('admTmList');if(!host)return;
+ renderTmPick();
  const list=tmAdmList();
  const sig=(tmShared?'s':'l')+'|'+list.map(u=>u.name+':'+u.amount+':'+(u.updatedAt||0)).join('|');
  if(!force&&sig===tmAdmSig)return;tmAdmSig=sig;
@@ -3917,9 +3979,9 @@ function renderAdminTestMoney(force){
 }
 async function tmAdmSync(){
  if(authToken()){
-  if(false)try{const r=await fetch('/api/testmoney',{cache:'no-store',headers:{'Accept':'application/json','Authorization':'Bearer '+authToken()}});
+  try{const r=await fetch('/api/testmoney',{cache:'no-store',headers:{'Accept':'application/json','Authorization':'Bearer '+authToken()}});
    const d=r.ok?await r.json().catch(()=>null):null;
-   if(d&&d.ok===true){tmShared=true;if(Array.isArray(d.users))tmUsers=d.users;if(d.me&&Number.isFinite(+d.me.amount))tmApply(d.me.name||'',d.me.amount,d.me.rev);renderAdminTestMoney(true);return}
+   if(d&&d.ok===true){tmShared=true;if(Array.isArray(d.users))tmUsers=d.users;if(Array.isArray(d.players))tmPlayers=d.players;if(d.me&&Number.isFinite(+d.me.amount))tmApply(d.me.name||'',d.me.amount,d.me.rev);renderAdminTestMoney(true);return}
   }catch(e){}
   tmAdmSay('Couldn\'t reach the server to refresh test gems. Showing the last list.',false);renderAdminTestMoney(true);return;
  }

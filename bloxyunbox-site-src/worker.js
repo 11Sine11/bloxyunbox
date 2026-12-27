@@ -1617,6 +1617,31 @@ async function testMoneyUsers(env) {
   return rows.map(testMoneyRowOut).filter((user) => user.name && user.amount > 0);
 }
 
+/* Players an owner can pick from in the admin test gems card. */
+async function testMoneyPlayerNames(env) {
+  const out = new Map();
+  const add = (raw) => {
+    const name = String(raw == null ? '' : raw).trim();
+    if (!TESTMONEY_NAME_RE.test(name)) return;
+    const key = name.toLowerCase();
+    if (!out.has(key)) out.set(key, name);
+  };
+  const queries = [
+    "SELECT DISTINCT username AS name FROM wallet_users WHERE username IS NOT NULL AND username <> '' LIMIT 1000",
+    'SELECT name FROM test_money WHERE amount > 0 LIMIT 500',
+    'SELECT name FROM owners LIMIT 100',
+    'SELECT name FROM testers LIMIT 100',
+    'SELECT DISTINCT name FROM leaderboard LIMIT 500'
+  ];
+  for (const sql of queries) {
+    try {
+      const result = await env.DB.prepare(sql).all();
+      for (const row of ((result && result.results) || [])) add(row && row.name);
+    } catch (error) {}
+  }
+  return Array.from(out.values()).sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase())).slice(0, 1000);
+}
+
 async function testMoneyPayload(env, session, isOwner) {
   const me = await testMoneyRow(env, session.name);
   const payload = {
@@ -1624,7 +1649,10 @@ async function testMoneyPayload(env, session, isOwner) {
     shared: true,
     me: { name: session.name, amount: me.amount, rev: me.rev }
   };
-  if (isOwner) payload.users = await testMoneyUsers(env);
+  if (isOwner) {
+    payload.users = await testMoneyUsers(env);
+    payload.players = await testMoneyPlayerNames(env);
+  }
   return payload;
 }
 

@@ -999,6 +999,7 @@ r = await call('/api/leaderboard', { method: 'POST', headers: TB.session, body: 
 check('leaderboard records a wager before test gems', r.status === 200 && r.json.ok === true && r.json.total === 4321, r.json);
 r = await call('/api/testmoney', { method: 'POST', headers: OWNER_SESSION, body: { action: 'give', name: 'TestBlocker', amount: 1000000 } });
 check('owner gives test gems to the blocker account', r.json.ok === true && (r.json.users || []).some((u) => u.name === 'TestBlocker' && u.amount === 1000000), r.json);
+check('owner gets the player list for the test gem picker', r.json.ok === true && (r.json.players || []).some((n) => /^TestBlocker$/i.test(String(n))), r.json.players);
 r = await call('/api/leaderboard', { method: 'POST', headers: TB.session, body: { amount: 777777, month: '2099-01', lv: 5 } });
 check('test gems block leaderboard wagers on the server', r.status === 200 && r.json.ok === true && r.json.skipped === 'test_gems' && r.json.total === 0, r.json);
 r = await call('/api/leaderboard?month=2099-01');
