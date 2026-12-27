@@ -1,4 +1,4 @@
-const SITE_VERSION='3.63';
+const SITE_VERSION='3.64';
 const BUILTIN_OWNERS = ['PIZZABOT_123'];
 const OWNER_MAX = 100;
 const TESTER_MAX = 100;
@@ -2194,6 +2194,7 @@ async function ensureWalletSchema(env) {
     ),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS wallet_queue (kind TEXT NOT NULL, roblox_id TEXT NOT NULL, username TEXT, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, PRIMARY KEY (kind, roblox_id))'),
     env.DB.prepare('CREATE INDEX IF NOT EXISTS wallet_queue_order ON wallet_queue (kind, created_at)'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS wallet_game_credit (roblox_id TEXT PRIMARY KEY, credit INTEGER NOT NULL DEFAULT 0, pet_credit INTEGER NOT NULL DEFAULT 0, last_report INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL DEFAULT 0)'),
     env.DB.prepare('CREATE INDEX IF NOT EXISTS wallet_pets_owner ON wallet_pets (roblox_id, status)'),
     env.DB.prepare('CREATE INDEX IF NOT EXISTS wallet_wd_owner ON wallet_withdrawals (roblox_id, created_at)'),
     env.DB.prepare('CREATE INDEX IF NOT EXISTS wallet_wd_queue ON wallet_withdrawals (status, bot)'),
@@ -2286,6 +2287,8 @@ async function walletLoad(env, robloxId) {
   const wagered = user ? walletInt(user.wagered) : 0;
   const need = Math.round(deposited * WALLET_WAGER_MULT);
   const gamesToday = await rainGamesToday(env, robloxId);
+  let levelRewards = {};
+  try { levelRewards = await levelRewardsMap(env, robloxId); } catch (e) {}
   return {
     roblox_id: robloxId,
     username: user ? String(user.username || '') : '',
@@ -2300,6 +2303,7 @@ async function walletLoad(env, robloxId) {
     withdrawing: (held.results || []).map((p) => ({ uid: String(p.uid), name: String(p.name), value: walletInt(p.value) })),
     games_today: gamesToday,
     games_needed: RAIN_GAMES_NEED,
+    level_rewards: levelRewards,
   };
 }
 
@@ -2958,6 +2962,37 @@ function gameEconomySplit(game, stake, payout, stakeType, mode) {
   if (profit <= 0) return { pool: 0, bank: 0 };
   return { profit, pool: 0, bank: 0 };
 }
+/* ---------- anti-dupe: game report credit ledger ----------
+   The page runs the games. To stop dupes, each game report is checked here:
+   the net gem result goes into a credit ledger, and /api/wallet/sync can only
+   raise the gem balance up to that credit. New pets need pet credit from an
+   Upgrader win. Payouts are capped to the most each game can pay. */
+const GAME_MAX_MULT = { blackjack: 2.5, dice: 2, coinflip: 2, cases: 15, mines: 5000000, upgrader: 120 };
+const GAME_CREDIT_MAX = 1e15;
+const UPGRADER_MAX_WIN = 1e12;
+const GAME_REPORT_GAP_MS = 250;
+function gameCreditsOut(row) {
+  return {
+    credit: walletInt(row && row.credit),
+    pet_credit: Math.max(0, walletInt(row && row.pet_credit)),
+    last_report: walletInt(row && row.last_report),
+  };
+}
+async function gameCreditsLoad(env, robloxId) {
+  try {
+    const row = await env.DB.prepare('SELECT credit, pet_credit, last_report FROM wallet_game_credit WHERE roblox_id = ?').bind(String(robloxId)).first();
+    return gameCreditsOut(row);
+  } catch (e) {
+    return { credit: 0, pet_credit: 0, last_report: 0 };
+  }
+}
+async function gameCreditsApply(env, robloxId, credit, petCredit, lastReport) {
+  const c = Math.max(-GAME_CREDIT_MAX, Math.min(GAME_CREDIT_MAX, Math.floor(Number(credit) || 0)));
+  const p = Math.max(0, Math.min(UPGRADER_MAX_WIN, Math.floor(Number(petCredit) || 0)));
+  const at = Math.max(0, Math.floor(Number(lastReport) || 0));
+  await env.DB.prepare('INSERT INTO wallet_game_credit (roblox_id, credit, pet_credit, last_report, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(roblox_id) DO UPDATE SET credit = excluded.credit, pet_credit = excluded.pet_credit, last_report = excluded.last_report, updated_at = excluded.updated_at')
+    .bind(String(robloxId), c, p, at, Date.now()).run();
+}
 async function handleWalletGame(request, env) {
   const robloxId = await walletReadToken(env, request);
   if (!robloxId) return json({ ok: false, error: 'bad_token' }, 401);
@@ -2968,22 +3003,43 @@ async function handleWalletGame(request, env) {
     return json({ ok: false, error: 'bad_request' }, 400);
   }
   const game = String((body && body.game) || '').toLowerCase();
-  if (!['blackjack', 'mines', 'cases', 'upgrader', 'dice', 'coinflip'].includes(game)) {
-    return json({ ok: false, error: 'bad_game' }, 400);
-  }
+  const maxMult = GAME_MAX_MULT[game];
+  if (!maxMult) return json({ ok: false, error: 'bad_game' }, 400);
+  const kind = String((body && body.kind) || 'gems') === 'prize' ? 'prize' : 'gems';
   const stake = Math.min(1e15, Math.max(0, walletInt(body && body.stake)));
+  const petStake = Math.min(1e15, Math.max(0, walletInt(body && body.pet_stake)));
   const payout = Math.min(1e15, Math.max(0, walletInt(body && body.payout)));
+  const petWin = Math.min(UPGRADER_MAX_WIN, Math.max(0, walletInt(body && body.pet_value)));
   const stakeType = String((body && body.stake_type) || 'gems') === 'pets' ? 'pets' : 'gems';
   const mode = String((body && body.mode) || 'gems') === 'pets' ? 'pets' : 'gems';
+  const now = Date.now();
+  const gc = await gameCreditsLoad(env, robloxId);
+  if (gc.last_report > now + 60000) gc.last_report = 0;
+  if (gc.last_report && now - gc.last_report < GAME_REPORT_GAP_MS) {
+    return json({ ok: false, error: 'too_fast', message: 'Slow down.' }, 429);
+  }
+  /* stake = gems the page took from the wallet; pet_stake = value of pets staked.
+     payout = gems the page paid back. pet_value = value of won pets (kind prize). */
+  const stakeValue = stake + petStake;
+  const maxPay = game === 'upgrader' ? Math.min(UPGRADER_MAX_WIN, Math.floor(stakeValue * maxMult)) : Math.min(1e15, Math.floor(stakeValue * maxMult));
+  let creditDelta = 0, petDelta = 0;
+  if (kind === 'prize') {
+    /* Upgrader pet prize: no gems were paid; the won pets come from pet credit. */
+    if (game !== 'upgrader' || payout !== 0 || !(petWin > 0) || petWin > maxPay) return json({ ok: false, error: 'bad_payout' }, 400);
+    creditDelta = -stake;
+    petDelta = Math.min(maxPay, Math.floor(petWin * 1.05) + 1000);
+  } else {
+    if (!(stakeValue > 0) || payout > maxPay) return json({ ok: false, error: 'bad_payout' }, 400);
+    creditDelta = payout - stake;
+  }
   await ensureBankSchema(env);
-  const rawSplit = gameEconomySplit(game, stake, payout, stakeType, mode);
+  const rawSplit = kind === 'prize' ? { pool: 0, bank: 0 } : gameEconomySplit(game, stake, payout, stakeType, mode);
   let split = { pool: 0, bank: 0 };
   if (rawSplit.profit > 0) {
     const row = await env.DB.prepare('SELECT deposit_left FROM wallet_users WHERE roblox_id = ?').bind(robloxId).first();
     const avail = Math.max(0, walletInt(row && row.deposit_left));
     const counted = Math.min(rawSplit.profit, avail);
     if (counted > 0) {
-      const now = Date.now();
       split.pool = Math.floor(counted * 60 / 100);
       split.bank = counted - split.pool;
       await env.DB.prepare('UPDATE wallet_users SET deposit_left = CASE WHEN deposit_left > ? THEN deposit_left - ? ELSE 0 END WHERE roblox_id = ?').bind(counted, counted, robloxId).run();
@@ -2997,18 +3053,18 @@ async function handleWalletGame(request, env) {
     const u = await env.DB.prepare('SELECT username FROM wallet_users WHERE roblox_id = ?').bind(robloxId).first();
     username = String((u && u.username) || '');
   } catch (e) {}
-  const statNow = Date.now();
-  const statPayout = payout;
+  const statPayout = payout + petWin;
   const statWin = statPayout > stake ? 1 : 0;
   const statLoss = statPayout < stake ? 1 : 0;
   await env.DB.prepare(
     `INSERT INTO player_stats (roblox_id, username, played, wins, losses, total_won, best, updated_at) VALUES (?, ?, 1, ?, ?, ?, ?, ?) ON CONFLICT(roblox_id) DO UPDATE SET username = CASE WHEN excluded.username <> '' THEN excluded.username ELSE player_stats.username END, played = player_stats.played + 1, wins = player_stats.wins + excluded.wins, losses = player_stats.losses + excluded.losses, total_won = player_stats.total_won + excluded.total_won, best = CASE WHEN excluded.best > player_stats.best THEN excluded.best ELSE player_stats.best END, updated_at = excluded.updated_at`
-  ).bind(robloxId, username, statWin, statLoss, statPayout, statPayout, statNow).run();
-  if (stake > 0 || stakeType === 'pets' || mode === 'pets') {
+  ).bind(robloxId, username, statWin, statLoss, statPayout, statPayout, now).run();
+  if (stakeValue > 0 || stakeType === 'pets' || mode === 'pets' || petWin > 0) {
     try {
-      await env.DB.prepare('INSERT INTO daily_games (roblox_id, day, games, updated_at) VALUES (?, ?, 1, ?) ON CONFLICT(roblox_id, day) DO UPDATE SET games = games + 1, updated_at = excluded.updated_at').bind(robloxId, gamesDayKey(statNow), statNow).run();
+      await env.DB.prepare('INSERT INTO daily_games (roblox_id, day, games, updated_at) VALUES (?, ?, 1, ?) ON CONFLICT(roblox_id, day) DO UPDATE SET games = games + 1, updated_at = excluded.updated_at').bind(robloxId, gamesDayKey(now), now).run();
     } catch (e) {}
   }
+  await gameCreditsApply(env, robloxId, gc.credit + creditDelta, gc.pet_credit + petDelta, now);
   return json({ ok: true, added: split, bank: bankPublic(await bankRow(env)), games_today: await rainGamesToday(env, robloxId), games_needed: RAIN_GAMES_NEED });
 }
 /* ---------- promo codes: shared across all players ---------- */
@@ -3234,6 +3290,17 @@ async function handleWalletSync(request, env) {
   const gems = Math.max(-WALLET_MAX_GEMS, submittedGems - debt);
   const prevWagered = Math.max(0, walletInt(user.wagered));
   const wagered = Math.min(1e15, Math.max(prevWagered, Math.max(0, walletInt(body.wagered))));
+  /* Gems can only go up by game credit from checked game reports. */
+  const gemDelta = gems - rawPrevGems;
+  const credits = await gameCreditsLoad(env, robloxId);
+  let creditsDirty = false;
+  if (gemDelta > 0 && gemDelta > Math.max(0, credits.credit)) {
+    return json({ ok: false, error: 'wallet_stale', message: 'Your wallet was checked and refreshed.', wallet: await walletLoad(env, robloxId) }, 409);
+  }
+  if (gemDelta !== 0) {
+    credits.credit = Math.max(-GAME_CREDIT_MAX, Math.min(GAME_CREDIT_MAX, credits.credit - gemDelta));
+    creditsDirty = true;
+  }
   let petsChanged = !Array.isArray(body.pets);
 
   const consumed = new Set();
@@ -3281,6 +3348,11 @@ async function handleWalletSync(request, env) {
     if (!valuesTried) { valuesTried = true; try { petValues = await getPetValues(env); } catch (e) { petValues = null; } }
     const price = petValues ? petPriceOf(petValues, rawName, null, null, submittedVariant) : null;
     if (!price || !(price.value > 0)) continue;
+    /* New pets need pet credit from a checked Upgrader win. */
+    const petCost = Math.max(1, Math.floor(price.value));
+    if (credits.pet_credit < petCost) continue;
+    credits.pet_credit -= petCost;
+    creditsDirty = true;
     keep.add(uid);
     try {
       const ins = await env.DB.prepare("INSERT INTO wallet_pets (uid, roblox_id, name, variant, value, status, created_at) VALUES (?, ?, ?, ?, ?, 'owned', ?)")
@@ -3309,6 +3381,9 @@ async function handleWalletSync(request, env) {
     if (wagerDelta > 0) {
       try { await affiliateCreditWager(env, robloxId, wagerDelta, walletInt(user.deposited)); } catch (e) {}
     }
+  }
+  if (creditsDirty) {
+    try { await gameCreditsApply(env, robloxId, credits.credit, credits.pet_credit, credits.last_report); } catch (e) {}
   }
   return json({ ok: true, wallet: await walletLoad(env, robloxId) });
 }
@@ -3617,6 +3692,228 @@ async function handleMarket(request, env, url) {
   }
 }
 
+/* ---------- player rain: runs on the server so the pool and the split are real ---------- */
+let rainSchemaReady = false;
+const RAIN_MS = 60 * 1000;
+const RAIN_MSG_CHARS = 50;
+function rainMsgText(value) {
+  return String(value == null ? '' : value).replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, RAIN_MSG_CHARS);
+}
+async function ensureRainSchema(env) {
+  if (rainSchemaReady) return;
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS rains (id TEXT PRIMARY KEY, creator_id TEXT NOT NULL, creator_name TEXT NOT NULL, creator_avatar TEXT NOT NULL DEFAULT \'\', pool INTEGER NOT NULL DEFAULT 0, msg TEXT NOT NULL DEFAULT \'\', ends_at INTEGER NOT NULL, created_at INTEGER NOT NULL, settled INTEGER NOT NULL DEFAULT 0, settled_at INTEGER NOT NULL DEFAULT 0)').run();
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS rain_entrants (rain_id TEXT NOT NULL, roblox_id TEXT NOT NULL, name TEXT NOT NULL, avatar TEXT NOT NULL DEFAULT \'\', created_at INTEGER NOT NULL, paid INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (rain_id, roblox_id))').run();
+  rainSchemaReady = true;
+}
+async function rainSettleDue(env) {
+  const now = Date.now();
+  let rows;
+  try {
+    rows = await env.DB.prepare('SELECT id, creator_id, pool FROM rains WHERE settled = 0 AND ends_at <= ? LIMIT 10').bind(now).all();
+  } catch (e) { return; }
+  for (const rain of rows.results || []) {
+    /* Claim the rain first so two requests can never pay it twice. */
+    const claim = await env.DB.prepare('UPDATE rains SET settled = 1, settled_at = ? WHERE id = ? AND settled = 0').bind(now, String(rain.id)).run();
+    if (!walletChanges(claim)) continue;
+    try {
+      const ents = await env.DB.prepare('SELECT roblox_id FROM rain_entrants WHERE rain_id = ? ORDER BY created_at ASC, roblox_id ASC').bind(String(rain.id)).all();
+      const list = ents.results || [];
+      const pool = Math.max(0, walletInt(rain.pool));
+      if (!pool) continue;
+      if (!list.length) {
+        /* Nobody joined: the whole pool goes back to the creator. */
+        await env.DB.prepare('UPDATE wallet_users SET gems = gems + ?, sync_rev = sync_rev + 1 WHERE roblox_id = ?').bind(pool, String(rain.creator_id)).run();
+        continue;
+      }
+      const share = Math.floor(pool / list.length);
+      if (share > 0) {
+        for (const e of list) {
+          await env.DB.prepare('UPDATE wallet_users SET gems = gems + ?, sync_rev = sync_rev + 1 WHERE roblox_id = ?').bind(share, String(e.roblox_id)).run();
+          await env.DB.prepare('UPDATE rain_entrants SET paid = ? WHERE rain_id = ? AND roblox_id = ?').bind(share, String(rain.id), String(e.roblox_id)).run();
+        }
+        const dust = pool - share * list.length;
+        if (dust > 0) {
+          const first = String(list[0].roblox_id);
+          await env.DB.prepare('UPDATE wallet_users SET gems = gems + ?, sync_rev = sync_rev + 1 WHERE roblox_id = ?').bind(dust, first).run();
+          await env.DB.prepare('UPDATE rain_entrants SET paid = paid + ? WHERE rain_id = ? AND roblox_id = ?').bind(dust, String(rain.id), first).run();
+        }
+      } else {
+        /* Pool too small to split: back to the creator. */
+        await env.DB.prepare('UPDATE wallet_users SET gems = gems + ?, sync_rev = sync_rev + 1 WHERE roblox_id = ?').bind(pool, String(rain.creator_id)).run();
+      }
+    } catch (e) {}
+  }
+}
+async function rainPayload(env, robloxId, withWallet) {
+  await rainSettleDue(env);
+  const now = Date.now();
+  const row = await env.DB.prepare('SELECT id, creator_id, creator_name, creator_avatar, pool, msg, ends_at FROM rains WHERE settled = 0 ORDER BY created_at DESC LIMIT 1').first();
+  let rain = null, mine = false, joined = false;
+  const gamesToday = robloxId ? await rainGamesToday(env, robloxId) : 0;
+  if (row && walletInt(row.ends_at) > now) {
+    const ents = await env.DB.prepare('SELECT roblox_id, name, avatar FROM rain_entrants WHERE rain_id = ? ORDER BY created_at ASC').bind(String(row.id)).all();
+    const list = ents.results || [];
+    mine = !!robloxId && String(row.creator_id) === String(robloxId);
+    joined = !!robloxId && list.some((e) => String(e.roblox_id) === String(robloxId));
+    rain = {
+      id: String(row.id),
+      pool: walletInt(row.pool),
+      ends_at: walletInt(row.ends_at),
+      msg: String(row.msg || ''),
+      creator: { name: String(row.creator_name || 'Guest'), avatar: String(row.creator_avatar || '') },
+      entrants: list.map((e) => ({ name: String(e.name || 'Guest'), avatar: String(e.avatar || '') })),
+    };
+  }
+  const out = {
+    ok: true,
+    now: now,
+    rain: rain,
+    mine: mine,
+    joined: joined,
+    can_join: !!rain && !mine && !joined && gamesToday >= RAIN_GAMES_NEED,
+    games_today: gamesToday,
+    games_needed: RAIN_GAMES_NEED,
+  };
+  if (robloxId) {
+    try {
+      const wins = await env.DB.prepare('SELECT r.id AS id, r.settled_at AS at, e.paid AS amount, (SELECT COUNT(*) FROM rain_entrants x WHERE x.rain_id = r.id) AS players FROM rains r JOIN rain_entrants e ON e.rain_id = r.id WHERE e.roblox_id = ? AND r.settled = 1 AND r.settled_at > ? AND e.paid > 0 ORDER BY r.settled_at DESC LIMIT 5').bind(String(robloxId), now - 120000).all();
+      out.wins = (wins.results || []).map((w) => ({ id: String(w.id), amount: walletInt(w.amount), players: Math.max(1, walletInt(w.players)), at: walletInt(w.at) }));
+    } catch (e) { out.wins = []; }
+    if (withWallet) { try { out.wallet = await walletLoad(env, robloxId); } catch (e) {} }
+  }
+  return out;
+}
+async function handleRain(request, env, url) {
+  if (!env.DB) return json({ ok: false, error: 'rain_unavailable', message: 'Rain is not available right now.' }, 503);
+  try {
+    await ensureWalletSchema(env);
+    await ensureRainSchema(env);
+    const robloxId = await walletReadToken(env, request);
+    if (request.method === 'GET') return json(await rainPayload(env, robloxId));
+    if (request.method !== 'POST') return json({ ok: false, error: 'method_not_allowed' }, 405);
+    if (!originOk(request, url)) return json({ ok: false, error: 'forbidden_origin', message: 'Rain changes must come from the site.' }, 403);
+    if (!robloxId) return json({ ok: false, error: 'verify_required', message: 'Verify your Roblox account to use Rain.' }, 401);
+    let body;
+    try { body = await request.json(); } catch (e) { return json({ ok: false, error: 'bad_request' }, 400); }
+    const action = String((body && body.action) || '');
+    const me = await walletLoad(env, robloxId);
+    if (!me.username) return json({ ok: false, error: 'verify_first', message: 'Verify your Roblox account first.' }, 400);
+    const avatar = String((body && body.avatar) || '').slice(0, 300);
+    const now = Date.now();
+    await rainSettleDue(env);
+    if (action === 'create') {
+      const pool = Math.min(WALLET_MAX_GEMS, Math.max(0, walletInt(body && body.pool)));
+      if (!(pool >= 1)) return json({ ok: false, error: 'bad_amount', message: 'Enter how many gems to put in your rain.' }, 400);
+      const active = await env.DB.prepare('SELECT id FROM rains WHERE settled = 0 AND ends_at > ? LIMIT 1').bind(now).first();
+      if (active) return json({ ok: false, error: 'rain_active', message: 'A rain is already live. Wait for it to end.' }, 409);
+      const pay = await env.DB.prepare('UPDATE wallet_users SET gems = gems - ?, sync_rev = sync_rev + 1 WHERE roblox_id = ? AND gems >= ?').bind(pool, robloxId, pool).run();
+      if (!walletChanges(pay)) return json({ ok: false, error: 'not_enough', message: 'You do not have enough gems.' }, 400);
+      const id = 'rn' + now.toString(36) + Math.random().toString(36).slice(2, 6);
+      await env.DB.prepare('INSERT INTO rains (id, creator_id, creator_name, creator_avatar, pool, msg, ends_at, created_at, settled) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)')
+        .bind(id, robloxId, me.username, avatar, pool, rainMsgText(body && body.msg), now + RAIN_MS, now).run();
+      const out = await rainPayload(env, robloxId, true);
+      out.message = 'You started a rain with ' + pool + ' gems!';
+      return json(out);
+    }
+    if (action === 'add') {
+      const pool = Math.min(WALLET_MAX_GEMS, Math.max(0, walletInt(body && body.pool)));
+      if (!(pool >= 1)) return json({ ok: false, error: 'bad_amount', message: 'Enter how many gems to add.' }, 400);
+      const active = await env.DB.prepare('SELECT id FROM rains WHERE settled = 0 AND creator_id = ? AND ends_at > ? ORDER BY created_at DESC LIMIT 1').bind(robloxId, now).first();
+      if (!active) return json({ ok: false, error: 'no_rain', message: 'That rain has ended. Close this window and open Rain again.' }, 400);
+      const pay = await env.DB.prepare('UPDATE wallet_users SET gems = gems - ?, sync_rev = sync_rev + 1 WHERE roblox_id = ? AND gems >= ?').bind(pool, robloxId, pool).run();
+      if (!walletChanges(pay)) return json({ ok: false, error: 'not_enough', message: 'You do not have enough gems.' }, 400);
+      await env.DB.prepare('UPDATE rains SET pool = pool + ? WHERE id = ? AND settled = 0').bind(pool, String(active.id)).run();
+      const out = await rainPayload(env, robloxId, true);
+      out.message = 'You added ' + pool + ' gems to the rain!';
+      return json(out);
+    }
+    if (action === 'join') {
+      const active = await env.DB.prepare('SELECT id, creator_id FROM rains WHERE settled = 0 AND ends_at > ? ORDER BY created_at DESC LIMIT 1').bind(now).first();
+      if (!active) return json({ ok: false, error: 'no_rain', message: 'There is no live rain right now.' }, 400);
+      if (String(active.creator_id) === String(robloxId)) return json({ ok: false, error: 'own_rain', message: 'You made this rain. You can\'t join it.' }, 400);
+      const games = await rainGamesToday(env, robloxId);
+      if (games < RAIN_GAMES_NEED) {
+        return json({ ok: false, error: 'games_required', message: 'Play ' + RAIN_GAMES_NEED + ' games every day to join rains. You have played ' + Math.min(games, RAIN_GAMES_NEED) + ' of ' + RAIN_GAMES_NEED + ' today.', games_today: games, games_needed: RAIN_GAMES_NEED }, 400);
+      }
+      await env.DB.prepare('INSERT INTO rain_entrants (rain_id, roblox_id, name, avatar, created_at, paid) VALUES (?, ?, ?, ?, ?, 0) ON CONFLICT(rain_id, roblox_id) DO NOTHING').bind(String(active.id), robloxId, me.username, avatar, now).run();
+      const out = await rainPayload(env, robloxId, true);
+      out.message = 'You joined the rain!';
+      return json(out);
+    }
+    return json({ ok: false, error: 'bad_action', message: 'Unknown Rain action.' }, 400);
+  } catch (e) {
+    return json({ ok: false, error: 'rain_unavailable', message: 'Rain is not available right now.' }, 503);
+  }
+}
+/* ---------- level reward cases: the server rolls the reward and stores the daily open ---------- */
+let levelRewardSchemaReady = false;
+const LEVEL_REWARD_CASES = [
+  { id: 'bronze', level: 20, reward: 5000000 },
+  { id: 'silver', level: 40, reward: 10000000 },
+  { id: 'gold', level: 60, reward: 20000000 },
+  { id: 'diamond', level: 80, reward: 35000000 },
+  { id: 'emerald', level: 100, reward: 50000000 },
+  { id: 'ruby', level: 120, reward: 75000000 },
+  { id: 'heavenly', level: 140, reward: 100000000 },
+  { id: 'celestial', level: 160, reward: 150000000 },
+  { id: 'sapphire', level: 180, reward: 225000000 },
+  { id: 'mythic', level: 200, reward: 350000000 },
+];
+const LEVEL_REWARD_DAY_MS = 24 * 60 * 60 * 1000;
+const LEVEL_REWARD_TIER_FACTORS = [2, 3.4, 5, 10.4, 24, 104];
+const LEVEL_REWARD_TIER_ODDS = [0.4, 0.3, 0.17, 0.09, 0.035, 0.005];
+async function ensureLevelRewardSchema(env) {
+  if (levelRewardSchemaReady) return;
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS level_rewards (roblox_id TEXT NOT NULL, case_id TEXT NOT NULL, opened_at INTEGER NOT NULL, reward INTEGER NOT NULL DEFAULT 0, tier INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (roblox_id, case_id))').run();
+  levelRewardSchemaReady = true;
+}
+async function levelRewardsMap(env, robloxId) {
+  try {
+    await ensureLevelRewardSchema(env);
+    const rows = await env.DB.prepare('SELECT case_id, opened_at FROM level_rewards WHERE roblox_id = ?').bind(String(robloxId)).all();
+    const out = {};
+    for (const row of rows.results || []) out[String(row.case_id)] = walletInt(row.opened_at);
+    return out;
+  } catch (e) { return {}; }
+}
+async function handleLevelReward(request, env, url) {
+  if (!env.DB) return json({ ok: false, error: 'reward_unavailable', message: 'Reward cases are not available right now.' }, 503);
+  try {
+    await ensureWalletSchema(env);
+    await ensureLevelRewardSchema(env);
+    const robloxId = await walletReadToken(env, request);
+    if (!robloxId) return json({ ok: false, error: 'verify_required', message: 'Verify your Roblox account to open reward cases.' }, 401);
+    if (!originOk(request, url)) return json({ ok: false, error: 'forbidden_origin', message: 'Reward cases must be opened from the site.' }, 403);
+    let body;
+    try { body = await request.json(); } catch (e) { return json({ ok: false, error: 'bad_request' }, 400); }
+    const id = String((body && (body.case || body.case_id)) || '').toLowerCase();
+    const c = LEVEL_REWARD_CASES.find((x) => x.id === id);
+    if (!c) return json({ ok: false, error: 'bad_case', message: 'Unknown reward case.' }, 400);
+    const me = await walletLoad(env, robloxId);
+    if (!me.username) return json({ ok: false, error: 'verify_first', message: 'Verify your Roblox account first.' }, 400);
+    const lv = levelFromWagered(me.wagered).lv;
+    if (lv < c.level) return json({ ok: false, error: 'level_required', message: 'This reward case needs level ' + c.level + '.' }, 400);
+    const now = Date.now();
+    const prev = await env.DB.prepare('SELECT opened_at FROM level_rewards WHERE roblox_id = ? AND case_id = ?').bind(robloxId, id).first();
+    if (prev && now - walletInt(prev.opened_at) < LEVEL_REWARD_DAY_MS) {
+      return json({ ok: false, error: 'not_ready', message: 'This reward case is not ready yet.', rewards: await levelRewardsMap(env, robloxId) }, 400);
+    }
+    let roll = Math.random(), tier = LEVEL_REWARD_TIER_ODDS.length - 1;
+    for (let i = 0; i < LEVEL_REWARD_TIER_ODDS.length; i++) {
+      if (roll < LEVEL_REWARD_TIER_ODDS[i]) { tier = i; break; }
+      roll -= LEVEL_REWARD_TIER_ODDS[i];
+    }
+    const reward = Math.round(c.reward * LEVEL_REWARD_TIER_FACTORS[tier]);
+    /* Atomic claim: only one request can open the case for this day. */
+    const claim = await env.DB.prepare('INSERT INTO level_rewards (roblox_id, case_id, opened_at, reward, tier) VALUES (?, ?, ?, ?, ?) ON CONFLICT(roblox_id, case_id) DO UPDATE SET opened_at = excluded.opened_at, reward = excluded.reward, tier = excluded.tier WHERE level_rewards.opened_at <= ?')
+      .bind(robloxId, id, now, reward, tier, now - LEVEL_REWARD_DAY_MS).run();
+    if (!walletChanges(claim)) return json({ ok: false, error: 'not_ready', message: 'This reward case is not ready yet.', rewards: await levelRewardsMap(env, robloxId) }, 409);
+    await env.DB.prepare('UPDATE wallet_users SET gems = gems + ?, sync_rev = sync_rev + 1 WHERE roblox_id = ?').bind(reward, robloxId).run();
+    return json({ ok: true, case: id, reward: reward, tier: tier, opened_at: now, wallet: await walletLoad(env, robloxId), rewards: await levelRewardsMap(env, robloxId) });
+  } catch (e) {
+    return json({ ok: false, error: 'reward_unavailable', message: 'Reward cases are not available right now.' }, 503);
+  }
+}
 async function handleWalletRoute(request, env, url) {
   const path = url.pathname;
   const isBotRoute =
@@ -3631,7 +3928,7 @@ async function handleWalletRoute(request, env, url) {
     path === '/api/bot/cancel-all' ||
     path === '/api/bot/pets' ||
     path === '/api/bot/rap';
-  const isWalletRoute = path === '/api/wallet' || path.startsWith('/api/wallet/') || path === '/api/bots' || path === '/api/upgrader/lose';
+  const isWalletRoute = path === '/api/wallet' || path.startsWith('/api/wallet/') || path === '/api/bots' || path === '/api/upgrader/lose' || path === '/api/rain';
   if (!isBotRoute && !isWalletRoute) return null;
   if (!walletConfigured(env)) return walletNotConfigured();
 
@@ -3641,6 +3938,11 @@ async function handleWalletRoute(request, env, url) {
   try {
     await ensureWalletSchema(env);
     if (isBotRoute) await botTouchActivity(request, env);
+    if (path === '/api/rain') return await handleRain(request, env, url);
+    if (path === '/api/wallet/levelreward') {
+      if (request.method !== 'POST') return json({ ok: false, error: 'method_not_allowed' }, 405);
+      return await handleLevelReward(request, env, url);
+    }
     if (path === '/api/bot/pets') return handleBotCatalog(env);
     if (path === '/api/bot/rap') return await handleBotRap(env);
     if (path === '/api/bots') return handleBotListWithProfile(env);
@@ -4381,7 +4683,8 @@ const POLL_PARTS = {
   bots:        { path: '/api/bots',        params: [],                 run: (r, e) => handleBotList(e) },
   affiliates:  { path: '/api/affiliates',  params: [],                 run: (r, e, u) => handleAffiliates(r, e, u) },
   version:     { path: '/api/version',     params: [],                 run: () => json({ ok: true, version: SITE_VERSION }) },
-  online:      { path: '/api/online',      params: [],                 run: (r, e) => pollOnline(e) }
+  online:      { path: '/api/online',      params: [],                 run: (r, e) => pollOnline(e) },
+  rain:        { path: '/api/rain',        params: [],                 run: (r, e, u) => handleRain(r, e, u) }
 };
 
 async function handlePoll(request, env, url) {

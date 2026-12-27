@@ -276,7 +276,7 @@ sandbox.walletPush();
 await wait(2000);
 const after = await (await workerFetch('/api/wallet', { headers: { Authorization: 'Bearer ' + sandbox.walletToken } })).json();
 check('debounced sync reaches D1 without lowering wagered', after.wallet.gems === 12345678 && after.wallet.wagered === 25999999, { gems: after.wallet.gems, wagered: after.wallet.wagered });
-check('sync keeps the page pet list', after.wallet.pets.length === 1 && after.wallet.pets[0].name === 'Huge Cat', after.wallet.pets);
+check('sync drops a page pet with no Upgrader pet credit', after.wallet.pets.length === 0, after.wallet.pets);
 
 // a local loss that has not synced yet survives a refresh instead of reverting to the old server balance
 sandbox.wallet = 12000000;
@@ -472,9 +472,9 @@ check('private bank is a separate page with held gems, pet icons, and no collect
 check('admin panel has no Danger Zone reset card', !html.includes('Danger zone') && !html.includes('admResetAll') && !html.includes('admStats'));
 check('a saved browser wallet stays with its own Roblox account', html.includes('bloxyWalletOwnerV1') && html.includes("prevOwner !== acct") && !html.includes('savedRev == null && w.rev != null'));
 check('a stale local wallet does not overwrite a changed server wallet', html.includes('savedRev !== serverRev') && html.includes('entry.resolve(makeRes(got.body, got.status));'));
-check('joins rain only after the daily games are played', html.includes('function rainCanJoin(){return WALLET_LIVE&&walletGamesToday>=walletGamesNeed}') && html.includes("if(!rainCanJoin()){try{toast(rainGateText())}catch(e){}renderRain();return false}") && html.includes('games_today') && html.includes('onclick="rainBtnClick()"'));
+check('joins rain only after the daily games are played', html.includes('function rainCanJoin(){return WALLET_LIVE&&rainFlags.canJoin&&!rainFlags.mine&&!rainFlags.joined}') && html.includes("if(!rainCanJoin()){try{toast(rainGateText())}catch(e){}renderRain();return false}") && html.includes('games_today') && html.includes('onclick="rainBtnClick()"') && html.includes('rainFlags.gamesToday'));
 check('rain join window shows the daily game progress', html.includes('rainGateText()') && html.includes("(canJoin?'':' disabled')"));
-check('game results report to the shared pool and bank', html.includes("walletApi('/api/wallet/game'") && html.includes("{stakeType:stakedPets.length?'pets':'gems'}") && html.includes("gameReport('dice',stake,win?gross:0") && html.includes("gameReport('dice',Math.max(0,+j.stake||0),res.hostWin?0:rawPot"));
+check('game results report to the shared pool and bank', html.includes("walletApi('/api/wallet/game'") && html.includes("{stakeType:stakedPets.length?'pets':'gems'") && html.includes("gameReport('dice',gemStake?stake:0,win?gross:0") && html.includes("gameReport('dice',cdMatchPetStake?0:Math.max(0,+j.stake||0),res.hostWin?0:rawPot") && html.includes("kind:(win&&uxT==='pets')?'prize':'gems'"));
 check('profile modal loads shared stats for every player', html.includes('function pfFetchProfile(name)') && html.includes("fetch('/api/profile?name='") && html.includes('PF_REMOTE'));
 const pfStart = html.indexOf("const PF_STATS_KEY=");
 const pfEnd = pfStart === -1 ? -1 : html.indexOf('function pfAvaHtml', pfStart);
@@ -491,7 +491,7 @@ vm.runInContext(html.slice(pfStart, pfEnd), pfCtx, { filename: 'profile-stats.js
 const pfServer = vm.runInContext("PF_REMOTE['arcx_83']={name:'Arcx_83',played:97,wins:36,losses:60,totalWon:1599462540,best:177578208,wagered:3389591791};var p=pfBuild('Arcx_83','');JSON.stringify([p.stats.played,p.wins===undefined,p.totalWon,p.bestWin,p.wagered,p.profit])", pfCtx);
 const pfServerVals = JSON.parse(pfServer);
 check('profile shows server stats even when local stats have more games and wagered', pfServerVals[0] === 97 && pfServerVals[2] === 1599462540 && pfServerVals[3] === 177578208 && pfServerVals[4] === 3389591791 && pfServerVals[5] === 1599462540 - 3389591791, pfServer);
-check('color dice forfeits report stats for host and guest', html.includes("gameReport('dice',stake,0,{mode:cdMatchPetStake?'pets':'gems'})") && html.includes("gameReport('dice',gst,0,{mode:'gems'})"));
+check('color dice forfeits report stats for host and guest', html.includes("gameReport('dice',cdMatchPetStake?0:stake,0,{mode:cdMatchPetStake?'pets':'gems',petStake:cdMatchPetStake?stake:0})") && html.includes("gameReport('dice',cdMatchPetStake?0:gst,0,{mode:cdMatchPetStake?'pets':'gems',petStake:cdMatchPetStake?gst:0})"));
 check('promo codes load and redeem through the shared server', html.includes("fetch('/api/promo'") && html.includes("promoPost({action:'redeem',code})") && html.includes("promoPost({action:'create',code,reward,limit})"));
 
 check('upgrader win records staked pets for the consume sync', html.includes("uxPendingAdd(uxS==='pets'?stakedPets:[])") && !html.includes('uxPendingAdd(!win&&'));
@@ -589,6 +589,12 @@ vm.runInContext(html.slice(gvA, gvB), gvIconCtx);
 const gvHit = vm.runInContext("gvPetArtHtml({title:'Huge Triumphant Eagle'})", gvIconCtx);
 const gvMiss = vm.runInContext("gvPetArtHtml({title:'Mystery Prize'})", gvIconCtx);
 check('giveaway cards and banner show the pet icon instead of a gift', /<img src="https:\/\/tr\.rbxcdn\.com\/pet\.png"/.test(gvHit) && /data-asset="12345"/.test(gvHit) && !/<img/.test(gvMiss) && /#i-gift/.test(gvMiss) && /data-asset=""/.test(gvMiss) && html.includes('+gvPetArtHtml(g)+') && html.split('+gvPetArtHtml(g)+').length - 1 === 2 && html.includes("document.querySelectorAll('#gvList .gv-pimg, #homeGive .gv-pimg')") && html.includes('try{gvArtNeed(live)}catch(e){}') && html.includes('try{gvArtNeed([g])}catch(e){}'), { gvHit, gvMiss });
+
+
+check('v3.64 anti-dupe: game reports send stake, pet stake and credit kind', html.includes('if(opts.kind)body.kind=String(opts.kind);') && html.includes('if(opts.petStake)body.pet_stake=') && html.includes("kind:(win&&uxT==='pets')?'prize':'gems'"));
+check('v3.64 anti-dupe: rain and reward cases use server routes', html.includes("walletApi('/api/rain'") && html.includes("fetch('/api/rain'") && html.includes("walletApi('/api/wallet/levelreward'") && html.includes('function lrServerOpen(id)') && !html.includes('function rainFinalize(') && html.includes('function rainCleanOld(){'));
+check('v3.64 anti-dupe: browser shop credit is off', html.includes('function shopCreditSelf(){return 0}'));
+check('v3.64 version bump: meta, badge and top changelog entry match', html.includes('content="3.64"') && html.includes('id="changelogCur">v3.64') && html.includes("{version:'3.64',date:'December 27, 2026',summary:'Game wins, rains and reward cases are checked on the server'}"));
 
 console.log(failures ? `\n${failures} FAILED` : '\nall client checks passed');
 process.exit(failures ? 1 : 0);

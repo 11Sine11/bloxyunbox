@@ -53,10 +53,21 @@ function check(name, ok, extra) {
   if (!ok) failures += 1;
   console.log((ok ? 'PASS  ' : 'FAIL  ') + name + (extra !== undefined ? '  ' + JSON.stringify(extra).slice(0, 240) : ''));
 }
-async function call(path, { method = 'GET', body, headers = {} } = {}) {
-  if (path === '/api/wallet/sync' && body && body.rev === undefined && headers.Authorization) {
-    const wr = await call('/api/wallet', { headers });
-    if (wr.status === 200 && wr.json && wr.json.wallet) body = { ...body, rev: wr.json.wallet.rev };
+async function call(path, { method = 'GET', body, headers = {}, credit = true } = {}) {
+  if (path === '/api/wallet/sync' && body && headers.Authorization) {
+    const wr = await call('/api/wallet', { headers, credit: false });
+    if (wr.status === 200 && wr.json && wr.json.wallet) {
+      const w = wr.json.wallet;
+      if (body.rev === undefined) body = { ...body, rev: w.rev };
+      if (credit) {
+        const need = Math.max(0, Math.floor(+body.gems || 0) - Math.max(0, Math.floor(+w.gems || 0)));
+        if (need > 0) {
+          const row = db.prepare('SELECT credit FROM wallet_game_credit WHERE roblox_id = ?').get(String(w.roblox_id)) || { credit: 0 };
+          db.prepare('INSERT INTO wallet_game_credit (roblox_id, credit, pet_credit, last_report, updated_at) VALUES (?, ?, 0, 0, ?) ON CONFLICT(roblox_id) DO UPDATE SET credit = excluded.credit')
+            .run(String(w.roblox_id), Math.max(Number(row.credit) || 0, need), Date.now());
+        }
+      }
+    }
   }
   const req = new Request(origin + path, {
     method,

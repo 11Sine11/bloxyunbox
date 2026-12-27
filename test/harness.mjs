@@ -78,10 +78,35 @@ function check(name, ok, extra) {
   console.log((ok ? 'PASS  ' : 'FAIL  ') + name + (extra ? '  ' + JSON.stringify(extra).slice(0, 220) : ''));
 }
 
-async function call(path, { method = 'GET', body, headers = {} } = {}) {
-  if (path === '/api/wallet/sync' && body && body.rev === undefined && headers.Authorization) {
-    const wr = await call('/api/wallet', { headers });
-    if (wr.status === 200 && wr.json && wr.json.wallet) body = { ...body, rev: wr.json.wallet.rev };
+const lastGameCall = new Map();
+/* Test helper: a sync that raises gems or adds pets is funded through the game
+   credit ledger (the same row a checked game report fills). Pass credit:false to
+   test the raw guard, and pace:false to skip the game report gap. */
+async function call(path, { method = 'GET', body, headers = {}, credit = true, pace = true } = {}) {
+  if (path === '/api/wallet/game' && method === 'POST') {
+    const key = String(headers.Authorization || '');
+    if (pace !== false) {
+      const wait = 280 - (Date.now() - (lastGameCall.get(key) || 0));
+      if (wait > 0) await new Promise((res) => setTimeout(res, wait));
+    }
+    lastGameCall.set(key, Date.now());
+  }
+  if (path === '/api/wallet/sync' && body && headers.Authorization) {
+    const wr = await call('/api/wallet', { headers, credit: false });
+    if (wr.status === 200 && wr.json && wr.json.wallet) {
+      const w = wr.json.wallet;
+      if (body.rev === undefined) body = { ...body, rev: w.rev };
+      if (credit) {
+        const need = Math.max(0, Math.floor(+body.gems || 0) - Math.max(0, Math.floor(+w.gems || 0)));
+        const havePets = new Set((w.pets || []).map((p) => String(p.uid)));
+        const newPets = Array.isArray(body.pets) ? body.pets.filter((p) => p && p.uid && !havePets.has(String(p.uid))) : [];
+        if (need > 0 || newPets.length) {
+          const row = db.prepare('SELECT credit, pet_credit FROM wallet_game_credit WHERE roblox_id = ?').get(String(w.roblox_id)) || { credit: 0, pet_credit: 0 };
+          db.prepare('INSERT INTO wallet_game_credit (roblox_id, credit, pet_credit, last_report, updated_at) VALUES (?, ?, ?, 0, ?) ON CONFLICT(roblox_id) DO UPDATE SET credit = excluded.credit, pet_credit = excluded.pet_credit')
+            .run(String(w.roblox_id), Math.max(Number(row.credit) || 0, need), Math.max(Number(row.pet_credit) || 0, newPets.length ? 1e12 : 0), Date.now());
+        }
+      }
+    }
   }
   const req = new Request(origin + path, {
     method,
@@ -1164,6 +1189,59 @@ try {
 } finally {
   globalThis.fetch = savedFetch;
 }
+
+
+// ── anti-dupe: game credit ledger, report caps, server rain, reward cases ──
+const DUPE_SESSION = { Authorization: 'Bearer ' + sessionToken('7007501', 'DupeTester') };
+r = await call('/api/wallet/session', { method: 'POST', headers: DUPE_SESSION, body: { roblox_id: '7007501' } });
+const DUPE_AUTH = { Authorization: 'Bearer ' + r.json.token };
+r = await call('/api/wallet/sync', { method: 'POST', headers: DUPE_AUTH, credit: false, body: { gems: 50000000, wagered: 0, pets: [] } });
+check('sync rejects new gems with no game credit', r.status === 409 && r.json.error === 'wallet_stale' && r.json.wallet && r.json.wallet.gems === 0, { status: r.status, err: r.json && r.json.error, gems: r.json && r.json.wallet && r.json.wallet.gems });
+r = await call('/api/wallet/sync', { method: 'POST', headers: DUPE_AUTH, credit: false, body: { gems: 0, wagered: 0, pets: [{ uid: 'dupe-pet-1', name: 'Huge Cat', variant: 'Normal', value: 15545636114 }] } });
+check('sync rejects a new pet with no Upgrader pet credit', r.status === 200 && r.json.wallet.pets.length === 0, r.json.wallet && r.json.wallet.pets.map((p) => p.name));
+r = await call('/api/wallet/game', { method: 'POST', headers: DUPE_AUTH, pace: false, body: { game: 'dice', stake: 1000000, payout: 5000000 } });
+check('game report rejects a payout above the game cap', r.status === 400 && r.json.error === 'bad_payout', r.json);
+r = await call('/api/wallet/game', { method: 'POST', headers: DUPE_AUTH, pace: false, body: { game: 'cases', stake: 10000000, payout: 150000000 } });
+check('cases report within the cap is accepted', r.status === 200 && r.json.ok === true, r.json);
+r = await call('/api/wallet/sync', { method: 'POST', headers: DUPE_AUTH, credit: false, body: { gems: 140000000, wagered: 0, pets: [] } });
+check('sync accepts gems earned from a checked game report', r.status === 200 && r.json.wallet.gems === 140000000, { status: r.status, gems: r.json.wallet && r.json.wallet.gems, err: r.json.error });
+r = await call('/api/wallet/game', { method: 'POST', headers: DUPE_AUTH, pace: false, body: { game: 'mines', stake: 1000000, payout: 0 } });
+check('game reports sent too fast are refused', r.status === 429 && r.json.error === 'too_fast', r.json);
+r = await call('/api/wallet/game', { method: 'POST', headers: DUPE_AUTH, body: { game: 'upgrader', stake: 10000000, payout: 0, kind: 'prize', pet_value: 50000000 } });
+check('upgrader pet prize is accepted and grants pet credit', r.status === 200 && r.json.ok === true, r.json);
+r = await call('/api/wallet/sync', { method: 'POST', headers: DUPE_AUTH, credit: false, body: { gems: 130000000, wagered: 0, pets: [{ uid: 'dupe-pet-2', name: 'Huge Bandana Shiba', variant: 'Normal', value: 999 }] } });
+const dupePet = r.json.wallet && r.json.wallet.pets.find((p) => p.uid === 'dupe-pet-2');
+check('sync adds a pet paid for with Upgrader pet credit', !!dupePet && dupePet.value === 24767558, r.json.wallet && r.json.wallet.pets);
+r = await call('/api/rain', { headers: DUPE_AUTH });
+check('rain state reads from the server', r.status === 200 && r.json.ok === true && r.json.rain === null, r.json);
+r = await call('/api/rain', { method: 'POST', headers: DUPE_AUTH, body: { action: 'create', pool: 10000000, msg: 'test rain' } });
+check('rain pool is taken from the server wallet', r.status === 200 && r.json.ok === true && r.json.rain && r.json.rain.pool === 10000000 && r.json.wallet && r.json.wallet.gems === 120000000, { ok: r.json.ok, err: r.json.error, rain: r.json.rain, gems: r.json.wallet && r.json.wallet.gems });
+const RAINB_SESSION = { Authorization: 'Bearer ' + sessionToken('7007502', 'RainGuest') };
+r = await call('/api/wallet/session', { method: 'POST', headers: RAINB_SESSION, body: { roblox_id: '7007502' } });
+const RAINB_AUTH = { Authorization: 'Bearer ' + r.json.token };
+r = await call('/api/rain', { method: 'POST', headers: RAINB_AUTH, body: { action: 'join' } });
+check('rain join needs 5 games today', r.status === 400 && r.json.error === 'games_required' && r.json.games_needed === 5, r.json);
+db.prepare('UPDATE rains SET ends_at = ? WHERE settled = 0').run(Date.now() - 1000);
+r = await call('/api/rain', { headers: DUPE_AUTH });
+const rw0 = await call('/api/wallet', { headers: DUPE_AUTH });
+check('an empty rain returns the pool to the creator', r.status === 200 && r.json.ok === true && r.json.rain === null && rw0.json.wallet.gems === 130000000, { rain: r.json.rain, gems: rw0.json.wallet && rw0.json.wallet.gems });
+r = await call('/api/rain', { method: 'POST', headers: DUPE_AUTH, body: { action: 'create', pool: 7000000 } });
+const rainId = r.json.rain && r.json.rain.id;
+db.prepare("INSERT INTO rain_entrants (rain_id, roblox_id, name, avatar, created_at, paid) VALUES (?, ?, ?, '', ?, 0)").run(String(rainId), '7007502', 'RainGuest', Date.now());
+db.prepare('UPDATE rains SET ends_at = ? WHERE id = ?').run(Date.now() - 1000, String(rainId));
+r = await call('/api/rain', { headers: DUPE_AUTH });
+r = await call('/api/rain', { headers: DUPE_AUTH });
+const rb = await call('/api/wallet', { headers: RAINB_AUTH });
+const rc = await call('/api/wallet', { headers: DUPE_AUTH });
+check('a rain split pays each entrant once on the server', rb.json.wallet.gems === 7000000 && rc.json.wallet.gems === 123000000 && r.json.rain === null, { guest: rb.json.wallet && rb.json.wallet.gems, creator: rc.json.wallet && rc.json.wallet.gems });
+r = await call('/api/wallet/levelreward', { method: 'POST', headers: RAINB_AUTH, body: { case: 'bronze' } });
+check('reward case needs the level', r.status === 400 && r.json.error === 'level_required', r.json);
+const w0 = (await call('/api/wallet', { headers: DUPE_AUTH })).json.wallet;
+r = await call('/api/wallet/sync', { method: 'POST', headers: DUPE_AUTH, credit: false, body: { gems: w0.gems, wagered: 30000000000, pets: (w0.pets || []).map((p) => ({ uid: p.uid, name: p.name, variant: 'Normal', value: p.value })) } });
+r = await call('/api/wallet/levelreward', { method: 'POST', headers: DUPE_AUTH, body: { case: 'bronze' } });
+check('reward case is rolled and paid by the server once a day', r.status === 200 && r.json.ok === true && r.json.reward >= 10000000 && r.json.wallet && r.json.wallet.gems === w0.gems + r.json.reward && r.json.rewards && r.json.rewards.bronze > 0, { ok: r.json.ok, err: r.json.error, reward: r.json.reward, gems: r.json.wallet && r.json.wallet.gems, start: w0.gems });
+r = await call('/api/wallet/levelreward', { method: 'POST', headers: DUPE_AUTH, body: { case: 'bronze' } });
+check('reward case cannot be opened twice the same day', r.status === 400 && r.json.error === 'not_ready', r.json);
 
 console.log(failures ? `\n${failures} FAILED` : '\nall checks passed');
 process.exit(failures ? 1 : 0);
