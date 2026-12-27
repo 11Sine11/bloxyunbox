@@ -291,5 +291,15 @@ check('the upgrader waits for the house check', html.includes('async function up
 check('every game waits for the house check', ['await houseBetRefuse(b)', 'await houseBetRefuse(s)', 'await houseBetRefuse(cost)', 'await houseBetRefuse(b.total)', 'await houseBetRefuse(total)'].every((t) => html.includes(t)));
 check('coinflip publish waits for the async check', html.includes('typeof r.then === \'function\'') && html.includes('var pubAgain'));
 
+/* Blackjack: cards only go up to 10 (no face cards), and the shoe keeps the same odds. */
+{
+  const bjSrc = html.slice(html.indexOf('const BJR='), html.indexOf('const bjF=')) + '\n' + block(html, 'function bjNewDeck()');
+  const bjCtx = vm.createContext({ Math: Math, Array: Array });
+  vm.runInContext(bjSrc + '\nthis.__deck = bjNewDeck();', bjCtx);
+  const deck = bjCtx.__deck;
+  check('blackjack cards only go up to 10', deck.length === 52 && deck.every((c) => ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10'].includes(c.r)), deck.map((c) => c.r).join(''));
+  check('blackjack shoe still has sixteen ten-value cards', deck.filter((c) => c.r === '10').length === 16 && deck.filter((c) => c.r === 'A').length === 4, deck.filter((c) => c.r === '10').length);
+}
+
 console.log(failures ? '\n' + failures + ' FAILED' : '\nall checks passed');
 process.exit(failures ? 1 : 0);
