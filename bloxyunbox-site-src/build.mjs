@@ -48,10 +48,18 @@ changelogEntries.forEach((entry, i) => {
   const label = entry && entry.version ? `changelog ${entry.version}` : `SITE_CHANGELOG entry #${i + 1}`;
   if (!entry || typeof entry !== 'object' || Array.isArray(entry)) { problems.push(`${label} must be {version:'x.y',date:'...',summary:'...'}`); return; }
   const keys = Object.keys(entry).sort().join(',');
-  if ('changes' in entry || 'title' in entry) problems.push(`${label} must use one short summary line only (no title or changes list)`);
-  else if (keys !== 'date,summary,version') problems.push(`${label} must have only version, date and summary (found: ${keys || 'none'})`);
+  if (keys !== 'date,summary,version' && keys !== 'changes,date,version') problems.push(`${label} must have only version, date and summary (or a changes list) (found: ${keys || 'none'})`);
   if (typeof entry.version !== 'string' || !entry.version.trim()) problems.push(`${label} version must be a non-empty string`);
   if (typeof entry.date !== 'string' || !entry.date.trim()) problems.push(`${label} date is missing`);
+  if (Array.isArray(entry.changes)) {
+    if (!entry.changes.length) { problems.push(`${label} changes must be a non-empty list`); return; }
+    entry.changes.forEach((line, j) => {
+      if (typeof line !== 'string' || !line.trim()) { problems.push(`${label} change #${j + 1} is empty`); return; }
+      if (line.length > 80) problems.push(`${label} change #${j + 1} is too long (${line.length} chars, max 80): "${line}"`);
+      if (/[\r\n]/.test(line)) problems.push(`${label} change #${j + 1} must be one line`);
+    });
+    return;
+  }
   if (typeof entry.summary !== 'string') { problems.push(`${label} summary is missing`); return; }
   const s = entry.summary.trim();
   if (!s) problems.push(`${label} summary is empty`);

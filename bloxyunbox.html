@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="1.4"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="1.0"><title>BloxyTurn │ PS99 Wagering</title>
 <script>
 /* ===== v3.50 SiteBus: every background poll shares one request =============
    Chat, live rooms, the pin, owners, testers, the shop, giveaways, the
@@ -2886,7 +2886,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v1.4</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v1.0</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -6061,8 +6061,9 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
   rbxFound.ticket=d.ticket;rbxFound.method=d.method==='shout'?'shout':'group';rbxFound.code=d.method==='shout'?String(d.code||''):'';return true}
  catch(e){e1.textContent="Couldn't reach the server. Try again. ("+e.message+")";return false}}
 /* ===== Changelog + automatic updates ===== */
-/* Keep this list empty. Only add an entry with the exact text the user gives you. */
+/* Only add the text the user gives you. */
 const SITE_CHANGELOG=[
+ {version:'1.0',date:'December 27, 2026',changes:['Mines icon revamp','Added loading screen','Fixed bugs','Discord button','Everyone can host giveaways']}
 ];
 const SITE_VERSION=(document.querySelector('meta[name="site-version"]')||{}).content||'';
 function renderChangelog(){
@@ -6076,8 +6077,15 @@ function renderChangelog(){
   const ver=document.createElement('b');ver.textContent='v'+v.version;
   const date=document.createElement('span');date.className='cl-date';date.textContent=v.date;
   head.append(ver,date);
-  const summary=document.createElement('div');summary.className='cl-title';summary.textContent=v.summary;
-  card.append(head,summary);host.appendChild(card);
+  if(Array.isArray(v.changes)&&v.changes.length){
+   const ul=document.createElement('ul');ul.className='cl-changes';
+   v.changes.forEach(function(line){const li=document.createElement('li');li.textContent=line;ul.appendChild(li)});
+   card.append(head,ul);
+  }else{
+   const summary=document.createElement('div');summary.className='cl-title';summary.textContent=v.summary||'';
+   card.append(head,summary);
+  }
+  host.appendChild(card);
  });
 }
 let changelogOpener=null;
@@ -9276,6 +9284,9 @@ html.guest-locked #rbxModal{z-index:100000}
 .cl-ver.latest .cl-verhead b{color:#ffd66b}
 .cl-date{margin-left:auto;font-size:10.5px;font-weight:900;color:#8a83b3;letter-spacing:.3px}
 .cl-title{font-size:14px;font-weight:900;color:#fff;margin:0}
+.cl-changes{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:5px}
+.cl-changes li{position:relative;padding-left:15px;font-size:13.5px;font-weight:800;color:#fff;line-height:1.35}
+.cl-changes li:before{content:"";position:absolute;left:2px;top:.55em;width:5px;height:5px;border-radius:50%;background:#ffd66b}
 body.xmas .changelog-panel{background:radial-gradient(520px 220px at 50% 0,rgba(255,209,102,.10),transparent 65%),linear-gradient(170deg,#123527 0%,#0a2219 60%,#071b14 100%);border-color:#3a735c;color:#fff6e5}
 body.xmas .changelog-panel h2{color:#fff6e5}
 body.xmas .cl-ver{background:#0b1e16;border-color:#285241}
