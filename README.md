@@ -81,7 +81,7 @@ node test/client-logic.mjs
 
 Both need Node 22.5 or newer (they use `node:sqlite`).
 
-Check after deploy: `GET /api/version` must answer `{"ok":true,"version":"1.0"}`.
+Check after deploy: `GET /api/version` must answer `{"ok":true,"version":"1.1"}`.
 
 Check every change on a mobile view too (about 390 px wide) before deploy.
 
