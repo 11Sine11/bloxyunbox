@@ -1,4 +1,4 @@
-const SITE_VERSION='3.58';
+const SITE_VERSION='3.59';
 const BUILTIN_OWNERS = ['PIZZABOT_123'];
 const OWNER_MAX = 100;
 const TESTER_MAX = 100;
@@ -2803,7 +2803,7 @@ async function handleHouseGems(env) {
     const owed = walletInt(owedRow && owedRow.gems);
     const pending = walletInt(holdRow && holdRow.gems);
     const gems = Math.max(0, reported - pending);
-    return json({ ok: true, known: reported > 0, bots: bots, reported: reported, owed: owed, pending: pending, gems: gems, at: Date.now() });
+    return json({ ok: true, known: reported > 0, bots: bots, reported: reported, owed: owed, pending: pending, gems: gems, maxBet: Math.floor(gems / 2), at: Date.now() });
   } catch (e) {
     return json({ ok: false, error: 'house_gems_unavailable', message: 'The gem balance is not available right now.' }, 503);
   }
