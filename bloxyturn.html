@@ -3025,9 +3025,11 @@ function bjRender(){
  else el.innerHTML=idle?`<button class="bj-place" onclick="bjDeal()">Place Bet</button>`:`<button class="bj-place" disabled>Dealer's turn…</button>`;
  bjBal()}
 function bjPending(){pendingBetSet('blackjack',{stake:(bjHands||[]).reduce((a,h)=>a+Math.max(0,Math.floor(+h.bet||0)),0)})}
-function bjDeal(){if(rbxNeedVerify())return;if(bjPhase!=='idle')return;
+let bjDealBusy=false;
+async function bjDeal(){if(rbxNeedVerify())return;if(bjPhase!=='idle'||bjDealBusy)return;
  const b=bjParse(document.getElementById('bjBetIn').value);if(!b||b>wallet)return toast('Enter a bet within your wallet');
- if(houseBetRefuse(b))return;
+ bjDealBusy=true;let bjDeny=false;try{bjDeny=await houseBetRefuse(b)}finally{bjDealBusy=false}
+ if(bjDeny)return;
  wallet-=b;persist();
  bjMsg('');if(bjDeck.length<30)bjDeck=bjNewDeck();
  bjHands=[{c:[bjDraw(),bjDraw()],bet:b}];bjDealer=[bjDraw(),bjDraw()];bjCur=0;bjHide=true;bjPhase='play';bjWait=false;bjPending();SFX.card();setTimeout(()=>SFX.card(),120);
@@ -3965,25 +3967,32 @@ function persist(){try{if(typeof tmHeldClamp==='function')tmHeldClamp()}catch(e)
 function toast(s){if(/^(Enter|Insufficient|Not enough|Wallet must|Find a gem|Finish|Item removal|Roblox deposits)/.test(s))SFX.error();let t=document.getElementById('toast');t.textContent=s;t.style.display='block';setTimeout(()=>t.style.display='none',2200)}
 /* ===== House gem capacity: a bet bigger than the bots can pay is declined ===== */
 const HOUSE_BET_MSG='We cannot handle this big of a bet right now. Please try again later.';
-let houseGemCap=null,houseGemKnown=false,houseGemBusy=false;
-async function houseGemsRefresh(){
- if(houseGemBusy)return;
+const HOUSE_GEM_STALE_MS=10000;
+let houseGemCap=null,houseGemKnown=false,houseGemBusy=false,houseGemAt=0,houseGemWait=null;
+function houseGemsRefresh(){
+ if(houseGemBusy)return houseGemWait||Promise.resolve();
  houseGemBusy=true;
- try{
-  const r=await fetch('/api/house/gems',{cache:'no-store'});
-  const d=r&&r.ok?await r.json():null;
-  if(d&&d.ok===true&&d.known===true){const hc=d.maxBet!=null?d.maxBet:(+(d.gems||0)||0)/2;houseGemCap=Math.max(0,Math.floor(+(hc)||0));houseGemKnown=true}
-  else if(d&&d.ok===true){houseGemCap=null;houseGemKnown=false} /* no bot has reported yet: nothing to check against */
- }catch(e){/* keep the last good figure rather than dropping the check on one bad poll */}
- houseGemBusy=false;
+ houseGemWait=fetch('/api/house/gems',{cache:'no-store'}).then(r=>r&&r.ok?r.json():null).then(d=>{
+  if(d&&d.ok===true&&d.known===true){const hc=d.maxBet!=null?d.maxBet:(+(d.gems||0)||0)/2;houseGemCap=Math.max(0,Math.floor(+(hc)||0));houseGemKnown=true;houseGemAt=Date.now()}
+  else if(d&&d.ok===true){houseGemCap=null;houseGemKnown=false;houseGemAt=Date.now()} /* no bot has reported yet: nothing to check against */
+  /* on a network error keep the last good figure rather than dropping the check on one bad poll */
+ }).catch(()=>null).then(()=>{houseGemBusy=false;houseGemWait=null});
+ return houseGemWait;
 }
 function houseGemsReady(){return houseGemKnown&&houseGemCap!=null}
 /* Gems the site rewards are paid out of the bot inventory, so one bet can use at most half of it.
    Colour dice duels are player made, so they are not checked here. */
 function houseBetTooBig(stake){const s=Math.floor(+(stake||0)||0);if(!(s>0))return false;if(!houseGemsReady())return false;return s>houseGemCap}
-function houseBetRefuse(stake){if(!houseBetTooBig(stake))return false;toast(HOUSE_BET_MSG);return true}
-setInterval(function(){if(!document.hidden)try{houseGemsRefresh()}catch(e){}},20000);
-setTimeout(function(){try{houseGemsRefresh()}catch(e){}},4000);
+/* Ask the server again when the figure is missing or old, so a quick or first bet is checked too. */
+async function houseBetRefuse(stake){
+ const s=Math.floor(+(stake||0)||0);if(!(s>0))return false;
+ if(!houseGemsReady()||Date.now()-houseGemAt>HOUSE_GEM_STALE_MS){try{await houseGemsRefresh()}catch(e){}}
+ if(!houseBetTooBig(s))return false;
+ toast(HOUSE_BET_MSG);return true;
+}
+setInterval(function(){if(!document.hidden)try{houseGemsRefresh()}catch(e){}},10000);
+try{houseGemsRefresh()}catch(e){}
+document.addEventListener('visibilitychange',function(){if(!document.hidden)try{houseGemsRefresh()}catch(e){}});
 
 function modal(id){document.getElementById(id).style.display='flex';if(id==='deposit')try{depositBotsRender(true)}catch(e){}}function closeModal(id){document.getElementById(id).style.display='none'}
 /* ===== Unsettled game bets: refund mid-game wagers after a refresh ===== */
@@ -5543,9 +5552,11 @@ function updateMinePanel(){const el=id=>document.getElementById(id);if(!el('mzBe
  const st=el('mineStart');if(st)st.classList.toggle('idle',!active&&(bet<=0||bet>wallet));
  const co=el('mineCashout');if(co){const cp=Math.floor(mineStake*minesMultiplier(found));co.innerHTML='Cash out '+GEM+' '+short(cp);co.title='Cash out '+fmt(cp)+' gems'}}
 function buildBoard(){const b=document.getElementById('board');b.style.setProperty('--n',mineSize);b.innerHTML=Array.from({length:mzT()},(_,i)=>`<button class="tile" aria-label="Tile ${i+1}" onclick="reveal(${i},this)"></button>`).join('');updateMinePanel()}
-function startMines(){if(rbxNeedVerify())return;if(active)return;mzWinHide();
+let mineStartBusy=false;
+async function startMines(){if(rbxNeedVerify())return;if(active||mineStartBusy)return;mzWinHide();
  const s=mzBet();if(!s||s>wallet)return toast('Enter a bet within your wallet');
- if(houseBetRefuse(s))return;
+ mineStartBusy=true;let mineDeny=false;try{mineDeny=await houseBetRefuse(s)}finally{mineStartBusy=false}
+ if(mineDeny)return;
  wallet-=s;pendingBetSet('mines',{stake:s});persist();
  mineStake=s;active=true;found=0;SFX.start();const T=mzT();mines=[];while(mines.length<mineN){const r=mzRand(T);if(!mines.includes(r))mines.push(r)}
  document.getElementById('mineStart').style.display='none';document.getElementById('mineCashout').style.display='block';mzLock(true);buildBoard();renderMineTabs();toast('Round started')}
@@ -5754,11 +5765,12 @@ function updateUpgradePreview(){uxRefresh()}
 function setMulti(){}function setMultiSlider(){}
 
 /* roll */
-function upgrade(){
- if(rbxNeedVerify())return;if(upgradeSpinning)return;
+let uxCheckBusy=false;
+async function upgrade(){
+ if(rbxNeedVerify())return;if(upgradeSpinning||uxCheckBusy)return;
  const c=uxCalc();
  if(!(c.s>0)||!(c.t>0)||c.mult<1.0527||(uxS==='gems'&&c.s>wallet))return toast('Not enough gems');
- if(uxS==='gems'&&houseBetRefuse(c.s))return;
+ if(uxS==='gems'){uxCheckBusy=true;let uxDeny=false;try{uxDeny=await houseBetRefuse(c.s)}finally{uxCheckBusy=false}if(uxDeny)return}
  if(uxT==='pets'&&(!uxTargetPets.length||uxTargetPets.some(t=>!uxGroups().some(x=>x.id===t.id))))return toast('One of those pets is no longer in the pool');
  const targetPets=uxT==='pets'?uxTargetPets.map(x=>({id:x.id,name:x.name,value:+x.value||0,asset:x.asset||'',qty:Math.max(1,Math.floor(+x.qty||1))})):[];
  const z=uxZoneNow();
@@ -5913,10 +5925,12 @@ function csSync(){const c=csCur;if(!c)return;const cost=c.price*csMulti,btn=docu
  if(wallet<cost){note.style.display='flex';note.querySelector('span').textContent='You need '+short(cost-wallet)+' more gems to open '+(csMulti>1?'these cases':'this case')+'.'}else note.style.display='none'}
 const csRoll=()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296;
 function csPick(pool){const r=csRoll();let a=0;for(const p of pool){a+=p.chance;if(r<a)return p}return pool[pool.length-1]}
-function csOpen(){
-  if(rbxNeedVerify())return;if(csSpinning||!csCur)return;const c=csCur,n=csMulti,cost=c.price*n,pool=csPool(c);
+let csOpenBusy=false;
+async function csOpen(){
+  if(rbxNeedVerify())return;if(csSpinning||csOpenBusy||!csCur)return;const c=csCur,n=csMulti,cost=c.price*n,pool=csPool(c);
   if(wallet<cost)return toast('Not enough RAP');
-  if(houseBetRefuse(cost))return;
+  csOpenBusy=true;let csDeny=false;try{csDeny=await houseBetRefuse(cost)}finally{csOpenBusy=false}
+  if(csDeny)return;
   wallet-=cost;pendingBetSet('cases',{stake:cost});persist();
  csSpinning=true;document.getElementById('csView').classList.add('busy');document.getElementById('csResult').innerHTML='';
  const picks=Array.from({length:n},()=>csPick(pool)),dur=csSpeed==='fast'?2400:5600,box=document.getElementById('csReels');
@@ -5993,7 +6007,7 @@ function rbxBack(){rbxStopCheck();rbxShow(1)}
 function rbxBioStart(){const u=(document.getElementById('rbxUser').value||'').trim();if(!/^[A-Za-z0-9_]{3,20}$/.test(u)){document.getElementById('rbxErr1').textContent='Enter a valid Roblox username first.';return}const code='BT-'+Math.random().toString(36).slice(2,8).toUpperCase();window.__bioCode=code;window.__bioUser=u;document.getElementById('bioCode').textContent=code;document.getElementById('bioUser').textContent=u;document.getElementById('bioErr').textContent='';rbxShow(3)}
 async function rbxBioCheck(){const u=window.__bioUser||(document.getElementById('rbxUser').value||'').trim();const code=window.__bioCode;const err=document.getElementById('bioErr');const btn=document.getElementById('bioBtn');err.textContent='';if(!code){err.textContent='Start the bio check again.';return}btn.disabled=true;btn.textContent='Checking...';try{const r=await fetch('/api/rbx/bio',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({username:u,code:code})});const d=await r.json().catch(()=>null);if(!r.ok||!d||!d.ok){err.textContent=(d&&d.message)||'Could not verify. Check your bio and try again.';return}const acc={id:String(d.id),name:d.name,avatar:'',avatarFull:'',token:d.token,verified:true};rbxStore(acc);try{localStorage.removeItem(SESSION_KEY)}catch(e){}try{authUser={id:String(d.id),name:d.name,token:d.token}}catch(e){}document.getElementById('rbxModal').style.display='none';rbxPendingPage=null;try{rbxApply();rbxRefreshAvatar()}catch(e){}try{walletConnect()}catch(e){}try{guestLockSync()}catch(e){}toast('Verified as '+d.name+'!');try{page(rbxPendingPage||'home')}catch(e){}}catch(e){err.textContent='Could not reach the site. Try again.'}finally{btn.disabled=false;btn.textContent='I pasted it, check now'}}
 function rbxBusy(id,on,txt){const b=document.getElementById(id);if(on){b.dataset.t=b.textContent;b.textContent=txt||b.textContent}else if(b.dataset.t){b.textContent=b.dataset.t}b.disabled=on}
-var RBX_API='/api/rbxproxy'; /* paste your Cloudflare Worker URL here, e.g. 'https://rbx-proxy.yourname.workers.dev' */
+var RBX_API=''; /* paste your Cloudflare Worker URL here, e.g. 'https://rbx-proxy.yourname.workers.dev' */
 var RBX_ROUTES=[['roproxy',u=>u.replace('roblox.com','roproxy.com')],['allorigins',u=>'https://api.allorigins.win/raw?disableCache=true&url='+encodeURIComponent(u)],['corsproxy',u=>'https://corsproxy.io/?url='+encodeURIComponent(u)],['codetabs',u=>'https://api.codetabs.com/v1/proxy/?quest='+encodeURIComponent(u)]].map(a=>Object.assign(a[1],{n:a[0]}));
 if(RBX_API)RBX_ROUTES.unshift(Object.assign(u=>RBX_API.replace(/\/$/,'')+'/?url='+encodeURIComponent(u),{n:'your-worker'}));
 async function rbxJson(url,opt,ms){ms=ms||6000;const ctrls=[];
@@ -8385,13 +8399,15 @@ function cfSyncBet(){
  if(gt)gt.textContent=ok?('Flip '+cfSideName(cfSide)):'Minimum 10M';
  if(note){note.classList.toggle('bad',over);note.textContent=over?'That is more gems than you have.':(b.total>0&&b.total<CF_MIN?'Add '+short(CF_MIN-b.total)+' more to reach the 10M minimum.':(b.total>=CF_MIN&&b.pets.length?'Pets go in at their listed value. Winnings are paid in gems.':''))}
 }
-function cfSubmit(){
+let cfCheckBusy=false;
+async function cfSubmit(){
  if(rbxNeedVerify())return;
- if(cfBusy)return;
+ if(cfBusy||cfCheckBusy)return;
  const b=cfBetCalc();
  if(b.total<CF_MIN){toast('Minimum coinflip is 10M');return}
  if(b.gems>wallet){toast('Insufficient wallet balance');return}
- if(houseBetRefuse(b.total))return;
+ cfCheckBusy=true;let cfDeny=false;try{cfDeny=await houseBetRefuse(b.total)}finally{cfCheckBusy=false}
+ if(cfDeny)return;
  const snap=b.pets.length&&typeof pkSnap==='function'?pkSnap(cfPetSel):[];
  if(b.gems>0)wallet-=b.gems;
  if(snap.length&&typeof walletDrop==='function')walletDrop(b.pets);
@@ -8478,12 +8494,14 @@ function cfBackLobby(){
 }
 function cfLeaveRoom(){const r=cfRoom;if(r&&r.phase==='flipping'){toast('The coin is still in the air');return}if(r&&r.phase==='waiting'){clearTimeout(cfBotTimer);const rv=cfEl('cfRoom');if(rv)rv.classList.add('hidden');cfLayers();cfSetView('rooms');cfRenderLobby();return}cfBackLobby()}
 function cfRejoin(code){if(rbxNeedVerify())return;const r=cfOpenRooms.find(x=>x.code===code);if(!r)return;cfShowRoom(r);cfRenderLobby()}
-function cfAgain(){
+let cfAgainCheck=false;
+async function cfAgain(){
  if(rbxNeedVerify())return;
- const r=cfRoom;if(!r||r.phase!=='done')return;
+ const r=cfRoom;if(!r||r.phase!=='done'||cfAgainCheck)return;
  if(r.pets&&r.pets.length){cfRoom=null;const rv=cfEl('cfRoom');if(rv)rv.classList.add('hidden');cfOpenCreate();cfPickSide(r.side);return}
  const total=r.total;if(wallet<total){toast('Not enough gems to repeat that bet');cfBackLobby();return}
- if(houseBetRefuse(total)){cfBackLobby();return}
+ cfAgainCheck=true;let cfDeny2=false;try{cfDeny2=await houseBetRefuse(total)}finally{cfAgainCheck=false}
+ if(cfDeny2){cfBackLobby();return}
  wallet-=total;try{persist()}catch(e){}
  const room=cfNewRoom(r.side,total,[],total);
  cfOpenRooms.push(room);cfShowRoom(room);cfRenderLobby();cfSavePending();
@@ -8855,10 +8873,12 @@ html.guest-locked #rbxModal{z-index:100000}
     return origOpen.apply(this, arguments);
   };
 
+  var publishIfWaiting = function () { try { if (cfRoom && cfRoom.phase === 'waiting') publish(cfRoom); } catch (e) {} };
   var origSubmit = window.cfSubmit;
   window.cfSubmit = function () {
     var r = origSubmit.apply(this, arguments);
-    try { if (cfRoom && cfRoom.phase === 'waiting') publish(cfRoom); } catch (e) {}
+    if (r && typeof r.then === 'function') return r.then(function (v) { publishIfWaiting(); return v; });
+    publishIfWaiting();
     return r;
   };
 
@@ -8866,7 +8886,9 @@ html.guest-locked #rbxModal{z-index:100000}
   var origAgain = window.cfAgain;
   if (typeof origAgain === 'function') window.cfAgain = function () {
     var out = origAgain.apply(this, arguments);
-    try { if (cfRoom && cfRoom.phase === 'waiting' && !cfRoom.remote) publish(cfRoom); } catch (e) {}
+    var pubAgain = function () { try { if (cfRoom && cfRoom.phase === 'waiting' && !cfRoom.remote) publish(cfRoom); } catch (e) {} };
+    if (out && typeof out.then === 'function') return out.then(function (v) { pubAgain(); return v; });
+    pubAgain();
     return out;
   };
 
@@ -8917,8 +8939,10 @@ html.guest-locked #rbxModal{z-index:100000}
     } catch (e) {}
   }
 
-  window.cfJoinRemote = function (code) {
+  var cfJoinCheck = false;
+  window.cfJoinRemote = async function (code) {
     if (typeof rbxNeedVerify === 'function' && rbxNeedVerify()) return;
+    if (cfJoinCheck) return;
     var all = read(RK), r = all[code];
     if (!r || r.phase !== 'waiting') return toast('That coinflip is no longer open');
     if (Date.now() - (+r.ts || 0) > TTL) return toast('That coinflip expired');
@@ -8926,7 +8950,11 @@ html.guest-locked #rbxModal{z-index:100000}
     var total = Math.max(0, Math.floor(+r.total || 0));
     if (total <= 0) return toast('That room has no stake');
     if (total > wallet) return toast('You need ' + cfLabel(total) + ' gems to join');
-    if (typeof houseBetRefuse === 'function' && houseBetRefuse(total)) return;
+    if (typeof houseBetRefuse === 'function') {
+      cfJoinCheck = true; var deny = true;
+      try { deny = await houseBetRefuse(total); } finally { cfJoinCheck = false; }
+      if (deny) return;
+    }
     wallet -= total;
     try { persist(); } catch (e) {}
     var m = me(), acts = read(AK);

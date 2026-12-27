@@ -263,5 +263,33 @@ pendStore['coinflipRoomsV1'] = '{}';
 vm.runInContext('__restore()', pendCtx);
 check('coinflip drops a pending room that already settled', !pendCtx.cfRoom && pendLS.getItem('coinflipPendingV1') === null, { room: pendCtx.cfRoom, pending: pendLS.getItem('coinflipPendingV1') });
 
+/* House gem cap: a big bet is refused, and the page waits for the first answer. */
+const houseSrc = html.slice(html.indexOf('const HOUSE_BET_MSG='), html.indexOf('function modal(id)'));
+const mkHouse = (fetchImpl) => {
+  const toasts = [];
+  const ctx = vm.createContext({
+    fetch: fetchImpl, toast: (t) => { toasts.push(t); }, document: { hidden: true, addEventListener: () => {} },
+    setInterval: () => 0, setTimeout: () => 0, Date, Promise, Math, JSON, console,
+  });
+  vm.runInContext(houseSrc + '\nthis.__refuse = houseBetRefuse; this.__refresh = houseGemsRefresh; this.__state = () => ({ cap: houseGemCap, known: houseGemKnown });', ctx);
+  return { ctx, toasts };
+};
+const houseReply = (body) => async () => ({ ok: true, json: async () => body });
+{
+  const h = mkHouse(houseReply({ ok: true, known: true, gems: 900, maxBet: 450 }));
+  const no = await vm.runInContext('__refuse(8e9)', h.ctx);
+  check('a first bet bigger than the house gems is refused after one fetch', no === true && h.toasts.length === 1 && h.toasts[0] === vm.runInContext('HOUSE_BET_MSG', h.ctx), { no, toasts: h.toasts });
+  const small = await vm.runInContext('__refuse(400)', h.ctx);
+  check('a bet within the house gems passes without a message', small === false && h.toasts.length === 1, { small, toasts: h.toasts });
+}
+{
+  const h = mkHouse(houseReply({ ok: true, known: false }));
+  const no = await vm.runInContext('__refuse(8e9)', h.ctx);
+  check('no house figure yet lets the bet through', no === false && h.toasts.length === 0, { no, toasts: h.toasts });
+}
+check('the upgrader waits for the house check', html.includes('async function upgrade()') && html.includes('await houseBetRefuse(c.s)'));
+check('every game waits for the house check', ['await houseBetRefuse(b)', 'await houseBetRefuse(s)', 'await houseBetRefuse(cost)', 'await houseBetRefuse(b.total)', 'await houseBetRefuse(total)'].every((t) => html.includes(t)));
+check('coinflip publish waits for the async check', html.includes('typeof r.then === \'function\'') && html.includes('var pubAgain'));
+
 console.log(failures ? '\n' + failures + ' FAILED' : '\nall checks passed');
 process.exit(failures ? 1 : 0);
