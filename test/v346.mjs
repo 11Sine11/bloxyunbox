@@ -238,5 +238,30 @@ let beginErr = null;
 try { cdCalls.done && cdCalls.done(); } catch (e) { beginErr = e; }
 check('colour dice bot match starts with the waiting stake', !beginErr && cdCalls.begin && cdCalls.begin.stake === 10000000 && cdCalls.begin.rounds === 3, cdCalls.begin);
 
+/* A refresh must not replay a roll or a finished coinflip. */
+check('colour dice saves the dice of the roll in flight', html.includes('cdPersistPending(undefined,rolls)') && html.includes('rolling:(Array.isArray(rollingRolls)'));
+check('colour dice restore replays the saved dice', html.includes('if(inFlight&&!cdMatchOver())cdRollRound(inFlight)'));
+check('coinflip settle clears the pending room', (html.match(/if \(typeof cfSavePending === 'function'\) cfSavePending\(\);/g) || []).length === 2);
+
+const cfPendSrc = html.slice(html.indexOf('function cfSavePending()'), html.indexOf('function sbOpen()'));
+const pendStore = {};
+const pendLS = { getItem: k => (k in pendStore ? pendStore[k] : null), setItem: (k, v) => { pendStore[k] = String(v); }, removeItem: k => { delete pendStore[k]; } };
+const pendCtx = vm.createContext({
+  localStorage: pendLS, CF_OPEN_KEY: 'coinflipPendingV1',
+  cfRoom: { code: 'COIN-OPEN', side: 'heads', gems: 10, pets: [], total: 10, phase: 'waiting' }, cfOpenRooms: [],
+  cfNewRoom: (side, gems, pets, total) => ({ code: '', side, gems, pets, total, phase: 'waiting' }), JSON: JSON, Array: Array, String: String, Math: Math,
+});
+vm.runInContext(cfPendSrc + '\nthis.__save = cfSavePending; this.__restore = cfRestorePending;', pendCtx);
+vm.runInContext('__save()', pendCtx);
+check('coinflip pending room is saved with a time', !!JSON.parse(pendStore['coinflipPendingV1'] || '{}').ts);
+pendStore['coinflipRoomsV1'] = JSON.stringify({ 'COIN-OPEN': { code: 'COIN-OPEN', phase: 'waiting', hostTab: 't1' } });
+vm.runInContext('__restore()', pendCtx);
+check('coinflip restores a room that is still open', !!(pendCtx.cfRoom && pendCtx.cfRoom.code === 'COIN-OPEN' && pendCtx.cfRoom.phase === 'waiting'), pendCtx.cfRoom);
+pendCtx.cfRoom = null; pendCtx.cfOpenRooms = [];
+pendStore['coinflipPendingV1'] = JSON.stringify({ code: 'COIN-GONE', side: 'heads', gems: 10, pets: [], total: 10, phase: 'waiting', ts: Date.now() });
+pendStore['coinflipRoomsV1'] = '{}';
+vm.runInContext('__restore()', pendCtx);
+check('coinflip drops a pending room that already settled', !pendCtx.cfRoom && pendLS.getItem('coinflipPendingV1') === null, { room: pendCtx.cfRoom, pending: pendLS.getItem('coinflipPendingV1') });
+
 console.log(failures ? '\n' + failures + ' FAILED' : '\nall checks passed');
 process.exit(failures ? 1 : 0);

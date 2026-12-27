@@ -86,7 +86,7 @@ async function call(path, { method = 'GET', body, headers = {}, credit = true, p
   if (path === '/api/wallet/game' && method === 'POST') {
     const key = String(headers.Authorization || '');
     if (pace !== false) {
-      const wait = 280 - (Date.now() - (lastGameCall.get(key) || 0));
+      const wait = 330 - (Date.now() - (lastGameCall.get(key) || 0));
       if (wait > 0) await new Promise((res) => setTimeout(res, wait));
     }
     lastGameCall.set(key, Date.now());

@@ -5137,7 +5137,7 @@ function cdClearPending(){
     if(raw){let q=null;try{q=JSON.parse(raw)}catch(e){}if(!q||!q.ownerTab||q.ownerTab===CD_TAB_ID)localStorage.removeItem(CD_PENDING_KEY)}
   }catch(e){}
 }
-function cdPersistPending(diceOverride){
+function cdPersistPending(diceOverride,rollingRolls){
   const key=cdPendingKey();
   try{
     if(cdWaitingStake>0){
@@ -5145,7 +5145,7 @@ function cdPersistPending(diceOverride){
       localStorage.setItem(key,JSON.stringify({phase:'waiting',ownerTab:CD_TAB_ID,stake:cdWaitingStake,rounds:cdRounds,gameNo:cdGameNo,colors:cdPlayerColors,inviteCode:codeEl?codeEl.textContent:'',petItems:cdWaitingPetItems}));
     }else if(cdActiveMatch()){
       const dice=diceOverride||[...document.querySelectorAll('#cdDice .cd-die')].map(d=>CD_COLORS.find(c=>d.classList.contains(c))).filter(Boolean);
-      localStorage.setItem(key,JSON.stringify({phase:'playing',ownerTab:CD_TAB_ID,stake:cdMatchStake,rounds:cdRounds,gameNo:cdGameNo,real:cdRealGuest?{tab:cdRealGuest.tab,name:cdRealGuest.name,avatar:cdRealGuest.avatar||''}:null,lastRound:cdLastRound,colors:cdPlayerColors,aiColors:cdAiColors,botPet:cdAiPet?cdAiPet.id:'',botPetData:cdAiPet?cdPetData(cdAiPet):null,botName:cdBotName(),round:cdRound,you:cdYou,ai:cdAi,history:cdHistory,roundLog:cdRoundLog,dice,petItems:cdMatchPetItems,texts:{round:document.getElementById('cdRoundLabel').textContent,banner:document.getElementById('cdBanner').textContent,tally:document.getElementById('cdTally').textContent}}));
+      localStorage.setItem(key,JSON.stringify({phase:'playing',ownerTab:CD_TAB_ID,stake:cdMatchStake,rounds:cdRounds,gameNo:cdGameNo,real:cdRealGuest?{tab:cdRealGuest.tab,name:cdRealGuest.name,avatar:cdRealGuest.avatar||''}:null,lastRound:cdLastRound,colors:cdPlayerColors,aiColors:cdAiColors,botPet:cdAiPet?cdAiPet.id:'',botPetData:cdAiPet?cdPetData(cdAiPet):null,botName:cdBotName(),round:cdRound,you:cdYou,ai:cdAi,history:cdHistory,roundLog:cdRoundLog,dice,rolling:(Array.isArray(rollingRolls)&&rollingRolls.length===4)?rollingRolls.slice():null,petItems:cdMatchPetItems,texts:{round:document.getElementById('cdRoundLabel').textContent,banner:document.getElementById('cdBanner').textContent,tally:document.getElementById('cdTally').textContent}}));
     }else{
       localStorage.removeItem(key);
     }
@@ -5208,7 +5208,9 @@ function cdRestorePending(){
     cdSetHistory(history,round,cdRoundLog);cdSetRolls(cdRoundLog.length);
     cdCloseCreate();document.getElementById('cdLobby').classList.add('hidden');document.getElementById('cdWaitingPanel').classList.remove('hidden');
     cdRoomPhase='playing';cdPaintMyColors();cdSetRoomHead();cdSetHistory(history,round,cdRoundLog);cdUpdateWagers();cdSyncRoom();cdUpdateStakeLabels();cdRefreshIdentity();cdPublishLive();
-    cdScheduleAuto(round>0?1500:0);
+    /* A refresh in the middle of a roll replays that same roll, not a new one. */
+    const inFlight=Array.isArray(p.rolling)&&p.rolling.length===4&&p.rolling.every(c=>CD_COLORS.includes(c))?p.rolling.slice():null;
+    if(inFlight&&!cdMatchOver())cdRollRound(inFlight);else cdScheduleAuto(round>0?1500:0);
     return true;
   }
   cdClearPending();return false;
@@ -5440,7 +5442,7 @@ function cdMatchOver(){return cdYou>=cdRounds||cdAi>=cdRounds}
 function cdRoundLabel(round,rounds){const n=Math.max(1,Math.floor(+round||0));return 'Round '+n+' • Roll #'+n}
 function cdAnnounce(text){const el=document.getElementById('cdAnnounce');if(el)el.textContent=text}
 function cdAiPick(force){if(!force&&cdAiColors&&cdAiColors.length)return cdAiColors;const pool=CD_COLORS.filter(c=>!cdPlayerColors.includes(c));cdAiColors=[];while(cdAiColors.length<cdPlayerColors.length&&pool.length){cdAiColors.push(pool.splice(Math.random()*pool.length|0,1)[0])}if(!cdAiColors.length)cdAiColors=[CD_COLORS[Math.random()*6|0]];const ac=document.getElementById('cdAiColor');if(ac)ac.innerHTML=cdColorChips(cdAiColors);const dt2=document.getElementById('cdAiDots');if(dt2)dt2.innerHTML=cdColorDots(cdAiColors);return cdAiColors}
-function cdRollRound(){
+function cdRollRound(forcedRolls){
  if(cdJoined||cdBusy||cdMatchSettled||!cdMatchStake||cdWaitingStake>0||cdMatchOver())return;
  cdCancelAuto();cdRollClearTimers();cdBusy=true;
  const player=cdPlayerColors?.length?cdPlayerColors.slice(0,2):['red'];
@@ -5449,7 +5451,9 @@ function cdRollRound(){
  const rollNo=Math.max(1,cdRound+1);
  document.getElementById('cdRoundLabel').textContent='Round '+rollNo+' • Roll #'+rollNo;
  document.getElementById('cdBanner').textContent='';cdAnnounce('');
- let rolls=Array.from({length:4},()=>CD_COLORS[Math.random()*CD_COLORS.length|0]);
+ const replay=Array.isArray(forcedRolls)&&forcedRolls.length===4&&forcedRolls.every(c=>CD_COLORS.includes(c));
+ let rolls=replay?forcedRolls.slice():Array.from({length:4},()=>CD_COLORS[Math.random()*CD_COLORS.length|0]);
+ if(!replay){try{cdPersistPending(undefined,rolls)}catch(e){}}
   cdPaintDiceStates([],-1);cdPublishLive();SFX.spin(3);
  const landed=[];const at=(ms,fn)=>{cdRollTimers.push(setTimeout(fn,ms))};
  for(let i=0;i<4;i++){
@@ -8194,8 +8198,8 @@ function cfLabel(n){return short(Math.max(0,Math.floor(+n||0))).toUpperCase()}
 function cfSideName(s){return s==='tails'?'Tails':'Heads'}
 function cfParseStake(txt){let t=String(txt==null?'':txt).trim().toLowerCase().replace(/[, _$]/g,'');if(!t)return 0;let mul=1;if(/k$/.test(t)){mul=1e3;t=t.slice(0,-1)}else if(/m$/.test(t)){mul=1e6;t=t.slice(0,-1)}else if(/b$/.test(t)){mul=1e9;t=t.slice(0,-1)}const n=parseFloat(t);if(!isFinite(n)||n<=0)return 0;return Math.floor(n*mul)}
 function cfSaveHist(){try{localStorage.setItem(CF_KEY,JSON.stringify(cfHist.slice(0,30)))}catch(e){}}
-function cfSavePending(){try{if(cfRoom&&cfRoom.phase==='waiting'){localStorage.setItem(CF_OPEN_KEY,JSON.stringify({code:cfRoom.code,side:cfRoom.side,gems:cfRoom.gems,pets:cfRoom.pets||[],total:cfRoom.total,phase:'waiting'}))}else localStorage.removeItem(CF_OPEN_KEY)}catch(e){}}
-function cfRestorePending(){try{const raw=localStorage.getItem(CF_OPEN_KEY);if(!raw)return;const p=JSON.parse(raw);if(!p||typeof p!=='object'||!p.code){localStorage.removeItem(CF_OPEN_KEY);return}const total=Math.max(0,Math.floor(+p.total||0));if(total<=0){localStorage.removeItem(CF_OPEN_KEY);return}const pets=Array.isArray(p.pets)?p.pets.filter(x=>x&&typeof x==='object'&&x.name):[];const room=cfNewRoom(p.side,p.gems,pets,total);room.code=String(p.code);cfRoom=room;cfOpenRooms.push(room)}catch(e){}}
+function cfSavePending(){try{if(cfRoom&&cfRoom.phase==='waiting'){localStorage.setItem(CF_OPEN_KEY,JSON.stringify({code:cfRoom.code,side:cfRoom.side,gems:cfRoom.gems,pets:cfRoom.pets||[],total:cfRoom.total,phase:'waiting',ts:Date.now()}))}else localStorage.removeItem(CF_OPEN_KEY)}catch(e){}}
+function cfRestorePending(){try{const raw=localStorage.getItem(CF_OPEN_KEY);if(!raw)return;const p=JSON.parse(raw);if(!p||typeof p!=='object'||!p.code){localStorage.removeItem(CF_OPEN_KEY);return}const total=Math.max(0,Math.floor(+p.total||0));if(total<=0){localStorage.removeItem(CF_OPEN_KEY);return}/* A room that already settled is unpublished: a refresh must not bring it back. */let open={};try{open=JSON.parse(localStorage.getItem('coinflipRoomsV1')||'{}')||{}}catch(e){}if(!open[String(p.code)]){localStorage.removeItem(CF_OPEN_KEY);return}const pets=Array.isArray(p.pets)?p.pets.filter(x=>x&&typeof x==='object'&&x.name):[];const room=cfNewRoom(p.side,p.gems,pets,total);room.code=String(p.code);cfRoom=room;cfOpenRooms.push(room)}catch(e){}}
 function sbOpen(){document.body.classList.add('sb-open')}
 function sbClose(){document.body.classList.remove('sb-open')}
 function cfPetImg(x){
@@ -8767,6 +8771,13 @@ html.guest-locked #rbxModal{z-index:100000}
     write(RK, all);
   }
   function unpublish(code) { var all = read(RK); delete all[code]; write(RK, all); }
+
+  /* A bot flip takes the room off the board too, so no tab can join a room that has ended. */
+  var botCall = window.cfCallBot;
+  if (typeof botCall === 'function') window.cfCallBot = function () {
+    try { var own = (typeof cfRoom !== 'undefined') ? cfRoom : null; if (own && own.code && !own.remote && !own.joined && own.phase === 'waiting') unpublish(own.code); } catch (e) {}
+    return botCall.apply(this, arguments);
+  };
   function remote() {
     var all = read(RK), out = [], now = Date.now();
     for (var k in all) {
@@ -8807,6 +8818,14 @@ html.guest-locked #rbxModal{z-index:100000}
     var r = origSubmit.apply(this, arguments);
     try { if (cfRoom && cfRoom.phase === 'waiting') publish(cfRoom); } catch (e) {}
     return r;
+  };
+
+  /* Flip again opens a fresh room: put it on the board like a new bet. */
+  var origAgain = window.cfAgain;
+  if (typeof origAgain === 'function') window.cfAgain = function () {
+    var out = origAgain.apply(this, arguments);
+    try { if (cfRoom && cfRoom.phase === 'waiting' && !cfRoom.remote) publish(cfRoom); } catch (e) {}
+    return out;
   };
 
   var origRejoin = window.cfRejoin;
@@ -8893,6 +8912,7 @@ html.guest-locked #rbxModal{z-index:100000}
       var res = read(SK);
       res[r.code] = { code: r.code, result: result, hostWon: r.win, guestWon: !r.win, total: r.total, ts: Date.now() };
       write(SK, res);
+      try { if (typeof cfSavePending === 'function') cfSavePending(); } catch (e) {}
       unpublish(r.code);
       log(r); cfPaintRoom(); cfRenderLobby();
     });
@@ -8907,6 +8927,7 @@ html.guest-locked #rbxModal{z-index:100000}
     r.settled = true; r.phase = 'done'; r.result = res.result;
     r.win = !!res.guestWon; r.pay = r.win ? (+res.total || 0) * 2 : 0;
     if (r.win) wallet += r.pay;
+    try { if (typeof cfSavePending === 'function') cfSavePending(); } catch (e) {}
     log(r); cfPaintRoom(); cfRenderLobby();
   }
 
