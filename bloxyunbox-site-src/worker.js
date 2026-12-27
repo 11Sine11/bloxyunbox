@@ -1,4 +1,4 @@
-const SITE_VERSION='3.62';
+const SITE_VERSION='3.63';
 const BUILTIN_OWNERS = ['PIZZABOT_123'];
 const OWNER_MAX = 100;
 const TESTER_MAX = 100;
@@ -2261,6 +2261,16 @@ function walletChanges(res) {
 }
 
 /* ---------- wallet reads ---------- */
+/* Joining a rain needs RAIN_GAMES_NEED games played today (UTC day). */
+const RAIN_GAMES_NEED = 5;
+function gamesDayKey(now) { return new Date(now == null ? Date.now() : now).toISOString().slice(0, 10); }
+async function rainGamesToday(env, robloxId) {
+  try {
+    await ensureBankSchema(env);
+    const row = await env.DB.prepare('SELECT games FROM daily_games WHERE roblox_id = ? AND day = ?').bind(robloxId, gamesDayKey()).first();
+    return Math.max(0, walletInt(row && row.games));
+  } catch (e) { return 0; }
+}
 async function walletLoad(env, robloxId) {
   const user = await env.DB.prepare('SELECT * FROM wallet_users WHERE roblox_id = ?').bind(robloxId).first();
   const pets = await env.DB.prepare("SELECT uid, name, variant, value FROM wallet_pets WHERE roblox_id = ? AND status = 'owned' ORDER BY value DESC")
@@ -2275,6 +2285,7 @@ async function walletLoad(env, robloxId) {
   const deposited = user ? walletInt(user.deposited) : 0;
   const wagered = user ? walletInt(user.wagered) : 0;
   const need = Math.round(deposited * WALLET_WAGER_MULT);
+  const gamesToday = await rainGamesToday(env, robloxId);
   return {
     roblox_id: robloxId,
     username: user ? String(user.username || '') : '',
@@ -2287,6 +2298,8 @@ async function walletLoad(env, robloxId) {
     wager_left: Math.max(0, need - wagered),
     pets: (pets.results || []).map((p) => ({ uid: String(p.uid), name: String(p.name), variant: String(p.variant), value: walletInt(p.value) })),
     withdrawing: (held.results || []).map((p) => ({ uid: String(p.uid), name: String(p.name), value: walletInt(p.value) })),
+    games_today: gamesToday,
+    games_needed: RAIN_GAMES_NEED,
   };
 }
 
@@ -2884,6 +2897,7 @@ async function ensureBankSchema(env) {
   await env.DB.prepare('INSERT INTO site_economy (id, updated_at) VALUES (1, ?) ON CONFLICT(id) DO NOTHING').bind(Date.now()).run();
   await ensureBankReset(env);
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS player_stats (roblox_id TEXT PRIMARY KEY, username TEXT NOT NULL DEFAULT \'\', played INTEGER NOT NULL DEFAULT 0, wins INTEGER NOT NULL DEFAULT 0, losses INTEGER NOT NULL DEFAULT 0, total_won INTEGER NOT NULL DEFAULT 0, best INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL DEFAULT 0)').run();
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS daily_games (roblox_id TEXT NOT NULL, day TEXT NOT NULL, games INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (roblox_id, day))').run();
   bankSchemaReady = true;
 }
 function bankPublic(row) {
@@ -2990,7 +3004,12 @@ async function handleWalletGame(request, env) {
   await env.DB.prepare(
     `INSERT INTO player_stats (roblox_id, username, played, wins, losses, total_won, best, updated_at) VALUES (?, ?, 1, ?, ?, ?, ?, ?) ON CONFLICT(roblox_id) DO UPDATE SET username = CASE WHEN excluded.username <> '' THEN excluded.username ELSE player_stats.username END, played = player_stats.played + 1, wins = player_stats.wins + excluded.wins, losses = player_stats.losses + excluded.losses, total_won = player_stats.total_won + excluded.total_won, best = CASE WHEN excluded.best > player_stats.best THEN excluded.best ELSE player_stats.best END, updated_at = excluded.updated_at`
   ).bind(robloxId, username, statWin, statLoss, statPayout, statPayout, statNow).run();
-  return json({ ok: true, added: split, bank: bankPublic(await bankRow(env)) });
+  if (stake > 0 || stakeType === 'pets' || mode === 'pets') {
+    try {
+      await env.DB.prepare('INSERT INTO daily_games (roblox_id, day, games, updated_at) VALUES (?, ?, 1, ?) ON CONFLICT(roblox_id, day) DO UPDATE SET games = games + 1, updated_at = excluded.updated_at').bind(robloxId, gamesDayKey(statNow), statNow).run();
+    } catch (e) {}
+  }
+  return json({ ok: true, added: split, bank: bankPublic(await bankRow(env)), games_today: await rainGamesToday(env, robloxId), games_needed: RAIN_GAMES_NEED });
 }
 /* ---------- promo codes: shared across all players ---------- */
 let promoSchemaReady = false;

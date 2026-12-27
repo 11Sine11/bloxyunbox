@@ -812,6 +812,8 @@ r = await call('/api/wallet/game', { method: 'POST', headers: CA_AUTH, body: { g
 check('coinflip PvP losses stay with the winner', r.json.bank.held === 840000 && r.json.bank.pool === 1260000, r.json.bank);
 r = await call('/api/wallet/game', { method: 'POST', headers: CA_AUTH, body: { game: 'dice', stake: 10000000, payout: 0, mode: 'gems' } });
 check('lost color dice stakes do not go to the bank or pool', r.json.bank.held === 840000 && r.json.bank.pool === 1260000, r.json.bank);
+r = await call('/api/wallet', { headers: CA_AUTH });
+check('rain gate counts the games played today', r.status === 200 && r.json.wallet.games_today === 8 && r.json.wallet.games_needed === 5, { today: r.json.wallet && r.json.wallet.games_today, need: r.json.wallet && r.json.wallet.games_needed });
 const NODEP_SESSION = { Authorization: 'Bearer ' + sessionToken('7007300', 'NoDeposit') };
 r = await call('/api/wallet/session', { method: 'POST', headers: NODEP_SESSION, body: { roblox_id: '7007300' } });
 const NODEP_AUTH = { Authorization: 'Bearer ' + r.json.token };

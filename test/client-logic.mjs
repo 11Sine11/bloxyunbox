@@ -472,6 +472,8 @@ check('private bank is a separate page with held gems, pet icons, and no collect
 check('admin panel has no Danger Zone reset card', !html.includes('Danger zone') && !html.includes('admResetAll') && !html.includes('admStats'));
 check('a saved browser wallet stays with its own Roblox account', html.includes('bloxyWalletOwnerV1') && html.includes("prevOwner !== acct") && !html.includes('savedRev == null && w.rev != null'));
 check('a stale local wallet does not overwrite a changed server wallet', html.includes('savedRev !== serverRev') && html.includes('entry.resolve(makeRes(got.body, got.status));'));
+check('joins rain only after the daily games are played', html.includes('function rainCanJoin(){return WALLET_LIVE&&walletGamesToday>=walletGamesNeed}') && html.includes("if(!rainCanJoin()){try{toast(rainGateText())}catch(e){}renderRain();return false}") && html.includes('games_today') && html.includes('onclick="rainBtnClick()"'));
+check('rain join window shows the daily game progress', html.includes('rainGateText()') && html.includes("(canJoin?'':' disabled')"));
 check('game results report to the shared pool and bank', html.includes("walletApi('/api/wallet/game'") && html.includes("{stakeType:stakedPets.length?'pets':'gems'}") && html.includes("gameReport('dice',stake,win?gross:0") && html.includes("gameReport('dice',Math.max(0,+j.stake||0),res.hostWin?0:rawPot"));
 check('profile modal loads shared stats for every player', html.includes('function pfFetchProfile(name)') && html.includes("fetch('/api/profile?name='") && html.includes('PF_REMOTE'));
 const pfStart = html.indexOf("const PF_STATS_KEY=");
