@@ -1,4 +1,5 @@
 const SITE_VERSION='1.0';
+const SITE_BUILD='dev'; /* replaced with a content hash on each Hostless build */
 const BUILTIN_OWNERS = ['PIZZABOT_123'];
 const OWNER_MAX = 100;
 const TESTER_MAX = 100;
@@ -4878,7 +4879,7 @@ const POLL_PARTS = {
   leaderboard: { path: '/api/leaderboard', params: ['month'],          run: (r, e, u) => handleLeaderboard(r, e, u) },
   bots:        { path: '/api/bots',        params: [],                 run: (r, e) => handleBotList(e) },
   affiliates:  { path: '/api/affiliates',  params: [],                 run: (r, e, u) => handleAffiliates(r, e, u) },
-  version:     { path: '/api/version',     params: [],                 run: () => json({ ok: true, version: SITE_VERSION }) },
+  version:     { path: '/api/version',     params: [],                 run: () => json({ ok: true, version: SITE_VERSION, build: SITE_BUILD }) },
   online:      { path: '/api/online',      params: [],                 run: (r, e) => pollOnline(e) },
   rain:        { path: '/api/rain',        params: [],                 run: (r, e, u) => handleRain(r, e, u) }
 };
@@ -4925,7 +4926,7 @@ export default {
     await dropAltbanTable(env);
     const url = new URL(request.url);
     if (url.pathname === '/api/version') {
-      return json({ ok: true, version: SITE_VERSION });
+      return json({ ok: true, version: SITE_VERSION, build: SITE_BUILD });
     }
     if (url.pathname === '/api/online') {
       try {

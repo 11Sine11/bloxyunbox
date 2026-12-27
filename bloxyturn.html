@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="1.0"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="1.0"><meta name="site-build" content="dev"><title>BloxyTurn │ PS99 Wagering</title>
 <script>
 /* ===== v3.50 SiteBus: every background poll shares one request =============
    Chat, live rooms, the pin, owners, testers, the shop, giveaways, the
@@ -6316,6 +6316,7 @@ const SITE_CHANGELOG=[
  {version:'1.0',date:'December 27, 2026',changes:['Mines icon revamp','Added loading screen','Fixed bugs','Discord button','Everyone can host giveaways']}
 ];
 const SITE_VERSION=(document.querySelector('meta[name="site-version"]')||{}).content||'';
+const SITE_BUILD=(document.querySelector('meta[name="site-build"]')||{}).content||'';
 function renderChangelog(){
  const host=document.getElementById('changelogList');if(!host)return;
  const cur=document.getElementById('changelogCur');if(cur)cur.textContent='v'+SITE_VERSION;
@@ -6383,18 +6384,21 @@ function updateGuardWrite(version){
 }
 function updatePendingRead(){try{const v=sessionStorage.getItem(UPDATE_PENDING_KEY);if(v)return v}catch(e){}return updateCookieGet(UPDATE_PENDING_KEY)}
 function updatePendingClear(){try{sessionStorage.removeItem(UPDATE_PENDING_KEY)}catch(e){}updateCookieDel(UPDATE_PENDING_KEY)}
-function updatePrompt(version){
- if(updatePromptedFor===version)return;updatePromptedFor=version;
+/* A build token is the version plus the build id. The build id changes on every deploy, so an open page refreshes after an update even when the version stays the same. */
+function updateToken(version,build){return String(version||'')+'#'+String(build==null?'':build)}
+function updatePrompt(version,token){
+ if(updatePromptedFor===token)return;updatePromptedFor=token;
  try{toast('Update v'+version+' is ready. Refresh the page.')}catch(e){}
 }
-function updateReloadNow(version){
- if(updateReloading)return;version=String(version);
+function updateReloadNow(version,build){
+ if(updateReloading)return;version=String(version||'');
+ const token=updateToken(version,build);
  const last=updateGuardRead();
- if(last&&String(last.version)===version){updatePendingClear();updatePrompt(version);return}
+ if(last&&String(last.version)===token){updatePendingClear();updatePrompt(version,token);return}
  updateReloading=true;
- if(!updateGuardWrite(version)){updateReloading=false;updatePrompt(version);return}
- try{sessionStorage.setItem(UPDATE_PENDING_KEY,version)}catch(e){}
- updateCookieSet(UPDATE_PENDING_KEY,version,120);
+ if(!updateGuardWrite(token)){updateReloading=false;updatePrompt(version,token);return}
+ try{sessionStorage.setItem(UPDATE_PENDING_KEY,token)}catch(e){}
+ updateCookieSet(UPDATE_PENDING_KEY,token,120);
  try{toast('New update v'+version+' found. Refreshing...')}catch(e){}
  setTimeout(function(){try{location.reload()}catch(e){location.href=location.href}},900);
 }
@@ -6408,13 +6412,13 @@ async function updateCheck(){
   if(!r.ok)return;
   const d=await r.json();
   if(!d||d.ok!==true||!d.version)return;
-  const serverVersion=String(d.version);
-  if(serverVersion!==SITE_VERSION)updateReloadNow(serverVersion);
+  const serverVersion=String(d.version),serverBuild=d.build==null?'':String(d.build);
+  if(serverVersion!==SITE_VERSION||(serverBuild&&serverBuild!==SITE_BUILD))updateReloadNow(serverVersion,serverBuild);
  }catch(e){}finally{if(timer)clearTimeout(timer);updateCheckBusy=false}
 }
 function initAutoUpdate(){
- const v=updatePendingRead();
- if(v){updatePendingClear();if(v===SITE_VERSION)setTimeout(function(){toast('Updated to v'+SITE_VERSION)},450)}
+ const token=updatePendingRead();
+ if(token){updatePendingClear();if(token===updateToken(SITE_VERSION,SITE_BUILD))setTimeout(function(){toast('Updated to v'+SITE_VERSION)},450)}
  updateCheck();setInterval(function(){if(!document.hidden)updateCheck()},UPDATE_POLL_MS);
  document.addEventListener('visibilitychange',function(){if(!document.hidden)updateCheck()});
  window.addEventListener('focus',function(){updateCheck()});

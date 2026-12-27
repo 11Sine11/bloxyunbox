@@ -125,6 +125,7 @@ const BOT = { 'X-Bot-Key': 'test-bot-key' };
 // ── existing routes still work ────────────────────────────────────────────
 let r = await call('/api/version');
 check('version route still works', r.json.ok === true && /^\d+\.\d+$/.test(r.json.version), r.json);
+check('version route returns a build id for auto refresh', r.json.ok === true && typeof r.json.build === 'string' && r.json.build.length > 0, r.json);
 
 r = await call('/api/chat');
 check('chat route still answers (or 503 without schema)', r.status === 200 || r.status === 503, r.json);

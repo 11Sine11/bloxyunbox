@@ -528,6 +528,48 @@ check('Color Dice forfeit consumes staked pets and Shop listings use the shared 
 check('client sync sends wallet revision and handles stale tabs', html.includes('rev:walletRev') && html.includes("e.code === 'wallet_stale'") && html.includes('consume:consume'));
 check('test gems stay separate from synced gems', html.includes('function tmRealGems()') && html.includes("if(next>0&&cur<=0&&tmMe.base==null)tmMe.base") && html.includes('walletRev=Math.max(0,Math.floor(+r.rev)||0)'));
 check('admin test gems card has a player picker and uses the shared server', !html.includes('card adm hidden" id="admTmCard"') && html.includes('id="admTmPick"') && html.includes('function renderTmPick()') && html.includes('function admTmPickChange()') && html.includes('function tmServerSet(') && !html.includes("if(false)try{const r=await fetch('/api/testmoney'"));
+
+// ── auto refresh after an update: the build id changes while the version stays 1.0 ──
+{
+  const updA = html.indexOf('let updateCheckBusy=false');
+  const updEnd = html.indexOf('initAutoUpdate();', updA);
+  if (updA < 0 || updEnd < 0) throw new Error('update check block not found');
+  const updateSrc = html.slice(updA, updEnd + 'initAutoUpdate();'.length);
+  const mkUpdate = (reply, seed) => {
+    const store = { s: {}, c: [] };
+    if (seed) store.s['bloxyUpdateReloadV1'] = JSON.stringify({ version: seed, at: Date.now() });
+    const timers = [];
+    const state = { reloaded: 0, toasts: [] };
+    const ctx = vm.createContext({
+      console, Math, Date, JSON, String, Number, Promise, AbortController,
+      SITE_VERSION: '1.0', SITE_BUILD: 'dev',
+      document: { get cookie() { return store.c.join('; '); }, set cookie(v) { store.c.push(String(v)); }, querySelector: () => ({ content: 'dev' }), addEventListener: () => {}, hidden: false },
+      sessionStorage: { getItem: (k) => (k in store.s ? store.s[k] : null), setItem: (k, v) => { store.s[k] = String(v); }, removeItem: (k) => { delete store.s[k]; } },
+      location: { reload: () => { state.reloaded++; } },
+      toast: (t) => { state.toasts.push(t); },
+      fetch: async () => ({ ok: true, json: async () => reply }),
+      setTimeout: (fn, ms) => { timers.push({ fn, ms, dead: false }); return timers.length; },
+      clearTimeout: (id) => { if (timers[id - 1]) timers[id - 1].dead = true; },
+      setInterval: () => 0,
+      window: { addEventListener: () => {} },
+    });
+    vm.runInContext(updateSrc, ctx, { filename: 'auto-update.js' });
+    return {
+      ctx, state,
+      fire: () => { for (const t of timers) if (!t.dead) { t.dead = true; t.fn(); } },
+    };
+  };
+  const tick = () => new Promise((r) => setImmediate(r));
+  const hNew = mkUpdate({ ok: true, version: '1.0', build: 'abc123def456' });
+  await tick(); await tick(); hNew.fire();
+  check('a new build id refreshes the open page even when the version stays the same', hNew.state.reloaded === 1 && hNew.state.toasts.some((t) => /Refreshing/.test(t)), hNew.state);
+  const hSame = mkUpdate({ ok: true, version: '1.0', build: 'dev' });
+  await tick(); await tick(); hSame.fire();
+  check('the same build id does not refresh the page', hSame.state.reloaded === 0, hSame.state);
+  const hOld = mkUpdate({ ok: true, version: '1.0', build: 'abc123def456' }, '1.0#abc123def456');
+  await tick(); await tick(); hOld.fire();
+  check('a page that reloads into the old build refreshes only once', hOld.state.reloaded === 0 && hOld.state.toasts.some((t) => /ready\. Refresh/.test(t)), hOld.state);
+}
 const wpStart = html.indexOf('var WALLET_PET_ASSET_KEY='), wpEnd = html.indexOf('function renderInventory(){', wpStart);
 if (wpStart < 0 || wpEnd < 0) throw new Error('wallet pet icon helper not found');
 const wpStore = new Map();
