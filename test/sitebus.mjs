@@ -105,6 +105,18 @@ await Promise.all([
 ]);
 check('full-list caller drops the cursor for everyone', calls.length === 1 && !/live_since/.test(calls[0].url), calls.map(c => c.url));
 
+// 3d. a part left out of the batch falls back to its own URL and still resolves (v3.62: Admin panel hang)
+calls.length = 0;
+reply = (url) => String(url).indexOf('/api/poll') === 0
+  ? { status: 200, body: { ok: true, now: 12, results: { testers: { status: 200, body: { ok: true, testers: [] } } } } }
+  : { status: 200, body: { ok: true, owners: ['PIZZABOT_123'] } };
+const leftOut = await Promise.all([
+  sandbox.window.fetch('/api/testers', { cache: 'no-store' }),
+  sandbox.window.fetch('/api/owners', { cache: 'no-store' })
+]);
+check('a part left out of the batch still resolves', (await leftOut[0].json()).ok === true && (await leftOut[1].json()).owners[0] === 'PIZZABOT_123', calls.map(c => c.url));
+check('the left-out part is fetched from its own URL', calls.length === 2 && calls[1].url === '/api/owners', calls.map(c => c.url));
+
 // 4. a write goes straight to the network and clears the read cache
 calls.length = 0;
 reply = () => ({ status: 200, body: { ok: true } });
