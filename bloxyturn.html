@@ -1116,6 +1116,17 @@ svg.spark{color:#fff;animation:twinkle 2.2s ease-in-out infinite;filter:drop-sha
 .adm-promo-info em.expired{background:#4b1c24;color:#ff9aa4}
 .adm-promo-row .btn.sm{flex:none;padding:6px 10px;font-size:11px}
 .adm-promo-row>small.muted{flex:none;font-size:10px;font-weight:800}
+.adm-log-list{display:grid;gap:7px;max-height:420px;overflow-y:auto;margin-top:8px;padding-right:2px}
+.adm-log-row{background:#0d0b29;border:1px solid #2a2470;border-radius:11px;padding:8px 10px;min-width:0}
+.adm-log-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.adm-log-top b{font-size:12.5px;color:#fff;overflow-wrap:anywhere;min-width:0}
+.adm-log-kind{font-size:10px;font-weight:900;letter-spacing:.3px;border-radius:5px;padding:2px 6px;background:#2e2860;color:#c9bfff;text-transform:uppercase;white-space:nowrap}
+.adm-log-amt{margin-left:auto;font-size:12.5px;font-weight:1000;white-space:nowrap;color:#c9c3e5}
+.adm-log-amt.win{color:#4ce39b}.adm-log-amt.lose{color:#ff7a84}
+.adm-log-sub{display:block;margin-top:3px;font-size:10.5px;font-weight:800;color:#a39ed8;overflow-wrap:anywhere;line-height:1.35}
+#admLogCard .adm-row input{flex:1 1 160px;min-width:0;width:auto}
+#admLogCard .adm-row .btn{flex:none}
+@media(max-width:480px){.adm-log-row{padding:8px 9px}.adm-log-amt{font-size:12px}}
 .btn.danger{background:linear-gradient(#ff7a88,#d02a44);color:#fff;box-shadow:0 3px #7a1226}
 .dev-tag{display:inline-flex;align-items:center;flex:none;padding:1px 7px;border-radius:7px;background:linear-gradient(180deg,#d3b3ff,#9d72fb);color:#1e0b3d;font-family:var(--hf);font-size:11px;line-height:1.35;letter-spacing:.4px;font-weight:900;text-transform:uppercase;vertical-align:middle;white-space:nowrap;box-shadow:0 1px 0 #4c1d95}
 .staff-tag{display:inline-flex;align-items:center;flex:none;padding:1px 7px;border-radius:7px;background:linear-gradient(180deg,#8fd4ff,#2f8df0);color:#061c3a;font-family:var(--hf);font-size:11px;line-height:1.35;letter-spacing:.4px;font-weight:900;text-transform:uppercase;vertical-align:middle;white-space:nowrap;box-shadow:0 1px 0 #1359ad}
@@ -2868,6 +2879,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
 <div class="card adm"><h3><svg class="ic " aria-hidden="true"><use href="#i-gear"/></svg>Developer</h3><p class="muted">Assign developer to a member</p><input id="admDevName" placeholder="Player name, e.g. Pizzaguy" maxlength="32" autocomplete="off" onkeydown="if(event.key==='Enter')admDevAdd()"><div class="adm-row"><button class="btn sm blue" onclick="admDevAdd()">Assign developer</button></div><small class="adm-msg" id="admDevMsg" role="status" aria-live="polite"></small><div class="adm-staff-list" id="admDevList"></div></div>
 <div class="card adm"><h3><svg class="ic " aria-hidden="true"><use href="#i-medal2"/></svg>Tester</h3><p class="muted">Give a member the green TESTER tag. Everyone on the site sees it next to their name.</p><input id="admTesterName" placeholder="Player name, e.g. Pizzaguy" maxlength="32" autocomplete="off" onkeydown="if(event.key==='Enter')admTesterAdd()"><div class="adm-row"><button class="btn sm blue" onclick="admTesterAdd()">Assign tester</button></div><small class="adm-msg" id="admTesterMsg" role="status" aria-live="polite"></small><div class="adm-staff-list" id="admTesterList"></div></div>
 <div class="card adm"><h3><svg class="ic " aria-hidden="true"><use href="#i-ticket"/></svg>Promo codes</h3><div class="adm-promo-form"><input id="admPromoCode" placeholder="Code, e.g. BLOXY10" maxlength="24" autocomplete="off" spellcheck="false" aria-label="New promo code" onkeydown="if(event.key==='Enter')admPromoAdd()"><input id="admPromoReward" placeholder="Reward, e.g. 10m" maxlength="16" autocomplete="off" spellcheck="false" aria-label="Promo reward in gems" onkeydown="if(event.key==='Enter')admPromoAdd()"><label class="adm-promo-qty"><span>Quantity (max people)</span><input id="admPromoQty" type="text" placeholder="Blank = unlimited" autocomplete="off" aria-label="Quantity: maximum number of people who can use this code" onkeydown="if(event.key==='Enter')admPromoAdd()"></label><button class="btn sm blue" onclick="admPromoAdd()">Create promo code</button></div><small class="adm-msg" id="admPromoMsg" role="status" aria-live="polite"></small><div class="adm-promo-list" id="admPromoList"></div></div>
+<div class="card adm" id="admLogCard"><h3><svg class="ic " aria-hidden="true"><use href="#i-gem"/></svg>Gem log</h3><p class="muted">Every win, loss and gem change. Newest first, up to 100 rows. Filter by player name.</p><div class="adm-row"><input id="admLogUser" type="text" placeholder="Player name (optional)" maxlength="32" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter')admLogLoad()"><button type="button" class="btn sm dark" onclick="admLogLoad()">Refresh</button></div><small class="adm-msg" id="admLogMsg"></small><div class="adm-log-list" id="admLogList"><small class="muted">Open the Admin page to load the log.</small></div></div>
 </div></section></main><button type="button" class="chat-fab" id="chatOpenBtn" onclick="chatSetOpen(true)" aria-controls="chatPanel" aria-expanded="false" aria-label="Open chat" title="Open chat"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg><span>Chat</span></button><aside class="chat" id="chatPanel" aria-label="Chat"><div class="chattop"><button type="button" class="chat-close" id="chatCloseBtn" onclick="chatSetOpen(false)" aria-label="Close chat" title="Close chat"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div>
 <div id="chatView"><div id="chatPin" class="chatpin hidden" role="status" aria-live="polite" aria-label="Pinned message"></div><div class="rain hidden" id="rainCard" role="region" aria-label="Rain"><div class="rain-top"><span class="rain-ring" id="rainRing" role="timer" aria-label="Time left"><svg viewBox="0 0 44 44" aria-hidden="true"><circle class="rain-ring-bg" cx="22" cy="22" r="19"/><circle class="rain-ring-fg" id="rainRingFg" cx="22" cy="22" r="19"/></svg><b id="rainSecs">60</b></span><div class="rain-main"><div class="rain-row1"><span class="rain-pool"><svg class="ic gem" aria-hidden="true"><use href="#i-gem"/></svg><b id="rainPool">0</b></span><span class="rain-in" title="Players who joined"><b id="rainN">0</b> in</span></div><div class="rain-who"><span class="rain-av" id="rainAv" aria-hidden="true"></span><b id="rainWho"></b></div><div class="rain-msg" id="rainMsg"></div></div><button type="button" class="rain-add" id="rainAddBtn" onclick="chatOpenRainAdd()" aria-label="Add gems to this rain"><span aria-hidden="true">+</span> Add</button></div><button class="btn rain-btn" id="rainBtn" onclick="rainBtnClick()" disabled>Join rain</button></div>
 <div id="chatNet" class="chatnet hidden" role="status" aria-live="polite"></div>
@@ -3796,7 +3808,7 @@ function renderAdminOwner(){
 }
 function admRender(){const el=id=>document.getElementById(id);if(!el('admBal'))return;const L=levelInfo();
  el('admBal').textContent=short(typeof tmHeldShown==='function'?tmHeldShown():0);el('admBalRaw').textContent='test gems · '+fmt(wallet)+' balance';el('admLv').textContent=L.lv;el('admXp').textContent=L.maxed?'MAX':(short(L.rest)+' / '+short(L.need)+' XP');
- if(typeof renderAdminPromos==='function')renderAdminPromos();try{renderAdminPin();renderAdminStaff();renderAdminDev();renderAdminTester();renderAdminOwner();renderAdminTestMoney()}catch(e){extLogErr(e)}}
+ if(typeof renderAdminPromos==='function')renderAdminPromos();if(typeof admLogAuto==='function')admLogAuto();try{renderAdminPin();renderAdminStaff();renderAdminDev();renderAdminTester();renderAdminOwner();renderAdminTestMoney()}catch(e){extLogErr(e)}}
 function admInit(){try{bankAccessSync()}catch(e){}if(!ADMIN_ENABLED){document.querySelectorAll('[data-p=admin]').forEach(e=>e.remove());document.getElementById('admin')?.remove();return}admAccessSync()}
 function bankAccess(){return !!(authUser&&authUser.name&&ownerBuiltin(authUser.name))}
 function bankAccessSync(){
@@ -5981,7 +5993,7 @@ function rbxBack(){rbxStopCheck();rbxShow(1)}
 function rbxBioStart(){const u=(document.getElementById('rbxUser').value||'').trim();if(!/^[A-Za-z0-9_]{3,20}$/.test(u)){document.getElementById('rbxErr1').textContent='Enter a valid Roblox username first.';return}const code='BT-'+Math.random().toString(36).slice(2,8).toUpperCase();window.__bioCode=code;window.__bioUser=u;document.getElementById('bioCode').textContent=code;document.getElementById('bioUser').textContent=u;document.getElementById('bioErr').textContent='';rbxShow(3)}
 async function rbxBioCheck(){const u=window.__bioUser||(document.getElementById('rbxUser').value||'').trim();const code=window.__bioCode;const err=document.getElementById('bioErr');const btn=document.getElementById('bioBtn');err.textContent='';if(!code){err.textContent='Start the bio check again.';return}btn.disabled=true;btn.textContent='Checking...';try{const r=await fetch('/api/rbx/bio',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({username:u,code:code})});const d=await r.json().catch(()=>null);if(!r.ok||!d||!d.ok){err.textContent=(d&&d.message)||'Could not verify. Check your bio and try again.';return}const acc={id:String(d.id),name:d.name,avatar:'',avatarFull:'',token:d.token,verified:true};rbxStore(acc);try{localStorage.removeItem(SESSION_KEY)}catch(e){}try{authUser={id:String(d.id),name:d.name,token:d.token}}catch(e){}document.getElementById('rbxModal').style.display='none';rbxPendingPage=null;try{rbxApply();rbxRefreshAvatar()}catch(e){}try{walletConnect()}catch(e){}try{guestLockSync()}catch(e){}toast('Verified as '+d.name+'!');try{page(rbxPendingPage||'home')}catch(e){}}catch(e){err.textContent='Could not reach the site. Try again.'}finally{btn.disabled=false;btn.textContent='I pasted it, check now'}}
 function rbxBusy(id,on,txt){const b=document.getElementById(id);if(on){b.dataset.t=b.textContent;b.textContent=txt||b.textContent}else if(b.dataset.t){b.textContent=b.dataset.t}b.disabled=on}
-var RBX_API=''; /* paste your Cloudflare Worker URL here, e.g. 'https://rbx-proxy.yourname.workers.dev' */
+var RBX_API='/api/rbxproxy'; /* paste your Cloudflare Worker URL here, e.g. 'https://rbx-proxy.yourname.workers.dev' */
 var RBX_ROUTES=[['roproxy',u=>u.replace('roblox.com','roproxy.com')],['allorigins',u=>'https://api.allorigins.win/raw?disableCache=true&url='+encodeURIComponent(u)],['corsproxy',u=>'https://corsproxy.io/?url='+encodeURIComponent(u)],['codetabs',u=>'https://api.codetabs.com/v1/proxy/?quest='+encodeURIComponent(u)]].map(a=>Object.assign(a[1],{n:a[0]}));
 if(RBX_API)RBX_ROUTES.unshift(Object.assign(u=>RBX_API.replace(/\/$/,'')+'/?url='+encodeURIComponent(u),{n:'your-worker'}));
 async function rbxJson(url,opt,ms){ms=ms||6000;const ctrls=[];
@@ -6358,6 +6370,36 @@ async function redeemPromo(){
 }
 let admPromoSig=null;
 function admPromoSay(t,ok){const m=document.getElementById('admPromoMsg');if(m){m.textContent=t;m.className='adm-msg '+(ok?'ok':'err')}}
+let admLogLoaded=false,admLogBusy=false;
+function admLogFmt(n){n=Math.trunc(+n||0);const a=Math.abs(n);const f=d=>String(Math.round(a/d*100)/100);const s=a>=1e12?f(1e12)+'T':a>=1e9?f(1e9)+'B':a>=1e6?f(1e6)+'M':a>=1e3?f(1e3)+'K':String(a);return (n<0?'-':'')+s}
+function admLogWhen(ts){const d=new Date(+ts||0);const p=n=>String(n).padStart(2,'0');return p(d.getDate())+'/'+p(d.getMonth()+1)+' '+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds())}
+function admLogSay(t,ok){const m=document.getElementById('admLogMsg');if(m){m.textContent=t;m.className='adm-msg '+(ok?'ok':'err')}}
+function admLogAuto(){if(admLogLoaded||!ownerAccess())return;admLogLoaded=true;admLogLoad()}
+function admLogLoad(){
+ if(admLogBusy)return;
+ const tok=promoToken();if(!tok){admLogSay('Verify as an owner to read the log.',false);return}
+ admLogBusy=true;
+ const u=document.getElementById('admLogUser');const user=u?String(u.value||'').trim():'';
+ const q=user?'&user='+encodeURIComponent(user):'';
+ admLogSay('Loading…',true);
+ fetch('/api/gemlogs?limit=100'+q,{headers:{'Accept':'application/json','Authorization':'Bearer '+tok},cache:'no-store'}).then(r=>r.json().catch(()=>({}))).then(d=>{
+  admLogBusy=false;
+  if(!d||!d.ok){admLogSay((d&&d.message)||'Could not load the log.',false);return}
+  const logs=Array.isArray(d.logs)?d.logs:[];
+  const host=document.getElementById('admLogList');
+  admLogSay(logs.length?('Showing the '+logs.length+' newest entries.'):'No entries yet.',true);
+  if(!host)return;
+  if(!logs.length){host.innerHTML='<small class="muted">No entries yet.</small>';return}
+  host.innerHTML=logs.map(l=>{
+   const cls=l.delta>0?'win':(l.delta<0?'lose':'');
+   const who=extEsc(l.username||('id '+l.roblox_id));
+   const key=extEsc(String(l.kind||'')+(l.game?' · '+l.game:''));
+   const amt=l.delta?((l.delta>0?'+':'')+admLogFmt(l.delta)):'0';
+   const sub=admLogWhen(l.at)+' · balance '+admLogFmt(l.balance)+(l.stake?' · stake '+admLogFmt(l.stake):'')+(l.payout?' · payout '+admLogFmt(l.payout):'')+(l.detail?' · '+extEsc(l.detail):'');
+   return '<div class="adm-log-row"><div class="adm-log-top"><b>'+who+'</b><span class="adm-log-kind">'+key+'</span><span class="adm-log-amt '+cls+'">'+amt+'</span></div><small class="adm-log-sub">'+sub+'</small></div>';
+  }).join('');
+ }).catch(()=>{admLogBusy=false;admLogSay('Could not reach the site.',false)});
+}
 function renderAdminPromos(force){
  const host=document.getElementById('admPromoList');if(!host)return;
  const codes=promoUiCodes();

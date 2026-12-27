@@ -1296,5 +1296,27 @@ check('a backed cases win is accepted', r.status === 200 && r.json.ok === true, 
 r = await call('/api/wallet/sync', { method: 'POST', headers: FAKE_AUTH, credit: false, body: { gems: 74000000, wagered: 5000000, pets: [{ uid: 'fake-pet-1', name: 'Huge Bandana Shiba', variant: 'Normal', value: 24767558 }] } });
 check('sync credits only the backed win', r.status === 200 && r.json.wallet.gems === 74000000, { status: r.status, gems: r.json.wallet && r.json.wallet.gems, err: r.json.error });
 
+// ── gem log: every win, loss and gem change, owner-only reader ─────────────
+r = await call('/api/gemlogs');
+check('gem log needs a verified session', r.status === 401 && r.json.error === 'verify_required', r.json);
+r = await call('/api/gemlogs', { headers: TEST_SESSION });
+check('gem log is owner only', r.status === 403 && r.json.error === 'owner_only', r.json);
+r = await call('/api/gemlogs', { method: 'POST', headers: OWNER_SESSION, body: {} });
+check('gem log has no write method', r.status === 405, r.status);
+r = await call('/api/gemlogs?limit=500', { headers: OWNER_SESSION });
+const glAll = (r.json && r.json.logs) || [];
+check('owner reads the gem log, newest first, capped', r.status === 200 && r.json.ok === true && Array.isArray(glAll) && glAll.length > 0 && glAll.length <= 200 && glAll.every((l, i) => i === 0 || glAll[i - 1].id > l.id), { n: glAll.length, err: r.json && r.json.error });
+const glWin = glAll.find((l) => l.kind === 'win' && l.game === 'cases' && l.delta === 70000000);
+check('a backed cases win is logged with stake, payout and delta', !!glWin && glWin.stake === 5000000 && glWin.payout === 75000000 && typeof glWin.balance === 'number', glWin);
+const glLoss = glAll.filter((l) => l.kind === 'loss');
+check('losses are logged with a negative delta', glLoss.length > 0 && glLoss.every((l) => l.delta < 0 && l.payout < l.stake), glLoss[0]);
+const glSync = glAll.find((l) => l.kind === 'sync' && l.delta === 69000000);
+check('a wallet sync gem change is logged with the new balance', !!glSync && glSync.balance === 74000000, glSync);
+r = await call('/api/gemlogs?kind=loss&limit=5', { headers: OWNER_SESSION });
+check('gem log can filter by kind', r.status === 200 && r.json.logs.length > 0 && r.json.logs.every((l) => l.kind === 'loss'), r.json && r.json.logs && r.json.logs[0]);
+const glUser = glWin ? (glWin.username || glWin.roblox_id) : '';
+r = await call('/api/gemlogs?limit=50&user=' + encodeURIComponent(glUser), { headers: OWNER_SESSION });
+check('gem log can filter by player', r.status === 200 && r.json.logs.length > 0 && r.json.logs.every((l) => String(l.username).toLowerCase() === String(glUser).toLowerCase() || l.roblox_id === glUser), { user: glUser, n: r.json && r.json.logs && r.json.logs.length });
+
 console.log(failures ? `\n${failures} FAILED` : '\nall checks passed');
 process.exit(failures ? 1 : 0);

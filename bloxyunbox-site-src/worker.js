@@ -14,7 +14,7 @@ let chatOldCleanAt = 0;
 let sessionSecretCache = '';
 const SESSION_META_KEY = 'session_secret';
 const SESSION_TTL_MS = 365 * 24 * 60 * 60 * 1000; /* one year; every visit renews the session */
-const VERIFY_PROXY = ''; /* '' or a proxy URL for Roblox sign-in; 'builtin' uses this Worker's own /api/rbxproxy routes */
+const VERIFY_PROXY = 'builtin'; /* '' or a proxy URL for Roblox sign-in; 'builtin' uses this Worker's own /api/rbxproxy routes */
 const RBX_GROUP_ID = 15251123;
 const RBX_GROUP_API = ['https://groups.roblox.com', 'https://groups.roproxy.com'];
 const SHOUT_TICKET_TTL_MS = 15 * 60 * 1000;
@@ -889,6 +889,7 @@ async function handleChat(request, env, url) {
       if (!walletChanges(upd)) {
         return json({ ok: false, error: 'delete_failed', message: 'Could not update that wallet.' }, 500);
       }
+      await gemLog(env, robloxId, { username: String(target.username || ''), kind: 'reset', delta: -removed, detail: 'owner /delete by ' + name });
       let petsRemoved = 0;
       try {
         const petRows = await env.DB.prepare('SELECT uid FROM wallet_pets WHERE roblox_id = ?').bind(robloxId).all();
@@ -2412,6 +2413,7 @@ async function walletReleaseHold(env, row) {
     await env.DB.prepare('UPDATE wallet_users SET sync_rev = sync_rev + 1 WHERE roblox_id = ?').bind(String(row.roblox_id)).run();
   } else if (String(row.type) === 'gems') {
     await env.DB.prepare('UPDATE wallet_users SET gems = gems + ?, sync_rev = sync_rev + 1 WHERE roblox_id = ?').bind(walletInt(row.amount), String(row.roblox_id)).run();
+    await gemLog(env, String(row.roblox_id), { username: String(row.username || ''), kind: 'withdraw_refund', delta: walletInt(row.amount), detail: 'withdrawal ' + String(row.id) + ' refunded' });
   }
 }
 
@@ -2526,6 +2528,7 @@ async function handleBotProcessed(request, env) {
       if (!walletChanges(upd)) continue;
       if (petRow) await env.DB.prepare('DELETE FROM wallet_pets WHERE uid = ? AND roblox_id = ?').bind(String(row.pet_uid), String(row.roblox_id)).run();
       else await env.DB.prepare('UPDATE wallet_users SET sync_rev = sync_rev + 1, deposit_left = CASE WHEN deposit_left > ? THEN deposit_left - ? ELSE 0 END WHERE roblox_id = ?').bind(walletInt(row.amount), walletInt(row.amount), String(row.roblox_id)).run();
+      await gemLog(env, String(row.roblox_id), { username: String(row.username || ''), kind: 'withdraw_paid', delta: 0, detail: petRow ? ('pet ' + String(row.pet_name || '') + ' sent') : ('gem withdrawal ' + String(row.id) + ' sent · ' + walletInt(row.amount) + ' gems') });
       await walletQueueMaybeLeaveWithdraw(env, row.roblox_id);
       done += 1;
       continue;
@@ -2552,9 +2555,11 @@ async function handleBotProcessed(request, env) {
         } else if (petVal > 0) {
           /* The pet was already paid out a second time: claw its value back as gem debt. */
           await env.DB.prepare('UPDATE wallet_users SET gems = gems - ?, sync_rev = sync_rev + 1 WHERE roblox_id = ?').bind(petVal, rid).run();
+          await gemLog(env, rid, { username: String(row.username || ''), kind: 'withdraw_clawback', delta: -petVal, detail: 'pet ' + String(row.pet_name || '') + ' sent after refund · value ' + petVal });
         }
       } else if (String(row.type) === 'gems') {
         await env.DB.prepare('UPDATE wallet_users SET gems = gems - ?, sync_rev = sync_rev + 1 WHERE roblox_id = ?').bind(walletInt(row.amount), String(row.roblox_id)).run();
+        await gemLog(env, String(row.roblox_id), { username: String(row.username || ''), kind: 'withdraw_clawback', delta: -walletInt(row.amount), detail: 'gem withdrawal ' + String(row.id) + ' sent after refund' });
       }
       await walletQueueMaybeLeaveWithdraw(env, row.roblox_id);
       done += 1;
@@ -2670,6 +2675,7 @@ async function handleBotDeposit(request, env) {
         await env.DB.prepare("UPDATE wallet_deposits SET pet = ?, variant = ?, qty = 1, value = ?, status = 'credited' WHERE uuid = ?")
           .bind(cleanPetName(price.name), price.variant, value, uuid).run();
         await env.DB.prepare('UPDATE wallet_users SET sync_rev = sync_rev + 1 WHERE roblox_id = ?').bind(robloxId).run();
+        await gemLog(env, robloxId, { at: now, username: row.username, kind: 'deposit_pet', delta: 0, detail: 'pet deposit · ' + cleanPetName(price.name) + ' (' + price.variant + ') · value ' + value + ' · ' + uuid });
         results[uuid] = 'credited';
         creditedOwners.add(robloxId);
       } catch (e) {
@@ -2698,6 +2704,7 @@ async function handleBotDeposit(request, env) {
       await env.DB.prepare('UPDATE wallet_users SET gems = gems + ?, deposited = deposited + ?, deposit_left = deposit_left + ?, sync_rev = sync_rev + 1 WHERE roblox_id = ?')
         .bind(qty, qty, qty, robloxId).run();
       await env.DB.prepare("UPDATE wallet_deposits SET status = 'credited' WHERE uuid = ?").bind(uuid).run();
+      await gemLog(env, robloxId, { at: now, username: row.username, kind: 'deposit', delta: qty, detail: 'gems deposit · ' + source + ' · ' + uuid });
       results[uuid] = 'credited';
       creditedOwners.add(robloxId);
     } catch (e) {
@@ -2888,7 +2895,7 @@ async function handleUpgraderLose(request, env) {
     const values = await getPetValues(env);
     if (values && values.pets) totals = await upgraderStockTotals(env, values, true);
   } catch (e) {}
-  let removed = 0;
+  let removed = 0, lostVal = 0;
   const local = [];
   for (const item of list) {
     const uid = cleanWalletKey(item && item.uid);
@@ -2898,11 +2905,13 @@ async function handleUpgraderLose(request, env) {
     const del = await env.DB.prepare("DELETE FROM wallet_pets WHERE uid = ? AND roblox_id = ? AND status = 'owned'").bind(uid, robloxId).run();
     if (!walletChanges(del)) continue;
     removed += 1;
+    lostVal += walletInt(row.value);
     await giveawayEndForPet(env, uid);
     try { await walletHoldAsideIfMissing(env, row, totals); } catch (e) {}
   }
   if (removed > 0) {
     await env.DB.prepare('UPDATE wallet_users SET sync_rev = sync_rev + 1 WHERE roblox_id = ?').bind(robloxId).run();
+    await gemLog(env, robloxId, { kind: 'pet_loss', game: 'upgrader', delta: 0, detail: 'pets lost: ' + removed + ' · value ' + lostVal });
   }
   return json({ ok: true, removed: removed, local: local, wallet: await walletLoad(env, robloxId) });
 }
@@ -3028,6 +3037,30 @@ async function ensureGameIdSchema(env) {
   } catch (error) {}
 }
 
+/* ---------- gem log: every game result and every gem change, for the owners ---------- */
+let gemLogReady = false;
+async function ensureGemLogSchema(env) {
+  if (gemLogReady || !env.DB) return;
+  try {
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS gem_logs (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, roblox_id TEXT NOT NULL, username TEXT NOT NULL DEFAULT '', kind TEXT NOT NULL, game TEXT NOT NULL DEFAULT '', delta INTEGER NOT NULL DEFAULT 0, stake INTEGER NOT NULL DEFAULT 0, payout INTEGER NOT NULL DEFAULT 0, balance INTEGER NOT NULL DEFAULT 0, detail TEXT NOT NULL DEFAULT '')").run();
+    await env.DB.prepare('CREATE INDEX IF NOT EXISTS gem_logs_at ON gem_logs(at)').run();
+    await env.DB.prepare('CREATE INDEX IF NOT EXISTS gem_logs_user ON gem_logs(roblox_id, at)').run();
+    gemLogReady = true;
+  } catch (error) {}
+}
+/* One row per event. Never throws: a log failure must not stop a wallet action. */
+async function gemLog(env, robloxId, entry) {
+  if (!env.DB || !robloxId) return;
+  try {
+    await ensureGemLogSchema(env);
+    const e = entry || {};
+    const at = Math.trunc(Number(e.at) || Date.now());
+    await env.DB.prepare('INSERT INTO gem_logs (at, roblox_id, username, kind, game, delta, stake, payout, balance, detail) VALUES (?, ?, ?, ?, ?, ?, ?, ?, COALESCE((SELECT gems FROM wallet_users WHERE roblox_id = ?), 0), ?)')
+      .bind(at, String(robloxId), String(e.username || '').slice(0, 40), String(e.kind || 'change').slice(0, 24), String(e.game || '').slice(0, 24), Math.trunc(Number(e.delta) || 0), Math.max(0, Math.trunc(Number(e.stake) || 0)), Math.max(0, Math.trunc(Number(e.payout) || 0)), String(robloxId), String(e.detail || '').slice(0, 160))
+      .run();
+  } catch (error) {}
+}
+
 async function handleWalletGame(request, env) {
   const robloxId = await walletReadToken(env, request);
   if (!robloxId) return json({ ok: false, error: 'bad_token' }, 401);
@@ -3129,6 +3162,7 @@ async function handleWalletGame(request, env) {
     } catch (e) {}
   }
   await gameCreditsApply(env, robloxId, gc.credit + creditDelta, gc.pet_credit + petDelta, now);
+  await gemLog(env, robloxId, { at: now, username, kind: (payout + petWin > stake + petStake ? 'win' : (payout + petWin < stake + petStake ? 'loss' : 'tie')), game, delta: payout - stake, stake: stake + petStake, payout: payout + petWin, detail: [kind === 'prize' ? 'pet prize' : '', mode === 'pets' || petStake ? 'pet stake ' + petStake : '', petWin ? 'pet win ' + petWin : '', 'match ' + matchId.slice(0, 40)].filter(Boolean).join(' · ') });
   return json({ ok: true, added: split, bank: bankPublic(await bankRow(env)), games_today: await rainGamesToday(env, robloxId), games_needed: RAIN_GAMES_NEED });
 }
 /* ---------- promo codes: shared across all players ---------- */
@@ -3231,6 +3265,7 @@ async function handlePromo(request, env, url) {
         try { await env.DB.prepare('DELETE FROM promo_claims WHERE code = ? AND roblox_id = ?').bind(String(row.code), String(session.id)).run(); } catch (e) {}
         throw err;
       }
+      await gemLog(env, String(session.id), { at: now, username: session.name, kind: 'promo', delta: reward, detail: 'code ' + String(row.code) });
       const u = await env.DB.prepare('SELECT gems, sync_rev FROM wallet_users WHERE roblox_id = ?').bind(String(session.id)).first();
       const gems = walletInt(u && u.gems);
       const state = await promoState(env, session);
@@ -3239,6 +3274,30 @@ async function handlePromo(request, env, url) {
     return json({ ok: false, error: 'bad_action', message: 'Unknown action.' }, 400);
   } catch (error) {
     return json({ ok: false, error: 'promo_unavailable', message: 'Promo codes are not available right now.' }, 503);
+  }
+}
+
+async function handleGemLogs(request, env, url) {
+  try {
+    if (request.method !== 'GET') return json({ ok: false, error: 'method_not_allowed', message: 'Method not allowed.' }, 405);
+    const session = await readSession(env, request);
+    if (!session) return json({ ok: false, error: 'verify_required', message: 'Verify your Roblox account first.' }, 401);
+    const owners = await ownersPayload(env);
+    const isOwner = (owners.owners || []).some((o) => String(o.name).toLowerCase() === String(session.name || '').toLowerCase());
+    if (!isOwner) return json({ ok: false, error: 'owner_only', message: 'Only verified owners can read the gem log.' }, 403);
+    await ensureGemLogSchema(env);
+    const limit = Math.min(200, Math.max(1, walletInt(url.searchParams.get('limit')) || 100));
+    const user = cleanWalletKey(url.searchParams.get('user') || '');
+    const kind = String(url.searchParams.get('kind') || '').toLowerCase().replace(/[^a-z_]/g, '').slice(0, 24);
+    const where = [];
+    const args = [];
+    if (user) { where.push('(lower(username) = lower(?) OR roblox_id = ?)'); args.push(user, user); }
+    if (kind) { where.push('kind = ?'); args.push(kind); }
+    const sql = 'SELECT id, at, roblox_id, username, kind, game, delta, stake, payout, balance, detail FROM gem_logs' + (where.length ? ' WHERE ' + where.join(' AND ') : '') + ' ORDER BY id DESC LIMIT ?';
+    const rows = await env.DB.prepare(sql).bind(...args, limit).all();
+    return json({ ok: true, logs: (rows.results || []).map((r) => ({ id: walletInt(r.id), at: walletInt(r.at), roblox_id: String(r.roblox_id || ''), username: String(r.username || ''), kind: String(r.kind || ''), game: String(r.game || ''), delta: walletInt(r.delta), stake: walletInt(r.stake), payout: walletInt(r.payout), balance: walletInt(r.balance), detail: String(r.detail || '') })) });
+  } catch (e) {
+    return json({ ok: false, error: 'gemlogs_unavailable', message: 'The gem log is not available right now.' }, 503);
   }
 }
 
@@ -3476,6 +3535,7 @@ async function handleWalletSync(request, env) {
     if (wagerDelta > 0) {
       try { await affiliateCreditWager(env, robloxId, wagerDelta, walletInt(user.deposited)); } catch (e) {}
     }
+    if (gems !== rawPrevGems) await gemLog(env, robloxId, { kind: 'sync', delta: gems - rawPrevGems, detail: 'wallet sync from the page' });
   }
   if (creditsDirty) {
     try { await gameCreditsApply(env, robloxId, credits.credit, credits.pet_credit, credits.last_report); } catch (e) {}
@@ -3569,6 +3629,7 @@ async function handleWalletWithdraw(request, env) {
     await env.DB.prepare('UPDATE wallet_users SET gems = gems + ?, sync_rev = sync_rev + 1 WHERE roblox_id = ?').bind(amount, robloxId).run();
     throw e;
   }
+  await gemLog(env, robloxId, { at: now, username: wallet.username, kind: 'withdraw', delta: -amount, detail: 'gem withdrawal ' + id });
   const queue = await walletQueueJoin(env, 'withdraw', robloxId, wallet.username);
   return json({ ok: true, withdrawal: { id, type: 'gems', transport, bot }, wallet: await walletLoad(env, robloxId), queue });
 }
@@ -3779,6 +3840,8 @@ async function handleMarket(request, env, url) {
         return json({ ok: false, error: 'listing_unavailable', message: 'This listing is no longer available.' }, 409);
       }
       await env.DB.prepare('DELETE FROM market_listings WHERE id = ?').bind(id).run();
+      await gemLog(env, robloxId, { kind: 'market_buy', delta: -price, detail: 'bought ' + String(listing.name) + ' from ' + String(listing.seller || '') });
+      await gemLog(env, String(listing.seller_id), { username: String(listing.seller || ''), kind: 'market_sell', delta: price, detail: 'sold ' + String(listing.name) });
       return json({ ok: true, id, name: String(listing.name), total: price, listings: await marketListingsPayload(env), wallet: await walletLoad(env, robloxId) });
     }
     return json({ ok: false, error: 'bad_action', message: 'Unknown Shop action.' }, 400);
@@ -3818,23 +3881,27 @@ async function rainSettleDue(env) {
       if (!list.length) {
         /* Nobody joined: the whole pool goes back to the creator. */
         await env.DB.prepare('UPDATE wallet_users SET gems = gems + ?, sync_rev = sync_rev + 1 WHERE roblox_id = ?').bind(pool, String(rain.creator_id)).run();
+        await gemLog(env, String(rain.creator_id), { at: now, kind: 'rain_refund', delta: pool, detail: 'rain ' + String(rain.id) + ' · nobody joined' });
         continue;
       }
       const share = Math.floor(pool / list.length);
       if (share > 0) {
         for (const e of list) {
           await env.DB.prepare('UPDATE wallet_users SET gems = gems + ?, sync_rev = sync_rev + 1 WHERE roblox_id = ?').bind(share, String(e.roblox_id)).run();
+          await gemLog(env, String(e.roblox_id), { at: now, kind: 'rain_win', delta: share, detail: 'rain ' + String(rain.id) + ' · share of ' + list.length });
           await env.DB.prepare('UPDATE rain_entrants SET paid = ? WHERE rain_id = ? AND roblox_id = ?').bind(share, String(rain.id), String(e.roblox_id)).run();
         }
         const dust = pool - share * list.length;
         if (dust > 0) {
           const first = String(list[0].roblox_id);
           await env.DB.prepare('UPDATE wallet_users SET gems = gems + ?, sync_rev = sync_rev + 1 WHERE roblox_id = ?').bind(dust, first).run();
+          await gemLog(env, first, { at: now, kind: 'rain_win', delta: dust, detail: 'rain ' + String(rain.id) + ' · dust' });
           await env.DB.prepare('UPDATE rain_entrants SET paid = paid + ? WHERE rain_id = ? AND roblox_id = ?').bind(dust, String(rain.id), first).run();
         }
       } else {
         /* Pool too small to split: back to the creator. */
         await env.DB.prepare('UPDATE wallet_users SET gems = gems + ?, sync_rev = sync_rev + 1 WHERE roblox_id = ?').bind(pool, String(rain.creator_id)).run();
+        await gemLog(env, String(rain.creator_id), { at: now, kind: 'rain_refund', delta: pool, detail: 'rain ' + String(rain.id) + ' · pool too small' });
       }
     } catch (e) {}
   }
@@ -3904,6 +3971,7 @@ async function handleRain(request, env, url) {
       const pay = await env.DB.prepare('UPDATE wallet_users SET gems = gems - ?, sync_rev = sync_rev + 1 WHERE roblox_id = ? AND gems >= ?').bind(pool, robloxId, pool).run();
       if (!walletChanges(pay)) return json({ ok: false, error: 'not_enough', message: 'You do not have enough gems.' }, 400);
       const id = 'rn' + now.toString(36) + Math.random().toString(36).slice(2, 6);
+      await gemLog(env, robloxId, { at: now, username: me.username, kind: 'rain_create', delta: -pool, detail: 'rain ' + id });
       await env.DB.prepare('INSERT INTO rains (id, creator_id, creator_name, creator_avatar, pool, msg, ends_at, created_at, settled) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)')
         .bind(id, robloxId, me.username, avatar, pool, rainMsgText(body && body.msg), now + RAIN_MS, now).run();
       const out = await rainPayload(env, robloxId, true);
@@ -3918,6 +3986,7 @@ async function handleRain(request, env, url) {
       const pay = await env.DB.prepare('UPDATE wallet_users SET gems = gems - ?, sync_rev = sync_rev + 1 WHERE roblox_id = ? AND gems >= ?').bind(pool, robloxId, pool).run();
       if (!walletChanges(pay)) return json({ ok: false, error: 'not_enough', message: 'You do not have enough gems.' }, 400);
       await env.DB.prepare('UPDATE rains SET pool = pool + ? WHERE id = ? AND settled = 0').bind(pool, String(active.id)).run();
+      await gemLog(env, robloxId, { at: now, username: me.username, kind: 'rain_add', delta: -pool, detail: 'rain ' + String(active.id) });
       const out = await rainPayload(env, robloxId, true);
       out.message = 'You added ' + pool + ' gems to the rain!';
       return json(out);
@@ -4004,6 +4073,7 @@ async function handleLevelReward(request, env, url) {
       .bind(robloxId, id, now, reward, tier, now - LEVEL_REWARD_DAY_MS).run();
     if (!walletChanges(claim)) return json({ ok: false, error: 'not_ready', message: 'This reward case is not ready yet.', rewards: await levelRewardsMap(env, robloxId) }, 409);
     await env.DB.prepare('UPDATE wallet_users SET gems = gems + ?, sync_rev = sync_rev + 1 WHERE roblox_id = ?').bind(reward, robloxId).run();
+    await gemLog(env, robloxId, { at: now, username: me.username, kind: 'reward_case', delta: reward, detail: 'case ' + id + ' · tier ' + tier });
     return json({ ok: true, case: id, reward: reward, tier: tier, opened_at: now, wallet: await walletLoad(env, robloxId), rewards: await levelRewardsMap(env, robloxId) });
   } catch (e) {
     return json({ ok: false, error: 'reward_unavailable', message: 'Reward cases are not available right now.' }, 503);
@@ -4304,6 +4374,8 @@ async function handleWalletTip(request, env) {
     await env.DB.prepare('UPDATE wallet_users SET gems = gems + ?, deposit_left = deposit_left + ?, sync_rev = sync_rev + 1 WHERE roblox_id = ?').bind(amount, movedBacking, robloxId).run();
     return json({ ok: false, error: 'no_player', message: 'The player could not receive the tip.' }, 404);
   }
+  await gemLog(env, robloxId, { username: sender.username, kind: 'tip_out', delta: -amount, detail: 'to ' + String(target.username) });
+  await gemLog(env, String(target.roblox_id), { username: String(target.username || ''), kind: 'tip_in', delta: amount, detail: 'from ' + String(sender.username || '') });
   const after = await env.DB.prepare('SELECT gems, sync_rev FROM wallet_users WHERE roblox_id = ?').bind(robloxId).first();
   return json({ ok: true, to: String(target.username), amount: amount, gems: walletInt(after && after.gems), rev: walletInt(after && after.sync_rev) });
 }
@@ -4641,6 +4713,7 @@ async function handleAffiliates(request, env, url) {
           await ensureWalletSchema(env);
           await walletEnsureUser(env, String(session.id), session.name);
           await env.DB.prepare('UPDATE wallet_users SET gems = gems + ?, sync_rev = sync_rev + 1 WHERE roblox_id = ?').bind(ready, String(session.id)).run();
+          await gemLog(env, String(session.id), { at: now, username: session.name, kind: 'affiliate', delta: ready, detail: 'creator code ' + String(own.code) });
           const u = await env.DB.prepare('SELECT gems, sync_rev FROM wallet_users WHERE roblox_id = ?').bind(String(session.id)).first();
           gems = walletInt(u && u.gems);
           rev = walletInt(u && u.sync_rev);
@@ -4903,6 +4976,7 @@ export default {
     if (url.pathname === '/api/avatar') return await handleAvatar(request, env, url);
     if (url.pathname === '/api/profile') return await handleProfile(request, env, url);
     if (url.pathname === '/api/promo') return await handlePromo(request, env, url);
+    if (url.pathname === '/api/gemlogs') return await handleGemLogs(request, env, url);
     if (url.pathname === '/api/bank') return await handleBank(request, env, url);
     if (url.pathname === '/api/market') return await handleMarket(request, env, url);
     const walletResponse = await handleWalletRoute(request, env, url);
