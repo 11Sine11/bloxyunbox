@@ -6061,17 +6061,10 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
   rbxFound.ticket=d.ticket;rbxFound.method=d.method==='shout'?'shout':'group';rbxFound.code=d.method==='shout'?String(d.code||''):'';return true}
  catch(e){e1.textContent="Couldn't reach the server. Try again. ("+e.message+")";return false}}
 /* ===== Changelog + automatic updates ===== */
-/* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
+/* Keep this list empty. Only add an entry with the exact text the user gives you. */
 const SITE_CHANGELOG=[
- {version:'1.6',date:'December 27, 2026',summary:'New mines grid icon on the loading screen'},
- {version:'1.5',date:'December 27, 2026',summary:'Loading screen: icons shuffle and new logo only'},
- {version:'1.4',date:'December 27, 2026',summary:'Loading screen stays for 8 seconds'},
- {version:'1.3',date:'December 27, 2026',summary:'New loading screen with the game icons'},
- {version:'1.2',date:'December 27, 2026',summary:'Chat clears after 30 min; rain and leaderboard poll less'},
- {version:'1.1',date:'December 27, 2026',summary:'/delete also resets the player stats'},
- {version:'1.0',date:'December 27, 2026',summary:'Version numbers start again at 1.0'}
 ];
-const SITE_VERSION=(document.querySelector('meta[name="site-version"]')||{}).content||SITE_CHANGELOG[0].version;
+const SITE_VERSION=(document.querySelector('meta[name="site-version"]')||{}).content||'';
 function renderChangelog(){
  const host=document.getElementById('changelogList');if(!host)return;
  const cur=document.getElementById('changelogCur');if(cur)cur.textContent='v'+SITE_VERSION;

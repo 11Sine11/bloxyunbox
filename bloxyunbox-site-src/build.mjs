@@ -42,8 +42,7 @@ const changelogVersions = changelogEntries.map(v => (v && typeof v.version === '
 if (metaCount !== 1 || !htmlVersion) problems.push(`page meta site-version must exist once (found ${metaCount})`);
 if (!workerVersion) problems.push('worker SITE_VERSION is missing');
 if (htmlVersion && workerVersion && htmlVersion !== workerVersion) problems.push(`page meta is "${htmlVersion}" but worker SITE_VERSION is "${workerVersion}"`);
-if (!changelogVersions.length) problems.push('SITE_CHANGELOG entries could not be read from bloxyunbox.html');
-if (htmlVersion && changelogVersions[0] !== htmlVersion) problems.push(`newest SITE_CHANGELOG version is "${changelogVersions[0] || 'missing'}" but page/worker version is "${htmlVersion}"`);
+if (htmlVersion && changelogVersions.length && changelogVersions[0] !== htmlVersion) problems.push(`newest SITE_CHANGELOG version is "${changelogVersions[0] || 'missing'}" but page/worker version is "${htmlVersion}"`);
 if (htmlVersion && !html.includes(`id="changelogCur">v${htmlVersion}<`)) problems.push(`static changelog badge must show v${htmlVersion}`);
 changelogEntries.forEach((entry, i) => {
   const label = entry && entry.version ? `changelog ${entry.version}` : `SITE_CHANGELOG entry #${i + 1}`;
@@ -89,4 +88,4 @@ const outDir = join(dir, 'assets');
 mkdirSync(outDir, { recursive: true });
 const out = join(outDir, 'index.html');
 writeFileSync(out, html);
-console.log(`Prepared ${out} (v${htmlVersion}, changelog: ${changelogVersions.map(v => 'v' + v).join(', ')}, ${statSync(out).size} bytes)`);
+console.log(`Prepared ${out} (v${htmlVersion}, changelog: ${changelogVersions.map(v => 'v' + v).join(', ') || 'empty'}, ${statSync(out).size} bytes)`);

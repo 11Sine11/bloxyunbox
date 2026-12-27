@@ -27,9 +27,9 @@ This repo is the live site. The live site runs on Freebuff Sites: commit the cha
 node bloxyunbox-site-src/build.mjs
 ```
 
-The build fails if the page meta version, the `SITE_CHANGELOG` top entry, the changelog badge and `SITE_VERSION` in `worker.js` do not match.
+The build fails if the page meta version, the changelog badge and `SITE_VERSION` in `worker.js` do not match. When the changelog has entries, the top entry must match too.
 
-Versions start at `1.0` and go up by `0.1` for each update (`1.0`, `1.1`, `1.2`, ...). Wipe old changelog entries when you reset the list.
+Versions start at `1.0` and go up by `0.1` for each update (`1.0`, `1.1`, `1.2`, ...). Do not add changelog entries by yourself. Only add the text the user gives you.
 
 ## Run and deploy
 
