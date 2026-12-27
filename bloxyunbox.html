@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="1.2"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="1.3"><title>BloxyTurn │ PS99 Wagering</title>
 <script>
 /* ===== v3.50 SiteBus: every background poll shares one request =============
    Chat, live rooms, the pin, owners, testers, the shop, giveaways, the
@@ -2001,7 +2001,60 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
 .wlt-b .ic{width:13px;height:13px}
 .wlt-x{width:31px;height:31px}
 }
-</style><style>.rbx-head-btn{background:linear-gradient(100deg,#ff5258,#d91c2e);color:#fff;border:1px solid #ff8a8e;border-radius:999px;padding:9px 16px;font-weight:900;font-size:12px;cursor:pointer;white-space:nowrap;box-shadow:0 3px 0 #7c0f1c}.rbx-head-btn:hover{filter:brightness(1.08)}</style></head><body class="xmas v3">
+</style><style>.rbx-head-btn{background:linear-gradient(100deg,#ff5258,#d91c2e);color:#fff;border:1px solid #ff8a8e;border-radius:999px;padding:9px 16px;font-weight:900;font-size:12px;cursor:pointer;white-space:nowrap;box-shadow:0 3px 0 #7c0f1c}.rbx-head-btn:hover{filter:brightness(1.08)}
+/* ===== v1.3 loading screen ===== */
+.sl-overlay{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;padding:24px;background:radial-gradient(950px 560px at 50% 38%,#143c2c 0%,#0b261c 46%,#061611 100%);opacity:1;visibility:visible;transition:opacity .6s ease,visibility .6s ease}
+.sl-overlay.sl-out{opacity:0;visibility:hidden;pointer-events:none}
+.sl-box{display:flex;flex-direction:column;align-items:center;transform:translateY(-4vh);animation:slFadeIn .7s ease both}
+.sl-logo{position:relative;display:inline-flex;align-items:center;font-family:var(--hf);font-weight:400;font-size:clamp(40px,7.4vw,66px);line-height:1;letter-spacing:.2px;white-space:nowrap}
+.sl-logo .bt-word{gap:.16em;font-size:inherit}
+.sl-icons{position:relative;width:86px;height:86px;margin-top:26px;display:grid;place-items:center}
+.sl-icons:before{content:"";position:absolute;width:108px;height:108px;border-radius:50%;background:radial-gradient(circle,rgba(255,209,102,.17) 0%,rgba(255,209,102,0) 70%)}
+.sl-ico{position:absolute;width:62px;height:62px;opacity:0;transform:scale(.55) rotate(-14deg);animation:slCycle 6s cubic-bezier(.4,0,.2,1) infinite;will-change:transform,opacity}
+.sl-ico:nth-child(1){animation-delay:0s}
+.sl-ico:nth-child(2){animation-delay:1s}
+.sl-ico:nth-child(3){animation-delay:2s}
+.sl-ico:nth-child(4){animation-delay:3s}
+.sl-ico:nth-child(5){animation-delay:4s}
+.sl-ico:nth-child(6){animation-delay:5s}
+@keyframes slCycle{0%{opacity:0;transform:scale(.55) rotate(-14deg)}2.5%{opacity:1;transform:scale(1) rotate(0deg)}14%{opacity:1;transform:scale(1) rotate(0deg)}17.5%{opacity:0;transform:scale(.55) rotate(14deg)}100%{opacity:0;transform:scale(.55) rotate(14deg)}}
+.sl-text{margin-top:18px;font-family:var(--hf);font-size:15px;letter-spacing:.6px;color:#fff6e5;opacity:.85;animation:slPulse 1.6s ease-in-out infinite}
+@keyframes slPulse{0%,100%{opacity:.5}50%{opacity:.95}}
+@keyframes slFadeIn{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.sl-box,.sl-text{animation:none}.sl-ico{animation:none}.sl-ico:nth-child(1){opacity:1;transform:none}}
+</style></head><body class="xmas v3">
+<div id="siteLoad" class="sl-overlay" role="status" aria-live="polite" aria-label="Loading BloxyTurn">
+  <div class="sl-box">
+    <span class="logo bt-logo sl-logo" aria-hidden="true"><span class="bt-word"><span class="bt-name"><span class="bt-a">Bloxy</span><span class="bt-b">Turn</span></span><svg class="bt-hat" viewBox="0 0 64 48"><path d="M8 34C8 18 19 6 33 6c9 0 17 5 23 15l-6 6c-6-10-15-12-23-6-6 4-11 9-15 13z" fill="#d9243a" stroke="#7c0f1c" stroke-width="1.6" stroke-linejoin="round"/><rect x="2" y="32" width="48" height="11" rx="5.5" fill="#fff6e5" stroke="#c9b89a" stroke-width="1.2"/><circle cx="56" cy="24" r="6.6" fill="#fff6e5" stroke="#c9b89a" stroke-width="1.2"/></svg><svg class="bt-holly" viewBox="0 0 64 44"><path d="M40 30C32 26 26 16 28 4c8 5 14 14 15 24z" fill="#2f9e6a" stroke="#145233" stroke-width="1.6" stroke-linejoin="round"/><path d="M40 30C28 30 14 26 4 16c12-2 26 2 36 10z" fill="#37ad76" stroke="#145233" stroke-width="1.6" stroke-linejoin="round"/><path d="M42 30c6-8 14-12 20-10-3 8-11 13-20 13z" fill="#2f9e6a" stroke="#145233" stroke-width="1.6" stroke-linejoin="round"/><circle cx="40" cy="28" r="6" fill="#d9243a" stroke="#7c0f1c" stroke-width="1.4"/><circle cx="48" cy="33" r="5.4" fill="#c8202f" stroke="#7c0f1c" stroke-width="1.4"/><circle cx="38" cy="37" r="5" fill="#e03548" stroke="#7c0f1c" stroke-width="1.4"/><circle cx="38.4" cy="26" r="1.6" fill="#ffd9d9"/><circle cx="46.4" cy="31.4" r="1.4" fill="#ffd9d9"/></svg><svg class="bt-flake f1" viewBox="0 0 24 24"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7" stroke="#dff3ff" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg><svg class="bt-flake f2" viewBox="0 0 24 24"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7" stroke="#dff3ff" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg></span></span>
+    <div class="sl-icons" aria-hidden="true">
+      <svg class="sl-ico"><use href="#i-colordice"/></svg>
+      <svg class="sl-ico"><use href="#i-upgrade"/></svg>
+      <svg class="sl-ico"><use href="#i-mines"/></svg>
+      <svg class="sl-ico"><use href="#i-cards"/></svg>
+      <svg class="sl-ico"><use href="#i-coin"/></svg>
+      <svg class="sl-ico"><use href="#i-chest"/></svg>
+    </div>
+    <div class="sl-text">Loading</div>
+  </div>
+</div>
+<script>
+(function(){try{
+ var el=document.getElementById('siteLoad');if(!el)return;
+ var start=Date.now(),minShow=800,done=false;
+ function hide(){
+  if(done)return;done=true;
+  setTimeout(function(){
+   el.classList.add('sl-out');
+   setTimeout(function(){try{if(el.parentNode)el.parentNode.removeChild(el)}catch(e){el.style.display='none'}},700);
+  },Math.max(0,minShow-(Date.now()-start)));
+ }
+ if(document.readyState==='complete'||document.readyState==='interactive')hide();
+ else document.addEventListener('DOMContentLoaded',hide);
+ window.addEventListener('load',hide);
+ setTimeout(hide,4000);
+}catch(e){}})();
+</script>
+
 <script>(function(){try{['bloxyAltBanLocalV1','bloxyAltIpV1','bloxyAltIpLogV1','bloxyAltVisitorV1'].forEach(function(k){localStorage.removeItem(k)})}catch(e){}})();</script>
 <script>
 (function(){var open=true;try{var s=localStorage.getItem('bloxyChatOpenV1');open=s===null?window.innerWidth>1100:s==='1'}catch(e){open=window.innerWidth>1100}document.body.classList.add(open?'chat-open':'chat-closed')})();
@@ -2827,7 +2880,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v1.2</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v1.3</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -6004,6 +6057,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+ {version:'1.3',date:'December 27, 2026',summary:'New loading screen with the game icons'},
  {version:'1.2',date:'December 27, 2026',summary:'Chat clears after 30 min; rain and leaderboard poll less'},
  {version:'1.1',date:'December 27, 2026',summary:'/delete also resets the player stats'},
  {version:'1.0',date:'December 27, 2026',summary:'Version numbers start again at 1.0'}
