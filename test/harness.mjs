@@ -944,14 +944,28 @@ check('buying a removed listing is refused', r.status === 404 && r.json.error ==
 
 const DEL = await mkWallet('7007301', 'DeleteTarget');
 r = await call('/api/bot/deposit', { method: 'POST', headers: BOT, body: { deposits: [{ uuid: 'del-gems-1', roblox_id: '7007301', username: 'DeleteTarget', qty: 9000000, source: 'trade' }] } });
+await call('/api/wallet/sync', { method: 'POST', headers: DEL.auth, body: { gems: 9000000, wagered: 4000000, pets: [] } });
+r = await call('/api/wallet/game', { method: 'POST', headers: DEL.auth, body: { game: 'mines', stake: 1000000, payout: 2000000 } });
+r = await call('/api/wallet/game', { method: 'POST', headers: DEL.auth, body: { game: 'mines', stake: 1000000, payout: 0 } });
+r = await call('/api/leaderboard', { method: 'POST', headers: DEL.session, body: { amount: 123456, month: '2099-02', lv: 2 } });
+r = await call('/api/profile?name=DeleteTarget');
+check('delete target has stats before the command', r.status === 200 && r.json.found === true && r.json.profile.played === 2 && r.json.profile.wins === 1 && r.json.profile.losses === 1 && r.json.profile.total_won === 2000000 && r.json.profile.best === 2000000 && r.json.profile.wagered === 4000000, r.json);
 r = await call('/api/chat', { method: 'POST', headers: TEST_SESSION, body: { text: '/delete @DeleteTarget', name: 'Tester' } });
 check('non-owner cannot use /delete', r.status === 403 && r.json.error === 'owner_only', r.json);
 r = await call('/api/wallet', { headers: DEL.auth });
 check('delete target wallet has gems before the command', r.json.wallet.gems === 9000000, r.json.wallet && r.json.wallet.gems);
 r = await call('/api/chat', { method: 'POST', headers: OWNER_SESSION, body: { text: '/delete @DeleteTarget', name: 'Pizzabot_123' } });
-check('owner /delete clears all gems from the mentioned user', r.status === 200 && r.json.ok === true && r.json.command === 'delete' && r.json.target === 'DeleteTarget' && r.json.cleared === 9000000, r.json);
+check('owner /delete clears all gems from the mentioned user', r.status === 200 && r.json.ok === true && r.json.command === 'delete' && r.json.target === 'DeleteTarget' && r.json.cleared === 9000000 && r.json.stats === true, r.json);
 r = await call('/api/wallet', { headers: DEL.auth });
-check('the deleted user wallet now has 0 gems', r.json.wallet.gems === 0, r.json.wallet && r.json.wallet.gems);
+check('the deleted user wallet now has 0 gems, wagered, deposited and games today', r.json.wallet.gems === 0 && r.json.wallet.wagered === 0 && r.json.wallet.deposited === 0 && r.json.wallet.games_today === 0, r.json.wallet && { gems: r.json.wallet.gems, wagered: r.json.wallet.wagered, deposited: r.json.wallet.deposited, today: r.json.wallet.games_today });
+r = await call('/api/profile?name=DeleteTarget');
+check('owner /delete resets the player stats to zero', r.status === 200 && r.json.found === true && r.json.profile.played === 0 && r.json.profile.wins === 0 && r.json.profile.losses === 0 && r.json.profile.total_won === 0 && r.json.profile.best === 0 && r.json.profile.wagered === 0, r.json);
+r = await call('/api/leaderboard?month=2099-02');
+check('owner /delete clears the player leaderboard total', r.status === 200 && !((r.json.rows || []).some((x) => /DeleteTarget/i.test(x.name))), r.json.rows);
+r = await call('/api/wallet/sync', { method: 'POST', headers: DEL.auth, body: { gems: 0, wagered: 4000000, pets: [] } });
+check('old local wagered cannot come back after /delete', r.status === 200 && r.json.ok === true && r.json.wallet.wagered === 0 && r.json.wallet.wager_reset === 1, r.json);
+r = await call('/api/wallet/sync', { method: 'POST', headers: DEL.auth, body: { gems: 0, wagered: 0, pets: [] } });
+check('the wager reset flag clears when the page accepts the reset', r.status === 200 && r.json.ok === true && r.json.wallet.wager_reset === 0, r.json.wallet);
 await call('/api/bot/deposit', { method: 'POST', headers: BOT, body: { deposits: [
   { uuid: 'del-gems-2', roblox_id: '7007301', username: 'DeleteTarget', qty: 2000000, source: 'trade' },
   { uuid: 'del-pet-1', roblox_id: '7007301', username: 'DeleteTarget', pet: 'Huge Bandana Shiba', pt: 0, sh: false, source: 'trade' },
@@ -959,7 +973,7 @@ await call('/api/bot/deposit', { method: 'POST', headers: BOT, body: { deposits:
 r = await call('/api/market', { method: 'POST', headers: DEL.auth, body: { action: 'list', pet_uid: 'dep-del-pet-1', name: 'Huge Bandana Shiba', value: 1000000, asset: '555' } });
 check('remove target has a listed pet before /remove', r.status === 200 && r.json.ok === true && r.json.listing && r.json.listing.seller === 'DeleteTarget' && (r.json.listings || []).some((x) => x && x.seller === 'DeleteTarget'), r.json);
 r = await call('/api/chat', { method: 'POST', headers: OWNER_SESSION, body: { text: '/remove @DeleteTarget', name: 'Pizzabot_123' } });
-check('owner /remove works like /delete and clears pets', r.status === 200 && r.json.ok === true && r.json.command === 'delete' && r.json.target === 'DeleteTarget' && r.json.cleared === 2000000 && r.json.pets === 1 && /gems and pets/.test(r.json.message || ''), r.json);
+check('owner /remove works like /delete and clears pets', r.status === 200 && r.json.ok === true && r.json.command === 'delete' && r.json.target === 'DeleteTarget' && r.json.cleared === 2000000 && r.json.pets === 1 && r.json.stats === true && /gems, pets and stats/.test(r.json.message || ''), r.json);
 r = await call('/api/wallet', { headers: DEL.auth });
 check('the removed user wallet now has 0 gems and no pets', r.json.wallet.gems === 0 && ((r.json.wallet && r.json.wallet.pets) || []).length === 0, r.json.wallet);
 r = await call('/api/market');
