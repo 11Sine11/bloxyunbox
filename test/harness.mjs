@@ -128,6 +128,14 @@ check('version route still works', r.json.ok === true && /^\d+\.\d+$/.test(r.jso
 
 r = await call('/api/chat');
 check('chat route still answers (or 503 without schema)', r.status === 200 || r.status === 503, r.json);
+db.prepare("INSERT INTO chat_messages (author, name, lv, avatar, text, created_at) VALUES ('r:7007398', 'OldChatter', 1, '', 'old chat message', ?)").run(Date.now() - 31 * 60 * 1000);
+db.prepare("INSERT INTO chat_messages (author, name, lv, avatar, text, created_at) VALUES ('r:7007398', 'OldChatter', 1, '', 'fresh chat message', ?)").run(Date.now() - 5 * 60 * 1000);
+r = await call('/api/chat');
+check('chat hides messages older than 30 minutes and keeps newer ones', r.status === 200 && r.json.ok === true && (r.json.messages || []).some((m) => m.text === 'fresh chat message') && !(r.json.messages || []).some((m) => m.text === 'old chat message'), (r.json.messages || []).map((m) => m.text));
+const CHAT_CLEAN_SESSION = { Authorization: 'Bearer ' + sessionToken('7007397', 'ChatCleaner') };
+r = await call('/api/chat', { method: 'POST', headers: CHAT_CLEAN_SESSION, body: { text: 'chat cleanup trigger', name: 'ChatCleaner' } });
+const oldChatLeft = db.prepare("SELECT COUNT(*) AS n FROM chat_messages WHERE text = 'old chat message'").get();
+check('old chat rows are deleted from the database', oldChatLeft.n === 0, oldChatLeft);
 
 // ── wallet not configured fallback ────────────────────────────────────────
 const bare = { DB, ASSETS: env.ASSETS };
@@ -1256,6 +1264,8 @@ r = await call('/api/wallet/levelreward', { method: 'POST', headers: DUPE_AUTH, 
 check('reward case is rolled and paid by the server once a day', r.status === 200 && r.json.ok === true && r.json.reward >= 10000000 && r.json.wallet && r.json.wallet.gems === w0.gems + r.json.reward && r.json.rewards && r.json.rewards.bronze > 0, { ok: r.json.ok, err: r.json.error, reward: r.json.reward, gems: r.json.wallet && r.json.wallet.gems, start: w0.gems });
 r = await call('/api/wallet/levelreward', { method: 'POST', headers: DUPE_AUTH, body: { case: 'bronze' } });
 check('reward case cannot be opened twice the same day', r.status === 400 && r.json.error === 'not_ready', r.json);
+r = await call('/api/poll?parts=rain');
+check('shared poll batch carries the rain part', r.status === 200 && r.json.ok === true && r.json.results && r.json.results.rain && r.json.results.rain.status === 200 && r.json.results.rain.body && r.json.results.rain.body.ok === true, r.json);
 
 console.log(failures ? `\n${failures} FAILED` : '\nall checks passed');
 process.exit(failures ? 1 : 0);

@@ -137,6 +137,15 @@ const after = calls.map(c => c.url);
 check('failed batch falls back to the real endpoint', after.length === 2 && after[0].indexOf('/api/poll') === 0 && after[1] === '/api/market', after);
 check('fallback hands back the real answer', fb.status === 500, fb.status);
 
+// 6b. rain polls go through the shared batch with the wallet token, and are not held in the slow cache
+calls.length = 0;
+reply = (url) => String(url).indexOf('/api/poll') === 0
+  ? { status: 200, body: { ok: true, now: 13, results: { rain: { status: 200, body: { ok: true, rain: null } } } } }
+  : { status: 200, body: { ok: true } };
+const rainRes = await sandbox.window.fetch('/api/rain', { headers: { Authorization: 'Bearer abc' }, cache: 'no-store' });
+check('rain poll goes through the shared batch', calls.length === 1 && /parts=rain/.test(calls[0].url) && calls[0].init.headers.Authorization === 'Bearer abc', calls.map(c => ({ url: c.url, auth: c.init.headers && c.init.headers.Authorization })));
+check('rain answer comes back from the batch', (await rainRes.json()).rain === null, await rainRes.json());
+
 // 7. a rate limited batch (1027) rejects instead of hammering the Worker
 calls.length = 0;
 reply = () => ({ status: 429, body: {} });

@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="1.1"><title>BloxyTurn │ PS99 Wagering</title>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="site-version" content="1.2"><title>BloxyTurn │ PS99 Wagering</title>
 <script>
 /* ===== v3.50 SiteBus: every background poll shares one request =============
    Chat, live rooms, the pin, owners, testers, the shop, giveaways, the
@@ -19,7 +19,7 @@
     '/api/owners': 'owners', '/api/testers': 'testers', '/api/market': 'market',
     '/api/giveaways': 'giveaways', '/api/leaderboard': 'leaderboard',
     '/api/version': 'version', '/api/online': 'online', '/api/bots': 'bots',
-    '/api/affiliates': 'affiliates'
+    '/api/affiliates': 'affiliates', '/api/rain': 'rain'
   };
   var PASS = { chat: ['after', 'since'], live: ['since'], leaderboard: ['month'] };
   var SLOW_TTL = 25000;      /* pin, owners, shop, giveaways, bots, version */
@@ -68,7 +68,7 @@
   function poll(url, init) {
     var part = partOf(url), key = part + '|' + queryOf(url), now = Date.now();
     var hit = cache[key];
-    var ttl = (part === 'chat' || part === 'live') ? 0 : SLOW_TTL;
+    var ttl = (part === 'chat' || part === 'live' || part === 'rain') ? 0 : SLOW_TTL;
     var wait = Math.max(0, currentGap() - (now - lastBatchAt));
     if (hit && now - hit.at < Math.max(ttl, currentGap())) return Promise.resolve(makeRes(hit.body, hit.status));
     if (now < deadUntil) return nativeFetch(url, init);            /* resting: straight through */
@@ -2827,7 +2827,7 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
     <button class="ext-x" onclick="closeChangelog()" aria-label="Close changelog">✕</button>
     <div class="changelog-scroll">
       <div class="cl-eyebrow">SITE UPDATES</div>
-      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v1.1</span></h2>
+      <h2 id="changelogTitle">Changelog <span class="cl-cur" id="changelogCur">v1.2</span></h2>
       <p class="muted" style="font-size:13px;margin:0 0 14px">Short notes about what changed in BloxyTurn.</p>
       <div id="changelogList" class="cl-list"></div>
     </div>
@@ -3068,6 +3068,7 @@ document.addEventListener('click',closeDD);
 /* ---- chat ---- */
 let chatReplyTo=null,chatMentionState={open:false,items:[],idx:0,start:-1,end:-1},chatMidSeq=0;
 let chatCursor=0,chatPollBusy=false,chatSendBusy=false,chatRemoteUp=false,chatTimeoutUntil=0,chatTimeoutTick=null,chatStarted=false,chatHistLoaded=false,chatPollFails=0,chatPollTimer=null,chatPollAt=0,chatViewerTag='';
+let chatPruneTimer=null;const CHAT_OLD_MS=30*60*1000;
 function chatIsNarrow(){return window.matchMedia('(max-width:1100px)').matches}
 function chatSetOpen(open,quiet){
  open=!!open;const narrow=chatIsNarrow(),p=document.getElementById('chatPanel');if(open)chatTab('chat');
@@ -3145,14 +3146,14 @@ function chatBuildMessage(o){
  return {m:m,av:av,avw:avw,body:body,hd:hd};
 }
 function chatMessageNode(o,text){const parts=chatBuildMessage(o);const tx=document.createElement('div');tx.className='mt';tx.innerHTML=chatFormatText(text);parts.body.append(tx);parts.m.append(parts.avw,parts.body,chatReplyBtn(o.name));return parts.m}
-function addMsg(name,lv,text,time,you,user,reply){const m=chatMessageNode({name:name,lv:lv,time:time,you:you,avatar:user&&user.avatar,reply:reply},text);const box=document.getElementById('msgs');box.append(m);box.scrollTop=box.scrollHeight;return m}
+function addMsg(name,lv,text,time,you,user,reply){const m=chatMessageNode({name:name,lv:lv,time:time,you:you,avatar:user&&user.avatar,reply:reply},text);m.dataset.ts=String(Date.now());const box=document.getElementById('msgs');box.append(m);chatPruneOld();box.scrollTop=box.scrollHeight;return m}
 function chatRenderReplyBar(){const bar=document.getElementById('chatReplyBar'),n=document.getElementById('chatReplyName'),t=document.getElementById('chatReplyText');if(!bar)return;const on=!!chatReplyTo;bar.classList.toggle('hidden',!on);if(on){if(n)n.textContent=chatReplyTo.name;if(t)t.textContent=chatReplyTo.text}}
 function chatStartReply(mid){const box=document.getElementById('msgs');if(!box)return;const m=[...box.querySelectorAll('.msg')].find(x=>x.dataset.mid===String(mid||''));if(!m)return;if(!m.dataset.mid)m.dataset.mid=chatNextMid();const name=chatNormName(m.dataset.name||'Player')||'Player';const mt=m.querySelector('.mt');const text=chatSnippet(m.dataset.replyText||(mt?mt.textContent:'')||'Message');chatReplyTo={id:m.dataset.mid,name:name,text:text};chatRenderReplyBar();chatMentionClose();const i=document.getElementById('chatText');if(i){i.focus();const p=i.value.length;try{i.setSelectionRange(p,p)}catch(e){}}}
 function chatCancelReply(){chatReplyTo=null;chatRenderReplyBar();const i=document.getElementById('chatText');if(i)try{i.focus()}catch(e){}}
 function chatJumpToReply(mid){const box=document.getElementById('msgs');if(!box||!mid)return;const m=[...box.querySelectorAll('.msg')].find(x=>x.dataset.mid===String(mid));if(!m)return;try{m.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}m.classList.remove('is-reply-target');void m.offsetWidth;m.classList.add('is-reply-target');setTimeout(()=>m.classList.remove('is-reply-target'),1300)}
 function chatIsMine(m){if(!m)return false;if(m.tag&&chatViewerTag&&String(m.tag)===String(chatViewerTag))return true;const u=rbxGet(),un=u&&u.name?String(u.name).trim().toLowerCase():'';return !!un&&un!=='guest'&&String(m.name||'').trim().toLowerCase()===un}
-function chatAppendServerMessage(m){if(!m||m.id==null)return null;const box=document.getElementById('msgs');if(!box)return null;const mid=String(m.id);if([...box.querySelectorAll('.msg')].some(x=>x.dataset.mid===mid))return null;const node=chatMessageNode({name:m.name,lv:m.lv,time:chatClock(m.ts),you:chatIsMine(m),avatar:m.avatar,reply:m.reply||null,mid:mid},m.text||'');box.append(node);return node}
-function chatRenderBatch(list,forceScroll){const box=document.getElementById('msgs');if(!box||!Array.isArray(list)||!list.length)return 0;const near=!!forceScroll||!box.children.length||(box.scrollHeight-box.scrollTop-box.clientHeight<80);let added=0,mine=false;list.forEach(m=>{const id=Number(m&&m.id);if(Number.isFinite(id)&&id>chatCursor)chatCursor=id;const node=chatAppendServerMessage(m);if(node){added++;if(node.classList.contains('you'))mine=true}});if(added&&(near||mine))box.scrollTop=box.scrollHeight;return added}
+function chatAppendServerMessage(m){if(!m||m.id==null)return null;const box=document.getElementById('msgs');if(!box)return null;const mid=String(m.id);if([...box.querySelectorAll('.msg')].some(x=>x.dataset.mid===mid))return null;const node=chatMessageNode({name:m.name,lv:m.lv,time:chatClock(m.ts),you:chatIsMine(m),avatar:m.avatar,reply:m.reply||null,mid:mid},m.text||'');node.dataset.ts=String(Math.max(0,Math.floor(+m.ts||0)));box.append(node);return node}
+function chatRenderBatch(list,forceScroll){const box=document.getElementById('msgs');if(!box||!Array.isArray(list)||!list.length)return 0;const near=!!forceScroll||!box.children.length||(box.scrollHeight-box.scrollTop-box.clientHeight<80);let added=0,mine=false;list.forEach(m=>{const id=Number(m&&m.id);if(Number.isFinite(id)&&id>chatCursor)chatCursor=id;const node=chatAppendServerMessage(m);if(node){added++;if(node.classList.contains('you'))mine=true}});if(added&&(near||mine))box.scrollTop=box.scrollHeight;chatPruneOld();return added}
 function chatFetch(url,opts,ms){
  return new Promise(function(resolve,reject){
   const ctl=typeof AbortController==='function'?new AbortController():null;
@@ -3193,6 +3194,11 @@ async function chatPoll(initial){
  }catch(e){chatRemoteUp=false;chatPollFails++;chatNetShow(chatPollFails>=2);return false}finally{chatPollBusy=false}
 }
 function chatKick(){if(chatStarted&&Date.now()-(chatPollAt||0)>1500)chatPoll(false)}
+function chatPruneOld(){
+ const box=document.getElementById('msgs');if(!box)return;
+ const cut=Date.now()-CHAT_OLD_MS;
+ box.querySelectorAll('.msg[data-ts]').forEach(function(n){const ts=+n.dataset.ts||0;if(ts>0&&ts<cut)n.remove()});
+}
 function chatStart(){
  if(chatStarted)return;chatStarted=true;
  chatPoll(true);
@@ -3200,6 +3206,7 @@ function chatStart(){
   if(document.hidden&&Date.now()-chatPollAt<12000)return;
   chatPoll(false);
  },2500);
+ if(!chatPruneTimer)chatPruneTimer=setInterval(function(){if(!document.hidden)chatPruneOld()},15000);
  document.addEventListener('visibilitychange',function(){if(!document.hidden)chatKick()});
  window.addEventListener('online',function(){chatKick()});
  window.addEventListener('focus',function(){chatKick()});
@@ -3515,7 +3522,7 @@ function rainPost(body){
 }
 function rainSync(force){
  if(rainSyncBusy)return Promise.resolve(false);
- const now=Date.now();if(!force&&now-rainSyncAt<4000)return Promise.resolve(false);
+ const now=Date.now();if(!force&&now-rainSyncAt<(rainState?4000:20000))return Promise.resolve(false);
  rainSyncBusy=true;rainSyncAt=now;
  const headers={'Accept':'application/json'};
  if(typeof walletToken==='string'&&walletToken)headers['Authorization']='Bearer '+walletToken;
@@ -5997,6 +6004,7 @@ async function rbxTicket(id){const e1=document.getElementById('rbxErr1');
 /* ===== Changelog + automatic updates ===== */
 /* One short summary per version. Examples: "Improved chat" or 'Added "Mines"'. */
 const SITE_CHANGELOG=[
+ {version:'1.2',date:'December 27, 2026',summary:'Chat clears after 30 min; rain and leaderboard poll less'},
  {version:'1.1',date:'December 27, 2026',summary:'/delete also resets the player stats'},
  {version:'1.0',date:'December 27, 2026',summary:'Version numbers start again at 1.0'}
 ];
@@ -7756,7 +7764,7 @@ function cdExitJoinedRoom(){
 }
 
 /* ===== Leaderboard: current month, live refresh every 30 seconds, top 3 prizes on reset ===== */
-const LB_KEY='bloxyLeaderboardV1',LB_SEED_KEY='bloxyLeaderboardSeededV1',LB_REFRESH_MS=30000,LB_PERIOD_KEY='bloxyLeaderboardPeriodV1';
+const LB_KEY='bloxyLeaderboardV1',LB_SEED_KEY='bloxyLeaderboardSeededV1',LB_REFRESH_MS=300000,LB_PERIOD_KEY='bloxyLeaderboardPeriodV1';
 const LB_PRIZES=[0,0,0];
 let lbNextRefresh=Date.now()+LB_REFRESH_MS,lbSeenMonth=lbMonthKey(Date.now());
 function lbDayKey(ts){const d=new Date(ts);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}

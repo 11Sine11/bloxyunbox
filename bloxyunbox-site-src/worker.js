@@ -1,4 +1,4 @@
-const SITE_VERSION='1.1';
+const SITE_VERSION='1.2';
 const BUILTIN_OWNERS = ['PIZZABOT_123'];
 const OWNER_MAX = 100;
 const TESTER_MAX = 100;
@@ -6,9 +6,11 @@ const CHAT_MAX_TEXT = 300;
 const CHAT_HISTORY = 60;
 const CHAT_POLL_LIMIT = 100;
 const CHAT_KEEP = 300;
+const CHAT_MAX_AGE_MS = 30 * 60 * 1000;
 const CHAT_TIMEOUT_MINUTES = 2;
 const CHAT_TIMEOUT_MS = CHAT_TIMEOUT_MINUTES * 60 * 1000;
 let chatSchemaReady = false;
+let chatOldCleanAt = 0;
 let sessionSecretCache = '';
 const SESSION_META_KEY = 'session_secret';
 const SESSION_TTL_MS = 365 * 24 * 60 * 60 * 1000; /* one year; every visit renews the session */
@@ -759,6 +761,7 @@ async function ensureChatSchema(env) {
   if (chatSchemaReady) return;
   await env.DB.prepare(SCHEMA_CHAT_MESSAGES).run();
   await env.DB.prepare(SCHEMA_CHAT_TIMEOUTS).run();
+  await env.DB.prepare('CREATE INDEX IF NOT EXISTS chat_messages_created ON chat_messages (created_at)').run();
   chatSchemaReady = true;
 }
 
@@ -804,15 +807,22 @@ async function handleChat(request, env, url) {
   }
   try {
     await ensureChatSchema(env);
+    const nowMs = Date.now();
+    const chatCutoff = nowMs - CHAT_MAX_AGE_MS;
     if (request.method === 'GET') {
+      /* Drop chat messages older than 30 minutes so chat stays current and light. */
+      if (nowMs - chatOldCleanAt > 60000) {
+        chatOldCleanAt = nowMs;
+        try { await env.DB.prepare('DELETE FROM chat_messages WHERE created_at < ?').bind(chatCutoff).run(); } catch (e) {}
+      }
       const hasAfter = url.searchParams.has('after');
       const after = Math.max(0, Math.floor(Number(url.searchParams.get('after')) || 0));
       const result = hasAfter
-        ? await env.DB.prepare('SELECT * FROM chat_messages WHERE id > ? ORDER BY id ASC LIMIT ?')
-            .bind(after, CHAT_POLL_LIMIT)
+        ? await env.DB.prepare('SELECT * FROM chat_messages WHERE id > ? AND created_at >= ? ORDER BY id ASC LIMIT ?')
+            .bind(after, chatCutoff, CHAT_POLL_LIMIT)
             .all()
-        : await env.DB.prepare('SELECT * FROM (SELECT * FROM chat_messages ORDER BY id DESC LIMIT ?) ORDER BY id ASC')
-            .bind(CHAT_HISTORY)
+        : await env.DB.prepare('SELECT * FROM (SELECT * FROM chat_messages WHERE created_at >= ? ORDER BY id DESC LIMIT ?) ORDER BY id ASC')
+            .bind(chatCutoff, CHAT_HISTORY)
             .all();
       const rows = Array.isArray(result.results) ? result.results : [];
       const secret = await getSessionSecret(env);
@@ -967,6 +977,7 @@ async function handleChat(request, env, url) {
     )
       .bind(CHAT_KEEP)
       .run();
+    await env.DB.prepare('DELETE FROM chat_messages WHERE created_at < ?').bind(now - CHAT_MAX_AGE_MS).run();
     const message = await chatOut({ id, author, name, lv, avatar, text, reply_id: replyId, reply_name: replyName, reply_text: replyText, created_at: now }, secret);
     const viewerTag = await chatTagFor(secret, author);
     return json({ ok: true, shared: true, message, viewerTag });

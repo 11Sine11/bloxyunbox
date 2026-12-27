@@ -594,7 +594,10 @@ check('giveaway cards and banner show the pet icon instead of a gift', /<img src
 check('v3.64 anti-dupe: game reports send stake, pet stake and credit kind', html.includes('if(opts.kind)body.kind=String(opts.kind);') && html.includes('if(opts.petStake)body.pet_stake=') && html.includes("kind:(win&&uxT==='pets')?'prize':'gems'"));
 check('v3.64 anti-dupe: rain and reward cases use server routes', html.includes("walletApi('/api/rain'") && html.includes("fetch('/api/rain'") && html.includes("walletApi('/api/wallet/levelreward'") && html.includes('function lrServerOpen(id)') && !html.includes('function rainFinalize(') && html.includes('function rainCleanOld(){'));
 check('v3.64 anti-dupe: browser shop credit is off', html.includes('function shopCreditSelf(){return 0}'));
-check('v1.1 version bump: meta, badge and top changelog entry match', html.includes('content="1.1"') && html.includes('id="changelogCur">v1.1') && html.includes("{version:'1.1',date:'December 27, 2026',summary:'/delete also resets the player stats'}") && html.includes("{version:'1.0',date:'December 27, 2026',summary:'Version numbers start again at 1.0'}"));
+check('v1.2 version bump: meta, badge and top changelog entry match', html.includes('content="1.2"') && html.includes('id="changelogCur">v1.2') && html.includes("{version:'1.2',date:'December 27, 2026',summary:'Chat clears after 30 min; rain and leaderboard poll less'}") && html.includes("{version:'1.1',date:'December 27, 2026',summary:'/delete also resets the player stats'}"));
+check('v1.2 perf: rain polls through SiteBus and slows when no rain is live', html.includes("'/api/rain': 'rain'") && html.includes("part === 'rain'") && html.includes('now-rainSyncAt<(rainState?4000:20000)'));
+check('v1.2 perf: leaderboard rebuilds every 5 minutes', html.includes('LB_REFRESH_MS=300000'));
+check('v1.2 chat cleanup: messages older than 30 minutes are removed', html.includes('const CHAT_OLD_MS=30*60*1000;') && html.includes('function chatPruneOld()') && html.includes("node.dataset.ts=String(Math.max(0,Math.floor(+m.ts||0)))") && html.includes('chatPruneOld();return added') && html.includes('if(!chatPruneTimer)chatPruneTimer=setInterval(function(){if(!document.hidden)chatPruneOld()},15000)'));
 
 console.log(failures ? `\n${failures} FAILED` : '\nall client checks passed');
 process.exit(failures ? 1 : 0);
