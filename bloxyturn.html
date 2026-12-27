@@ -4043,11 +4043,13 @@ function houseGemsRefresh(){
 }
 function houseGemsReady(){return houseGemKnown&&houseGemCap!=null}
 /* Gems the site rewards are paid out of the bot inventory, so one bet can use at most half of it.
-   Colour dice duels are player made, so they are not checked here. */
-function houseBetTooBig(stake){const s=Math.floor(+(stake||0)||0);if(!(s>0))return false;if(!houseGemsReady())return false;return s>houseGemCap}
+   Colour dice duels are player made, so they are not checked here. Test gems are not paid by a bot, so any size is allowed. */
+function tmTestBet(){try{return typeof tmActive==='function'&&tmActive()}catch(e){return false}}
+function houseBetTooBig(stake){const s=Math.floor(+(stake||0)||0);if(!(s>0))return false;if(tmTestBet())return false;if(!houseGemsReady())return false;return s>houseGemCap}
 /* Ask the server again when the figure is missing or old, so a quick or first bet is checked too. */
 async function houseBetRefuse(stake){
  const s=Math.floor(+(stake||0)||0);if(!(s>0))return false;
+ if(tmTestBet())return false;
  if(!houseGemsReady()||Date.now()-houseGemAt>HOUSE_GEM_STALE_MS){try{await houseGemsRefresh()}catch(e){}}
  if(!houseBetTooBig(s))return false;
  toast(HOUSE_BET_MSG);return true;
@@ -5783,6 +5785,8 @@ function mzRandomPick(){if(!active)return toast('Place a bet to start');const t=
 
 /* ===== Upgrader (wallet gems/pets -> target) ===== */
 const UX_MAXBET=200e9,UX_MAXWIN=1e12,UX_EDGE=90;
+function uxMaxBet(){return (typeof tmTestBet==='function'&&tmTestBet())?Math.max(UX_MAXBET,Math.floor(wallet)):UX_MAXBET}
+function uxMaxWin(){return (typeof tmTestBet==='function'&&tmTestBet())?Math.max(UX_MAXWIN,Math.floor(wallet)):UX_MAXWIN}
 let uxS='gems',uxT='gems',uxStakeAmt=0,uxTargetAmt=0,uxPetSel=new Set(),uxTargetPets=[],uxDirMode='free',uxStart=75,uxSort='high',uxQuery='',uxShown=24,uxPool=[],uxMarkTurns=0,uxMarkDeg=0,uxRollTimer=0,uxMyThumbTried={};
 let upgradeSpinning=false;
 let uxStash=[];try{uxStash=JSON.parse(localStorage.upStash||'[]')||[]}catch(e){}
@@ -5843,12 +5847,12 @@ function uxCalc(){const s=uxStakeVal(),t=uxTargetVal();let ch=null,mult=null;if(
 function uxZoneNow(){const c=uxCalc(),size=c.ch==null?50:c.ch;let start=uxStart;if(uxDirMode==='under')start=0;else if(uxDirMode==='over')start=100-size;return{size,start:((start%100)+100)%100,c}}
 
 function uxMode(side,m){if(upgradeSpinning)return;if(side==='s'){uxS=m;if(m==='gems')uxPetSel.clear()}else{uxT=m;if(m==='gems')uxTargetPets=[]}SFX.click&&SFX.click();uxRefresh()}
-function uxStakeInput(v){uxStakeAmt=Math.min(UX_MAXBET,uxParse(v));uxRefresh(true)}
+function uxStakeInput(v){uxStakeAmt=Math.min(uxMaxBet(),uxParse(v));uxRefresh(true)}
 function uxStakeBlur(){const i=uxEl('uxStake');if(uxStakeAmt>0)i.value=fmt(uxStakeAmt);uxRefresh()}
-function uxSliderInput(v){const max=Math.min(wallet,UX_MAXBET);uxStakeAmt=Math.floor(max*(+v)/1000);uxEl('uxStake').value=uxStakeAmt?fmt(uxStakeAmt):'';uxRefresh(true)}
-function uxStakeOp(op){if(upgradeSpinning)return;let a=uxStakeAmt;if(op==='half')a=Math.floor(a/2);else if(op==='dbl')a=a*2;else if(op==='10m')a+=1e7;else if(op==='1b')a+=1e9;else if(op==='max')a=wallet;uxStakeAmt=Math.min(UX_MAXBET,Math.max(0,Math.floor(a)));uxEl('uxStake').value=uxStakeAmt?fmt(uxStakeAmt):'';SFX.click&&SFX.click();uxRefresh()}
-function uxTargetInput(v){uxTargetAmt=Math.min(UX_MAXWIN,uxParse(v));uxRefresh(true)}
-function uxQuick(kind,n){if(upgradeSpinning)return;const s=uxStakeVal();if(!(s>0)){toast('Enter a stake first');return}let t=kind==='x'?s*n:s*UX_EDGE/n;t=Math.min(UX_MAXWIN,Math.max(1,Math.floor(t)));uxT='gems';uxTargetPets=[];uxTargetAmt=t;uxEl('uxTarget').value=short(t);SFX.click&&SFX.click();uxRefresh()}
+function uxSliderInput(v){const max=Math.min(wallet,uxMaxBet());uxStakeAmt=Math.floor(max*(+v)/1000);uxEl('uxStake').value=uxStakeAmt?fmt(uxStakeAmt):'';uxRefresh(true)}
+function uxStakeOp(op){if(upgradeSpinning)return;let a=uxStakeAmt;if(op==='half')a=Math.floor(a/2);else if(op==='dbl')a=a*2;else if(op==='10m')a+=1e7;else if(op==='1b')a+=1e9;else if(op==='max')a=wallet;uxStakeAmt=Math.min(uxMaxBet(),Math.max(0,Math.floor(a)));uxEl('uxStake').value=uxStakeAmt?fmt(uxStakeAmt):'';SFX.click&&SFX.click();uxRefresh()}
+function uxTargetInput(v){uxTargetAmt=Math.min(uxMaxWin(),uxParse(v));uxRefresh(true)}
+function uxQuick(kind,n){if(upgradeSpinning)return;const s=uxStakeVal();if(!(s>0)){toast('Enter a stake first');return}let t=kind==='x'?s*n:s*UX_EDGE/n;t=Math.min(uxMaxWin(),Math.max(1,Math.floor(t)));uxT='gems';uxTargetPets=[];uxTargetAmt=t;uxEl('uxTarget').value=short(t);SFX.click&&SFX.click();uxRefresh()}
 function uxDir(d){if(upgradeSpinning)return;uxDirMode=uxDirMode===d?'free':d;SFX.click&&SFX.click();uxRefresh()}
 function uxFair(){toast('Your roll is picked the moment you press Upgrade. Verifiable fairness arrives with the live server.')}
 function uxTogglePet(id){if(upgradeSpinning)return;if(uxPetSel.has(id))uxPetSel.delete(id);else uxPetSel.add(id);SFX.tick&&SFX.tick();uxRefresh()}
@@ -5883,9 +5887,9 @@ function uxRefresh(typing){
  uxEl('uxSGemsBody').classList.toggle('hidden',uxS!=='gems');uxEl('uxSPetsBody').classList.toggle('hidden',uxS!=='pets');
  uxEl('uxTGemsBody').classList.toggle('hidden',uxT!=='gems');uxEl('uxTPetsBody').classList.toggle('hidden',uxT!=='pets');
  /* stake side */
- const max=Math.min(wallet,UX_MAXBET),sl=uxEl('uxSlider');sl.disabled=wallet<=0;if(!typing||document.activeElement!==sl)sl.value=max>0?Math.min(1000,Math.round(uxStakeAmt/max*1000)):0;
+ const max=Math.min(wallet,uxMaxBet()),sl=uxEl('uxSlider');sl.disabled=wallet<=0;if(!typing||document.activeElement!==sl)sl.value=max>0?Math.min(1000,Math.round(uxStakeAmt/max*1000)):0;
  sl.style.setProperty('--fill',(+sl.value/10)+'%');
- uxEl('uxStakeHint').innerHTML='Type amounts like <b>250m</b>, <b>1.5b</b> or <b>40b</b>. You have <b>'+short(wallet)+'</b>; the most you can bet is <b>200b</b>.';
+ uxEl('uxStakeHint').innerHTML='Type amounts like <b>250m</b>, <b>1.5b</b> or <b>40b</b>. You have <b>'+short(wallet)+'</b>; the most you can bet is <b>'+short(uxMaxBet())+'</b>.';
  if(uxS==='pets'){uxEl('uxMyPets').innerHTML=pets.length?pets.map(p=>'<button type="button" class="ux-mp'+(uxPetSel.has(p.id)?' sel':'')+'" onclick="uxTogglePet(\''+uxEsc(p.id).replace(/'/g,'')+'\')">'+uxPetImg(p)+'<b>'+uxEsc(p.name)+'</b><small>'+uxGemTxt(+p.value)+'</small></button>').join(''):'<div class="ux-empty">You have no pets yet.<button type="button" onclick="modal(\'deposit\')">Deposit pets</button></div>';uxRequestMyPetThumbs(pets)}
  uxEl('uxStakeTotal').innerHTML=GEM+' '+short(c.s);
  /* target side */

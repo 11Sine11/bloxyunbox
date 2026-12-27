@@ -287,6 +287,13 @@ const houseReply = (body) => async () => ({ ok: true, json: async () => body });
   const no = await vm.runInContext('__refuse(8e9)', h.ctx);
   check('no house figure yet lets the bet through', no === false && h.toasts.length === 0, { no, toasts: h.toasts });
 }
+{
+  const h = mkHouse(houseReply({ ok: true, known: true, gems: 900, maxBet: 450 }));
+  const no = await vm.runInContext('tmActive = () => true; __refuse(8e9)', h.ctx);
+  check('test gems let any bet size through the house check', no === false && h.toasts.length === 0, { no, toasts: h.toasts });
+  const big = vm.runInContext('houseBetTooBig(8e9)', h.ctx);
+  check('test gems are never too big for the house gems', big === false, { big });
+}
 check('the upgrader waits for the house check', html.includes('async function upgrade()') && html.includes('await houseBetRefuse(c.s)'));
 check('every game waits for the house check', ['await houseBetRefuse(b)', 'await houseBetRefuse(s)', 'await houseBetRefuse(cost)', 'await houseBetRefuse(b.total)', 'await houseBetRefuse(total)'].every((t) => html.includes(t)));
 check('coinflip publish waits for the async check', html.includes('typeof r.then === \'function\'') && html.includes('var pubAgain'));
