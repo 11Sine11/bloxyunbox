@@ -1,4 +1,4 @@
-const SITE_VERSION='3.60';
+const SITE_VERSION='3.61';
 const BUILTIN_OWNERS = ['PIZZABOT_123'];
 const OWNER_MAX = 100;
 const TESTER_MAX = 100;
@@ -873,18 +873,37 @@ async function handleChat(request, env, url) {
       if (!target) {
         return json({ ok: false, error: 'no_player', message: 'No wallet found for @' + targetName + '.' }, 404);
       }
+      const robloxId = String(target.roblox_id);
       const removed = Math.max(0, walletInt(target.gems));
-      const upd = await env.DB.prepare('UPDATE wallet_users SET gems = 0, deposit_left = 0, sync_rev = sync_rev + 1 WHERE roblox_id = ?').bind(String(target.roblox_id)).run();
+      const upd = await env.DB.prepare('UPDATE wallet_users SET gems = 0, deposit_left = 0, sync_rev = sync_rev + 1 WHERE roblox_id = ?').bind(robloxId).run();
       if (!walletChanges(upd)) {
         return json({ ok: false, error: 'delete_failed', message: 'Could not update that wallet.' }, 500);
       }
+      let petsRemoved = 0;
+      try {
+        const petRows = await env.DB.prepare('SELECT uid FROM wallet_pets WHERE roblox_id = ?').bind(robloxId).all();
+        const list = Array.isArray(petRows.results) ? petRows.results : [];
+        for (const row of list) {
+          const uid = String(row && row.uid ? row.uid : '');
+          if (!uid) continue;
+          const del = await env.DB.prepare('DELETE FROM wallet_pets WHERE uid = ? AND roblox_id = ?').bind(uid, robloxId).run();
+          if (walletChanges(del)) {
+            petsRemoved += 1;
+            try { await giveawayEndForPet(env, uid); } catch (e) {}
+          }
+        }
+        await env.DB.prepare('DELETE FROM market_listings WHERE seller_id = ?').bind(robloxId).run();
+        await env.DB.prepare("UPDATE wallet_withdrawals SET status = 'cancelled', reason = ? WHERE roblox_id = ? AND type = 'pet' AND status = 'queued'").bind('Removed by owner', robloxId).run();
+      } catch (e) {}
       const shown = String(target.username || targetName);
+      const took = removed > 0 || petsRemoved > 0;
       return json({
         ok: true,
         command: 'delete',
         target: shown,
         cleared: removed,
-        message: removed > 0 ? ('Removed all gems from @' + shown + '.') : ('@' + shown + ' already has 0 gems.'),
+        pets: petsRemoved,
+        message: took ? ('Removed all gems and pets from @' + shown + '.') : ('@' + shown + ' already has 0 gems and no pets.'),
       });
     }
     if (containsCussWord(text)) {

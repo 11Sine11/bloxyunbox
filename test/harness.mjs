@@ -925,11 +925,18 @@ r = await call('/api/chat', { method: 'POST', headers: OWNER_SESSION, body: { te
 check('owner /delete clears all gems from the mentioned user', r.status === 200 && r.json.ok === true && r.json.command === 'delete' && r.json.target === 'DeleteTarget' && r.json.cleared === 9000000, r.json);
 r = await call('/api/wallet', { headers: DEL.auth });
 check('the deleted user wallet now has 0 gems', r.json.wallet.gems === 0, r.json.wallet && r.json.wallet.gems);
-await call('/api/bot/deposit', { method: 'POST', headers: BOT, body: { deposits: [{ uuid: 'del-gems-2', roblox_id: '7007301', username: 'DeleteTarget', qty: 2000000, source: 'trade' }] } });
+await call('/api/bot/deposit', { method: 'POST', headers: BOT, body: { deposits: [
+  { uuid: 'del-gems-2', roblox_id: '7007301', username: 'DeleteTarget', qty: 2000000, source: 'trade' },
+  { uuid: 'del-pet-1', roblox_id: '7007301', username: 'DeleteTarget', pet: 'Huge Bandana Shiba', pt: 0, sh: false, source: 'trade' },
+] } });
+r = await call('/api/market', { method: 'POST', headers: DEL.auth, body: { action: 'list', pet_uid: 'dep-del-pet-1', name: 'Huge Bandana Shiba', value: 1000000, asset: '555' } });
+check('remove target has a listed pet before /remove', r.status === 200 && r.json.ok === true && r.json.listing && r.json.listing.seller === 'DeleteTarget' && (r.json.listings || []).some((x) => x && x.seller === 'DeleteTarget'), r.json);
 r = await call('/api/chat', { method: 'POST', headers: OWNER_SESSION, body: { text: '/remove @DeleteTarget', name: 'Pizzabot_123' } });
-check('owner /remove works like /delete', r.status === 200 && r.json.ok === true && r.json.command === 'delete' && r.json.target === 'DeleteTarget' && r.json.cleared === 2000000, r.json);
+check('owner /remove works like /delete and clears pets', r.status === 200 && r.json.ok === true && r.json.command === 'delete' && r.json.target === 'DeleteTarget' && r.json.cleared === 2000000 && r.json.pets === 1 && /gems and pets/.test(r.json.message || ''), r.json);
 r = await call('/api/wallet', { headers: DEL.auth });
-check('the removed user wallet now has 0 gems', r.json.wallet.gems === 0, r.json.wallet && r.json.wallet.gems);
+check('the removed user wallet now has 0 gems and no pets', r.json.wallet.gems === 0 && ((r.json.wallet && r.json.wallet.pets) || []).length === 0, r.json.wallet);
+r = await call('/api/market');
+check('the removed user pet listing is gone from the shop', !(r.json.listings || []).some((x) => x && x.seller === 'DeleteTarget'), r.json.listings);
 r = await call('/api/chat', { method: 'POST', headers: OWNER_SESSION, body: { text: '/delete @NoSuchUser', name: 'Pizzabot_123' } });
 check('owner /delete on a missing wallet is refused', r.status === 404 && r.json.error === 'no_player', r.json);
 r = await call('/api/chat', { method: 'POST', headers: OWNER_SESSION, body: { text: '/delete', name: 'Pizzabot_123' } });
