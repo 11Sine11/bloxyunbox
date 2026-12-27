@@ -1221,6 +1221,9 @@ r = await call('/api/wallet/sync', { method: 'POST', headers: DUPE_AUTH, credit:
 check('sync rejects new gems with no game credit', r.status === 409 && r.json.error === 'wallet_stale' && r.json.wallet && r.json.wallet.gems === 0, { status: r.status, err: r.json && r.json.error, gems: r.json && r.json.wallet && r.json.wallet.gems });
 r = await call('/api/wallet/sync', { method: 'POST', headers: DUPE_AUTH, credit: false, body: { gems: 0, wagered: 0, pets: [{ uid: 'dupe-pet-1', name: 'Huge Cat', variant: 'Normal', value: 15545636114 }] } });
 check('sync rejects a new pet with no Upgrader pet credit', r.status === 200 && r.json.wallet.pets.length === 0, r.json.wallet && r.json.wallet.pets.map((p) => p.name));
+/* Game stakes must be backed by the real wallet: give the tester 10M before the next reports. */
+await call('/api/bot/deposit', { method: 'POST', headers: BOT, body: { deposits: [{ uuid: 'dupe-gems-1', roblox_id: '7007501', username: 'DupeTester', qty: 10000000, source: 'trade' }] } });
+await call('/api/wallet/sync', { method: 'POST', headers: DUPE_AUTH, credit: false, body: { gems: 10000000, wagered: 0, pets: [] } });
 r = await call('/api/wallet/game', { method: 'POST', headers: DUPE_AUTH, pace: false, body: { game: 'dice', stake: 1000000, payout: 5000000 , match_id: 't-13' } });
 check('game report rejects a payout above the game cap', r.status === 400 && r.json.error === 'bad_payout', r.json);
 r = await call('/api/wallet/game', { method: 'POST', headers: DUPE_AUTH, pace: false, body: { game: 'cases', stake: 10000000, payout: 150000000 , match_id: 't-14' } });
@@ -1275,6 +1278,23 @@ r = await call('/api/wallet/game', { method: 'POST', headers: CA_AUTH, body: { g
 check('replaying the same match is refused', r.status === 409 && r.json.error === 'duplicate_match', r.json);
 r = await call('/api/wallet/game', { method: 'POST', headers: CA_AUTH, body: { game: 'dice', stake: 10000000, payout: 20000000 } });
 check('a report without a match id is refused', r.status === 400 && r.json.error === 'match_id_required', r.json);
+
+// ── anti-dupe: a report with no real balance behind it cannot mint gems or pets ──
+const FAKE_SESSION = { Authorization: 'Bearer ' + sessionToken('7007509', 'FakeStaker') };
+r = await call('/api/wallet/session', { method: 'POST', headers: FAKE_SESSION, body: { roblox_id: '7007509' } });
+const FAKE_AUTH = { Authorization: 'Bearer ' + r.json.token };
+await call('/api/bot/deposit', { method: 'POST', headers: BOT, body: { deposits: [{ uuid: 'fake-gems-1', roblox_id: '7007509', username: 'FakeStaker', qty: 5000000, source: 'trade' }] } });
+await call('/api/wallet/sync', { method: 'POST', headers: FAKE_AUTH, credit: false, body: { gems: 5000000, wagered: 0, pets: [] } });
+r = await call('/api/wallet/game', { method: 'POST', headers: FAKE_AUTH, pace: false, body: { game: 'coinflip', stake: 0, pet_stake: 1000000000000, payout: 1000000000000, match_id: 'fake-1' } });
+check('a pet stake the wallet does not own cannot be turned into gems', r.status === 400 && r.json.error === 'bad_payout', r.json);
+r = await call('/api/wallet/game', { method: 'POST', headers: FAKE_AUTH, body: { game: 'upgrader', stake: 1000000, payout: 0, kind: 'prize', pet_value: 26000000, match_id: 'fake-2' } });
+check('an upgrader pet prize within the backed cap is accepted', r.status === 200 && r.json.ok === true, r.json);
+r = await call('/api/wallet/sync', { method: 'POST', headers: FAKE_AUTH, credit: false, body: { gems: 5000000, wagered: 0, pets: [{ uid: 'fake-pet-1', name: 'Huge Bandana Shiba', variant: 'Normal', value: 24767558 }, { uid: 'fake-pet-2', name: 'Huge Bandana Shiba', variant: 'Normal', value: 24767558 }] } });
+check('pet credit is exact: one pet per win value, no bonus pet', (r.json.wallet.pets || []).length === 1 && (r.json.wallet.pets || [])[0].uid === 'fake-pet-1', r.json.wallet && r.json.wallet.pets);
+r = await call('/api/wallet/game', { method: 'POST', headers: FAKE_AUTH, body: { game: 'cases', stake: 5000000, payout: 75000000, match_id: 'fake-3' } });
+check('a backed cases win is accepted', r.status === 200 && r.json.ok === true, r.json);
+r = await call('/api/wallet/sync', { method: 'POST', headers: FAKE_AUTH, credit: false, body: { gems: 74000000, wagered: 5000000, pets: [{ uid: 'fake-pet-1', name: 'Huge Bandana Shiba', variant: 'Normal', value: 24767558 }] } });
+check('sync credits only the backed win', r.status === 200 && r.json.wallet.gems === 74000000, { status: r.status, gems: r.json.wallet && r.json.wallet.gems, err: r.json.error });
 
 console.log(failures ? `\n${failures} FAILED` : '\nall checks passed');
 process.exit(failures ? 1 : 0);
