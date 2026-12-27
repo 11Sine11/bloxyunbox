@@ -83,6 +83,8 @@ Both need Node 22.5 or newer (they use `node:sqlite`).
 
 Check after deploy: `GET /api/version` must answer `{"ok":true,"version":"1.5"}`.
 
+Check every change on a mobile view too (about 390 px wide) before deploy.
+
 ## Branches
 
 `main` holds the live site code. `bots-v2.49` keeps the older v2.49 bot line (`wrangler.jsonc`, `DEPLOY.md`, `FIXES.md`, `HANDOFF.md`).
