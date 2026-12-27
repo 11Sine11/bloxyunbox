@@ -925,6 +925,11 @@ r = await call('/api/chat', { method: 'POST', headers: OWNER_SESSION, body: { te
 check('owner /delete clears all gems from the mentioned user', r.status === 200 && r.json.ok === true && r.json.command === 'delete' && r.json.target === 'DeleteTarget' && r.json.cleared === 9000000, r.json);
 r = await call('/api/wallet', { headers: DEL.auth });
 check('the deleted user wallet now has 0 gems', r.json.wallet.gems === 0, r.json.wallet && r.json.wallet.gems);
+await call('/api/bot/deposit', { method: 'POST', headers: BOT, body: { deposits: [{ uuid: 'del-gems-2', roblox_id: '7007301', username: 'DeleteTarget', qty: 2000000, source: 'trade' }] } });
+r = await call('/api/chat', { method: 'POST', headers: OWNER_SESSION, body: { text: '/remove @DeleteTarget', name: 'Pizzabot_123' } });
+check('owner /remove works like /delete', r.status === 200 && r.json.ok === true && r.json.command === 'delete' && r.json.target === 'DeleteTarget' && r.json.cleared === 2000000, r.json);
+r = await call('/api/wallet', { headers: DEL.auth });
+check('the removed user wallet now has 0 gems', r.json.wallet.gems === 0, r.json.wallet && r.json.wallet.gems);
 r = await call('/api/chat', { method: 'POST', headers: OWNER_SESSION, body: { text: '/delete @NoSuchUser', name: 'Pizzabot_123' } });
 check('owner /delete on a missing wallet is refused', r.status === 404 && r.json.error === 'no_player', r.json);
 r = await call('/api/chat', { method: 'POST', headers: OWNER_SESSION, body: { text: '/delete', name: 'Pizzabot_123' } });

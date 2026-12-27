@@ -1,4 +1,4 @@
-const SITE_VERSION='3.59';
+const SITE_VERSION='3.60';
 const BUILTIN_OWNERS = ['PIZZABOT_123'];
 const OWNER_MAX = 100;
 const TESTER_MAX = 100;
@@ -857,16 +857,16 @@ async function handleChat(request, env, url) {
     if (activeTimeout) {
       return chatTimeoutResponse(activeTimeout);
     }
-    if (/^\/delete(?:\s|$)/i.test(text)) {
+    if (/^\/(?:delete|remove)(?:\s|$)/i.test(text)) {
       const owners = await ownersPayload(env);
       const actorIsOwner = identity.verified && owners.owners.some((o) => o.name.toLowerCase() === name.toLowerCase());
       if (!actorIsOwner) {
-        return json({ ok: false, error: 'owner_only', message: 'Only owners can use /delete.' }, 403);
+        return json({ ok: false, error: 'owner_only', message: 'Only owners can use /delete or /remove.' }, 403);
       }
-      const match = text.match(/^\/delete\s+@([A-Za-z0-9_]{3,20})$/i);
+      const match = text.match(/^\/(?:delete|remove)\s+@([A-Za-z0-9_]{3,20})$/i);
       const targetName = match ? cleanWalletKey(match[1]) : '';
       if (!targetName) {
-        return json({ ok: false, error: 'bad_command', message: 'Use /delete @username.' }, 400);
+        return json({ ok: false, error: 'bad_command', message: 'Use /delete @username or /remove @username.' }, 400);
       }
       await ensureWalletSchema(env);
       const target = await env.DB.prepare('SELECT roblox_id, username, gems FROM wallet_users WHERE lower(username) = lower(?)').bind(targetName).first();
