@@ -307,6 +307,27 @@ check('coinflip publish waits for the async check', html.includes('typeof r.then
   check('blackjack cards only go up to 10', deck.length === 52 && deck.every((c) => ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10'].includes(c.r)), deck.map((c) => c.r).join(''));
   check('blackjack shoe still has sixteen ten-value cards', deck.filter((c) => c.r === '10').length === 16 && deck.filter((c) => c.r === 'A').length === 4, deck.filter((c) => c.r === '10').length);
 }
+/* One Hit tap deals one card, and extra taps while the card lands are ignored. */
+{
+  const hitSrc = block(html, 'function bjHit()');
+  const timers = [];
+  const ctx = vm.createContext({
+    bjPhase: 'play', bjWait: false, bjHitLock: false, bjCur: 0,
+    bjHands: [{ c: [{ r: '2', s: '\u2660' }, { r: '3', s: '\u2665' }], bet: 100 }],
+    bjDraw: () => ({ r: '4', s: '\u2663' }), SFX: { card() {} },
+    bjVal: (cs) => cs.reduce((a, c) => a + (/^\d+$/.test(c.r) ? +c.r : 10), 0),
+    bjRender: () => {}, bjNext: () => {},
+    setTimeout: (fn, ms) => { timers.push({ fn, ms }); return timers.length; },
+  });
+  vm.runInContext(hitSrc + '; bjHit(); bjHit(); bjHit();', ctx);
+  check('one blackjack Hit tap adds only one card', ctx.bjHands[0].c.length === 3 && ctx.bjHitLock === true, ctx.bjHands[0].c.length);
+  vm.runInContext('bjHit()', ctx);
+  check('extra blackjack Hit taps during the deal are ignored', ctx.bjHands[0].c.length === 3, ctx.bjHands[0].c.length);
+  while (timers.length) timers.shift().fn();
+  vm.runInContext('bjHit()', ctx);
+  check('the next blackjack Hit after the card lands deals one more card', ctx.bjHands[0].c.length === 4, ctx.bjHands[0].c.length);
+  check('blackjack locks the action buttons while a hit card lands', html.includes("const two=h.c.length===2,lock=(bjWait||bjHitLock)?'disabled':''") && html.includes("function bjStand(){if(bjPhase!=='play'||bjWait||bjHitLock)return;"));
+}
 
 console.log(failures ? '\n' + failures + ' FAILED' : '\nall checks passed');
 process.exit(failures ? 1 : 0);

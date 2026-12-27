@@ -3003,7 +3003,7 @@ return{
 document.addEventListener('DOMContentLoaded',()=>{if(document.getElementById('cdDice')){cdInitStakeUI();if(cdRestorePending()){page('dice')}else{cdResetTable()}cdRenderRecent();cdRefreshIdentity();if(typeof cdRenderMenu==='function')cdRenderMenu();else if(typeof cdRenderLive==='function')cdRenderLive()}try{cdSyncChatInvites()}catch(e){}});
 
 /* Blackjack: dealer stands on all 17s, blackjack pays 3:2, double on any two cards, one split */
-let bjDeck=[],bjHands=[],bjDealer=[],bjCur=0,bjPhase='idle',bjHide=true,bjWait=false;
+let bjDeck=[],bjHands=[],bjDealer=[],bjCur=0,bjPhase='idle',bjHide=true,bjWait=false,bjHitLock=false;
 const BJR=['A','2','3','4','5','6','7','8','9','10','10','10','10']; /* no face cards: every card is a number up to 10, with sixteen ten-value cards per shoe */
 const bjF=n=>{for(const[v,x]of[[1e12,'t'],[1e9,'b'],[1e6,'m'],[1e3,'k']])if(n>=v)return(+(n/v).toFixed(2))+x;return''+Math.floor(n)};
 const bjParse=t=>{const m=String(t).trim().toLowerCase().replace(/,/g,'').match(/^([\d.]+)\s*([kmbt])?$/);return m?Math.floor(parseFloat(m[1])*({k:1e3,m:1e6,b:1e9,t:1e12}[m[2]]||1)):0};
@@ -3022,7 +3022,7 @@ function bjRender(){
  document.getElementById('bjPlayer').innerHTML=bjHands.map((h,i)=>{const v=bjVal(h.c);return`<div class="bj-hand${bjPhase==='play'&&i===bjCur&&bjHands.length>1?' act':''}"><div class="bj-cards">${cards(h.c)}</div><span class="bj-tot${v>21?' bust':''}">${v}</span><div class="bj-chip">${GEM} ${bjF(h.bet)}</div></div>`}).join('');
  const el=document.getElementById('bjActions'),h=bjHands[bjCur],idle=bjPhase==='idle';
  document.getElementById('bjBetIn').disabled=!idle;document.querySelectorAll('.bj-mini').forEach(b=>b.disabled=!idle);
- if(bjPhase==='play'){const two=h.c.length===2,lock=bjWait?'disabled':'';el.innerHTML=`<button class="bj-b" ${lock} onclick="bjHit()">Hit</button><button class="bj-b" ${lock} onclick="bjStand()">Stand</button><button class="bj-b" ${lock||(two&&bjHands.length<2&&bjVal([h.c[0]])===bjVal([h.c[1]])&&wallet>=h.bet)?'':'disabled'} onclick="bjSplit()">Split</button><button class="bj-b" ${lock||(two&&wallet>=h.bet)?'':'disabled'} onclick="bjDbl()">Double</button>`}
+ if(bjPhase==='play'){const two=h.c.length===2,lock=(bjWait||bjHitLock)?'disabled':'';el.innerHTML=`<button class="bj-b" ${lock} onclick="bjHit()">Hit</button><button class="bj-b" ${lock} onclick="bjStand()">Stand</button><button class="bj-b" ${lock||(two&&bjHands.length<2&&bjVal([h.c[0]])===bjVal([h.c[1]])&&wallet>=h.bet)?'':'disabled'} onclick="bjSplit()">Split</button><button class="bj-b" ${lock||(two&&wallet>=h.bet)?'':'disabled'} onclick="bjDbl()">Double</button>`}
  else el.innerHTML=idle?`<button class="bj-place" onclick="bjDeal()">Place Bet</button>`:`<button class="bj-place" disabled>Dealer's turn…</button>`;
  bjBal()}
 function bjPending(){pendingBetSet('blackjack',{stake:(bjHands||[]).reduce((a,h)=>a+Math.max(0,Math.floor(+h.bet||0)),0)})}
@@ -3033,12 +3033,13 @@ async function bjDeal(){if(rbxNeedVerify())return;if(bjPhase!=='idle'||bjDealBus
  if(bjDeny)return;
  wallet-=b;persist();
  bjMsg('');if(bjDeck.length<30)bjDeck=bjNewDeck();
- bjHands=[{c:[bjDraw(),bjDraw()],bet:b}];bjDealer=[bjDraw(),bjDraw()];bjCur=0;bjHide=true;bjPhase='play';bjWait=false;bjPending();SFX.card();setTimeout(()=>SFX.card(),120);
+ bjHands=[{c:[bjDraw(),bjDraw()],bet:b}];bjDealer=[bjDraw(),bjDraw()];bjCur=0;bjHide=true;bjPhase='play';bjWait=false;bjHitLock=false;bjPending();SFX.card();setTimeout(()=>SFX.card(),120);
  if(bjVal(bjHands[0].c)===21||bjVal(bjDealer)===21){bjHide=false;bjWait=true;bjRender();setTimeout(()=>bjSettle(true),700)}else bjRender()}
-function bjHit(){if(bjPhase!=='play'||bjWait)return;const h=bjHands[bjCur];if(!h)return;h.c.push(bjDraw());SFX.card();if(bjVal(h.c)>=21){bjWait=true;bjRender();setTimeout(()=>{bjWait=false;bjNext()},450)}else bjRender()}
-function bjStand(){if(bjPhase!=='play'||bjWait)return;bjNext()}
-function bjDbl(){if(rbxNeedVerify())return;if(bjPhase!=='play'||bjWait)return;const h=bjHands[bjCur];if(!h||h.c.length!==2||wallet<h.bet)return;wallet-=h.bet;persist();h.bet*=2;bjPending();h.c.push(bjDraw());SFX.card();bjWait=true;bjRender();setTimeout(()=>{bjWait=false;bjNext()},500)}
-function bjSplit(){if(rbxNeedVerify())return;if(bjPhase!=='play'||bjWait)return;const h=bjHands[bjCur];if(!h||h.c.length!==2||bjHands.length>1||bjVal([h.c[0]])!==bjVal([h.c[1]])||wallet<h.bet)return;wallet-=h.bet;persist();bjHands.push({c:[h.c.pop()],bet:h.bet});bjPending();h.c.push(bjDraw());SFX.card();if(bjVal(h.c)===21){bjWait=true;bjRender();setTimeout(()=>{bjWait=false;bjNext()},450)}else bjRender()}
+/* One Hit tap deals exactly one card. The lock ignores extra taps until the card lands. */
+function bjHit(){if(bjPhase!=='play'||bjWait||bjHitLock)return;const h=bjHands[bjCur];if(!h)return;bjHitLock=true;h.c.push(bjDraw());SFX.card();if(bjVal(h.c)>=21){bjHitLock=false;bjWait=true;bjRender();setTimeout(()=>{bjWait=false;bjNext()},450)}else{bjRender();setTimeout(()=>{bjHitLock=false;if(bjPhase==='play'&&!bjWait)bjRender()},400)}}
+function bjStand(){if(bjPhase!=='play'||bjWait||bjHitLock)return;bjNext()}
+function bjDbl(){if(rbxNeedVerify())return;if(bjPhase!=='play'||bjWait||bjHitLock)return;const h=bjHands[bjCur];if(!h||h.c.length!==2||wallet<h.bet)return;wallet-=h.bet;persist();h.bet*=2;bjPending();h.c.push(bjDraw());SFX.card();bjWait=true;bjRender();setTimeout(()=>{bjWait=false;bjNext()},500)}
+function bjSplit(){if(rbxNeedVerify())return;if(bjPhase!=='play'||bjWait||bjHitLock)return;const h=bjHands[bjCur];if(!h||h.c.length!==2||bjHands.length>1||bjVal([h.c[0]])!==bjVal([h.c[1]])||wallet<h.bet)return;wallet-=h.bet;persist();bjHands.push({c:[h.c.pop()],bet:h.bet});bjPending();h.c.push(bjDraw());SFX.card();if(bjVal(h.c)===21){bjWait=true;bjRender();setTimeout(()=>{bjWait=false;bjNext()},450)}else bjRender()}
 function bjNext(){if(bjPhase!=='play'||bjWait)return;bjCur++;if(bjCur<bjHands.length){const n=bjHands[bjCur];if(n.c.length<2){n.c.push(bjDraw());SFX.card()}if(bjVal(n.c)===21){bjWait=true;bjRender();setTimeout(()=>{bjWait=false;bjNext()},450)}else bjRender()}else bjDealerPlay()}
 function bjDealerPlay(){if(bjPhase!=='play')return;bjWait=true;bjCur=Math.min(bjCur,bjHands.length-1);bjPhase='dealer';bjHide=false;bjRender();const live=bjHands.some(h=>bjVal(h.c)<=21);
  const step=()=>{if(bjPhase!=='dealer')return;if(live&&bjVal(bjDealer)<17){bjDealer.push(bjDraw());SFX.card();bjRender();setTimeout(step,650)}else bjSettle(false)};setTimeout(step,650)}
@@ -3046,7 +3047,7 @@ function bjSettle(nat){if(bjPhase==='idle')return;const d=bjVal(bjDealer);let pa
  bjHands.forEach(h=>{const v=bjVal(h.c);tot+=h.bet;const r=v>21?0:nat&&v===21&&d!==21?2.5:(d>21||v>d)?2:v===d?1:0;pay+=Math.floor(h.bet*r)});
  wallet+=pay;const net=pay-tot;
  if(net>0){bjMsg('WIN!','win');SFX.win();showWin(pay)}else if(net===0){bjMsg('PUSH!','push');SFX.click()}else{bjMsg('LOSS!','lose');SFX.lose()}
- logBet('blackjack',tot,pay);addWager(tot);bjPhase='idle';bjHide=false;bjWait=false;pendingBetClear('blackjack');persist();bjRender()}
+ logBet('blackjack',tot,pay);addWager(tot);bjPhase='idle';bjHide=false;bjWait=false;bjHitLock=false;pendingBetClear('blackjack');persist();bjRender()}
 
 /* Previous games feed (real results from every game) */
 let FEED=[];try{FEED=JSON.parse(localStorage.feed||'[]')}catch(e){}
