@@ -2505,8 +2505,8 @@ body.v3.chat-closed .chat-fab{display:inline-flex}
       </div>
     </div>
     <div class="cdd-foot">
-      <div class="cdd-modes"><span class="cdd-pill cdd-on cdd-mode-on" aria-label="Dice view: 2D">2D</span></div>
-      <button type="button" class="cdd-linkbtn" id="cddShareBtn" onclick="cdShareInChat()" aria-label="Post game in chat" title="Post game in chat"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg></button>
+      <div class="cdd-modes"><span class="cdd-pill cdd-on cdd-mode-on" aria-label="Dice view: 2D">2D</span><span class="cdd-gameno" id="cdGameNoTxt"></span></div>
+      <div class="cdd-footbtns"><button type="button" class="cdd-linkbtn" id="cddCopyLinkBtn" onclick="cdCopyLink()" aria-label="Copy game link" title="Copy game link"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg></button><button type="button" class="cdd-linkbtn" id="cddShareBtn" onclick="cdShareInChat()" aria-label="Post game in chat" title="Post game in chat"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg></button></div>
     </div>
   </div>
 </div>
@@ -4046,7 +4046,99 @@ function pendingBetTick(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',pendingBetBoot);else pendingBetBoot();
 setInterval(pendingBetTick,PENDING_BET_BEAT_MS);
 window.addEventListener('pageshow',e=>{if(e.persisted&&Object.keys(pendingBets).length&&!pendingBetRead(pendingTabId()))try{location.reload()}catch(x){}});
-function page(p){try{mzWinHide()}catch(e){}try{document.body.classList.remove('sb-open')}catch(e){}if(rbxGate(p))return;if(p==='coinflip'&&typeof cfOpenPop==='function'){cfOpenPop();return}if(p==='dice'&&typeof cdOpenPop==='function'){cdOpenPop();return}if(p==='bank'&&!bankAccess()){try{bankAccessSync()}catch(e){}toast('This bank is private.');return}if(p==='admin'&&ADMIN_ENABLED&&!ownerAccess()){const a=document.getElementById('admin'),viewing=!!(a&&!a.classList.contains('hidden'));try{admAccessSync()}catch(e){}if(!viewing)toast('Only owners can open the admin panel.');return}document.querySelectorAll('main > section').forEach(s=>s.classList.add('hidden'));document.getElementById(p).classList.remove('hidden');document.querySelectorAll('[data-p]').forEach(b=>b.classList.toggle('active',b.dataset.p===p));closeDD();placeFeed(p);if(p==='blackjack')bjRender();if(p==='mines'){if(!active)buildBoard();renderMineTabs();updateMinePanel();mzSyncSetup()}if(p==='wallet'){renderWallet();try{tmSyncMe()}catch(e){}}if(p==='cases')renderCases();if(p==='marketplace')renderMarketplace();if(p==='bank'){try{bankSync()}catch(e){}}if(p==='admin'){admRender();try{tmAdmSync()}catch(e){}try{promoRefresh()}catch(e){}}if(p==='levelrewards'&&typeof renderLevelRewards==='function')renderLevelRewards();if(p==='affiliates'&&typeof renderAffiliates==='function')renderAffiliates();if(p==='dice'&&typeof cdRenderMenu==='function'){cdRenderMenu();cdRenderWatch()}if(p==='leaderboard'&&typeof renderLeaderboard==='function')renderLeaderboard();if(p==='giveaways'&&typeof gvEnter==='function')gvEnter();scrollTo(0,0)}
+/* ---- Links: every page has its own path. Color Dice games also have /colordice/<game number> ---- */
+const ROUTE_PAGES={home:'/',blackjack:'/blackjack',dice:'/colordice',coinflip:'/coinflip',mines:'/mines',upgrader:'/upgrader',marketplace:'/marketplace',cases:'/cases',leaderboard:'/leaderboard',levelrewards:'/levelrewards',affiliates:'/affiliates',giveaways:'/giveaways',wallet:'/wallet',bank:'/bank',admin:'/admin'};
+const ROUTE_ALIASES={'/':'home','/home':'home','/blackjack':'blackjack','/colordice':'dice','/color-dice':'dice','/dice':'dice','/coinflip':'coinflip','/mines':'mines','/upgrader':'upgrader','/marketplace':'marketplace','/shop':'marketplace','/cases':'cases','/leaderboard':'leaderboard','/levelrewards':'levelrewards','/rewards':'levelrewards','/affiliates':'affiliates','/affiliate':'affiliates','/giveaways':'giveaways','/wallet':'wallet','/admin':'admin','/bank':'bank'};
+let routeLastPage='home',routePendingGame='',routeBusy=false;
+function routeUrl(p,no){if(p==='dice')return '/colordice'+(no?'/'+encodeURIComponent(String(no).replace(/[^0-9A-Za-z_-]/g,'')):'');return ROUTE_PAGES[p]||'/'}
+function routeSet(path,replace){
+ try{
+  if(typeof history==='undefined'||!history||typeof history.pushState!=='function')return;
+  let want=String(path||'/').replace(/\/+$/,'')||'/';
+  if(!/^\/[A-Za-z0-9_/-]*$/.test(want))want='/';
+  const cur=String(location.pathname||'/').replace(/\/+$/,'')||'/';
+  if(cur===want)return;
+  const url=want+String(location.search||'');
+  if(replace)history.replaceState(null,'',url);else history.pushState(null,'',url);
+ }catch(e){}
+}
+function routeNumberPath(path){
+ const p=String(path||'/').replace(/\/+$/,'')||'/';
+ const m=p.match(/^\/(?:colordice|color-dice|dice)\/([0-9A-Za-z_-]{1,16})$/i);
+ if(m)return{page:'dice',no:m[1],path:'/colordice/'+m[1]};
+ const pg=ROUTE_ALIASES[p]||null;
+ if(!pg)return null;
+ return{page:pg,no:'',path:ROUTE_PAGES[pg]||'/'};
+}
+function routeSyncDice(){
+ try{
+  const sec=document.getElementById('dice');if(!sec||sec.classList.contains('hidden'))return;
+  const wp=document.getElementById('cdWaitingPanel');
+  routeSet((wp&&!wp.classList.contains('hidden')&&cdGameNo)?routeUrl('dice',cdGameNo):routeUrl('dice'),true);
+ }catch(e){}
+}
+function cdRouteSync(){routeSyncDice()}
+function routeOpenNumber(no){
+ no=String(no||'').replace(/[^0-9A-Za-z_-]/g,'');if(!no)return false;
+ let tries=0;
+ function attempt(){
+  tries++;
+  try{
+   const sec=document.getElementById('dice');
+   if(sec&&sec.classList.contains('hidden'))page('dice',true);
+   if(typeof cdWaitingStake==='undefined'||typeof cdAllLive!=='function')return false;
+   if(cdWaitingStake>0||cdActiveMatch()||cdJoined){if(String(cdGameNo)===no)return true;toast('Finish your current Color Dice game first');return true}
+   const live=cdAllLive().find(function(e){return String(e.gameNo||'')===no});
+   if(live){if(live.status==='waiting'&&!live.guest)cdJoinLive(cdLiveKey(live));else cdWatchLive(cdLiveKey(live));return true}
+   const done=cdGetCompleted(),idx=done.findIndex(function(m){return String(m.gameNo||'')===no});
+   if(idx>=0){cdViewRecent(idx);return true}
+  }catch(e){if(typeof extLogErr==='function')extLogErr(e)}
+  if(tries<8){setTimeout(attempt,500);return false}
+  routeSet('/colordice',true);
+  toast('Game #'+no+' is not live right now');
+  return false;
+ }
+ return attempt();
+}
+function routeAfterOpen(p){
+ if(p==='dice'&&routePendingGame){const no=routePendingGame;routePendingGame='';setTimeout(function(){try{routeOpenNumber(no)}catch(e){if(typeof extLogErr==='function')extLogErr(e)}},0)}
+}
+function routeInit(){
+ try{
+  let info=null;
+  if(location.hash==='#admin'&&ADMIN_ENABLED)info={page:'admin',no:'',path:'/admin'};
+  if(!info)info=routeNumberPath(location.pathname);
+  if(!info){if(location.pathname&&location.pathname!=='/')routeSet('/',true);return}
+  if(info.page==='home'){if(location.pathname!=='/')routeSet('/',true);return}
+  if(!info.no&&info.path!==location.pathname)routeSet(info.path,true);
+  if(info.page==='dice'&&info.no)routePendingGame=info.no;
+  page(info.page,true);
+ }catch(e){if(typeof extLogErr==='function')extLogErr(e)}
+}
+function routeApply(){
+ if(routeBusy)return;routeBusy=true;
+ try{
+  const info=routeNumberPath(location.pathname);
+  const sec=document.getElementById('dice');
+  if(sec&&!sec.classList.contains('hidden')&&(cdWaitingStake>0||cdActiveMatch()||cdJoined)){
+   if(!(info&&info.page==='dice'&&info.no&&String(info.no)===String(cdGameNo))&&(typeof rbxVerified!=='function'||rbxVerified())){routeSyncDice();routeBusy=false;return}
+  }
+  if(info&&(info.page==='coinflip'||info.page==='dice')){
+   if(info.page==='dice'&&info.no)routePendingGame=info.no;
+   page(info.page,true);
+  }else{
+   try{const c=document.getElementById('coinflip');if(c&&!c.classList.contains('hidden')&&typeof cfClosePop==='function')cfClosePop()}catch(e){}
+   try{const d=document.getElementById('dice');if(d&&!d.classList.contains('hidden')&&typeof cdClosePop==='function')cdClosePop()}catch(e){}
+   const target=info?info.page:'home';
+   routeLastPage=target;
+   page(target,true);
+  }
+ }catch(e){if(typeof extLogErr==='function')extLogErr(e)}
+ routeBusy=false;
+}
+function routeStart(){routeInit();try{window.addEventListener('popstate',routeApply)}catch(e){}}
+if(typeof window!=='undefined'&&typeof document!=='undefined'){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){setTimeout(routeStart,0)});else setTimeout(routeStart,0)}
+function page(p,fromRoute){try{mzWinHide()}catch(e){}try{document.body.classList.remove('sb-open')}catch(e){}if(rbxGate(p))return;if(p==='coinflip'&&typeof cfOpenPop==='function'){if(!fromRoute&&location.pathname!=='/coinflip')routeSet('/coinflip');cfOpenPop();return}if(p==='dice'&&typeof cdOpenPop==='function'){if(!fromRoute&&!/^\/(colordice|color-dice|dice)(\/|$)/.test(location.pathname))routeSet('/colordice');cdOpenPop();if(typeof cdRouteSync==='function'&&!(fromRoute&&routePendingGame))cdRouteSync();routeAfterOpen('dice');return}if(p==='bank'&&!bankAccess()){try{bankAccessSync()}catch(e){}toast('This bank is private.');return}if(p==='admin'&&ADMIN_ENABLED&&!ownerAccess()){const a=document.getElementById('admin'),viewing=!!(a&&!a.classList.contains('hidden'));try{admAccessSync()}catch(e){}if(!viewing)toast('Only owners can open the admin panel.');return}document.querySelectorAll('main > section').forEach(s=>s.classList.add('hidden'));document.getElementById(p).classList.remove('hidden');document.querySelectorAll('[data-p]').forEach(b=>b.classList.toggle('active',b.dataset.p===p));closeDD();placeFeed(p);if(p==='blackjack')bjRender();if(p==='mines'){if(!active)buildBoard();renderMineTabs();updateMinePanel();mzSyncSetup()}if(p==='wallet'){renderWallet();try{tmSyncMe()}catch(e){}}if(p==='cases')renderCases();if(p==='marketplace')renderMarketplace();if(p==='bank'){try{bankSync()}catch(e){}}if(p==='admin'){admRender();try{tmAdmSync()}catch(e){}try{promoRefresh()}catch(e){}}if(p==='levelrewards'&&typeof renderLevelRewards==='function')renderLevelRewards();if(p==='affiliates'&&typeof renderAffiliates==='function')renderAffiliates();if(p==='dice'&&typeof cdRenderMenu==='function'){cdRenderMenu();cdRenderWatch()}if(p==='leaderboard'&&typeof renderLeaderboard==='function')renderLeaderboard();if(p==='giveaways'&&typeof gvEnter==='function')gvEnter();if(!fromRoute)routeSet(routeUrl(p));if(p!=='coinflip'&&p!=='dice')routeLastPage=p;scrollTo(0,0)}
 function val(id,n){document.getElementById(id).value=n}
 /* ---- wallet: filters, sorting, selection, deposits/withdrawals and the gem wager requirement ---- */
 let walletSort='high',walletSel=new Set();
@@ -5257,7 +5349,7 @@ function cdRenderRecent(){
  host.dataset.cdSig=html;host.innerHTML=html;
  if(focusIdx>=0){const b=host.querySelector('.cd-view[onclick="cdViewRecent('+focusIdx+')"]');if(b)try{b.focus({preventScroll:true})}catch(e){}}
 }
-function cdSaveCompleted(stake,payout){const real=cdRealGuest;const bot=real?null:(cdAiPet||cdPickPet());const u=rbxGet();const record={format:'firstTo',winner:cdYou>cdAi?'You':cdAi>cdYou?(real?'Opponent':'AI'):'Draw',rounds:cdRounds,youScore:cdYou,aiScore:cdAi,stake:Math.max(CD_MIN_STAKE,Math.floor(+stake||CD_MIN_STAKE)),payout:Math.max(0,Math.floor(+payout||0)),playedAt:Date.now(),youName:u?u.name:'You',youAvatar:u&&u.avatar?u.avatar:'',history:[...cdHistory],colors:[...cdPlayerColors].map(c=>CD_NAMES[c]||c).join(' + '),aiColors:[...cdAiColors].map(c=>CD_NAMES[c]||c).join(' + ')};if(real){record.real=true;record.oppName=real.name;record.oppAvatar=real.avatar||''}else{record.botName=cdBotName(bot);record.botPet=bot.id;record.botPetData=cdPetData(bot)}const all=cdGetCompleted();all.unshift(record);try{localStorage.setItem(CD_MATCH_KEY,JSON.stringify(all.slice(0,30)))}catch(e){}cdRenderRecent()}
+function cdSaveCompleted(stake,payout){const real=cdRealGuest;const bot=real?null:(cdAiPet||cdPickPet());const u=rbxGet();const record={format:'firstTo',winner:cdYou>cdAi?'You':cdAi>cdYou?(real?'Opponent':'AI'):'Draw',rounds:cdRounds,youScore:cdYou,aiScore:cdAi,stake:Math.max(CD_MIN_STAKE,Math.floor(+stake||CD_MIN_STAKE)),payout:Math.max(0,Math.floor(+payout||0)),playedAt:Date.now(),gameNo:cdGameNo||'',youName:u?u.name:'You',youAvatar:u&&u.avatar?u.avatar:'',history:[...cdHistory],colors:[...cdPlayerColors].map(c=>CD_NAMES[c]||c).join(' + '),aiColors:[...cdAiColors].map(c=>CD_NAMES[c]||c).join(' + ')};if(real){record.real=true;record.oppName=real.name;record.oppAvatar=real.avatar||''}else{record.botName=cdBotName(bot);record.botPet=bot.id;record.botPetData=cdPetData(bot)}const all=cdGetCompleted();all.unshift(record);try{localStorage.setItem(CD_MATCH_KEY,JSON.stringify(all.slice(0,30)))}catch(e){}cdRenderRecent()}
 function cdViewRecent(index){
   const m=cdGetCompleted()[index];if(!m)return toast('Match not found');
   const body=document.getElementById('cdMatchBody'),panel=document.getElementById('cdMatchPanel');if(!body||!panel)return;
@@ -5300,6 +5392,7 @@ function cdCreateWaiting(){if(rbxNeedVerify())return;if(cdWaitingStake>0)return;
  cdMatchPetStake=false;cdMatchPetItems=[];cdLastPetStake=false;
  cdWaitingStake=stake;cdLastStake=stake;cdRounds=cdCreateRounds;cdPlayerColors=[...cdCreateColors];cdGameNo=cdNewGameNo();cdRealGuest=null;cdLastWasReal=false;cdCreateReturnFocus=null;document.getElementById('cdInviteCode').textContent='DICE-'+Math.random().toString(36).slice(2,6).toUpperCase();cdShowWaitingRoom();cdPersistPending();cdPublishLive()}
 function cdCopyInvite(){const code=document.getElementById('cdInviteCode').textContent;if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(code).then(()=>toast('Invite code copied')).catch(()=>toast('Invite code: '+code))}else toast('Invite code: '+code)}
+function cdCopyLink(){const url=(typeof location!=='undefined'?location.origin:'')+routeUrl('dice',cdGameNo||'');const ok=()=>toast('Game link copied');if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(url).then(ok).catch(()=>toast('Game link: '+url))}else toast('Game link: '+url)}
 function cdBackLobby(){
   if(cdJoined){cdGuestLeave();return}
   const roomOpen=!document.getElementById('cdWaitingPanel').classList.contains('hidden');
@@ -5337,7 +5430,7 @@ function cdBackLobby(){
       addWager(stake);logBet('dice',stake,0);if(cdMatchPetStake&&cdMatchPetItems.length&&typeof petConsumeAdd==='function')petConsumeAdd(cdMatchPetItems);cdMatchStake=0;cdMatchSettled=true;cdMatchPetStake=false;cdMatchPetItems=[];cdRealGuest=null;persist()}
   }
   cdCountdownStop();cdCancelAuto();cdRollClearTimers();cdClearPending();cdWaitingPetItems=[];cdMatchPetItems=[];cdMatchPetStake=false;cdLastPetStake=false;cdLastPetItems=[];cdGuestOppItems=[];cdRoomPhase='waiting';cdRealGuest=null;cdLastWasReal=false;cdAiPet=null;cdAiColors=[];cdLastOppName='';
-  document.getElementById('cdWaitingPanel').classList.add('hidden');document.getElementById('cdCreatePanel').classList.add('hidden');document.getElementById('cdLobby').classList.remove('hidden');cdUpdateStakeLabels();cdRefreshIdentity();cdPublishLive();
+  document.getElementById('cdWaitingPanel').classList.add('hidden');document.getElementById('cdCreatePanel').classList.add('hidden');document.getElementById('cdLobby').classList.remove('hidden');cdUpdateStakeLabels();cdRefreshIdentity();cdPublishLive();try{cdRouteSync()}catch(e){}
   const cb=document.querySelector('.cd-lobby .cd-tb-create');if(cb)cb.focus({preventScroll:true});
 }
 function cdSyncRoom(){
@@ -7318,7 +7411,7 @@ function cdWatchLive(key){
  cdWatchKey=key;cdWatchLast=null;const panel=document.getElementById('cdWatchPanel');if(!panel)return;
  panel.classList.remove('hidden');cdRenderWatch();SFX.click();
 }
-function cdCloseWatch(){const p=document.getElementById('cdWatchPanel');if(p){p.classList.add('hidden');const b=document.getElementById('cdWatchBody');if(b)delete b.dataset.wsig}cdWatchKey='';cdWatchLast=null}
+function cdCloseWatch(){const p=document.getElementById('cdWatchPanel');if(p){p.classList.add('hidden');const b=document.getElementById('cdWatchBody');if(b)delete b.dataset.wsig}cdWatchKey='';cdWatchLast=null;try{cdRouteSync()}catch(e){}}
 function cdReadWatchDone(){try{const o=JSON.parse(localStorage.getItem(CD_WATCH_DONE_KEY)||'{}');return o&&typeof o==='object'?o:{}}catch(e){return{}}}
 function cdPublishWatchDone(o){
  if(!o)return;try{const all=cdReadWatchDone(),now=Date.now();for(const k of Object.keys(all)){if(!all[k]||now-(+all[k].ts||0)>120000)delete all[k]}
@@ -7405,7 +7498,9 @@ function cdHeartbeat(){
 function cdNewGameNo(){return String(10000+Math.floor(Math.random()*90000))}
 function cdSetRoomHead(){
  const s=document.getElementById('cdGameSub');
- if(s)s.textContent='1v1 • 2 colors • first to '+Math.max(1,Math.min(3,+cdRounds||3));
+   if(s)s.textContent='1v1 • 2 colors • first to '+Math.max(1,Math.min(3,+cdRounds||3));
+  const g=document.getElementById('cdGameNoTxt');if(g)g.textContent=cdGameNo?('Game #'+cdGameNo):'';
+  try{cdRouteSync()}catch(e){}
 }
 function cdSanitizeLog(raw){
  if(!Array.isArray(raw))return [];
@@ -7890,7 +7985,7 @@ function cdExitJoinedRoom(){
  const wp=document.getElementById('cdWaitingPanel');if(wp)wp.classList.add('hidden');
  const cp=document.getElementById('cdCreatePanel');if(cp)cp.classList.add('hidden');
  const lob=document.getElementById('cdLobby');if(lob)lob.classList.remove('hidden');
- cdUpdateStakeLabels();cdRefreshIdentity();cdRenderLive();
+ cdUpdateStakeLabels();cdRefreshIdentity();cdRenderLive();try{cdRouteSync()}catch(e){}
 }
 
 /* ===== Leaderboard: current month, live refresh every 30 seconds, top 3 prizes on reset ===== */
@@ -8299,6 +8394,7 @@ function cfClosePop(){
  cfCloseCreate();cfRulesClose();
  const sec=cfEl('coinflip');if(sec)sec.classList.add('hidden');
  cfBgInert(false);
+ if(location.pathname==='/coinflip')routeSet(routeUrl(routeLastPage==='dice'||routeLastPage==='coinflip'?'home':routeLastPage),true);
  let cur='home';document.querySelectorAll('main > section').forEach(s=>{if(!s.classList.contains('hidden')&&s.id!=='coinflip')cur=s.id});
  document.querySelectorAll('[data-p]').forEach(b=>b.classList.toggle('active',b.dataset.p===cur));
  try{if(cfPopReturn&&document.contains(cfPopReturn)&&!cfPopReturn.inert)cfPopReturn.focus({preventScroll:true})}catch(e){}
@@ -8549,6 +8645,7 @@ function cdClosePop(){
  try{cdCloseCreate()}catch(e){}
  sec.classList.add('hidden');
  cdBgInert(false);
+ if(/^\/(colordice|color-dice|dice)(\/|$)/.test(location.pathname))routeSet(routeUrl(routeLastPage==='dice'||routeLastPage==='coinflip'?'home':routeLastPage),true);
  let cur='home';document.querySelectorAll('main > section').forEach(s=>{if(!s.classList.contains('hidden')&&s.id!=='dice'&&s.id!=='coinflip')cur=s.id});
  document.querySelectorAll('[data-p]').forEach(b=>b.classList.toggle('active',b.dataset.p===cur));
  try{if(cdPopReturn&&document.contains(cdPopReturn)&&!cdPopReturn.inert)cdPopReturn.focus({preventScroll:true})}catch(e){}
@@ -11493,7 +11590,9 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{display:non
 #cdWaitingRoom .cdd-witem.cdd-wait .cdd-wname{font-weight:800;color:#8fa99b}
 #cdWaitingRoom .cdd-wempty{width:38px;height:38px;border-radius:50%;border:1.5px dashed #3a6653;background:transparent}
 #cdWaitingRoom .cdd-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:20px;padding:14px 2px 2px;border-top:1px solid #153a2b}
-#cdWaitingRoom .cdd-modes{display:flex;align-items:center;gap:8px}
+#cdWaitingRoom .cdd-modes{display:flex;align-items:center;gap:8px;min-width:0}
+#cdWaitingRoom .cdd-gameno{font-size:12px;font-weight:900;color:#8fa99b;letter-spacing:.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cdWaitingRoom .cdd-footbtns{display:flex;align-items:center;gap:8px;flex:none}
 #cdWaitingRoom .cdd-mode-on{background:linear-gradient(180deg,#1a4a37,#123528);border-color:#2f644c;box-shadow:0 3px 0 #05160f;padding:0 17px}
 #cdWaitingRoom .cdd-linkbtn{width:40px;height:36px;display:grid;place-items:center;border-radius:10px;border:1px solid #285440;background:linear-gradient(180deg,#164030,#0f2f23);color:#eaf4ed;cursor:pointer;box-shadow:0 3px 0 #05160f;font-family:inherit}
 #cdWaitingRoom .cdd-linkbtn .ic{width:17px;height:17px;margin:0}
