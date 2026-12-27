@@ -293,7 +293,7 @@ sandbox.walletPushNow();
 await wait(400);
 check('dice stake and page hide flush the wallet sync with keepalive', html.includes("wallet-=amount;persist();try{walletPushNow()}catch(e){}return amount") && html.includes("walletApi('/api/wallet/sync', {method:'POST', keepalive:true") && html.includes('function walletFlushNow()') && html.includes("window.addEventListener('pagehide'") && html.includes('var dirty = walletDirtySeq() > 0;'));
 
-// a server rev change while local is dirty wins instead of being overwritten
+// a server rev change while local is dirty: the unsynced local loss stays on top of the new server balance
 sandbox.wallet = 12000000;
 vm.runInContext('walletDirtyMark()', sandbox);
 const conflictRev = vm.runInContext('walletRev', sandbox);
@@ -302,7 +302,35 @@ sandbox.WALLET_LIVE = false; sandbox.walletToken = ''; sandbox.walletRev = 0;
 const conflictConnected = await sandbox.walletConnect();
 await wait(400);
 const afterConflict = await (await workerFetch('/api/wallet', { headers: { Authorization: 'Bearer ' + sandbox.walletToken } })).json();
-check('a dirty push is rejected when the server rev moved', conflictConnected === true && afterConflict.wallet.gems === 15000000 && sandbox.wallet === 15000000 && vm.runInContext('walletDirtySeq()', sandbox) === 0, { connected: conflictConnected, server: afterConflict.wallet.gems, local: sandbox.wallet });
+check('a dirty wallet keeps its unsynced loss after a server rev change', conflictConnected === true && afterConflict.wallet.gems === 14654322 && sandbox.wallet === 14654322 && vm.runInContext('walletDirtySeq()', sandbox) === 0, { connected: conflictConnected, server: afterConflict.wallet.gems, local: sandbox.wallet });
+sandbox.wallet = 12345678;
+vm.runInContext('walletDirtyMark()', sandbox);
+sandbox.walletPushNow();
+await wait(400);
+
+// another tab moves the server wallet, then this tab's sync is rejected as stale:
+// the game stake this tab already took must stay charged instead of being handed back
+sandbox.wallet = 11000000;
+vm.runInContext('walletDirtyMark()', sandbox);
+const rebaseRev = vm.runInContext('walletRev', sandbox);
+await workerFetch('/api/wallet/sync', { method: 'POST', headers: { Authorization: 'Bearer ' + sandbox.walletToken, 'Content-Type': 'application/json' }, body: { gems: 13000000, wagered: sandbox.wagered, rev: rebaseRev } });
+sandbox.walletPushNow();
+await wait(400);
+const afterStale = await (await workerFetch('/api/wallet', { headers: { Authorization: 'Bearer ' + sandbox.walletToken } })).json();
+check('a game stake stays charged when another tab moved the wallet', afterStale.wallet.gems === 11654322 && sandbox.wallet === 11654322 && vm.runInContext('walletDirtySeq()', sandbox) === 0, { server: afterStale.wallet.gems, local: sandbox.wallet });
+
+// another tab confirms a wallet change: this tab moves with it and keeps its own pending stake
+sandbox.wallet = 10000000;
+vm.runInContext('walletDirtyMark()', sandbox);
+const liveRev = vm.runInContext('walletRev', sandbox);
+await workerFetch('/api/wallet/sync', { method: 'POST', headers: { Authorization: 'Bearer ' + sandbox.walletToken, 'Content-Type': 'application/json' }, body: { gems: 12654322, wagered: sandbox.wagered, rev: liveRev } });
+store.set('bloxyWalletSrvV1', JSON.stringify({ gems: 12654322, rev: liveRev + 1 }));
+vm.runInContext('walletSrvSyncFromStorage()', sandbox);
+check('another tab wallet change keeps this tab pending stake', sandbox.wallet === 11000000 && vm.runInContext('walletRev', sandbox) === liveRev + 1, { wallet: sandbox.wallet, rev: vm.runInContext('walletRev', sandbox) });
+sandbox.walletPushNow();
+await wait(400);
+const afterStorage = await (await workerFetch('/api/wallet', { headers: { Authorization: 'Bearer ' + sandbox.walletToken } })).json();
+check('the pending stake still syncs after the other tab change', afterStorage.wallet.gems === 11000000 && vm.runInContext('walletDirtySeq()', sandbox) === 0, { server: afterStorage.wallet.gems, local: sandbox.wallet });
 sandbox.wallet = 12345678;
 vm.runInContext('walletDirtyMark()', sandbox);
 sandbox.walletPushNow();
@@ -471,7 +499,7 @@ check('upgrader results keep a durable pending sync and flush it after refresh',
 check('private bank is a separate page with held gems, pet icons, and no collect button', !html.includes('admBank') && html.includes('id="bank"') && html.includes('id="bankHeld"') && html.includes('id="bankMeta"') && html.includes('id="bankPetsList"') && html.includes('data-p="bank"') && html.includes('function bankAccess(){return !!(authUser&&authUser.name&&ownerBuiltin(authUser.name))}') && html.includes('pricingUnavailable') && !html.includes('function bankCollect()') && !/Collect to wallet/i.test(html) && html.includes('bank-pet-main') && html.includes('#bankPetsList .wlt-pimg') && html.includes('Only gems from deposits count when a player loses them') && html.includes("if(p==='bank'&&!bankAccess())") && html.includes('bankPetsTotal'));
 check('admin panel has no Danger Zone reset card', !html.includes('Danger zone') && !html.includes('admResetAll') && !html.includes('admStats'));
 check('a saved browser wallet stays with its own Roblox account', html.includes('bloxyWalletOwnerV1') && html.includes("prevOwner !== acct") && !html.includes('savedRev == null && w.rev != null'));
-check('a stale local wallet does not overwrite a changed server wallet', html.includes('savedRev !== serverRev') && html.includes('entry.resolve(makeRes(got.body, got.status));'));
+check('a stale local wallet keeps its own unsynced change on top of a changed server wallet', html.includes('walletDirtyBaseRead()') && html.includes('entry.resolve(makeRes(got.body, got.status));'));
 check('joins rain only after the daily games are played', html.includes('function rainCanJoin(){return WALLET_LIVE&&rainFlags.canJoin&&!rainFlags.mine&&!rainFlags.joined}') && html.includes("if(!rainCanJoin()){try{toast(rainGateText())}catch(e){}renderRain();return false}") && html.includes('games_today') && html.includes('onclick="rainBtnClick()"') && html.includes('rainFlags.gamesToday'));
 check('rain join window shows the daily game progress', html.includes('rainGateText()') && html.includes("(canJoin?'':' disabled')"));
 check('game results report to the shared pool and bank', html.includes("walletApi('/api/wallet/game'") && html.includes("{stakeType:stakedPets.length?'pets':'gems'") && html.includes("gameReport('dice',gemStake?stake:0,win?gross:0") && html.includes("gameReport('dice',cdMatchPetStake?0:Math.max(0,+j.stake||0),res.hostWin?0:rawPot") && html.includes("kind:(win&&uxT==='pets')?'prize':'gems'"));

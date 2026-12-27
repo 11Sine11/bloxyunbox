@@ -4252,12 +4252,21 @@ function walletMaxGems(){if(rbxNeedVerify())return;if(tmHeld()>0){toast(tmWithdr
 /* ===== live wallet: deposits and withdrawals handled by the Roblox bots ===== */
 var WALLET_LIVE=false, walletToken='', walletRev=0, walletSyncTimer=null, walletSyncBusy=false, walletSyncQueued=false, walletPollTimer=null;
 var walletGamesToday=0, walletGamesNeed=5;
-var WALLET_DIRTY_KEY='bloxyWalletDirtyV1', WALLET_DIRTY_REV_KEY='bloxyWalletDirtyRevV1';
+var WALLET_DIRTY_KEY='bloxyWalletDirtyV1', WALLET_DIRTY_REV_KEY='bloxyWalletDirtyRevV1', WALLET_DIRTY_BASE_KEY='bloxyWalletDirtyBaseV1', WALLET_SRV_KEY='bloxyWalletSrvV1';
+var walletSrvGems=null; /* gems on the server at walletRev: this tab's own unsynced change sits on top of it */
 function walletDirtySeq(){try{return Math.max(0,Math.floor(+localStorage.getItem(WALLET_DIRTY_KEY)||0))}catch(e){return 0}}
 function walletDirtyRev(){try{var v=localStorage.getItem(WALLET_DIRTY_REV_KEY);return v==null?null:Math.max(0,Math.floor(+v||0))}catch(e){return null}}
 function walletDirtySetRev(rev){try{localStorage.setItem(WALLET_DIRTY_REV_KEY,String(Math.max(0,Math.floor(+rev||0))))}catch(e){}}
-function walletDirtyMark(){try{localStorage.setItem(WALLET_DIRTY_KEY,String(walletDirtySeq()+1));walletDirtySetRev(walletRev)}catch(e){}}
-function walletDirtyClear(seq){try{if(seq!=null&&walletDirtySeq()!==seq)return false;localStorage.removeItem(WALLET_DIRTY_KEY);localStorage.removeItem(WALLET_DIRTY_REV_KEY);return true}catch(e){return false}}
+function walletRealGems(){try{if(typeof tmRealGems==='function')return Math.max(0,Math.floor(+tmRealGems()||0))}catch(e){}return Math.max(0,Math.floor(+wallet||0))}
+function walletDirtyBaseRead(){try{var o=JSON.parse(localStorage.getItem(WALLET_DIRTY_BASE_KEY)||'null');return o&&o.srv!=null&&o.real!=null?{srv:Math.max(0,Math.floor(+o.srv||0)),real:Math.max(0,Math.floor(+o.real||0))}:null}catch(e){return null}}
+function walletDirtyMark(){try{localStorage.setItem(WALLET_DIRTY_KEY,String(walletDirtySeq()+1));walletDirtySetRev(walletRev);var real=walletRealGems();localStorage.setItem(WALLET_DIRTY_BASE_KEY,JSON.stringify({srv:walletSrvGems==null?real:walletSrvGems,real:real}))}catch(e){}}
+function walletDirtyClear(seq){try{if(seq!=null&&walletDirtySeq()!==seq)return false;localStorage.removeItem(WALLET_DIRTY_KEY);localStorage.removeItem(WALLET_DIRTY_REV_KEY);localStorage.removeItem(WALLET_DIRTY_BASE_KEY);return true}catch(e){return false}}
+function walletSrvInit(){try{var o=JSON.parse(localStorage.getItem(WALLET_SRV_KEY)||'null');if(o&&o.gems!=null&&isFinite(+o.gems))walletSrvGems=Math.max(0,Math.floor(+o.gems||0))}catch(e){}}
+function walletSrvSave(){if(walletSrvGems==null)return;try{var s=JSON.stringify({gems:Math.max(0,Math.floor(walletSrvGems)),rev:Math.max(0,Math.floor(+walletRev||0))});if(localStorage.getItem(WALLET_SRV_KEY)!==s)localStorage.setItem(WALLET_SRV_KEY,s)}catch(e){}}
+function walletSrvSet(gems,rev){walletSrvGems=Math.max(0,Math.floor(+gems||0));if(rev!=null)walletRev=Math.max(0,Math.floor(+rev||0));walletSrvSave()}
+/* Another tab or device moved the wallet: move the server base, keep this tab's own unsynced change. */
+function walletSrvSyncFromStorage(){var o=null;try{o=JSON.parse(localStorage.getItem(WALLET_SRV_KEY)||'null')}catch(e){}if(!o||o.gems==null||o.rev==null)return;var g=Math.max(0,Math.floor(+o.gems||0)),r=Math.max(0,Math.floor(+o.rev||0));if(walletSrvGems==null){walletSrvGems=g;walletRev=Math.max(walletRev,r);return}if(g===walletSrvGems&&r===walletRev)return;var pend=walletRealGems()-walletSrvGems;walletSrvGems=g;walletRev=r;var real=Math.max(0,g+pend);var nxt=typeof tmBalance==='function'?tmBalance(real):real;if(nxt!==wallet){wallet=nxt;try{localStorage.wallet=wallet}catch(e){}try{renderWallet();bjBal()}catch(e){}}if(pend!==0){try{walletDirtySetRev(walletRev);localStorage.setItem(WALLET_DIRTY_BASE_KEY,JSON.stringify({srv:g,real:real}));walletPush()}catch(e){}}}
+walletSrvInit();
 function walletConsumeKey(){try{var u=rbxGet();return 'bloxyConsumePetsV1:'+(u&&u.id?String(u.id):'guest')}catch(e){return 'bloxyConsumePetsV1:guest'}}
 function walletConsumeRead(){try{var o=JSON.parse(localStorage.getItem(walletConsumeKey())||'[]');return Array.isArray(o)?o.filter(function(x){return x&&x.uid}).map(function(x){return {uid:String(x.uid),name:String(x.name||''),value:Math.max(0,Math.floor(+x.value||0)),reason:String(x.reason||'lost')}}):[]}catch(e){return[]}}
 function walletConsumeWrite(list){try{if(list&&list.length)localStorage.setItem(walletConsumeKey(),JSON.stringify(list));else localStorage.removeItem(walletConsumeKey())}catch(e){}}
@@ -4337,14 +4346,34 @@ function walletConnect(){
         walletPollStart();
         if (dirty) {
           var savedRev = walletDirtyRev();
-          if (savedRev == null || serverRev == null || savedRev !== serverRev) {
-            /* The wallet changed on the server (for example an owner cleared it): keep the server wallet. */
-            try { walletDirtyClear(); } catch(e) {}
+          var srvGems = Math.max(0, Math.floor(+w.gems || 0));
+          if (savedRev != null && serverRev != null && savedRev === serverRev) {
+            /* Same server wallet this browser changed: push the local change. */
+            walletSrvSet(srvGems, savedRev);
+            try { walletPushNow(); } catch(e) {}
+            return;
+          }
+          /* The server wallet moved (another tab, another device or the owner).
+             Keep this browser's unsynced change (for example a game stake) on top of it. */
+          var base = walletDirtyBaseRead();
+          if (serverRev != null && base) {
+            var pend = base.real - base.srv;
+            walletSrvSet(srvGems, serverRev);
+            if (pend !== 0) {
+              var rebased = Math.max(0, srvGems + pend);
+              wallet = typeof tmBalance === 'function' ? tmBalance(rebased) : rebased;
+              try { localStorage.wallet = wallet; } catch(e) {}
+              try { localStorage.setItem(WALLET_DIRTY_BASE_KEY, JSON.stringify({srv:srvGems,real:rebased})); } catch(e) {}
+              try { walletDirtySetRev(walletRev); } catch(e) {}
+              try { renderWallet(); bjBal(); } catch(e) {}
+              try { walletPushNow(); } catch(e) {}
+              return;
+            }
             walletApply(w);
             return;
           }
-          walletRev = savedRev;
-          try { walletPushNow(); } catch(e) {}
+          try { walletDirtyClear(); } catch(e) {}
+          walletApply(w);
           return;
         }
         var empty = !(+w.gems || 0) && !((w.pets || []).length) && !(+w.deposited || 0);
@@ -4392,6 +4421,8 @@ function walletQueueJoin(kind){
 function walletApply(w){
   if (!w) return;
   walletRev = Math.max(0, Math.floor(+w.rev || 0));
+  walletSrvGems = Math.max(0, Math.floor(+w.gems || 0));
+  walletSrvSave();
   if (typeof tmMe === 'object' && tmMe && tmMe.held > 0 && tmMe.base != null) { tmMe.base = Math.max(0, Math.floor(+w.gems || 0)); if (typeof tmMeSave === 'function') try { tmMeSave(); } catch(e) {} }
   wallet = typeof tmBalance === 'function' ? tmBalance(w.gems) : Math.max(0, Math.floor(+w.gems || 0));
   walletGamesToday = Math.max(0, Math.floor(+w.games_today || 0));
@@ -4500,7 +4531,7 @@ function walletPushNow(){
   if (!WALLET_LIVE || !walletToken) return;
   if (walletSyncBusy) { walletSyncQueued = true; return; }
   walletSyncBusy = true;
-  var dirtySeq = walletDirtySeq();
+  var dirtySeq = walletDirtySeq(), sentRev = walletRev;
   var pets = items.filter(function(x){ return x && x.type !== 'gem'; }).map(function(x){
     return {uid:String(x.id), name:String(x.name), variant:walletVariantOf(x.name), value:Math.max(0, Math.floor(+x.value || 0))};
   });
@@ -4516,6 +4547,7 @@ function walletPushNow(){
     .then(function(r){
       walletSyncBusy = false;
       if (r && r.wallet && r.wallet.rev != null) walletRev = Math.max(0, Math.floor(+r.wallet.rev) || 0);
+      if (r && r.wallet) walletSrvSet(r.wallet.gems, walletRev);
       if (consume.length) { try { walletConsumeWrite(walletConsumeRead().filter(function(x){ return !consume.some(function(c){ return c && c.uid === x.uid; }); })); } catch(e) {} }
       if (walletDirtySeq() === dirtySeq) walletDirtyClear();
       else { walletDirtySetRev(walletRev); if (!walletSyncQueued) walletSyncQueued = true; }
@@ -4525,12 +4557,35 @@ function walletPushNow(){
       walletSyncBusy = false;
       if (e && e.code === 'wallet_stale') {
         walletSyncQueued = false;
-        if (e.wallet) { try { walletApply(e.wallet); } catch(x) {} }
+        var w2 = e.wallet || null;
+        var srvRev2 = w2 && w2.rev != null ? Math.max(0, Math.floor(+w2.rev) || 0) : null;
+        /* Another tab or device moved the wallet. Re-apply this tab's own unsynced
+           change (for example a game stake) on top of the new server wallet, so a
+           stake a game already took is never handed back. */
+        if (w2 && srvRev2 != null && srvRev2 !== sentRev && walletSrvGems != null) {
+          var pend = walletRealGems() - walletSrvGems;
+          var srvG2 = Math.max(0, Math.floor(+w2.gems || 0));
+          walletSrvSet(srvG2, srvRev2);
+          if (pend !== 0) {
+            var rebased = Math.max(0, srvG2 + pend);
+            wallet = typeof tmBalance === 'function' ? tmBalance(rebased) : rebased;
+            try { localStorage.wallet = wallet; } catch(x) {}
+            try { localStorage.setItem(WALLET_DIRTY_BASE_KEY, JSON.stringify({srv:srvG2,real:rebased})); } catch(x) {}
+            try { walletDirtySetRev(walletRev); } catch(x) {}
+            try { renderWallet(); bjBal(); } catch(x) {}
+            try { walletPushNow(); } catch(x) {}
+            return;
+          }
+          try { walletApply(w2); } catch(x) {}
+          if (walletDirtySeq() === dirtySeq) walletDirtyClear();
+          return;
+        }
+        if (w2) { try { walletApply(w2); } catch(x) {} }
         if (walletDirtySeq() === dirtySeq) walletDirtyClear();
         else walletDirtySetRev(walletRev);
-        if (e.wallet) {
+        if (w2) {
           var nowGems = typeof tmRealGems === 'function' ? tmRealGems() : Math.max(0, Math.floor(wallet));
-          var same = Math.max(0, Math.floor(+e.wallet.gems || 0)) === nowGems && Math.max(0, Math.floor(+e.wallet.wagered || 0)) === Math.max(0, Math.floor(wagered));
+          var same = Math.max(0, Math.floor(+w2.gems || 0)) === nowGems && Math.max(0, Math.floor(+w2.wagered || 0)) === Math.max(0, Math.floor(wagered));
           if (!same) { try { toast('Wallet refreshed from another tab.'); } catch(x) {} }
         }
         return;
@@ -7803,8 +7858,7 @@ function cdJoinLive(key){
  const stake=Math.max(CD_MIN_STAKE,Math.floor(+e.stake||0)),rounds=Math.max(1,Math.min(3,+e.rounds||3));
  const hostColors=(Array.isArray(e.colors)?e.colors:[]).filter(c=>CD_COLORS.includes(c)).slice(0,2);
  if(!hostColors.length)return toast('That game is unavailable');
- try{const shared=+(localStorage.wallet||0);if(Number.isFinite(shared))wallet=shared}catch(x){}
- if(!cdTakeStake(stake))return;
+   if(!cdTakeStake(stake))return;
  const pool=CD_COLORS.filter(c=>!hostColors.includes(c)),gcols=[];while(gcols.length<hostColors.length&&pool.length)gcols.push(pool.splice(Math.random()*pool.length|0,1)[0]);
  const u=rbxGet();let gname=u&&u.name?String(u.name):'Guest';const hostName=(e.host&&e.host.name)||'Host';
  if(gname.toLowerCase()===hostName.toLowerCase())gname+=' (Guest)';
@@ -8326,7 +8380,7 @@ setTimeout(()=>{try{affFlushWagers()}catch(e){}},2500);
 let cdPollTick=0;
 setInterval(()=>{cdPollTick++;try{cdRenderWatch();cdHostPoll();cdGuestPoll();if(cdPollTick%4===0)cdSyncChatInvites();if(cdPollTick%3===0){const sec=document.getElementById('dice'),lobby=document.getElementById('cdLobby');if(sec&&!sec.classList.contains('hidden')&&lobby&&!lobby.classList.contains('hidden'))cdRenderLive()}}catch(e){extLogErr(e)}},500);
 window.addEventListener('pagehide',()=>{try{cdRemoveChatInvite(CD_TAB_ID)}catch(e){}});
-window.addEventListener('storage',e=>{if(e.key===CD_CHAT_KEY){try{cdSyncChatInvites()}catch(x){extLogErr(x)}}if(e.key===CD_LIVE_KEY||e.key===CD_WATCH_DONE_KEY||e.key===CD_ACTION_KEY||e.key===CD_RESULT_KEY){try{cdRenderLive();cdRenderWatch();cdHostPoll();cdGuestPoll();cdSyncChatInvites()}catch(x){extLogErr(x)}}if(e.key==='wallet'){try{const w=+(e.newValue||0);if(Number.isFinite(w)&&w!==wallet){wallet=w;renderWallet();bjBal()}}catch(x){extLogErr(x)}}if(e.key==='wagerNeed'||e.key==='wagerDone'){try{wagerSync();renderWallet();bjBal()}catch(x){extLogErr(x)}}if(e.key===TM_ME_KEY){try{tmReloadMe()}catch(x){extLogErr(x)}}if(e.key===TM_KEY){try{if(!tmShared)renderAdminTestMoney(true);if(rbxGet())tmSyncMe()}catch(x){extLogErr(x)}}if(e.key==='marketListings'||e.key==='shopStatsV1'||e.key==='shopSellerWalletsV1'){try{if(e.key==='marketListings'){marketLoaded=false;shopEnsureLoaded()}if(typeof shopCreditSelf==='function')shopCreditSelf();if(typeof renderMarketplace==='function'&&document.getElementById('marketplace')&&!document.getElementById('marketplace').classList.contains('hidden'))renderMarketplace()}catch(x){extLogErr(x)}}if(e.key===RAIN_KEY||(e.key&&(e.key.indexOf('bloxyRainShareV2:')===0||e.key.indexOf('bloxyRainNoteV2:')===0))){try{rainTick()}catch(x){extLogErr(x)}}if(e.key===PROMO_KEY||e.key===null){try{if(typeof renderPromo==='function')renderPromo();if(typeof renderAdminPromos==='function')renderAdminPromos()}catch(x){extLogErr(x)}}if(e.key===LB_KEY||e.key===null||(e.key&&e.key.indexOf(LB_PREFIX)===0)){try{renderLeaderboard()}catch(x){extLogErr(x)}}if(e.key===PIN_KEY||e.key===null){try{renderPin();renderAdminPin()}catch(x){extLogErr(x)}}if(e.key===OWNER_KEY||e.key===DEV_KEY||e.key===STAFF_KEY||e.key===TESTER_KEY||e.key===null){try{if(e.key===OWNER_KEY||e.key===null)ownerChanged();else if(e.key===DEV_KEY)devChanged();else if(e.key===TESTER_KEY)testerChanged();else staffChanged()}catch(x){extLogErr(x)}}try{if(typeof pfRefreshOpen==='function')pfRefreshOpen()}catch(x){extLogErr(x)}});
+window.addEventListener('storage',e=>{if(e.key===CD_CHAT_KEY){try{cdSyncChatInvites()}catch(x){extLogErr(x)}}if(e.key===CD_LIVE_KEY||e.key===CD_WATCH_DONE_KEY||e.key===CD_ACTION_KEY||e.key===CD_RESULT_KEY){try{cdRenderLive();cdRenderWatch();cdHostPoll();cdGuestPoll();cdSyncChatInvites()}catch(x){extLogErr(x)}}if(e.key===WALLET_SRV_KEY){try{walletSrvSyncFromStorage()}catch(x){extLogErr(x)}}if(e.key==='wagerNeed'||e.key==='wagerDone'){try{wagerSync();renderWallet();bjBal()}catch(x){extLogErr(x)}}if(e.key===TM_ME_KEY){try{tmReloadMe()}catch(x){extLogErr(x)}}if(e.key===TM_KEY){try{if(!tmShared)renderAdminTestMoney(true);if(rbxGet())tmSyncMe()}catch(x){extLogErr(x)}}if(e.key==='marketListings'||e.key==='shopStatsV1'||e.key==='shopSellerWalletsV1'){try{if(e.key==='marketListings'){marketLoaded=false;shopEnsureLoaded()}if(typeof shopCreditSelf==='function')shopCreditSelf();if(typeof renderMarketplace==='function'&&document.getElementById('marketplace')&&!document.getElementById('marketplace').classList.contains('hidden'))renderMarketplace()}catch(x){extLogErr(x)}}if(e.key===RAIN_KEY||(e.key&&(e.key.indexOf('bloxyRainShareV2:')===0||e.key.indexOf('bloxyRainNoteV2:')===0))){try{rainTick()}catch(x){extLogErr(x)}}if(e.key===PROMO_KEY||e.key===null){try{if(typeof renderPromo==='function')renderPromo();if(typeof renderAdminPromos==='function')renderAdminPromos()}catch(x){extLogErr(x)}}if(e.key===LB_KEY||e.key===null||(e.key&&e.key.indexOf(LB_PREFIX)===0)){try{renderLeaderboard()}catch(x){extLogErr(x)}}if(e.key===PIN_KEY||e.key===null){try{renderPin();renderAdminPin()}catch(x){extLogErr(x)}}if(e.key===OWNER_KEY||e.key===DEV_KEY||e.key===STAFF_KEY||e.key===TESTER_KEY||e.key===null){try{if(e.key===OWNER_KEY||e.key===null)ownerChanged();else if(e.key===DEV_KEY)devChanged();else if(e.key===TESTER_KEY)testerChanged();else staffChanged()}catch(x){extLogErr(x)}}try{if(typeof pfRefreshOpen==='function')pfRefreshOpen()}catch(x){extLogErr(x)}});
 document.getElementById('promoModal')?.addEventListener('click',e=>{if(e.target.id==='promoModal')closeModal('promoModal')});
 document.getElementById('inventory')?.addEventListener('click',e=>{const b=e.target.closest?e.target.closest('.wlt-pick'):null;if(b&&b.dataset.id)togglePetSel(b.dataset.id)});
 document.getElementById('cdMatchPanel')?.addEventListener('click',e=>{if(e.target.id==='cdMatchPanel')cdCloseMatch()});
