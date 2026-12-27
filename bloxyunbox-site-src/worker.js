@@ -3019,6 +3019,15 @@ async function gameCreditsApply(env, robloxId, credit, petCredit, lastReport) {
   await env.DB.prepare('INSERT INTO wallet_game_credit (roblox_id, credit, pet_credit, last_report, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(roblox_id) DO UPDATE SET credit = excluded.credit, pet_credit = excluded.pet_credit, last_report = excluded.last_report, updated_at = excluded.updated_at')
     .bind(String(robloxId), c, p, at, Date.now()).run();
 }
+/* v1.1 anti-dupe: one row per (account, match). A replayed settlement, a refresh
+   that re-applies the same result, or a re-sent request can no longer pay twice. */
+async function ensureGameIdSchema(env) {
+  if (!env.DB) return;
+  try {
+    await env.DB.prepare('CREATE TABLE IF NOT EXISTS wallet_game_ids (roblox_id TEXT NOT NULL, match_id TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (roblox_id, match_id))').run();
+  } catch (error) {}
+}
+
 async function handleWalletGame(request, env) {
   const robloxId = await walletReadToken(env, request);
   if (!robloxId) return json({ ok: false, error: 'bad_token' }, 401);
@@ -3039,6 +3048,21 @@ async function handleWalletGame(request, env) {
   const stakeType = String((body && body.stake_type) || 'gems') === 'pets' ? 'pets' : 'gems';
   const mode = String((body && body.mode) || 'gems') === 'pets' ? 'pets' : 'gems';
   const now = Date.now();
+  /* The page runs the games, so the report is the only thing that can be replayed.
+     A match id makes the report idempotent: the second one is refused untouched. */
+  const matchId = String((body && body.match_id) || '').replace(/[^A-Za-z0-9_.:|\-]/g, '').slice(0, 80);
+  if (!matchId) return json({ ok: false, error: 'match_id_required', message: 'Reload the page to update.' }, 400);
+  await ensureGameIdSchema(env);
+  let claimed = 0;
+  try {
+    const claim = await env.DB.prepare('INSERT OR IGNORE INTO wallet_game_ids (roblox_id, match_id, at) VALUES (?, ?, ?)').bind(robloxId, matchId, now).run();
+    claimed = claim && claim.meta && typeof claim.meta.changes === 'number' ? claim.meta.changes : 0;
+  } catch (error) { claimed = 1; }
+  if (!claimed) {
+    const gcDup = await gameCreditsLoad(env, robloxId);
+    return json({ ok: false, error: 'duplicate_match', message: 'That match was already paid.', credit: walletInt(gcDup.credit), pet_credit: walletInt(gcDup.pet_credit) }, 409);
+  }
+  if (Math.random() < 0.02) { try { await env.DB.prepare('DELETE FROM wallet_game_ids WHERE at < ?').bind(now - 604800000).run(); } catch (error) {} }
   const gc = await gameCreditsLoad(env, robloxId);
   if (gc.last_report > now + 60000) gc.last_report = 0;
   if (gc.last_report && now - gc.last_report < GAME_REPORT_GAP_MS) {

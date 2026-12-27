@@ -816,7 +816,7 @@ r = await call('/api/wallet', { headers: CA_AUTH });
 check('cancelled withdrawals refund the held gems', r.json.wallet.gems === 20000000, r.json.wallet && r.json.wallet.gems);
 
 // ── deposit-backed economy: 60% pool / 40% bank, only lost deposited gems count ──
-r = await call('/api/wallet/game', { method: 'POST', body: { game: 'mines', stake: 1000000, payout: 0 } });
+r = await call('/api/wallet/game', { method: 'POST', body: { game: 'mines', stake: 1000000, payout: 0 , match_id: 't-1' } });
 check('game report needs a wallet token', r.status === 401 && r.json.error === 'bad_token', r.json);
 db.prepare('INSERT INTO site_economy (id, updated_at) VALUES (1, 0) ON CONFLICT(id) DO UPDATE SET bank_held = 111, bank_lifetime = 222, bank_collected = 333, pool_gems = 444, pool_lifetime = 555').run();
 db.prepare("DELETE FROM site_meta WHERE key = 'bank_stats_reset_v1_3'").run();
@@ -829,28 +829,28 @@ db.prepare('UPDATE site_economy SET bank_held = 0, pool_gems = 0 WHERE id = 1').
 await call('/api/bot/deposit', { method: 'POST', headers: BOT, body: { deposits: [{ uuid: 'ca-gems-1', roblox_id: '7007099', username: 'CancelAll', qty: 20000000, source: 'trade' }] } });
 r = await call('/api/bank', { headers: OWNER_SESSION });
 check('a gem deposit alone does not count as held aside', r.json.bank.held === 0 && r.json.bank.pool === 0, r.json.bank);
-r = await call('/api/wallet/game', { method: 'POST', headers: CA_AUTH, body: { game: 'mines', stake: 1000000, payout: 0 } });
+r = await call('/api/wallet/game', { method: 'POST', headers: CA_AUTH, body: { game: 'mines', stake: 1000000, payout: 0 , match_id: 't-2' } });
 check('a lost deposited gems bet splits 60% to the pool and 40% to the bank', r.status === 200 && r.json.ok === true && r.json.bank.pool === 600000 && r.json.bank.held === 400000 && r.json.bank.lifetime === 400000, r.json);
-r = await call('/api/wallet/game', { method: 'POST', headers: CA_AUTH, body: { game: 'cases', stake: 1000000, payout: 900000 } });
+r = await call('/api/wallet/game', { method: 'POST', headers: CA_AUTH, body: { game: 'cases', stake: 1000000, payout: 900000 , match_id: 't-3' } });
 check('case profit from deposited gems splits 60/40', r.json.bank.pool === 660000 && r.json.bank.held === 440000 && r.json.bank.lifetime === 440000, r.json.bank);
-r = await call('/api/wallet/game', { method: 'POST', headers: CA_AUTH, body: { game: 'upgrader', stake: 50000000, payout: 0, stake_type: 'pets' } });
+r = await call('/api/wallet/game', { method: 'POST', headers: CA_AUTH, body: { game: 'upgrader', stake: 50000000, payout: 0, stake_type: 'pets' , match_id: 't-4' } });
 check('a lost upgrader pet stays out of the shared pool and bank', r.json.bank.pool === 660000 && r.json.bank.held === 440000, r.json.bank);
-r = await call('/api/wallet/game', { method: 'POST', headers: CA_AUTH, body: { game: 'upgrader', stake: 1000000, payout: 0, stake_type: 'gems' } });
+r = await call('/api/wallet/game', { method: 'POST', headers: CA_AUTH, body: { game: 'upgrader', stake: 1000000, payout: 0, stake_type: 'gems' , match_id: 't-5' } });
 check('a lost upgrader gem stake splits 60/40', r.json.bank.pool === 1260000 && r.json.bank.held === 840000, r.json.bank);
-r = await call('/api/wallet/game', { method: 'POST', headers: CA_AUTH, body: { game: 'dice', stake: 10000000, payout: 20000000, mode: 'gems' } });
+r = await call('/api/wallet/game', { method: 'POST', headers: CA_AUTH, body: { game: 'dice', stake: 10000000, payout: 20000000, mode: 'gems' , match_id: 't-6' } });
 check('color dice gem winnings do not count toward the bank or pool', r.json.bank.pool === 1260000 && r.json.bank.held === 840000 && r.json.bank.lifetime === 840000, r.json.bank);
-r = await call('/api/wallet/game', { method: 'POST', headers: CA_AUTH, body: { game: 'dice', stake: 10000000, payout: 20000000, mode: 'pets' } });
+r = await call('/api/wallet/game', { method: 'POST', headers: CA_AUTH, body: { game: 'dice', stake: 10000000, payout: 20000000, mode: 'pets' , match_id: 't-7' } });
 check('color dice pet winnings send no gems to the bank', r.json.bank.held === 840000 && r.json.bank.pool === 1260000, r.json.bank);
-r = await call('/api/wallet/game', { method: 'POST', headers: CA_AUTH, body: { game: 'coinflip', stake: 10000000, payout: 0 } });
+r = await call('/api/wallet/game', { method: 'POST', headers: CA_AUTH, body: { game: 'coinflip', stake: 10000000, payout: 0 , match_id: 't-8' } });
 check('coinflip PvP losses stay with the winner', r.json.bank.held === 840000 && r.json.bank.pool === 1260000, r.json.bank);
-r = await call('/api/wallet/game', { method: 'POST', headers: CA_AUTH, body: { game: 'dice', stake: 10000000, payout: 0, mode: 'gems' } });
+r = await call('/api/wallet/game', { method: 'POST', headers: CA_AUTH, body: { game: 'dice', stake: 10000000, payout: 0, mode: 'gems' , match_id: 't-9' } });
 check('lost color dice stakes do not go to the bank or pool', r.json.bank.held === 840000 && r.json.bank.pool === 1260000, r.json.bank);
 r = await call('/api/wallet', { headers: CA_AUTH });
 check('rain gate counts the games played today', r.status === 200 && r.json.wallet.games_today === 8 && r.json.wallet.games_needed === 5, { today: r.json.wallet && r.json.wallet.games_today, need: r.json.wallet && r.json.wallet.games_needed });
 const NODEP_SESSION = { Authorization: 'Bearer ' + sessionToken('7007300', 'NoDeposit') };
 r = await call('/api/wallet/session', { method: 'POST', headers: NODEP_SESSION, body: { roblox_id: '7007300' } });
 const NODEP_AUTH = { Authorization: 'Bearer ' + r.json.token };
-r = await call('/api/wallet/game', { method: 'POST', headers: NODEP_AUTH, body: { game: 'mines', stake: 5000000, payout: 0 } });
+r = await call('/api/wallet/game', { method: 'POST', headers: NODEP_AUTH, body: { game: 'mines', stake: 5000000, payout: 0 , match_id: 't-10' } });
 check('gems that did not come from a deposit do not count when lost', r.status === 200 && r.json.bank.held === 840000 && r.json.bank.pool === 1260000, r.json.bank);
 r = await call('/api/upgrader/pets');
 check('upgrader gem stock stays the bot inventory gems, not the bank pool', r.status === 200 && r.json.ok === true && r.json.gems === 4321000 && r.json.gems !== 1260000, r.json.gems);
@@ -953,8 +953,8 @@ check('buying a removed listing is refused', r.status === 404 && r.json.error ==
 const DEL = await mkWallet('7007301', 'DeleteTarget');
 r = await call('/api/bot/deposit', { method: 'POST', headers: BOT, body: { deposits: [{ uuid: 'del-gems-1', roblox_id: '7007301', username: 'DeleteTarget', qty: 9000000, source: 'trade' }] } });
 await call('/api/wallet/sync', { method: 'POST', headers: DEL.auth, body: { gems: 9000000, wagered: 4000000, pets: [] } });
-r = await call('/api/wallet/game', { method: 'POST', headers: DEL.auth, body: { game: 'mines', stake: 1000000, payout: 2000000 } });
-r = await call('/api/wallet/game', { method: 'POST', headers: DEL.auth, body: { game: 'mines', stake: 1000000, payout: 0 } });
+r = await call('/api/wallet/game', { method: 'POST', headers: DEL.auth, body: { game: 'mines', stake: 1000000, payout: 2000000 , match_id: 't-11' } });
+r = await call('/api/wallet/game', { method: 'POST', headers: DEL.auth, body: { game: 'mines', stake: 1000000, payout: 0 , match_id: 't-12' } });
 r = await call('/api/leaderboard', { method: 'POST', headers: DEL.session, body: { amount: 123456, month: '2099-02', lv: 2 } });
 r = await call('/api/profile?name=DeleteTarget');
 check('delete target has stats before the command', r.status === 200 && r.json.found === true && r.json.profile.played === 2 && r.json.profile.wins === 1 && r.json.profile.losses === 1 && r.json.profile.total_won === 2000000 && r.json.profile.best === 2000000 && r.json.profile.wagered === 4000000, r.json);
@@ -1221,15 +1221,15 @@ r = await call('/api/wallet/sync', { method: 'POST', headers: DUPE_AUTH, credit:
 check('sync rejects new gems with no game credit', r.status === 409 && r.json.error === 'wallet_stale' && r.json.wallet && r.json.wallet.gems === 0, { status: r.status, err: r.json && r.json.error, gems: r.json && r.json.wallet && r.json.wallet.gems });
 r = await call('/api/wallet/sync', { method: 'POST', headers: DUPE_AUTH, credit: false, body: { gems: 0, wagered: 0, pets: [{ uid: 'dupe-pet-1', name: 'Huge Cat', variant: 'Normal', value: 15545636114 }] } });
 check('sync rejects a new pet with no Upgrader pet credit', r.status === 200 && r.json.wallet.pets.length === 0, r.json.wallet && r.json.wallet.pets.map((p) => p.name));
-r = await call('/api/wallet/game', { method: 'POST', headers: DUPE_AUTH, pace: false, body: { game: 'dice', stake: 1000000, payout: 5000000 } });
+r = await call('/api/wallet/game', { method: 'POST', headers: DUPE_AUTH, pace: false, body: { game: 'dice', stake: 1000000, payout: 5000000 , match_id: 't-13' } });
 check('game report rejects a payout above the game cap', r.status === 400 && r.json.error === 'bad_payout', r.json);
-r = await call('/api/wallet/game', { method: 'POST', headers: DUPE_AUTH, pace: false, body: { game: 'cases', stake: 10000000, payout: 150000000 } });
+r = await call('/api/wallet/game', { method: 'POST', headers: DUPE_AUTH, pace: false, body: { game: 'cases', stake: 10000000, payout: 150000000 , match_id: 't-14' } });
 check('cases report within the cap is accepted', r.status === 200 && r.json.ok === true, r.json);
 r = await call('/api/wallet/sync', { method: 'POST', headers: DUPE_AUTH, credit: false, body: { gems: 140000000, wagered: 0, pets: [] } });
 check('sync accepts gems earned from a checked game report', r.status === 200 && r.json.wallet.gems === 140000000, { status: r.status, gems: r.json.wallet && r.json.wallet.gems, err: r.json.error });
-r = await call('/api/wallet/game', { method: 'POST', headers: DUPE_AUTH, pace: false, body: { game: 'mines', stake: 1000000, payout: 0 } });
+r = await call('/api/wallet/game', { method: 'POST', headers: DUPE_AUTH, pace: false, body: { game: 'mines', stake: 1000000, payout: 0 , match_id: 't-15' } });
 check('game reports sent too fast are refused', r.status === 429 && r.json.error === 'too_fast', r.json);
-r = await call('/api/wallet/game', { method: 'POST', headers: DUPE_AUTH, body: { game: 'upgrader', stake: 10000000, payout: 0, kind: 'prize', pet_value: 50000000 } });
+r = await call('/api/wallet/game', { method: 'POST', headers: DUPE_AUTH, body: { game: 'upgrader', stake: 10000000, payout: 0, kind: 'prize', pet_value: 50000000 , match_id: 't-16' } });
 check('upgrader pet prize is accepted and grants pet credit', r.status === 200 && r.json.ok === true, r.json);
 r = await call('/api/wallet/sync', { method: 'POST', headers: DUPE_AUTH, credit: false, body: { gems: 130000000, wagered: 0, pets: [{ uid: 'dupe-pet-2', name: 'Huge Bandana Shiba', variant: 'Normal', value: 999 }] } });
 const dupePet = r.json.wallet && r.json.wallet.pets.find((p) => p.uid === 'dupe-pet-2');
@@ -1266,6 +1266,15 @@ r = await call('/api/wallet/levelreward', { method: 'POST', headers: DUPE_AUTH, 
 check('reward case cannot be opened twice the same day', r.status === 400 && r.json.error === 'not_ready', r.json);
 r = await call('/api/poll?parts=rain');
 check('shared poll batch carries the rain part', r.status === 200 && r.json.ok === true && r.json.results && r.json.results.rain && r.json.results.rain.status === 200 && r.json.results.rain.body && r.json.results.rain.body.ok === true, r.json);
+
+/* v1.1 anti-dupe: a match id is paid once, so a refresh or a replayed settlement
+   cannot mint the same win twice. */
+r = await call('/api/wallet/game', { method: 'POST', headers: CA_AUTH, body: { game: 'dice', stake: 10000000, payout: 20000000, match_id: 'dup-probe-1' } });
+check('first report of a match is accepted', r.status === 200 && r.json.ok === true, r.json);
+r = await call('/api/wallet/game', { method: 'POST', headers: CA_AUTH, body: { game: 'dice', stake: 10000000, payout: 20000000, match_id: 'dup-probe-1' } });
+check('replaying the same match is refused', r.status === 409 && r.json.error === 'duplicate_match', r.json);
+r = await call('/api/wallet/game', { method: 'POST', headers: CA_AUTH, body: { game: 'dice', stake: 10000000, payout: 20000000 } });
+check('a report without a match id is refused', r.status === 400 && r.json.error === 'match_id_required', r.json);
 
 console.log(failures ? `\n${failures} FAILED` : '\nall checks passed');
 process.exit(failures ? 1 : 0);

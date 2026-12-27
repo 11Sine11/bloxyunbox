@@ -4159,6 +4159,9 @@ function gameReport(game,stake,payout,opts){
  if(opts.kind)body.kind=String(opts.kind);
  if(opts.petStake)body.pet_stake=Math.max(0,Math.floor(+opts.petStake||0));
  if(opts.petWin)body.pet_value=Math.min(1e12,Math.max(0,Math.floor(+opts.petWin||0)));
+ /* v1.1: one id per settled match. A refresh that re-applies the same result, or a
+    re-sent report, carries the same id, so the Worker pays it exactly once. */
+ body.match_id=opts.matchId?String(opts.matchId).slice(0,64):[String(game||''),body.stake,body.payout,body.mode||'',body.pet_stake||0,Math.floor(Date.now()/60000)].join('|');
  try{
   walletApi('/api/wallet/game',{method:'POST',body:body}).then(function(r){try{if(r&&r.games_today!=null)walletGamesToday=Math.max(0,Math.floor(+r.games_today||0));if(r&&+r.games_needed>0)walletGamesNeed=Math.max(1,Math.floor(+r.games_needed));if(r&&r.bank&&typeof bankShow==='function')bankShow(r.bank)}catch(e){}}).catch(function(){});
  }catch(e){}
