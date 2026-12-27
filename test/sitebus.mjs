@@ -7,10 +7,10 @@ import { fileURLToPath } from 'node:url';
 import { runInNewContext } from 'node:vm';
 
 const dir = dirname(fileURLToPath(import.meta.url));
-const html = readFileSync(join(dir, '..', 'bloxyunbox.html'), 'utf8');
+const html = readFileSync(join(dir, '..', 'bloxyturn.html'), 'utf8');
 const start = html.indexOf('<script>\n/* ===== v3.50 SiteBus');
 const end = html.indexOf('</script>', start);
-if (start === -1 || end === -1) { console.error('FAIL  SiteBus script not found in bloxyunbox.html'); process.exit(1); }
+if (start === -1 || end === -1) { console.error('FAIL  SiteBus script not found in bloxyturn.html'); process.exit(1); }
 const code = html.slice(html.indexOf('<script>', start) + 8, end);
 
 let fails = 0;

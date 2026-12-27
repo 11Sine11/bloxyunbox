@@ -155,7 +155,7 @@ r = await call('/api/avatar?id=not-a-number');
 check('avatar endpoint rejects a bad id', r.status === 400, r.json);
 
 // ── the page: level curve, coinflip bot, colour dice bot ──────────────────
-const html = readFileSync(new URL('../bloxyunbox.html', import.meta.url), 'utf8');
+const html = readFileSync(new URL('../bloxyturn.html', import.meta.url), 'utf8');
 
 function block(src, startMarker) {
   const start = src.indexOf(startMarker);

@@ -1,5 +1,5 @@
 // Runs the shared-wallet block and the level/xp block exactly as they sit inside
-// bloxyunbox.html, with the page globals stubbed, against the real worker.js in-process.
+// bloxyturn.html, with the page globals stubbed, against the real worker.js in-process.
 // Run: node test/client-logic.mjs
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
@@ -19,10 +19,10 @@ globalThis.fetch = async (input, init) => {
 };
 
 // ── pull the block out of the page so we test the shipped code ─────────────
-const html = readFileSync(new URL('../bloxyunbox.html', import.meta.url), 'utf8');
+const html = readFileSync(new URL('../bloxyturn.html', import.meta.url), 'utf8');
 const start = html.indexOf('/* ===== live wallet:');
 const end = html.indexOf('function walletWithdraw(){', start);
-if (start < 0 || end < 0) throw new Error('live wallet block not found in bloxyunbox.html');
+if (start < 0 || end < 0) throw new Error('live wallet block not found in bloxyturn.html');
 const block = html.slice(start, end);
 console.log('block length:', block.length, 'bytes');
 
@@ -341,7 +341,7 @@ check('tip flushes a pending sync first', tipFlush.ok === true && tipFlush.d && 
 // ── cancel buttons on queue notifications ────────────────────────────────
 const notifStart = html.indexOf('/* ---- notifications:');
 const notifEnd = html.indexOf('function notifRefreshTimes(){', notifStart);
-if (notifStart < 0 || notifEnd < 0) throw new Error('notification block not found in bloxyunbox.html');
+if (notifStart < 0 || notifEnd < 0) throw new Error('notification block not found in bloxyturn.html');
 const notifBlockSrc = html.slice(notifStart, notifEnd);
 check('notification panel has no Rain winnings text and uses a bell icon for items', !html.includes('>Rain winnings<') && !html.includes('Rain winnings will show up here') && /IC\('bell'\)/.test(notifBlockSrc) && !/IC\('cloud'\)/.test(notifBlockSrc) && /id="notifEmpty"><svg class="ic " aria-hidden="true"><use href="#i-bell"\/><\/svg>/.test(html), { rain: html.includes('>Rain winnings<') || html.includes('Rain winnings will show up here'), bell: /IC\('bell'\)/.test(notifBlockSrc) });
 vm.runInContext(notifBlockSrc, sandbox, { filename: 'notif-block.js' });
@@ -360,10 +360,10 @@ await wait(300);
 const histAfterCancel = await (await workerFetch('/api/wallet/withdrawals', { headers: { Authorization: 'Bearer ' + sandbox.walletToken } })).json();
 check('Cancel on the withdraw notification cancels queued withdrawals and removes it', wdCancel && wdCancel.ok === true && wdCancel.cancelled >= 1 && !/queue-withdraw/.test(notifIds()) && /Withdrawal cancelled\./.test(lastToast) && histAfterCancel.withdrawals.length >= 1 && histAfterCancel.withdrawals.every((w) => w.status === 'cancelled'), { cancelled: wdCancel && wdCancel.cancelled, ids: notifIds(), toast: lastToast, statuses: histAfterCancel.withdrawals.map((w) => w.status) });
 
-// ── level curve: runs the level block exactly as it sits inside bloxyunbox.html ──
+// ── level curve: runs the level block exactly as it sits inside bloxyturn.html ──
 const lvlStart = html.indexOf('/* ---- level / xp:');
 const lvlEnd = html.indexOf('/* ---- dropdown menus ---- */', lvlStart);
-if (lvlStart < 0 || lvlEnd < 0) throw new Error('level block not found in bloxyunbox.html');
+if (lvlStart < 0 || lvlEnd < 0) throw new Error('level block not found in bloxyturn.html');
 const lvlEls = new Map();
 const lvlEl = (id) => { if (!lvlEls.has(id)) lvlEls.set(id, { textContent: '', style: {} }); return lvlEls.get(id); };
 const lvlCtx = {
