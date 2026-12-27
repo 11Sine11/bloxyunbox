@@ -594,7 +594,7 @@ check('giveaway cards and banner show the pet icon instead of a gift', /<img src
 check('v3.64 anti-dupe: game reports send stake, pet stake and credit kind', html.includes('if(opts.kind)body.kind=String(opts.kind);') && html.includes('if(opts.petStake)body.pet_stake=') && html.includes("kind:(win&&uxT==='pets')?'prize':'gems'"));
 check('v3.64 anti-dupe: rain and reward cases use server routes', html.includes("walletApi('/api/rain'") && html.includes("fetch('/api/rain'") && html.includes("walletApi('/api/wallet/levelreward'") && html.includes('function lrServerOpen(id)') && !html.includes('function rainFinalize(') && html.includes('function rainCleanOld(){'));
 check('v3.64 anti-dupe: browser shop credit is off', html.includes('function shopCreditSelf(){return 0}'));
-check('v3.64 version bump: meta, badge and top changelog entry match', html.includes('content="3.64"') && html.includes('id="changelogCur">v3.64') && html.includes("{version:'3.64',date:'December 27, 2026',summary:'Game wins, rains and reward cases are checked on the server'}"));
+check('v1.0 version reset: meta, badge and top changelog entry match', html.includes('content="1.0"') && html.includes('id="changelogCur">v1.0') && html.includes("{version:'1.0',date:'December 27, 2026',summary:'Version numbers start again at 1.0'}"));
 
 console.log(failures ? `\n${failures} FAILED` : '\nall client checks passed');
 process.exit(failures ? 1 : 0);
