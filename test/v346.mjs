@@ -262,6 +262,19 @@ pendStore['coinflipPendingV1'] = JSON.stringify({ code: 'COIN-GONE', side: 'head
 pendStore['coinflipRoomsV1'] = '{}';
 vm.runInContext('__restore()', pendCtx);
 check('coinflip drops a pending room that already settled', !pendCtx.cfRoom && pendLS.getItem('coinflipPendingV1') === null, { room: pendCtx.cfRoom, pending: pendLS.getItem('coinflipPendingV1') });
+pendStore['coinflipPendingV1'] = JSON.stringify({ code: 'COIN-OLD', side: 'heads', gems: 10, pets: [], total: 10, phase: 'waiting', ts: Date.now() - 600000 });
+pendStore['coinflipRoomsV1'] = JSON.stringify({ 'COIN-OLD': { code: 'COIN-OLD', phase: 'waiting', hostTab: 't1', ts: Date.now() } });
+vm.runInContext('__restore()', pendCtx);
+check('coinflip drops an old pending room', !pendCtx.cfRoom && pendLS.getItem('coinflipPendingV1') === null, { room: pendCtx.cfRoom, pending: pendLS.getItem('coinflipPendingV1') });
+pendStore['coinflipPendingV1'] = JSON.stringify({ code: 'COIN-NOTS', side: 'heads', gems: 10, pets: [], total: 10, phase: 'waiting' });
+vm.runInContext('__restore()', pendCtx);
+check('coinflip drops a pending room with no time', !pendCtx.cfRoom && pendLS.getItem('coinflipPendingV1') === null, { room: pendCtx.cfRoom, pending: pendLS.getItem('coinflipPendingV1') });
+
+/* The private pending room and history must not sync to other players. */
+const liveRe = (html.match(/var LIVE_KEY_RE = (\/[^\n]+\/);/) || [])[1] || '';
+const liveKeyRe = liveRe ? vm.runInNewContext(liveRe) : null;
+check('live sync shares coinflip rooms, actions and results', !!liveKeyRe && ['coinflipRoomsV1', 'coinflipActionV1', 'coinflipResultV1'].every((k) => liveKeyRe.test(k)));
+check('live sync keeps the private coinflip pending room and history in this browser', !!liveKeyRe && !liveKeyRe.test('coinflipPendingV1') && !liveKeyRe.test('coinflipHistV1'), liveRe);
 
 /* House gem cap: a big bet is refused, and the page waits for the first answer. */
 const houseSrc = html.slice(html.indexOf('const HOUSE_BET_MSG='), html.indexOf('function modal(id)'));

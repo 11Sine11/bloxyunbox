@@ -8475,7 +8475,7 @@ function cfSideName(s){return s==='tails'?'Tails':'Heads'}
 function cfParseStake(txt){let t=String(txt==null?'':txt).trim().toLowerCase().replace(/[, _$]/g,'');if(!t)return 0;let mul=1;if(/k$/.test(t)){mul=1e3;t=t.slice(0,-1)}else if(/m$/.test(t)){mul=1e6;t=t.slice(0,-1)}else if(/b$/.test(t)){mul=1e9;t=t.slice(0,-1)}const n=parseFloat(t);if(!isFinite(n)||n<=0)return 0;return Math.floor(n*mul)}
 function cfSaveHist(){try{localStorage.setItem(CF_KEY,JSON.stringify(cfHist.slice(0,30)))}catch(e){}}
 function cfSavePending(){try{if(cfRoom&&cfRoom.phase==='waiting'){localStorage.setItem(CF_OPEN_KEY,JSON.stringify({code:cfRoom.code,side:cfRoom.side,gems:cfRoom.gems,pets:cfRoom.pets||[],total:cfRoom.total,phase:'waiting',ts:Date.now()}))}else localStorage.removeItem(CF_OPEN_KEY)}catch(e){}}
-function cfRestorePending(){try{const raw=localStorage.getItem(CF_OPEN_KEY);if(!raw)return;const p=JSON.parse(raw);if(!p||typeof p!=='object'||!p.code){localStorage.removeItem(CF_OPEN_KEY);return}const total=Math.max(0,Math.floor(+p.total||0));if(total<=0){localStorage.removeItem(CF_OPEN_KEY);return}/* A room that already settled is unpublished: a refresh must not bring it back. */let open={};try{open=JSON.parse(localStorage.getItem('coinflipRoomsV1')||'{}')||{}}catch(e){}if(!open[String(p.code)]){localStorage.removeItem(CF_OPEN_KEY);return}const pets=Array.isArray(p.pets)?p.pets.filter(x=>x&&typeof x==='object'&&x.name):[];const room=cfNewRoom(p.side,p.gems,pets,total);room.code=String(p.code);cfRoom=room;cfOpenRooms.push(room)}catch(e){}}
+function cfRestorePending(){try{const raw=localStorage.getItem(CF_OPEN_KEY);if(!raw)return;const p=JSON.parse(raw);if(!p||typeof p!=='object'||!p.code){localStorage.removeItem(CF_OPEN_KEY);return}const total=Math.max(0,Math.floor(+p.total||0));if(total<=0){localStorage.removeItem(CF_OPEN_KEY);return}/* A pending room is private. Drop it after 3 minutes, or when it has no time, so another player's room never shows as yours. */if(Date.now()-(+p.ts||0)>180000){localStorage.removeItem(CF_OPEN_KEY);return}/* A room that already settled is unpublished: a refresh must not bring it back. */let open={};try{open=JSON.parse(localStorage.getItem('coinflipRoomsV1')||'{}')||{}}catch(e){}if(!open[String(p.code)]){localStorage.removeItem(CF_OPEN_KEY);return}const pets=Array.isArray(p.pets)?p.pets.filter(x=>x&&typeof x==='object'&&x.name):[];const room=cfNewRoom(p.side,p.gems,pets,total);room.code=String(p.code);cfRoom=room;cfOpenRooms.push(room)}catch(e){}}
 function sbOpen(){document.body.classList.add('sb-open')}
 function sbClose(){document.body.classList.remove('sb-open')}
 function cfPetImg(x){
@@ -8892,7 +8892,8 @@ html.guest-locked #rbxModal{z-index:100000}
    reader keeps working because the merge lands back in localStorage and fires the
    same "storage" event the page already listens for. */
 (function () {
-  var LIVE_KEY_RE = /^(colorDice|bloxyRainV1|coinflip|bloxyFeedV1)/;
+  /* Private coinflip keys (pending room, history) stay in this browser. Only the shared board, join actions and results sync. */
+  var LIVE_KEY_RE = /^(colorDice|bloxyRainV1|coinflip(Rooms|Action|Result)V1|bloxyFeedV1)/;
   var API = '/api/live';
   var POLL_MS = 8000; /* v3.47: was 1800 - one tab burned ~48k Worker requests a day */
   var MAX_ROWS = 400;
