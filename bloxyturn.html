@@ -2978,7 +2978,7 @@ let wagerNeed=Math.max(0,Math.floor(+localStorage.wagerNeed||0)),wagerDone=Math.
 /* Mines payout: real odds for the chosen mine count, 10% house edge, never below 1x. More mines = bigger multiplier per gem. */
 
 /* Sound effects: synthesised with WebAudio, no files needed */
-const SFX=(()=>{try{localStorage.removeItem('sfxMuted')}catch(e){}let ctx,muted=false,vol=(()=>{const n=Math.round(+localStorage.sfxVolume);return Number.isFinite(n)&&n>0&&n<=100?n:100})(),lastTick=0;
+const SFX=(()=>{try{localStorage.removeItem('sfxMuted')}catch(e){}let ctx,muted=false,vol=(()=>{const n=Math.round(+localStorage.sfxVolume);return Number.isFinite(n)&&n>0&&n<=100?n:100})(),lastTick=0,lastPeg=0;
 function volumeFraction(){return muted?0:vol/100}
 function ac(){if(muted||vol<=0)return null;try{if(!ctx)ctx=new(window.AudioContext||window.webkitAudioContext)();if(ctx.state==='suspended')ctx.resume();return ctx}catch(e){return null}}
 function tone(f,d=.12,type='sine',v=.15,delay=0,toF=0){const c=ac();if(!c)return;v*=volumeFraction();const t=c.currentTime+delay,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(toF)o.frequency.exponentialRampToValueAtTime(toF,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+d+.03)}
@@ -2999,6 +2999,7 @@ return{
  win(){[523,659,784,1047].forEach((f,i)=>tone(f,.22,'triangle',.14,i*.09));tone(1568,.4,'sine',.1,.38)},
  lose(){tone(320,.28,'sawtooth',.1,0,160);tone(220,.4,'sawtooth',.1,.22,90)},
  join(){tone(440,.1,'triangle',.12);tone(660,.16,'triangle',.12,.1)},
+ peg(row,total){const n=performance.now(),many=Math.max(1,+total||1);if(n-lastPeg<(many>8?42:26))return;lastPeg=n;const sc=[0,2,4,7,9,12,14,16,19,21,24];const f=523.25*Math.pow(2,sc[Math.abs(Math.floor(+row||0))%sc.length]/12);const v=Math.min(.09,.1/Math.sqrt(many));noise(.022,v*.6,5200,1500);tone(f,.085,'triangle',v);tone(f*2.01,.045,'sine',v*.42)},
  dice(){for(let i=0;i<7;i++){noise(.05,.22,3500,800,i*.075);tone(300+Math.random()*300,.04,'square',.03,i*.075)}},
  spin(sec){const N=42;for(let i=1;i<=N;i++){const x=i/N;tone(700+Math.random()*120,.03,'square',.04,sec*Math.pow(x,2.2))}},
  caseOpen(win){tone(180,.5,'sawtooth',.08,0,900);noise(.3,.12,6000,800);setTimeout(()=>win?this.win():this.lose(),520)}
@@ -12854,7 +12855,7 @@ function fgPlinkoAnimateMany(list){
     if(m<DROP){x=b.segs[0].x0;y=b.segs[0].y0+(b.segs[0].y1-b.segs[0].y0)*Math.pow(m/DROP,2)}
     else{
      const k=Math.min(b.segs.length-1,1+Math.floor((m-DROP)/STEP)),s=b.segs[k],t=Math.min(1,((m-DROP)-(k-1)*STEP)/STEP);
-     if(k>b.k){b.k=k;flash(s.r,s.x0)}
+     if(k>b.k){b.k=k;flash(s.r,s.x0);try{SFX.peg(s.r,balls.length)}catch(e){}}
      x=s.x0+(s.x1-s.x0)*(1-Math.pow(1-t,3));
      y=s.y0+(s.y1-s.y0)*Math.pow(t,1.5);
     }
