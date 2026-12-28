@@ -6,6 +6,7 @@ import { createHmac } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import worker from '../bloxyunbox-site-src/worker.js';
+import { spinSlots, plinkoTable, dropPlinko, chickenTable, SLOTS_SCALE } from '../bloxyunbox-site-src/games.js';
 
 const db = new DatabaseSync(':memory:');
 class Stmt {
@@ -341,6 +342,22 @@ check('coinflip publish waits for the async check', html.includes('typeof r.then
   check('the next blackjack Hit after the card lands deals one more card', ctx.bjHands[0].c.length === 4, ctx.bjHands[0].c.length);
   check('blackjack locks the action buttons while a hit card lands', html.includes("const two=h.c.length===2,lock=(bjWait||bjHitLock)?'disabled':''") && html.includes("function bjStand(){if(bjPhase!=='play'||bjWait||bjHitLock)return;"));
 }
+
+/* ── provably fair games: slots, Plinko, Chicken Crossing ─────────────────── */
+check('the three new game pages exist with routes, sidebar links and home tiles', ['slots', 'plinko', 'chicken'].every((p) => html.includes('id="' + p + '"') && html.includes('class="sb-item" data-p="' + p + '"') && html.includes('class="v3-tile" data-p="' + p + '"')) && html.includes("slots:'/slots',plinko:'/plinko',chicken:'/chicken'") && html.includes("'/slots':'slots','/plinko':'plinko','/chicken':'chicken'"));
+check('the game pages use the shared fair API and wallet flow', html.includes("fetch('/api/fair'") && html.includes("action:'round'") && html.includes("action:'rotate'") && html.includes("action:'client'") && html.includes('fgCanPlay()') && html.includes('houseBetRefuse(stake)') && html.includes("logBet('slots'") && html.includes("logBet('plinko'") && html.includes("logBet('chicken'") && html.includes('addWager(stake)'));
+const fgMathSrc = (() => { const s = html.indexOf('/* fg-math-start */'), e = html.indexOf('/* fg-math-end */'); return s < 0 || e < 0 ? '' : html.slice(s, e); })();
+const fgCtx = vm.createContext({ Math: Math, Object: Object, Array: Array, String: String, Number: Number });
+vm.runInContext(fgMathSrc + '; this.__spin = fgSpin; this.__pl = fgPlinkoTable; this.__drop = fgDrop; this.__ck = fgChickenTable; this.__scale = FG_SLOTS_SCALE;', fgCtx);
+const fgFloats = [0.123, 0.5, 0.999, 0.001, 0.2, 0.3, 0.4, 0.6, 0.7, 0.8, 0.9, 0.15, 0.25, 0.35, 0.45, 0.55];
+check('page slot maths match games.js', fgMathSrc.length > 0 && JSON.stringify(fgCtx.__spin(fgFloats)) === JSON.stringify(spinSlots(fgFloats)) && Math.abs(fgCtx.__scale - SLOTS_SCALE) < 1e-12, { scale: fgCtx.__scale, ref: SLOTS_SCALE });
+check('page Plinko maths match games.js for every risk', ['low', 'medium', 'high'].every((rk) => JSON.stringify(fgCtx.__pl(16, rk)) === JSON.stringify(plinkoTable(16, rk))) && fgCtx.__drop(fgFloats, 16) === dropPlinko(fgFloats, 16), { bucket: fgCtx.__drop(fgFloats, 16) });
+check('page Chicken maths match games.js for every difficulty', ['easy', 'medium', 'hard'].every((d) => JSON.stringify(fgCtx.__ck(10, d)) === JSON.stringify(chickenTable(10, d))));
+const fgScript = (() => { const s = html.indexOf('<script>\n/* ===== Provably fair games'); return s < 0 ? '' : html.slice(s + 8, html.indexOf('</script>', s)); })();
+let fgSyntax = null; try { new vm.Script(fgScript); } catch (e) { fgSyntax = e; }
+check('the fair games script has no syntax errors', !!fgScript && !fgSyntax, fgSyntax && String(fgSyntax));
+check('the fair panel shows the seed hash, client seed, nonce and the revealed seed', html.includes('SERVER SEED HASH') && html.includes('Client seed') && html.includes('New seed + reveal') && html.includes('REVEALED SERVER SEED') && html.includes("crypto.subtle.digest('SHA-256'"));
+check('the chicken game offers cross next and cash out', html.includes('id="ckNext" onclick="fgCkNext()"') && html.includes('id="ckCash" onclick="fgCkCash()"') && html.includes("'Cash out '+short(pay)"));
 
 console.log(failures ? '\n' + failures + ' FAILED' : '\nall checks passed');
 process.exit(failures ? 1 : 0);

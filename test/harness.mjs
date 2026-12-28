@@ -2,6 +2,7 @@
 // Run: node test/harness.mjs
 import { DatabaseSync } from 'node:sqlite';
 import { createHmac } from 'node:crypto';
+import { roundFloats as fairRoundFloats, hashSeed as fairHashSeed } from '../bloxyunbox-site-src/fair.js';
 import worker from '../bloxyunbox-site-src/worker.js';
 
 const db = new DatabaseSync(':memory:');
@@ -1319,6 +1320,35 @@ check('gem log can filter by kind', r.status === 200 && r.json.logs.length > 0 &
 const glUser = glWin ? (glWin.username || glWin.roblox_id) : '';
 r = await call('/api/gemlogs?limit=50&user=' + encodeURIComponent(glUser), { headers: OWNER_SESSION });
 check('gem log can filter by player', r.status === 200 && r.json.logs.length > 0 && r.json.logs.every((l) => String(l.username).toLowerCase() === String(glUser).toLowerCase() || l.roblox_id === glUser), { user: glUser, n: r.json && r.json.logs && r.json.logs.length });
+
+// ── provably fair: seed commit, rounds, client seed, rotate reveal ─────────
+r = await call('/api/fair');
+check('fair seeds need a verified session', r.status === 401 && r.json.error === 'verify_required', r.json);
+r = await call('/api/fair', { headers: TEST_SESSION });
+check('fair seeds open with a seed hash, client seed and nonce', r.status === 200 && r.json.ok === true && /^[0-9a-f]{64}$/.test(r.json.seedHash) && typeof r.json.clientSeed === 'string' && r.json.clientSeed.length > 0 && r.json.nonce === 0 && !('serverSeed' in r.json), r.json);
+const fairHash0 = r.json.seedHash, fairClient0 = r.json.clientSeed;
+r = await call('/api/fair', { method: 'POST', headers: TEST_SESSION, body: { action: 'round', game: 'slots' } });
+check('fair round gives 3 slot floats and moves the nonce', r.status === 200 && r.json.ok === true && r.json.nonce === 1 && Array.isArray(r.json.floats) && r.json.floats.length === 3 && r.json.floats.every((f) => f >= 0 && f < 1), r.json && { nonce: r.json.nonce, floats: r.json.floats });
+const slotFloats = r.json.floats;
+r = await call('/api/fair', { method: 'POST', headers: TEST_SESSION, body: { action: 'round', game: 'plinko' } });
+check('fair round gives 16 plinko floats from two HMAC blocks', r.status === 200 && r.json.nonce === 2 && Array.isArray(r.json.floats) && r.json.floats.length === 16 && r.json.floats.every((f) => f >= 0 && f < 1), r.json && { nonce: r.json.nonce, n: r.json.floats && r.json.floats.length });
+const plinkoFloats = r.json.floats;
+r = await call('/api/fair', { method: 'POST', headers: TEST_SESSION, body: { action: 'round', game: 'chicken' } });
+check('fair round gives 10 chicken floats', r.status === 200 && r.json.nonce === 3 && Array.isArray(r.json.floats) && r.json.floats.length === 10 && r.json.seedHash === fairHash0, r.json && { nonce: r.json.nonce, n: r.json.floats && r.json.floats.length });
+r = await call('/api/fair', { method: 'POST', headers: TEST_SESSION, body: { action: 'round', game: 'nope' } });
+check('fair round refuses an unknown game', r.status === 400 && r.json.error === 'bad_game', r.json);
+r = await call('/api/fair', { method: 'POST', headers: TEST_SESSION, body: { action: 'client', clientSeed: 'alice seed!' } });
+check('fair client seed is saved and cleaned', r.status === 200 && r.json.ok === true && r.json.clientSeed === 'alice seed' && r.json.nonce === 3 && r.json.seedHash === fairHash0, r.json);
+r = await call('/api/fair', { method: 'POST', headers: TEST_SESSION, body: { action: 'rotate' } });
+check('fair rotate reveals the old server seed and its hash', r.status === 200 && r.json.ok === true && r.json.revealed && /^[0-9a-f]{64}$/.test(r.json.revealed.serverSeed) && r.json.revealed.seedHash === fairHash0 && r.json.revealed.clientSeed === 'alice seed' && r.json.revealed.nonce === 3, r.json && r.json.revealed);
+const fairRevealed = r.json.revealed;
+check('the revealed seed hashes to the published hash', !!fairRevealed && (await fairHashSeed(fairRevealed.serverSeed)) === fairRevealed.seedHash);
+check('fair rotate starts a fresh seed and nonce', /^[0-9a-f]{64}$/.test(fairHash0) && r.json.nonce === 0 && r.json.seedHash !== fairHash0 && r.json.clientSeed !== 'alice seed', { before: fairHash0, after: r.json.seedHash, nonce: r.json.nonce });
+const fairReplaySlot = !!fairRevealed && JSON.stringify(await fairRoundFloats({ serverSeed: fairRevealed.serverSeed, clientSeed: fairClient0, nonce: 1, count: 3 })) === JSON.stringify(slotFloats);
+const fairReplayPlinko = !!fairRevealed && JSON.stringify(await fairRoundFloats({ serverSeed: fairRevealed.serverSeed, clientSeed: fairClient0, nonce: 2, count: 16 })) === JSON.stringify(plinkoFloats);
+check('past rounds reproduce from the revealed server seed', fairReplaySlot && fairReplayPlinko, { slot: fairReplaySlot, plinko: fairReplayPlinko });
+r = await call('/api/fair', { method: 'POST', headers: { Authorization: TEST_SESSION.Authorization, Origin: 'https://evil.test' }, body: { action: 'rotate' } });
+check('fair changes refuse another origin', r.status === 403 && r.json.error === 'forbidden_origin', r.json);
 
 console.log(failures ? `\n${failures} FAILED` : '\nall checks passed');
 process.exit(failures ? 1 : 0);

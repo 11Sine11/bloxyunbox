@@ -1,3 +1,5 @@
+import { newServerSeed, hashSeed, roundFloats } from './fair.js';
+
 const SITE_VERSION='1.0';
 const SITE_BUILD='dev'; /* replaced with a content hash on each Hostless build */
 const BUILTIN_OWNERS = ['PIZZABOT_123'];
@@ -3031,7 +3033,7 @@ function gameEconomySplit(game, stake, payout, stakeType, mode) {
    the net gem result goes into a credit ledger, and /api/wallet/sync can only
    raise the gem balance up to that credit. New pets need pet credit from an
    Upgrader win. Payouts are capped to the most each game can pay. */
-const GAME_MAX_MULT = { blackjack: 2.5, dice: 2, coinflip: 2, cases: 15, mines: 5000000, upgrader: 120 };
+const GAME_MAX_MULT = { blackjack: 2.5, dice: 2, coinflip: 2, cases: 15, mines: 5000000, upgrader: 120, slots: 250, plinko: 20, chicken: 20 };
 const GAME_CREDIT_MAX = 1e15;
 const UPGRADER_MAX_WIN = 1e12;
 const GAME_REPORT_GAP_MS = 250;
@@ -4920,6 +4922,94 @@ async function handlePoll(request, env, url) {
   return json({ ok: true, now: Date.now(), parts: names, results: results, budget: budget });
 }
 
+/* ---- Provably fair seeds: commit-reveal per player ----
+   Each player has an active 32-byte server seed. The Worker publishes only its
+   SHA-256 hash until the player rotates the seed, which reveals the old seed so
+   every past round can be recomputed with fair.js (roundFloats). */
+const FAIR_GAME_FLOATS = { slots: 3, plinko: 16, chicken: 10 };
+const FAIR_CLIENT_MAX = 64;
+let fairSchemaReady = false;
+async function ensureFairSchema(env) {
+  if (fairSchemaReady || !env.DB) return;
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS fair_seeds (id INTEGER PRIMARY KEY AUTOINCREMENT, player_id TEXT NOT NULL, server_seed TEXT NOT NULL, server_hash TEXT NOT NULL, client_seed TEXT NOT NULL, nonce INTEGER NOT NULL DEFAULT 0, active INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL, rotated_at INTEGER NOT NULL DEFAULT 0)').run();
+  try { await env.DB.prepare('CREATE INDEX IF NOT EXISTS fair_seeds_player ON fair_seeds (player_id, active)').run(); } catch (error) {}
+  fairSchemaReady = true;
+}
+function fairCleanClientSeed(value) {
+  return String(value == null ? '' : value).replace(/[^A-Za-z0-9 _.:-]/g, '').replace(/\s+/g, ' ').trim().slice(0, FAIR_CLIENT_MAX);
+}
+function fairState(row) {
+  return { seedHash: String(row.server_hash || ''), clientSeed: String(row.client_seed || ''), nonce: Math.max(0, Math.floor(Number(row.nonce) || 0)) };
+}
+async function fairCreateRow(env, playerId, clientSeed) {
+  const seed = newServerSeed();
+  const hash = await hashSeed(seed);
+  const cs = fairCleanClientSeed(clientSeed) || ('bloxy-' + seed.slice(0, 8));
+  const now = Date.now();
+  await env.DB.prepare('INSERT INTO fair_seeds (player_id, server_seed, server_hash, client_seed, nonce, active, created_at) VALUES (?, ?, ?, ?, 0, 1, ?)').bind(playerId, seed, hash, cs, now).run();
+  return await env.DB.prepare('SELECT * FROM fair_seeds WHERE player_id = ? AND active = 1 ORDER BY id DESC LIMIT 1').bind(playerId).first();
+}
+async function fairActive(env, playerId) {
+  let row = await env.DB.prepare('SELECT * FROM fair_seeds WHERE player_id = ? AND active = 1 ORDER BY id DESC LIMIT 1').bind(playerId).first();
+  if (!row) row = await fairCreateRow(env, playerId, '');
+  return row;
+}
+async function handleFair(request, env, url) {
+  if (!env.DB) return json({ ok: false, error: 'fair_unavailable' }, 503);
+  try {
+    await ensureFairSchema(env);
+    const session = await readSession(env, request);
+    if (!session) return json({ ok: false, error: 'verify_required', message: 'Verify your Roblox account to play with provably fair seeds.' }, 401);
+    const playerId = String(session.id);
+    if (request.method === 'GET') {
+      const row = await fairActive(env, playerId);
+      return json({ ok: true, ...fairState(row), gameFloats: FAIR_GAME_FLOATS });
+    }
+    if (request.method !== 'POST') return json({ ok: false, error: 'method_not_allowed', message: 'Method not allowed.' }, 405);
+    if (!originOk(request, url)) return json({ ok: false, error: 'forbidden_origin', message: 'Fair changes must come from the site.' }, 403);
+    let body;
+    try { body = await request.json(); } catch (error) { return json({ ok: false, error: 'bad_request', message: 'Invalid request.' }, 400); }
+    const action = String((body && body.action) || '').toLowerCase();
+    if (action === 'client') {
+      const cs = fairCleanClientSeed(body && body.clientSeed);
+      if (cs.length < 1) return json({ ok: false, error: 'bad_client_seed', message: 'Use 1 to 64 letters, numbers or simple symbols.' }, 400);
+      const row = await fairActive(env, playerId);
+      await env.DB.prepare('UPDATE fair_seeds SET client_seed = ? WHERE id = ?').bind(cs, row.id).run();
+      row.client_seed = cs;
+      return json({ ok: true, ...fairState(row) });
+    }
+    if (action === 'rotate') {
+      const old = await env.DB.prepare('SELECT * FROM fair_seeds WHERE player_id = ? AND active = 1 ORDER BY id DESC LIMIT 1').bind(playerId).first();
+      let revealed = null;
+      if (old) {
+        await env.DB.prepare('UPDATE fair_seeds SET active = 0, rotated_at = ? WHERE id = ?').bind(Date.now(), old.id).run();
+        revealed = { serverSeed: String(old.server_seed), seedHash: String(old.server_hash), clientSeed: String(old.client_seed), nonce: Math.max(0, Math.floor(Number(old.nonce) || 0)) };
+      }
+      const row = await fairCreateRow(env, playerId, '');
+      return json({ ok: true, ...fairState(row), revealed });
+    }
+    if (action === 'round') {
+      const game = String((body && body.game) || '').toLowerCase();
+      const count = FAIR_GAME_FLOATS[game];
+      if (!count) return json({ ok: false, error: 'bad_game', message: 'Unknown game.' }, 400);
+      for (let attempt = 0; attempt < 4; attempt++) {
+        const row = await fairActive(env, playerId);
+        const current = Math.max(0, Math.floor(Number(row.nonce) || 0));
+        const next = current + 1;
+        const floats = await roundFloats({ serverSeed: row.server_seed, clientSeed: row.client_seed, nonce: next, count });
+        const upd = await env.DB.prepare('UPDATE fair_seeds SET nonce = ? WHERE id = ? AND nonce = ?').bind(next, row.id, current).run();
+        const changes = upd && upd.meta && typeof upd.meta.changes === 'number' ? upd.meta.changes : 1;
+        if (!changes) continue;
+        return json({ ok: true, game, nonce: next, floats, seedHash: String(row.server_hash), clientSeed: String(row.client_seed) });
+      }
+      return json({ ok: false, error: 'fair_busy', message: 'The round could not be dealt. Try again.' }, 409);
+    }
+    return json({ ok: false, error: 'bad_action', message: 'Unknown action.' }, 400);
+  } catch (error) {
+    return json({ ok: false, error: 'fair_failed', message: 'Provably fair rounds are not available right now.' }, 500);
+  }
+}
+
 export default {
   async fetch(request, env) {
     env = withDb(env);
@@ -4950,6 +5040,9 @@ export default {
       const rnd = new Uint8Array(1);
       crypto.getRandomValues(rnd);
       return json({ ok: true, result: (rnd[0] & 1) ? 'heads' : 'tails' });
+    }
+    if (url.pathname === '/api/fair') {
+      return await handleFair(request, env, url);
     }
     if (url.pathname === '/api/chat') {
       return handleChat(request, env, url);
