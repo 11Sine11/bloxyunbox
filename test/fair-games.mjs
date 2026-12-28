@@ -1,5 +1,5 @@
-import { newServerSeed, hashSeed, roundFloats, verifyRound } from './fair.js';
-import { spinSlots, plinkoTable, dropPlinko, chickenTable, walkChicken, SLOTS_SCALE } from './games.js';
+import { newServerSeed, hashSeed, roundFloats, verifyRound } from '../bloxyunbox-site-src/fair.js';
+import { spinSlots, plinkoTable, dropPlinko, chickenTable, walkChicken, SLOTS_SCALE } from '../bloxyunbox-site-src/games.js';
 
 const fail = [];
 const check = (name, ok, detail) => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}`, detail === undefined ? '' : JSON.stringify(detail)); if (!ok) fail.push(name); };
