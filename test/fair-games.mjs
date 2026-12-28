@@ -45,7 +45,13 @@ check('plinko simulated RTP matches the table', Math.abs(plinkoPaid / PN - t16.r
 const ct = chickenTable(10, 'medium');
 check('chicken first step pays above 1x', ct.steps[0].multiplier > 1, ct.steps[0]);
 check('chicken last step is the big one', ct.steps[9].multiplier > ct.steps[0].multiplier, ct.steps[9]);
-check('chicken every step cashes out at 97%', ct.steps.every((x) => Math.abs(x.chance * x.multiplier - 0.97) < 0.006), ct.steps.map((x) => +(x.chance * x.multiplier).toFixed(4)));
+check('chicken return starts at 85% and drops 12% per lane', ct.steps.every((x, i) => Math.abs(x.chance * x.multiplier - 0.85 * Math.pow(0.88, i)) < 0.006), ct.steps.map((x) => +(x.chance * x.multiplier).toFixed(4)));
+const OLD_CK = {
+  easy: [1.13, 1.31, 1.53, 1.77, 2.06, 2.4, 2.79, 3.24, 3.77, 4.38],
+  medium: [1.28, 1.68, 2.21, 2.91, 3.83, 5.03, 6.62, 8.71, 11.47, 15.09],
+  hard: [1.47, 2.23, 3.37, 5.11, 7.75, 11.74, 17.78, 26.94, 40.82, 61.85],
+};
+check('chicken every multiplier is lower than the old table', ['easy', 'medium', 'hard'].every((d) => chickenTable(10, d).steps.every((x, i) => x.multiplier < OLD_CK[d][i])), { medium: chickenTable(10, 'medium').steps.map((x) => x.multiplier), hard: chickenTable(10, 'hard').steps.map((x) => x.multiplier) });
 let laneMax = 0, wiped = 0; const CN = 50000;
 for (let i = 0; i < CN; i++) {
   const f = await roundFloats({ serverSeed: seed, clientSeed: 'chicken', nonce: i + 1, count: 10 });
@@ -54,8 +60,8 @@ for (let i = 0; i < CN; i++) {
   if (lane === 0) wiped++;
 }
 check('chicken walks stay inside the lanes', laneMax <= 10, { deepest: laneMax });
-check('chicken wipes about 24% on the first lane', Math.abs(wiped / CN - 0.24) < 0.02, { rate: +(wiped / CN).toFixed(3) });
-check('chicken hit chance is easy 14%, medium 24%, hard 34%', chickenTable(10, 'easy').survival === 0.86 && chickenTable(10, 'medium').survival === 0.76 && chickenTable(10, 'hard').survival === 0.66, ['easy', 'medium', 'hard'].map((d) => +(1 - chickenTable(10, d).survival).toFixed(3)));
+check('chicken wipes about 30% on the first lane', Math.abs(wiped / CN - 0.3) < 0.02, { rate: +(wiped / CN).toFixed(3) });
+check('chicken hit chance is easy 20%, medium 30%, hard 40%', chickenTable(10, 'easy').survival === 0.8 && chickenTable(10, 'medium').survival === 0.7 && chickenTable(10, 'hard').survival === 0.6, ['easy', 'medium', 'hard'].map((d) => +(1 - chickenTable(10, d).survival).toFixed(3)));
 check('chicken top cash-out stays under the wallet payout cap', chickenTable(10, 'hard').steps[9].multiplier <= 100 && chickenTable(10, 'hard').steps[9].multiplier > 20, chickenTable(10, 'hard').steps[9]);
 
 console.log(fail.length ? `\n${fail.length} FAILED` : '\nall checks passed');

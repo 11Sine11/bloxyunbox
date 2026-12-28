@@ -4,7 +4,8 @@
    floats, so the same seeds always produce the same result. */
 import { intFrom } from './fair.js';
 
-export const TARGET = { slots: 0.96, plinko: 0.97, chicken: 0.97 };
+export const TARGET = { slots: 0.96, plinko: 0.97, chicken: 0.85 };
+export const CHICKEN_GROW = 0.88;
 
 /* ---------------- Slot machine: the LOSE OR LOSE cabinet ---------------- */
 /* Reels are literal strips, in the order of the reference art: cherries, lemon,
@@ -91,16 +92,19 @@ export function dropPlinko(floats, rows = 16) {
 /* Cross a lane and the multiplier grows; cash out before a car hits you and you
    keep it. Losing pays nothing, which is what fixes the exact RTP. */
 export function chickenTable(lanes = 10, difficulty = 'medium') {
-  /* Hit chance per lane: easy 14%, medium 24%, hard 34%. Hard is the hardest mode.
-     The multipliers follow to keep 97% return at every cash-out lane. */
-  const survival = { easy: 0.86, medium: 0.76, hard: 0.66 }[difficulty] || 0.76;
+  /* Hit chance per lane: easy 20%, medium 30%, hard 40%. Hard is the hardest mode.
+     Lane 1 returns TARGET.chicken (85%) and every later lane returns 12% less
+     (CHICKEN_GROW), so the multipliers stay lower than the old 97% table. */
+  const survival = { easy: 0.8, medium: 0.7, hard: 0.6 }[difficulty] || 0.7;
+  const base = TARGET.chicken / survival;
+  const grow = CHICKEN_GROW / survival;
   const steps = [];
   for (let k = 1; k <= lanes; k++) {
     const p = Math.pow(survival, k);
     steps.push({
       lane: k,
       chance: Math.round(p * 10000) / 10000,
-      multiplier: Math.round((TARGET.chicken / p) * 100) / 100,
+      multiplier: Math.round(base * Math.pow(grow, k - 1) * 100) / 100,
     });
   }
   return { lanes, difficulty, survival, steps, rtp: TARGET.chicken };

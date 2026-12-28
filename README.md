@@ -31,7 +31,7 @@ be replayed and checked.
 
 `bloxyunbox-site-src/games.js` holds the maths for the three new games. Every
 payout table is solved so the return is exact: slots 96%, Plinko 97% across
-low/medium/high, Chicken Crossing 97% at every cash-out lane. `test/fair-games.mjs`
+low/medium/high, Chicken Crossing 85% at lane 1 and 12% less for each later lane. `test/fair-games.mjs`
 covers reproducibility, the published hash, nonce advancing, slot RTP by
 simulation and both solved tables.
 
