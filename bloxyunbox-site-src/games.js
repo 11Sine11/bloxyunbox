@@ -91,9 +91,9 @@ export function dropPlinko(floats, rows = 16) {
 /* Cross a lane and the multiplier grows; cash out before a car hits you and you
    keep it. Losing pays nothing, which is what fixes the exact RTP. */
 export function chickenTable(lanes = 10, difficulty = 'medium') {
-  /* Every lane is hit 10% more often than the first version (easy 6.6%, medium 11%,
-     hard 17.6% hit chance per lane). The multipliers follow to keep 97% return. */
-  const survival = { easy: 0.934, medium: 0.89, hard: 0.824 }[difficulty] || 0.89;
+  /* Hit chance per lane: easy 8%, medium 14%, hard 25%. Hard is the hardest mode.
+     The multipliers follow to keep 97% return at every cash-out lane. */
+  const survival = { easy: 0.92, medium: 0.86, hard: 0.75 }[difficulty] || 0.86;
   const steps = [];
   for (let k = 1; k <= lanes; k++) {
     const p = Math.pow(survival, k);
