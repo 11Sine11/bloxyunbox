@@ -1347,6 +1347,17 @@ check('fair rotate starts a fresh seed and nonce', /^[0-9a-f]{64}$/.test(fairHas
 const fairReplaySlot = !!fairRevealed && JSON.stringify(await fairRoundFloats({ serverSeed: fairRevealed.serverSeed, clientSeed: fairClient0, nonce: 1, count: 3 })) === JSON.stringify(slotFloats);
 const fairReplayPlinko = !!fairRevealed && JSON.stringify(await fairRoundFloats({ serverSeed: fairRevealed.serverSeed, clientSeed: fairClient0, nonce: 2, count: 16 })) === JSON.stringify(plinkoFloats);
 check('past rounds reproduce from the revealed server seed', fairReplaySlot && fairReplayPlinko, { slot: fairReplaySlot, plinko: fairReplayPlinko });
+r = await call('/api/fair', { method: 'POST', headers: TEST_SESSION, body: { action: 'round', game: 'plinko', balls: 25 } });
+const ballRounds25 = (r.json && r.json.rounds) || [];
+check('fair round deals 25 plinko balls on nonces 1 to 25', r.status === 200 && r.json.ok === true && r.json.nonce === 25 && ballRounds25.length === 25 && ballRounds25.every((x, i) => x.nonce === i + 1 && Array.isArray(x.floats) && x.floats.length === 16 && x.floats.every((f) => f >= 0 && f < 1)) && JSON.stringify(r.json.floats) === JSON.stringify(ballRounds25[24].floats), r.json && { nonce: r.json.nonce, rounds: ballRounds25.length });
+r = await call('/api/fair', { method: 'POST', headers: TEST_SESSION, body: { action: 'round', game: 'plinko', balls: 99 } });
+check('plinko ball count is capped at 25', r.status === 200 && r.json.nonce === 50 && Array.isArray(r.json.rounds) && r.json.rounds.length === 25, r.json && { nonce: r.json.nonce, rounds: r.json.rounds && r.json.rounds.length });
+r = await call('/api/fair', { method: 'POST', headers: TEST_SESSION, body: { action: 'round', game: 'slots', balls: 10 } });
+check('other games keep one round when balls is sent', r.status === 200 && r.json.nonce === 51 && Array.isArray(r.json.rounds) && r.json.rounds.length === 1 && r.json.rounds[0].floats.length === 3, r.json && { nonce: r.json.nonce, rounds: r.json.rounds && r.json.rounds.length });
+r = await call('/api/fair', { method: 'POST', headers: TEST_SESSION, body: { action: 'rotate' } });
+const revBalls = r.json && r.json.revealed;
+const replayBall0 = !!revBalls && JSON.stringify(await fairRoundFloats({ serverSeed: revBalls.serverSeed, clientSeed: revBalls.clientSeed, nonce: 1, count: 16 })) === JSON.stringify(ballRounds25[0].floats);
+check('each ball in a multi-ball drop replays from its own nonce', replayBall0 && !!revBalls && revBalls.nonce === 51, { replay: replayBall0, nonce: revBalls && revBalls.nonce });
 r = await call('/api/fair', { method: 'POST', headers: { Authorization: TEST_SESSION.Authorization, Origin: 'https://evil.test' }, body: { action: 'rotate' } });
 check('fair changes refuse another origin', r.status === 403 && r.json.error === 'forbidden_origin', r.json);
 

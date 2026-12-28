@@ -4992,15 +4992,23 @@ async function handleFair(request, env, url) {
       const game = String((body && body.game) || '').toLowerCase();
       const count = FAIR_GAME_FLOATS[game];
       if (!count) return json({ ok: false, error: 'bad_game', message: 'Unknown game.' }, 400);
+      /* Plinko can drop up to 25 balls at once. Each ball uses the next nonce, so every
+         ball can be replayed on its own from the revealed seed. */
+      const maxBalls = game === 'plinko' ? 25 : 1;
+      const want = Math.max(1, Math.min(maxBalls, Math.floor(Number(body && body.balls) || 1)));
       for (let attempt = 0; attempt < 4; attempt++) {
         const row = await fairActive(env, playerId);
         const current = Math.max(0, Math.floor(Number(row.nonce) || 0));
-        const next = current + 1;
-        const floats = await roundFloats({ serverSeed: row.server_seed, clientSeed: row.client_seed, nonce: next, count });
+        const next = current + want;
+        const rounds = [];
+        for (let i = 0; i < want; i++) {
+          const nonce = current + 1 + i;
+          rounds.push({ nonce, floats: await roundFloats({ serverSeed: row.server_seed, clientSeed: row.client_seed, nonce, count }) });
+        }
         const upd = await env.DB.prepare('UPDATE fair_seeds SET nonce = ? WHERE id = ? AND nonce = ?').bind(next, row.id, current).run();
         const changes = upd && upd.meta && typeof upd.meta.changes === 'number' ? upd.meta.changes : 1;
         if (!changes) continue;
-        return json({ ok: true, game, nonce: next, floats, seedHash: String(row.server_hash), clientSeed: String(row.client_seed) });
+        return json({ ok: true, game, nonce: next, floats: rounds[rounds.length - 1].floats, rounds, seedHash: String(row.server_hash), clientSeed: String(row.client_seed) });
       }
       return json({ ok: false, error: 'fair_busy', message: 'The round could not be dealt. Try again.' }, 409);
     }
