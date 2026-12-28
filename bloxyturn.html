@@ -12664,16 +12664,19 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 .ck-flag svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 4px 5px #0008)}
 .ck-bird{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:46px;line-height:1;z-index:3;pointer-events:none;filter:drop-shadow(0 8px 6px #0009);user-select:none;transition:font-size .15s}
 .ck-lane .ck-bird{transform:translate(-50%,-112%);font-size:44px}
-.ck-car{position:absolute;left:50%;top:50%;margin-left:-31px;margin-top:8px;width:62px;height:34px;z-index:4;pointer-events:none;filter:drop-shadow(0 5px 4px #000a);animation:ckcar .5s cubic-bezier(.2,.85,.3,1)}
-.ck-car:before{content:"";position:absolute;left:0;right:0;bottom:5px;height:15px;border-radius:6px 10px 5px 5px;background:linear-gradient(180deg,#7cc4ff,#2f7be0 55%,#1b4fae);border:2px solid #c3e2ff;box-shadow:inset 0 3px 0 #ffffff4d}
-.ck-car:after{content:"";position:absolute;right:-2px;bottom:11px;width:8px;height:5px;border-radius:1px 4px 4px 1px;background:radial-gradient(circle at 60% 50%,#fffbe0,#ffe066 60%,#f5a623);box-shadow:0 0 8px 2px #ffe06699}
-.ck-car b{position:absolute;left:12px;bottom:18px;width:36px;height:13px;border-radius:11px 13px 2px 2px;background:linear-gradient(180deg,#8fd0ff,#327fdf 70%,#215db8);border:2px solid #c3e2ff;border-bottom:0;overflow:hidden}
-.ck-car b:before{content:"";position:absolute;left:3px;top:2px;width:13px;height:9px;border-radius:4px 1px 0 0;background:linear-gradient(160deg,#eaf7ff,#9cc9ee 55%,#345f93)}
-.ck-car b:after{content:"";position:absolute;right:2px;top:2px;width:13px;height:9px;border-radius:1px 5px 0 0;background:linear-gradient(160deg,#eaf7ff,#9cc9ee 55%,#345f93)}
-.ck-car i{position:absolute;bottom:0;width:14px;height:14px;border-radius:50%;background:radial-gradient(circle,#9aa4bd 0 3.2px,#2a3044 3.8px 100%);border:2px solid #10131f;z-index:1}
-.ck-car i:nth-of-type(1){left:8px}
-.ck-car i:nth-of-type(2){right:8px}
-@keyframes ckcar{from{opacity:0;translate:-84px 0}to{opacity:1;translate:0 0}}
+.ck-car{position:absolute;left:50%;top:50%;margin-left:-15px;margin-top:-27px;width:30px;height:54px;z-index:5;pointer-events:none;filter:drop-shadow(0 5px 4px #000a);animation:ckcarDown .5s cubic-bezier(.2,.85,.3,1)}
+.ck-car:before{content:"";position:absolute;left:2px;right:2px;top:0;bottom:0;border-radius:11px 11px 8px 8px;background:linear-gradient(180deg,#9fd6ff,#3d8bea 45%,#1f57b8);border:2px solid #c3e2ff;box-shadow:inset 0 3px 0 #ffffff4d}
+.ck-car:after{content:"";position:absolute;left:6px;right:6px;bottom:3px;height:4px;border-radius:2px;background:linear-gradient(90deg,#fff3b0,#ffe066,#fff3b0);box-shadow:0 0 8px 2px #ffe06699}
+.ck-car b{position:absolute;left:5px;right:5px;top:11px;height:28px;border-radius:6px;background:linear-gradient(180deg,#8fd0ff,#2f7be0);border:1.5px solid #c3e2ff;overflow:hidden}
+.ck-car b:before{content:"";position:absolute;left:2px;right:2px;bottom:2px;height:11px;border-radius:3px 3px 5px 5px;background:linear-gradient(160deg,#eaf7ff,#9cc9ee 55%,#345f93)}
+.ck-car b:after{content:"";position:absolute;left:2px;right:2px;top:2px;height:8px;border-radius:5px 5px 3px 3px;background:linear-gradient(200deg,#345f93,#9cc9ee 45%,#eaf7ff)}
+.ck-car i{position:absolute;top:8px;width:6px;height:13px;border-radius:3px;background:linear-gradient(180deg,#2a3044,#10131f);z-index:1}
+.ck-car i:nth-of-type(1){left:-3px}
+.ck-car i:nth-of-type(2){right:-3px}
+@keyframes ckcarDown{from{opacity:0;translate:0 -84px}60%{opacity:1}to{opacity:1;translate:0 0}}
+@keyframes ckcarUp{from{opacity:0;translate:0 84px}60%{opacity:1}to{opacity:1;translate:0 0}}
+.ck-lane:nth-child(odd) .ck-car{animation-name:ckcarDown}
+.ck-lane:nth-child(even) .ck-car{animation-name:ckcarUp}
 .ck-msg{position:absolute;left:0;right:0;bottom:0;height:0;display:flex;align-items:center;justify-content:center;padding:0 8px;font-size:13px;font-weight:800;color:#ff9aa5;background:#0e101acc;z-index:6;overflow:hidden;transition:height .18s;text-align:center}
 .ck-msg.on{height:34px}
 .ck-msg.win{color:#7dffbe}
@@ -12691,7 +12694,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  .ck-lane.next .ck-chip{box-shadow:0 2px 0 #121521,0 0 12px #ffd16644}
  .ck-lane.safe .ck-chip{box-shadow:0 2px 0 #8f5f12,0 0 12px #ffc44d66,inset 0 2px 0 #ffffff66}
  .ck-lane.dead .ck-chip{box-shadow:0 2px 0 #6d1219,0 0 12px #ff334488}
- .ck-car{transform:scale(.7);transform-origin:50% 40%}
+ .ck-car{transform:scale(.72);transform-origin:50% 50%}
 }
 /* Plinko peg board */
 .pl-stage{min-height:0;padding:10px 4px;gap:10px}
