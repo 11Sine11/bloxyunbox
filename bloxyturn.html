@@ -4334,6 +4334,7 @@ var WALLET_LIVE=false, walletToken='', walletRev=0, walletSyncTimer=null, wallet
 var walletGamesToday=0, walletGamesNeed=5;
 var WALLET_DIRTY_KEY='bloxyWalletDirtyV1', WALLET_DIRTY_REV_KEY='bloxyWalletDirtyRevV1', WALLET_DIRTY_BASE_KEY='bloxyWalletDirtyBaseV1', WALLET_SRV_KEY='bloxyWalletSrvV1';
 var walletSrvGems=null; /* gems on the server at walletRev: this tab's own unsynced change sits on top of it */
+var walletCreditTries=0, walletCreditRetryTimer=null;
 function walletDirtySeq(){try{return Math.max(0,Math.floor(+localStorage.getItem(WALLET_DIRTY_KEY)||0))}catch(e){return 0}}
 function walletDirtyRev(){try{var v=localStorage.getItem(WALLET_DIRTY_REV_KEY);return v==null?null:Math.max(0,Math.floor(+v||0))}catch(e){return null}}
 function walletDirtySetRev(rev){try{localStorage.setItem(WALLET_DIRTY_REV_KEY,String(Math.max(0,Math.floor(+rev||0))))}catch(e){}}
@@ -4352,6 +4353,46 @@ function walletConsumeRead(){try{var o=JSON.parse(localStorage.getItem(walletCon
 function walletConsumeWrite(list){try{if(list&&list.length)localStorage.setItem(walletConsumeKey(),JSON.stringify(list));else localStorage.removeItem(walletConsumeKey())}catch(e){}}
 function petConsumeAdd(list,reason){var cur=walletConsumeRead(),seen={};cur.forEach(function(x){seen[x.uid]=1});(Array.isArray(list)?list:[]).forEach(function(x){if(!x)return;var uid=String(x.id||x.uid||'');if(!uid||seen[uid])return;seen[uid]=1;cur.push({uid:uid,name:String(x.name||''),value:Math.max(0,Math.floor(+x.value||0)),reason:String(reason||'lost')})});walletConsumeWrite(cur);return cur.length}
 function petConsumeRemove(uids){var drop={};(Array.isArray(uids)?uids:[]).forEach(function(id){if(id)drop[String(id)]=1});var cur=walletConsumeRead().filter(function(x){return !drop[x.uid]});walletConsumeWrite(cur);return cur.length}
+/* v1.1 fix: every settled match report waits in a local queue until the Worker accepts it.
+   A closed tab, a network drop or a 429 retry can no longer lose the credit for a win.
+   A report is re-sent with the same match id, so the Worker pays a match only once. */
+var GAME_REPORT_Q_KEY='bloxyGameReportsV1', gameReportBusy=false, gameReportTimer=null;
+function gameReportQueueRead(){try{var q=JSON.parse(localStorage.getItem(GAME_REPORT_Q_KEY)||'[]');return Array.isArray(q)?q.filter(function(x){return x&&x.body&&x.body.match_id}):[]}catch(e){return[]}}
+function gameReportQueueWrite(q){try{if(q&&q.length)localStorage.setItem(GAME_REPORT_Q_KEY,JSON.stringify(q.slice(-100)));else localStorage.removeItem(GAME_REPORT_Q_KEY)}catch(e){}}
+function gameReportQueueAdd(body){var q=gameReportQueueRead();if(!q.some(function(x){return x.body.match_id===body.match_id})){q.push({body:body,tries:0,at:Date.now()});gameReportQueueWrite(q)}}
+function gameReportQueueDrop(id){gameReportQueueWrite(gameReportQueueRead().filter(function(x){return x.body.match_id!==id}))}
+function gameReportRetry(ms){
+ if(gameReportTimer)return;
+ gameReportTimer=setTimeout(function(){gameReportTimer=null;try{flushGameReports()}catch(e){}},Math.max(250,Math.min(5000,+ms||800)));
+}
+function flushGameReports(){
+ if(gameReportBusy||!WALLET_LIVE||!walletToken)return Promise.resolve(false);
+ var q=gameReportQueueRead();
+ if(!q.length)return Promise.resolve(true);
+ gameReportBusy=true;
+ var item=q[0];
+ var done=function(ok){
+  gameReportBusy=false;
+  if(!ok)return false;
+  gameReportQueueDrop(item.body.match_id);
+  if(gameReportQueueRead().length){try{flushGameReports()}catch(e){}}
+  return true;
+ };
+ return walletApi('/api/wallet/game',{method:'POST',keepalive:true,body:item.body}).then(function(r){
+  try{if(r&&r.games_today!=null)walletGamesToday=Math.max(0,Math.floor(+r.games_today||0));if(r&&+r.games_needed>0)walletGamesNeed=Math.max(1,Math.floor(+r.games_needed));if(r&&r.bank&&typeof bankShow==='function')bankShow(r.bank)}catch(e){}
+  return done(true);
+ },function(e){
+  var code=e&&e.code;
+  if(code==='duplicate_match')return done(true); /* the Worker already paid this match */
+  if(code==='bad_game'||code==='bad_request'||code==='match_id_required'||code==='bad_token'||code==='verify_first')return done(false);
+  var tries=1;
+  try{var q2=gameReportQueueRead().map(function(x){if(x.body.match_id===item.body.match_id){tries=Math.max(0,+x.tries||0)+1;return {body:x.body,tries:tries,at:Date.now()}}return x});gameReportQueueWrite(q2)}catch(x){}
+  gameReportBusy=false;
+  if(code==='bad_payout'&&tries>2){gameReportQueueDrop(item.body.match_id);return false}
+  gameReportRetry(code==='too_fast'?400:(code==='bad_payout'?900:600+Math.min(4000,tries*500)));
+  return false;
+ });
+}
 function gameReport(game,stake,payout,opts){
  if(!WALLET_LIVE||!walletToken)return;
  opts=opts||{};
@@ -4361,12 +4402,11 @@ function gameReport(game,stake,payout,opts){
  if(opts.kind)body.kind=String(opts.kind);
  if(opts.petStake)body.pet_stake=Math.max(0,Math.floor(+opts.petStake||0));
  if(opts.petWin)body.pet_value=Math.min(1e12,Math.max(0,Math.floor(+opts.petWin||0)));
- /* v1.1: one id per settled match. A refresh that re-applies the same result, or a
-    re-sent report, carries the same id, so the Worker pays it exactly once. */
- body.match_id=opts.matchId?String(opts.matchId).slice(0,64):[String(game||''),body.stake,body.payout,body.mode||'',body.pet_stake||0,Math.floor(Date.now()/60000)].join('|');
- try{
-  walletApi('/api/wallet/game',{method:'POST',body:body}).then(function(r){try{if(r&&r.games_today!=null)walletGamesToday=Math.max(0,Math.floor(+r.games_today||0));if(r&&+r.games_needed>0)walletGamesNeed=Math.max(1,Math.floor(+r.games_needed));if(r&&r.bank&&typeof bankShow==='function')bankShow(r.bank)}catch(e){}}).catch(function(){});
- }catch(e){}
+ /* v1.1: one id per settled match. A re-sent report carries the same id, so the
+    Worker pays it exactly once. The default id is unique for every round. */
+ body.match_id=opts.matchId?String(opts.matchId).slice(0,78):[String(game||''),body.stake,body.payout,body.mode||'',body.pet_stake||0,Date.now(),Math.random().toString(36).slice(2,8)].join('|').slice(0,78);
+ gameReportQueueAdd(body);
+ try{flushGameReports()}catch(e){}
 }
 
 
@@ -4424,6 +4464,7 @@ function walletConnect(){
         if (!dirty && serverRev != null) walletRev = serverRev;
         walletLiveUi();
         walletPollStart();
+        try { flushGameReports(); } catch(e) {}
         if (dirty) {
           var savedRev = walletDirtyRev();
           var srvGems = Math.max(0, Math.floor(+w.gems || 0));
@@ -4438,6 +4479,8 @@ function walletConnect(){
           var base = walletDirtyBaseRead();
           if (serverRev != null && base) {
             var pend = base.real - base.srv;
+            /* The last sync of this browser may have reached the server before the page closed. */
+            if (srvGems === base.real) pend = 0;
             walletSrvSet(srvGems, serverRev);
             if (pend !== 0) {
               var rebased = Math.max(0, srvGems + pend);
@@ -4610,6 +4653,7 @@ function walletPushNow(){
   if (walletSyncTimer) { clearTimeout(walletSyncTimer); walletSyncTimer = null; }
   if (!WALLET_LIVE || !walletToken) return;
   if (walletSyncBusy) { walletSyncQueued = true; return; }
+  try { flushGameReports(); } catch(e) {}
   walletSyncBusy = true;
   var dirtySeq = walletDirtySeq(), sentRev = walletRev;
   var pets = items.filter(function(x){ return x && x.type !== 'gem'; }).map(function(x){
@@ -4626,6 +4670,8 @@ function walletPushNow(){
   walletApi('/api/wallet/sync', {method:'POST', keepalive:true, body:{gems:realGems, wagered:Math.floor(wagered), rev:walletRev, consume:consume, pets:pets}})
     .then(function(r){
       walletSyncBusy = false;
+      walletCreditTries = 0;
+      if (walletCreditRetryTimer) { clearTimeout(walletCreditRetryTimer); walletCreditRetryTimer = null; }
       if (r && r.wallet && r.wallet.rev != null) walletRev = Math.max(0, Math.floor(+r.wallet.rev) || 0);
       if (r && r.wallet) walletSrvSet(r.wallet.gems, walletRev);
       if (consume.length) { try { walletConsumeWrite(walletConsumeRead().filter(function(x){ return !consume.some(function(c){ return c && c.uid === x.uid; }); })); } catch(e) {} }
@@ -4639,6 +4685,19 @@ function walletPushNow(){
         walletSyncQueued = false;
         var w2 = e.wallet || null;
         var srvRev2 = w2 && w2.rev != null ? Math.max(0, Math.floor(+w2.rev) || 0) : null;
+        var srvGems2 = w2 && w2.gems != null ? Math.max(0, Math.floor(+w2.gems || 0)) : null;
+        var localReal2 = walletRealGems();
+        /* The Worker refuses a higher gem balance until the game report for it lands in the
+           credit ledger. Keep the local win, flush the reports and try again after a pause. */
+        if (w2 && srvRev2 != null && srvRev2 === sentRev && srvGems2 != null && localReal2 > srvGems2 && walletCreditTries < 10) {
+          walletCreditTries++;
+          walletSrvSet(srvGems2, srvRev2);
+          try { flushGameReports(); } catch(x) {}
+          if (walletCreditRetryTimer) clearTimeout(walletCreditRetryTimer);
+          walletCreditRetryTimer = setTimeout(function(){ walletCreditRetryTimer = null; try { flushGameReports(); walletPushNow(); } catch(x) {} }, 350 + walletCreditTries * 250);
+          return;
+        }
+        walletCreditTries = 0;
         /* Another tab or device moved the wallet. Re-apply this tab's own unsynced
            change (for example a game stake) on top of the new server wallet, so a
            stake a game already took is never handed back. */
@@ -4680,8 +4739,10 @@ function walletFlushNow(){
   if (walletSyncTimer) { clearTimeout(walletSyncTimer); walletSyncTimer = null; }
   try { walletPushNow(); } catch(e) {}
 }
-if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('pagehide', function(){ try { walletFlushNow(); } catch(e) {} });
-if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('visibilitychange', function(){ try { if (document.hidden) walletFlushNow(); } catch(e) {} });
+function walletHideFlush(){ try { flushGameReports(); } catch(e) {} try { walletFlushNow(); } catch(e) {} }
+if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('pagehide', function(){ walletHideFlush(); });
+if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('online', function(){ try { flushGameReports(); if (walletDirtySeq() > 0) walletPushNow(); } catch(e) {} });
+if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('visibilitychange', function(){ try { if (document.hidden) walletHideFlush(); } catch(e) {} });
 
 function walletPollStart(){
   if (walletPollTimer) return;

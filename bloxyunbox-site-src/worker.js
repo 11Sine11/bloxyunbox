@@ -3116,6 +3116,13 @@ async function handleWalletGame(request, env) {
      A match id makes the report idempotent: the second one is refused untouched. */
   const matchId = String((body && body.match_id) || '').replace(/[^A-Za-z0-9_.:|\-]/g, '').slice(0, 80);
   if (!matchId) return json({ ok: false, error: 'match_id_required', message: 'Reload the page to update.' }, 400);
+  /* Check the pace before the match id is claimed: a report refused with too_fast
+     must be able to try again with the same match id. */
+  const gc = await gameCreditsLoad(env, robloxId);
+  if (gc.last_report > now + 60000) gc.last_report = 0;
+  if (gc.last_report && now - gc.last_report < GAME_REPORT_GAP_MS) {
+    return json({ ok: false, error: 'too_fast', message: 'Slow down.' }, 429);
+  }
   await ensureGameIdSchema(env);
   let claimed = 0;
   try {
@@ -3127,11 +3134,6 @@ async function handleWalletGame(request, env) {
     return json({ ok: false, error: 'duplicate_match', message: 'That match was already paid.', credit: walletInt(gcDup.credit), pet_credit: walletInt(gcDup.pet_credit) }, 409);
   }
   if (Math.random() < 0.02) { try { await env.DB.prepare('DELETE FROM wallet_game_ids WHERE at < ?').bind(now - 604800000).run(); } catch (error) {} }
-  const gc = await gameCreditsLoad(env, robloxId);
-  if (gc.last_report > now + 60000) gc.last_report = 0;
-  if (gc.last_report && now - gc.last_report < GAME_REPORT_GAP_MS) {
-    return json({ ok: false, error: 'too_fast', message: 'Slow down.' }, 429);
-  }
   /* stake = gems the page took from the wallet; pet_stake = value of pets staked.
      payout = gems the page paid back. pet_value = value of won pets (kind prize).
      Only stakes the wallet can really cover count: the gems in the wallet, unspent

@@ -336,6 +336,51 @@ vm.runInContext('walletDirtyMark()', sandbox);
 sandbox.walletPushNow();
 await wait(400);
 
+// ── v1.1 fix: a win must not vanish when the page syncs before its game report lands ──
+db.prepare('UPDATE wallet_game_credit SET credit = 0 WHERE roblox_id = ?').run('123456789');
+const winBase = 12345678, winNew = winBase + 5000000;
+sandbox.wallet = winNew;
+vm.runInContext('walletDirtyMark()', sandbox);
+const realSandboxFetch = sandbox.fetch;
+let holdReport = true;
+sandbox.fetch = (path, opts) => {
+  if (holdReport && String(path).indexOf('/api/wallet/game') >= 0) {
+    holdReport = false;
+    return new Promise((res, rej) => setTimeout(() => realSandboxFetch(path, opts).then(res, rej), 500));
+  }
+  return realSandboxFetch(path, opts);
+};
+sandbox.gameReport('blackjack', 5000000, 10000000, { matchId: 'race-win-1' });
+sandbox.walletPushNow();   // the sync leaves before the game report reaches the Worker
+await wait(250);
+const winKept = sandbox.wallet === winNew;
+await wait(1800);
+sandbox.fetch = realSandboxFetch;
+const afterWinRace = (await (await workerFetch('/api/wallet', { headers: { Authorization: 'Bearer ' + sandbox.walletToken } })).json()).wallet;
+check('a win stays in the page while its game report is on the way', winKept, { wallet: sandbox.wallet, want: winNew });
+const raceDirty = vm.runInContext('walletDirtySeq()', sandbox), raceQueue = vm.runInContext('gameReportQueueRead().length', sandbox);
+check('a win is not wiped when the page syncs before the game report lands', afterWinRace.gems === winNew && sandbox.wallet === winNew && raceDirty === 0 && raceQueue === 0, { server: afterWinRace.gems, local: sandbox.wallet, dirty: raceDirty, queue: raceQueue });
+
+// a report refused with too_fast can try again with the same match id
+const gameHeaders = { Authorization: 'Bearer ' + sandbox.walletToken, 'Content-Type': 'application/json' };
+const retryBody = { game: 'mines', stake: 1000000, payout: 0, match_id: 'retry-id-1' };
+const paceA = await workerFetch('/api/wallet/game', { method: 'POST', headers: gameHeaders, body: { game: 'mines', stake: 1000000, payout: 0, match_id: 'pace-a-1' } });
+const retryFast = await workerFetch('/api/wallet/game', { method: 'POST', headers: gameHeaders, body: retryBody });
+await wait(350);
+const retry2 = await workerFetch('/api/wallet/game', { method: 'POST', headers: gameHeaders, body: retryBody });
+await wait(350);
+const retryDup = await workerFetch('/api/wallet/game', { method: 'POST', headers: gameHeaders, body: retryBody });
+const paceAj = await paceA.json(), retryFastj = await retryFast.json(), retry2j = await retry2.json(), retryDupj = await retryDup.json();
+check('a too_fast game report can be retried with the same match id', paceA.status === 200 && paceAj.ok === true && retryFast.status === 429 && retryFastj.error === 'too_fast' && retry2.status === 200 && retry2j.ok === true && retryDup.status === 409 && retryDupj.error === 'duplicate_match', { pace: [paceA.status, paceAj.error], fast: [retryFast.status, retryFastj.error], retry: [retry2.status, retry2j.error], dup: [retryDup.status, retryDupj.error] });
+
+// put the server wallet back to the 12,345,678 the next check expects
+sandbox.wallet = winBase;
+vm.runInContext('walletDirtyMark()', sandbox);
+sandbox.walletPushNow();
+await wait(400);
+const beforeTips = (await (await workerFetch('/api/wallet', { headers: { Authorization: 'Bearer ' + sandbox.walletToken } })).json()).wallet;
+check('the race check leaves the wallet aligned for the next sync', beforeTips.gems === winBase && sandbox.wallet === winBase && vm.runInContext('walletDirtySeq()', sandbox) === 0, { server: beforeTips.gems, local: sandbox.wallet });
+
 // live wallet UI toggle
 let liveClass = null;
 sandbox.document.body.classList.toggle = (c, on) => { if (c === 'wallet-live') liveClass = !!on; };
