@@ -3015,8 +3015,8 @@ function bjDraw(){if(!bjDeck.length)bjDeck=bjNewDeck();const c=bjDeck.pop();c.fr
 function bjVal(cs){let t=0,a=0;for(const c of cs){if(c.r==='A'){a++;t+=11}else t+=['10','J','Q','K'].includes(c.r)?10:+c.r}while(t>21&&a){t-=10;a--}return t}
 function bjBal(){const e=document.getElementById('bjBal');if(e)e.textContent=bjF(wallet)+' gems'}
 function bjMsg(t,cls){const e=document.getElementById('bjMsg');e.textContent=t;e.className='bj-msg'+(t?' show'+(cls?' '+cls:''):'');if(t){e.style.animation='none';void e.offsetWidth;e.style.animation=''}}
-function bjBetMul(x){if(bjPhase!=='idle')return;const e=document.getElementById('bjBetIn');e.value=bjF(Math.max(1,Math.floor(bjParse(e.value)*x)))}
-function bjBetMax(){if(bjPhase!=='idle')return;document.getElementById('bjBetIn').value=bjF(wallet)}
+function bjBetMul(x){if(bjPhase!=='idle'||bjDealBusy)return;const e=document.getElementById('bjBetIn');e.value=bjF(Math.max(1,Math.floor(bjParse(e.value)*x)))}
+function bjBetMax(){if(bjPhase!=='idle'||bjDealBusy)return;document.getElementById('bjBetIn').value=bjF(wallet)}
 function bjCard(c,hide){if(hide)return`<div class="bj-card back ${c.fresh?'new':''}">${document.querySelector('.bj-shoe').innerHTML}</div>`;const n=c.fresh?' new':'';return`<div class="bj-card${'♥♦'.includes(c.s)?' red':''}${n}"><b>${c.r}</b><i>${c.s}</i><em>${c.s}</em></div>`}
 function bjRender(){
  const cards=(cs,hideSecond)=>{const h=cs.map((c,i)=>bjCard(c,hideSecond&&i===1)).join('');cs.forEach(c=>c.fresh=false);return h};
@@ -3027,7 +3027,7 @@ function bjRender(){
  document.getElementById('bjBetIn').disabled=!idle;document.querySelectorAll('.bj-mini').forEach(b=>b.disabled=!idle);
  if(bjPhase==='play'){const two=h.c.length===2,lock=(bjWait||bjHitLock)?'disabled':'';el.innerHTML=`<button class="bj-b" ${lock} onclick="bjHit()">Hit</button><button class="bj-b" ${lock} onclick="bjStand()">Stand</button><button class="bj-b" ${lock||(two&&bjHands.length<2&&bjVal([h.c[0]])===bjVal([h.c[1]])&&wallet>=h.bet)?'':'disabled'} onclick="bjSplit()">Split</button><button class="bj-b" ${lock||(two&&wallet>=h.bet)?'':'disabled'} onclick="bjDbl()">Double</button>`}
  else el.innerHTML=idle?`<button class="bj-place" onclick="bjDeal()">Place Bet</button>`:`<button class="bj-place" disabled>Dealer's turn…</button>`;
- bjBal()}
+ bjBal();try{betLockSync()}catch(e){}}
 function bjPending(){pendingBetSet('blackjack',{stake:(bjHands||[]).reduce((a,h)=>a+Math.max(0,Math.floor(+h.bet||0)),0)})}
 let bjDealBusy=false;
 async function bjDeal(){if(rbxNeedVerify())return;if(bjPhase!=='idle'||bjDealBusy)return;
@@ -5772,19 +5772,19 @@ const mzRand=n=>crypto.getRandomValues(new Uint32Array(1))[0]%n;
 function minesMultiplier(g){const T=mzT(),n=typeof mineN==='number'?mineN:3,max=T-n;g=Math.min(g,max);if(g<=0)return 1;let m=.90;for(let i=0;i<g;i++)m*=(T-i)/(T-n-i);return Math.max(1,Math.round(m*100)/100)}
 function mzBet(){const raw=String(document.getElementById('mineBet').value||'').replace(/[,\s]/g,'');const m=raw.match(/^(\d*\.?\d+)([kmb])?$/i);if(!m)return 0;const mul={k:1e3,m:1e6,b:1e9}[(m[2]||'').toLowerCase()]||1;return Math.floor(parseFloat(m[1])*mul)}
 function renderMineTabs(){const box=document.getElementById('mineMultiplierTabs');if(!box)return;const max=Math.min(7,mzT()-mineN);let h='';for(let k=1;k<=max;k++)h+=`<div class="mz-m${k<=found&&active?' done':''}${k===found+1&&active?' next':''}"><b>${minesMultiplier(k).toFixed(2)}x</b><small>${k} tile${k>1?'s':''}</small></div>`;box.innerHTML=h}
-function mzLock(on){const g=document.querySelector('.mines-game');if(g)g.classList.toggle('mz-lock',on)}
+function mzLock(on){const g=document.querySelector('.mines-game');if(g)g.classList.toggle('mz-lock',on);try{betLockSync()}catch(e){}}
 function mzSyncSetup(){document.querySelectorAll('#mzSizes button').forEach(b=>b.classList.toggle('on',+b.dataset.n===mineSize));document.querySelectorAll('.mine-counts button').forEach(b=>b.classList.toggle('on',+b.dataset.n===mineN));const e=document.getElementById('minesN');if(e)e.textContent=mineN}
 function setMineSize(n){if(active)return toast('Finish the round to change the grid');mineSize=+n;try{localStorage.mineSize=mineSize}catch(e){}if(mineN>mzT()-1)mineN=mzT()-1;found=0;buildBoard();mzSyncSetup();updateMinePanel();renderMineTabs()}
 function setMines(n,b){if(active)return toast('Finish the round to change mines');mineN=Math.max(1,Math.min(mzT()-1,+n||1));found=0;mzSyncSetup();updateMinePanel();renderMineTabs()}
 function stepMines(d){setMines(mineN+d)}
-function mineBetHalf(){if(active)return;document.getElementById('mineBet').value=Math.floor(mzBet()/2)||'';updateMinePanel()}
-function mineBetDouble(){if(active)return;document.getElementById('mineBet').value=(mzBet()*2)||'';updateMinePanel()}
-function mineBetMax(){if(active)return;document.getElementById('mineBet').value=Math.floor(wallet)||'';updateMinePanel()}
+function mineBetHalf(){if(active||mineStartBusy)return;document.getElementById('mineBet').value=Math.floor(mzBet()/2)||'';updateMinePanel()}
+function mineBetDouble(){if(active||mineStartBusy)return;document.getElementById('mineBet').value=(mzBet()*2)||'';updateMinePanel()}
+function mineBetMax(){if(active||mineStartBusy)return;document.getElementById('mineBet').value=Math.floor(wallet)||'';updateMinePanel()}
 function updateMinePanel(){const el=id=>document.getElementById(id);if(!el('mzBet'))return;const T=mzT(),n=mineN,bet=active?mineStake:mzBet(),nxt=minesMultiplier(found+1),left=T-n-found;
  const pay=Math.floor(bet*nxt);el('mzBet').innerHTML=GEM+' '+short(bet);el('mzBet').title=fmt(bet)+' gems';el('minePayout').innerHTML=GEM+' '+short(pay);el('minePayout').title=fmt(pay)+' gems';el('mzWinLbl').textContent=active?'WIN IF NEXT SAFE':'WIN IF 1 SAFE';
  el('nextMult').textContent=(left>0?nxt:minesMultiplier(found)).toFixed(2)+'x';el('mzSafe').textContent=(left>0?(left/(T-found)*100).toFixed(1):'0.0')+'% safe';el('found').textContent=left+' / '+T;
- const inp=el('mineBet');if(inp)inp.disabled=active;
- document.querySelectorAll('#mines .mz-row3 .mzb').forEach(b=>b.disabled=active);
+ const lock=active||mineStartBusy;const inp=el('mineBet');if(inp)inp.disabled=lock;
+ document.querySelectorAll('#mines .mz-row3 .mzb').forEach(b=>b.disabled=lock);
  const st=el('mineStart');if(st)st.classList.toggle('idle',!active&&(bet<=0||bet>wallet));
  const co=el('mineCashout');if(co){const cp=Math.floor(mineStake*minesMultiplier(found));co.innerHTML='Cash out '+GEM+' '+short(cp);co.title='Cash out '+fmt(cp)+' gems'}}
 function buildBoard(){const b=document.getElementById('board');b.style.setProperty('--n',mineSize);b.innerHTML=Array.from({length:mzT()},(_,i)=>`<button class="tile" aria-label="Tile ${i+1}" onclick="reveal(${i},this)"></button>`).join('');updateMinePanel()}
@@ -5870,11 +5870,11 @@ function uxTargetVal(){return uxT==='gems'?uxTargetAmt:uxTargetPets.reduce((a,x)
 function uxCalc(){const s=uxStakeVal(),t=uxTargetVal();let ch=null,mult=null;if(s>0&&t>0){mult=t/s;ch=Math.min(95,UX_EDGE/mult)}return{s,t,ch,mult}}
 function uxZoneNow(){const c=uxCalc(),size=c.ch==null?50:c.ch;let start=uxStart;if(uxDirMode==='under')start=0;else if(uxDirMode==='over')start=100-size;return{size,start:((start%100)+100)%100,c}}
 
-function uxMode(side,m){if(upgradeSpinning)return;if(side==='s'){uxS=m;if(m==='gems')uxPetSel.clear()}else{uxT=m;if(m==='gems')uxTargetPets=[]}SFX.click&&SFX.click();uxRefresh()}
-function uxStakeInput(v){uxStakeAmt=Math.min(uxMaxBet(),uxParse(v));uxRefresh(true)}
+function uxMode(side,m){if(upgradeSpinning||uxCheckBusy)return;if(side==='s'){uxS=m;if(m==='gems')uxPetSel.clear()}else{uxT=m;if(m==='gems')uxTargetPets=[]}SFX.click&&SFX.click();uxRefresh()}
+function uxStakeInput(v){if(upgradeSpinning||uxCheckBusy)return;uxStakeAmt=Math.min(uxMaxBet(),uxParse(v));uxRefresh(true)}
 function uxStakeBlur(){const i=uxEl('uxStake');if(uxStakeAmt>0)i.value=fmt(uxStakeAmt);uxRefresh()}
-function uxSliderInput(v){const max=Math.min(wallet,uxMaxBet());uxStakeAmt=Math.floor(max*(+v)/1000);uxEl('uxStake').value=uxStakeAmt?fmt(uxStakeAmt):'';uxRefresh(true)}
-function uxStakeOp(op){if(upgradeSpinning)return;let a=uxStakeAmt;if(op==='half')a=Math.floor(a/2);else if(op==='dbl')a=a*2;else if(op==='10m')a+=1e7;else if(op==='1b')a+=1e9;else if(op==='max')a=wallet;uxStakeAmt=Math.min(uxMaxBet(),Math.max(0,Math.floor(a)));uxEl('uxStake').value=uxStakeAmt?fmt(uxStakeAmt):'';SFX.click&&SFX.click();uxRefresh()}
+function uxSliderInput(v){if(upgradeSpinning||uxCheckBusy)return;const max=Math.min(wallet,uxMaxBet());uxStakeAmt=Math.floor(max*(+v)/1000);uxEl('uxStake').value=uxStakeAmt?fmt(uxStakeAmt):'';uxRefresh(true)}
+function uxStakeOp(op){if(upgradeSpinning||uxCheckBusy)return;let a=uxStakeAmt;if(op==='half')a=Math.floor(a/2);else if(op==='dbl')a=a*2;else if(op==='10m')a+=1e7;else if(op==='1b')a+=1e9;else if(op==='max')a=wallet;uxStakeAmt=Math.min(uxMaxBet(),Math.max(0,Math.floor(a)));uxEl('uxStake').value=uxStakeAmt?fmt(uxStakeAmt):'';SFX.click&&SFX.click();uxRefresh()}
 function uxTargetInput(v){uxTargetAmt=Math.min(uxMaxWin(),uxParse(v));uxRefresh(true)}
 function uxQuick(kind,n){if(upgradeSpinning)return;const s=uxStakeVal();if(!(s>0)){toast('Enter a stake first');return}let t=kind==='x'?s*n:s*UX_EDGE/n;t=Math.min(uxMaxWin(),Math.max(1,Math.floor(t)));uxT='gems';uxTargetPets=[];uxTargetAmt=t;uxEl('uxTarget').value=short(t);SFX.click&&SFX.click();uxRefresh()}
 function uxDir(d){if(upgradeSpinning)return;uxDirMode=uxDirMode===d?'free':d;SFX.click&&SFX.click();uxRefresh()}
@@ -5911,7 +5911,7 @@ function uxRefresh(typing){
  uxEl('uxSGemsBody').classList.toggle('hidden',uxS!=='gems');uxEl('uxSPetsBody').classList.toggle('hidden',uxS!=='pets');
  uxEl('uxTGemsBody').classList.toggle('hidden',uxT!=='gems');uxEl('uxTPetsBody').classList.toggle('hidden',uxT!=='pets');
  /* stake side */
- const max=Math.min(wallet,uxMaxBet()),sl=uxEl('uxSlider');sl.disabled=wallet<=0;if(!typing||document.activeElement!==sl)sl.value=max>0?Math.min(1000,Math.round(uxStakeAmt/max*1000)):0;
+ const max=Math.min(wallet,uxMaxBet()),sl=uxEl('uxSlider');sl.disabled=wallet<=0||upgradeSpinning||uxCheckBusy;if(!typing||document.activeElement!==sl)sl.value=max>0?Math.min(1000,Math.round(uxStakeAmt/max*1000)):0;
  sl.style.setProperty('--fill',(+sl.value/10)+'%');
  uxEl('uxStakeHint').innerHTML='Type amounts like <b>250m</b>, <b>1.5b</b> or <b>40b</b>. You have <b>'+short(wallet)+'</b>; the most you can bet is <b>'+short(uxMaxBet())+'</b>.';
  if(uxS==='pets'){uxEl('uxMyPets').innerHTML=pets.length?pets.map(p=>'<button type="button" class="ux-mp'+(uxPetSel.has(p.id)?' sel':'')+'" onclick="uxTogglePet(\''+uxEsc(p.id).replace(/'/g,'')+'\')">'+uxPetImg(p)+'<b>'+uxEsc(p.name)+'</b><small>'+uxGemTxt(+p.value)+'</small></button>').join(''):'<div class="ux-empty">You have no pets yet.<button type="button" onclick="modal(\'deposit\')">Deposit pets</button></div>';uxRequestMyPetThumbs(pets)}
@@ -5931,7 +5931,7 @@ function uxRefresh(typing){
  else if(c.mult<1.0527){label='Target too low';dis=true}
  else if(uxS==='gems'&&c.s>wallet){label='Not enough gems';dis=true}
  if(upgradeSpinning){label='Rolling…';dis=true}
- go.textContent=label;go.disabled=dis;
+ go.textContent=label;go.disabled=dis;try{betLockSync()}catch(e){}
 }
 function uxPetAsset(p){
  let a=p&&p.asset?String(p.asset).replace(/\D/g,''):'';
@@ -12702,6 +12702,12 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  .pl-stage{padding:6px 0 4px}
  .pl-board{max-width:360px}
 }
+/* Bet lock: a running round keeps the bet amount fixed */
+.fg-betin input:disabled{opacity:.65;cursor:not-allowed}
+.fg-mini:disabled{opacity:.45;cursor:not-allowed}
+.fg-betin.bet-locked{border-color:#27483a;opacity:.85}
+.bj-input.bet-locked,.mz-bet.bet-locked{opacity:.85}
+#upgrader .ux-chips button:disabled,#upgrader #uxSGems:disabled,#upgrader #uxSPets:disabled{opacity:.45;cursor:not-allowed}
 </style>
 <script>
 /* ===== Provably fair games: slots, Plinko, Chicken Crossing ===== */
@@ -12725,8 +12731,9 @@ const fgUi={fair:null,reveal:null,fairBusy:false,fairErr:'',slotsBusy:false,plBu
 function fgEl(id){return document.getElementById(id)}
 function fgEsc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function fgParse(txt){let t=String(txt==null?'':txt).trim().toLowerCase().replace(/[, _$]/g,'');if(!t)return 0;let mul=1;if(/k$/.test(t)){mul=1e3;t=t.slice(0,-1)}else if(/m$/.test(t)){mul=1e6;t=t.slice(0,-1)}else if(/b$/.test(t)){mul=1e9;t=t.slice(0,-1)}const n=parseFloat(t);if(!isFinite(n)||n<=0)return 0;return Math.floor(n*mul)}
-function fgBetMul(id,mul){const el=fgEl(id);if(!el)return;const n=fgParse(el.value);el.value=String(Math.max(0,Math.floor(n*mul)));try{SFX.click()}catch(e){}}
-function fgBetMax(id){const el=fgEl(id);if(!el)return;el.value=String(Math.max(0,Math.floor(wallet)));try{SFX.click()}catch(e){}}
+function fgBetBusy(id){if(id==='slBet')return !!fgUi.slotsBusy;if(id==='plBet')return !!fgUi.plBusy;if(id==='ckBet')return !!(fgUi.ck&&(fgUi.ck.active||fgUi.ck.busy));return false}
+function fgBetMul(id,mul){const el=fgEl(id);if(!el||el.disabled||fgBetBusy(id))return;const n=fgParse(el.value);el.value=String(Math.max(0,Math.floor(n*mul)));try{SFX.click()}catch(e){}}
+function fgBetMax(id){const el=fgEl(id);if(!el||el.disabled||fgBetBusy(id))return;el.value=String(Math.max(0,Math.floor(wallet)));try{SFX.click()}catch(e){}}
 function fgStake(id){const el=fgEl(id);const n=fgParse(el?el.value:'');if(n<FG_MIN){toast('Minimum bet is 10M gems');return 0}if(n>wallet){toast('Not enough gems');return 0}return n}
 function fgCanPlay(){if(rbxNeedVerify())return false;if(!authToken()){toast('Verify your Roblox account again to play.');return false}return true}
 function fgMatchId(game){return 'fg-'+game+'-'+Date.now()+'-'+Math.random().toString(36).slice(2,8)}
@@ -12747,7 +12754,7 @@ function fgToggleFair(panel){
 }
 function fgFaceHtml(k){const s=FG_SYMBOLS[k]||FG_SYMBOLS.cherry;return k==='lose'?'<span class="fg-word lose">LOSE</span>':k==='or'?'<span class="fg-word or">OR</span>':'<span>'+s.face+'</span>'}
 function fgSlotsLine(res){const r=res.reels;if(r[0]===r[1]&&r[1]===r[2])return 'Three of a kind';if(res.special)return 'LOSE OR LOSE';if(r[0]===r[1]||r[1]===r[2]||r[0]===r[2])return 'Pair';return 'No win'}
-function fgSlotsBusySet(on){fgUi.slotsBusy=on;const b=fgEl('slSpin');if(b){b.disabled=on;b.classList.toggle('off',on)}}
+function fgSlotsBusySet(on){fgUi.slotsBusy=on;const b=fgEl('slSpin');if(b){b.disabled=on;b.classList.toggle('off',on)}try{betLockSync()}catch(e){}}
 async function fgSlotsSpin(){
  if(!fgCanPlay()||fgUi.slotsBusy)return;
  const stake=fgStake('slBet');if(!stake)return;
@@ -12790,7 +12797,7 @@ function fgPlinkoSvg(t,hit){
  return s+'</svg>';
 }
 function fgPaintPlinko(hit){const el=fgEl('plBuckets');if(el)el.innerHTML=fgPlinkoSvg(fgPlinkoTable(16,fgUi.plRisk),typeof hit==='number'?hit:-1);document.querySelectorAll('[data-plrisk]').forEach(b=>b.classList.toggle('on',b.dataset.plrisk===fgUi.plRisk))}
-function fgPlBusySet(on){fgUi.plBusy=on;const b=fgEl('plDrop');if(b){b.disabled=on;b.classList.toggle('off',on)}}
+function fgPlBusySet(on){fgUi.plBusy=on;const b=fgEl('plDrop');if(b){b.disabled=on;b.classList.toggle('off',on)}try{betLockSync()}catch(e){}}
 function fgPlinkoPath(floats){const pts=[[176,5]];let k=0;for(let r=0;r<16;r++){if((floats[r]||0)>=0.5)k++;pts.push([176+(2*k-(r+1))*10,18+r*16.5])}return pts}
 function fgPlinkoAnimate(floats){
  return new Promise(function(resolve){
@@ -12842,7 +12849,7 @@ function fgCkPaintButtons(){
  const st=fgEl('ckStart'),cs=fgEl('ckCash'),cv=fgEl('ckCashVal'),bt=fgEl('ckBet'),sel=fgEl('ckDiff');
  if(st){st.disabled=busy;st.classList.toggle('off',busy);st.textContent=active?('Cross lane '+Math.min(10,lane+1)):'Cross'}
  if(cs){const can=active&&lane>=1&&!busy;cs.disabled=!can;cs.classList.toggle('on',can);if(cv)cv.textContent=(active&&lane>=1)?((ck.table||fgChickenTable(10,fgUi.ckDiff)).steps[lane-1].multiplier.toFixed(2)+'x'):'0.00x'}
- if(bt)bt.disabled=active;
+ if(bt)bt.disabled=active||busy;try{betLockSync()}catch(e){}
  if(sel){sel.disabled=active||busy;if(sel.value!==fgUi.ckDiff)sel.value=fgUi.ckDiff}
 }
 function fgPaintChicken(){
@@ -12901,5 +12908,32 @@ function fgEnter(p){
  if(p==='chicken')try{fgPaintChicken()}catch(e){}
  if(p==='slots')try{fgSlotsBusySet(fgUi.slotsBusy)}catch(e){}
 }
+/* ===== Bet lock: once a round starts, the bet amount can not change until the round ends ===== */
+function betLockUi(key,on){
+ let ctrls;
+ if(key==='slots')ctrls=document.querySelectorAll('#slBet, #slots .fg-betin button');
+ else if(key==='plinko')ctrls=document.querySelectorAll('#plBet, #plinko .fg-betin button');
+ else if(key==='chicken')ctrls=document.querySelectorAll('#ckBet, #chicken .fg-betin button');
+ else if(key==='mines')ctrls=document.querySelectorAll('#mineBet, #mines .mz-row3 .mzb');
+ else if(key==='blackjack')ctrls=document.querySelectorAll('#bjBetIn, .bj-mini');
+ else if(key==='upgrader')ctrls=document.querySelectorAll('#uxStake, #uxSlider, #uxSGemsBody .ux-chips button, #uxSGems, #uxSPets');
+ else return;
+ ctrls.forEach(el=>{if(el.disabled!==on)el.disabled=on});
+ const sel={slots:'#slBet',plinko:'#plBet',chicken:'#ckBet',mines:'#mineBet',blackjack:'#bjBetIn',upgrader:'#uxSGemsBody'}[key];
+ const inp=sel?document.querySelector(sel):null;
+ const box=inp?(inp.closest('.fg-betin,.bj-input,.mz-bet')||inp.parentElement):null;
+ if(box)box.classList.toggle('bet-locked',on);
+}
+function betLockSync(){
+ if(typeof fgUi==='undefined')return;
+ betLockUi('slots',!!fgUi.slotsBusy);
+ betLockUi('plinko',!!fgUi.plBusy);
+ betLockUi('chicken',!!(fgUi.ck&&(fgUi.ck.active||fgUi.ck.busy)));
+ if(typeof active!=='undefined')betLockUi('mines',!!(active||mineStartBusy));
+ if(typeof bjPhase!=='undefined')betLockUi('blackjack',bjPhase!=='idle'||!!bjDealBusy);
+ if(typeof upgradeSpinning!=='undefined')betLockUi('upgrader',!!(upgradeSpinning||uxCheckBusy));
+}
+try{setInterval(betLockSync,120)}catch(e){}
+try{betLockSync()}catch(e){}
 try{fgPaintPlinko(-1);fgPaintChicken();fgPaintFair();if(typeof authToken==='function'&&authToken())fgEnsureFair()}catch(e){}
 </script>

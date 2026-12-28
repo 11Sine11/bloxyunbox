@@ -388,6 +388,7 @@ abCtx.__abort({ phase: 'waiting', stake: 20000000, petItems: [{ id: 'p1' }] });
 check('an old pending match with pets returns the pets', abCalls.returned === 1 && abCtx.wallet === 100 + 15000000, { wallet: abCtx.wallet, calls: abCalls });
 check('open pages check for a new build even in a hidden tab', html.includes('setInterval(updateCheck,UPDATE_POLL_MS)'));
 
+check('the bet amount locks while a round is running in every game', html.includes('function betLockSync(){') && ['slots', 'plinko', 'chicken', 'mines', 'blackjack', 'upgrader'].every((k) => html.includes("betLockUi('" + k + "'")) && html.includes('setInterval(betLockSync,120)') && html.includes('function fgBetBusy(id)') && html.includes('if(upgradeSpinning||uxCheckBusy)return;') && html.includes('sl.disabled=wallet<=0||upgradeSpinning||uxCheckBusy;') && html.includes("if(bjPhase!=='idle'||bjDealBusy)return;") && html.includes('if(active||mineStartBusy)return;') && html.includes('const lock=active||mineStartBusy;') && html.includes('.fg-mini:disabled{opacity:.45;cursor:not-allowed}'));
 check('plinko has a peg board, 17 buckets and an animated ball drop', html.includes('class="pl-board" id="plBuckets"') && html.includes('function fgPlinkoSvg(t,hit)') && html.includes('function fgPlinkoAnimate(floats)') && html.includes('for(let r=0;r<16;r++)') && html.includes('requestAnimationFrame(frame)') && html.includes('fgPlinkoAnimate(d.floats||[])'));
 
 console.log(failures ? '\n' + failures + ' FAILED' : '\nall checks passed');
