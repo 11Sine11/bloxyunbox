@@ -357,7 +357,9 @@ const fgScript = (() => { const s = html.indexOf('<script>\n/* ===== Provably fa
 let fgSyntax = null; try { new vm.Script(fgScript); } catch (e) { fgSyntax = e; }
 check('the fair games script has no syntax errors', !!fgScript && !fgSyntax, fgSyntax && String(fgSyntax));
 check('the fair panel shows the seed hash, client seed, nonce and the revealed seed', html.includes('SERVER SEED HASH') && html.includes('Client seed') && html.includes('New seed + reveal') && html.includes('REVEALED SERVER SEED') && html.includes("crypto.subtle.digest('SHA-256'"));
-check('the chicken game offers cross next and cash out', html.includes('id="ckNext" onclick="fgCkNext()"') && html.includes('id="ckCash" onclick="fgCkCash()"') && html.includes("'Cash out '+short(pay)"));
+check('the fair panels start hidden behind a Provably fair button', ['sl', 'pl', 'ck'].every((p) => html.includes('class="fg-fair hidden" id="' + p + 'Fair"') && html.includes("onclick=\"fgToggleFair('" + p + "Fair')\"") && html.includes('id="' + p + 'FairBtn"')) && html.includes('function fgToggleFair(panel)'));
+check('chicken crossing has a road with lane chips, a chicken, a flag and a cash out row', html.includes('id="ckRoad"') && html.includes('class="ck-walk" id="ckWalk"') && html.includes('id="ckBird"') && html.includes('class="ck-finish"') && html.includes('id="ckDiff"') && html.includes('id="ckCashVal"') && html.includes('id="ckStart" onclick="fgCkMain()"') && html.includes('id="ckCash" onclick="fgCkCash()"'));
+check('a chicken hit shows a car in the lane and a hit message in the road', html.includes("car.className='ck-car'") && html.includes('function fgCkMain()') && html.includes('id="ckMsg"') && html.includes("'Hit in lane '"));
 
 /* Old games left open after a refresh or a deploy must not pay a match twice. */
 const midSrc = html.slice(html.indexOf('function cdCurBuild(){'), html.indexOf('function cdSetRoomHead(){'));
