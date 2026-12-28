@@ -12677,7 +12677,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  .ck-card{padding:12px}
  .ck-grid{grid-template-columns:1fr}
  .ck-road{min-height:250px}
- .ck-walk{width:58px}
+ .ck-walk{width:50px}
  .ck-lamp{transform:scale(.8)}
  .ck-finish{width:32px}
  .ck-flag{left:7px;width:18px;height:16px;background-size:9px 9px;top:calc(50% - 46px)}
@@ -12821,8 +12821,9 @@ function fgPaintChicken(){
  fgCkPaintButtons();
 }
 function fgCkResult(txt,cls){
- const out=fgEl('ckRes');if(out){out.className='fg-res ck-res'+(cls?' '+cls:'');out.textContent=txt}
- const bar=fgEl('ckMsg');if(bar){const show=cls==='lose'||cls==='win';bar.textContent=show?txt:'';bar.classList.toggle('on',show);bar.classList.toggle('lose',cls==='lose');bar.classList.toggle('win',cls==='win')}
+ const out=fgEl('ckRes'),bar=fgEl('ckMsg'),hit=cls==='lose';
+ if(out){out.className='fg-res ck-res'+(cls==='win'?' win':'');out.textContent=hit?'Place a bet and cross lane 1.':txt}
+ if(bar){bar.textContent=hit?txt:'';bar.classList.toggle('on',hit);bar.classList.toggle('lose',hit);bar.classList.toggle('win',false)}
 }
 function fgCkSettle(pay,mult,msg){const ck=fgUi.ck;ck.active=false;ck.busy=false;try{if(pay>0)wallet+=pay;logBet('chicken',ck.stake,pay,pay>0?{n:mult.toFixed(2)+'x',a:''}:null,{matchId:fgMatchId('chicken')});addWager(ck.stake);pendingBetClear('chicken');persist();if(pay>0){showWin(pay);SFX.win()}else SFX.lose()}catch(e){}fgCkResult(msg,pay>0?'win':'lose');fgPaintChicken()}
 async function fgCkStart(){
