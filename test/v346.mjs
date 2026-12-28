@@ -359,5 +359,29 @@ check('the fair games script has no syntax errors', !!fgScript && !fgSyntax, fgS
 check('the fair panel shows the seed hash, client seed, nonce and the revealed seed', html.includes('SERVER SEED HASH') && html.includes('Client seed') && html.includes('New seed + reveal') && html.includes('REVEALED SERVER SEED') && html.includes("crypto.subtle.digest('SHA-256'"));
 check('the chicken game offers cross next and cash out', html.includes('id="ckNext" onclick="fgCkNext()"') && html.includes('id="ckCash" onclick="fgCkCash()"') && html.includes("'Cash out '+short(pay)"));
 
+/* Old games left open after a refresh or a deploy must not pay a match twice. */
+const midSrc = html.slice(html.indexOf('function cdCurBuild(){'), html.indexOf('function cdSetRoomHead(){'));
+const midCtx = vm.createContext({ SITE_BUILD: 'b123', Math: Math });
+vm.runInContext(midSrc + '; this.__mid = diceMatchId;', midCtx);
+check('a colour dice report id is stable for the same match', midCtx.__mid('h', 'mabc', '25206', 10000000, 20000000) === 'dice|h|mabc' && midCtx.__mid('h', 'mabc', '25206', 10000000, 20000000) === midCtx.__mid('h', 'mabc', '25206', 10000000, 20000000));
+check('host and guest sides of one match use different report ids', midCtx.__mid('g', 'mabc', '25206', 10000000, 0) !== midCtx.__mid('h', 'mabc', '25206', 10000000, 20000000));
+check('an old saved match without a match id still gets a stable report id', midCtx.__mid('h', '', '25206', 10000000, 20000000) === 'dice|h|g25206|10000000|20000000|b123');
+check('every colour dice settlement sends its match id', ['matchId:hmid', 'matchId:fmid', 'matchId:gmid', 'matchId:lmid'].every((s) => html.includes(s)));
+check('every coinflip settlement sends the room code as match id', (html.match(/matchId:'cf\|'/g) || []).length === 2 && html.includes("matchId:'cf|'+String((room&&room.code)||'')"));
+check('colour dice pending saves carry the build id and match id', html.includes("build:cdCurBuild(),mid:cdMid||''") && html.includes('build:cdCurBuild(),mid:cdMid||\'\',stake:cdJoined.stake') && html.includes("if(curBuild&&curBuild!=='dev'&&p.build!==curBuild){cdAbortOldPending(p);return false}"));
+const abortSrc = html.slice(html.indexOf('function cdAbortOldPending(p){'), html.indexOf('function cdRestorePending(){'));
+const abCalls = { persist: 0, cleared: 0, toast: [], returned: 0 };
+const abCtx = vm.createContext({
+  wallet: 100, persist: () => { abCalls.persist++; }, pkNormSnap: (x) => Array.isArray(x) ? x : [],
+  pkReturnItems: () => { abCalls.returned++; }, cdClearPending: () => { abCalls.cleared++; },
+  toast: (t) => abCalls.toast.push(t), Math: Math,
+});
+vm.runInContext(abortSrc + '; this.__abort = cdAbortOldPending;', abCtx);
+abCtx.__abort({ phase: 'playing', stake: 15000000, petItems: [] });
+check('an old pending match returns the gem game amount and clears the save', abCtx.wallet === 100 + 15000000 && abCalls.persist === 1 && abCalls.cleared === 1 && abCalls.toast.length === 1, { wallet: abCtx.wallet, calls: abCalls });
+abCtx.__abort({ phase: 'waiting', stake: 20000000, petItems: [{ id: 'p1' }] });
+check('an old pending match with pets returns the pets', abCalls.returned === 1 && abCtx.wallet === 100 + 15000000, { wallet: abCtx.wallet, calls: abCalls });
+check('open pages check for a new build even in a hidden tab', html.includes('setInterval(updateCheck,UPDATE_POLL_MS)'));
+
 console.log(failures ? '\n' + failures + ' FAILED' : '\nall checks passed');
 process.exit(failures ? 1 : 0);

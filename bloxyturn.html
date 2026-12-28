@@ -5225,7 +5225,7 @@ const CD_MIN_STAKE=10000000;
 let cdCreateStake=CD_MIN_STAKE,cdWaitingStake=0,cdMatchStake=0,cdMatchSettled=true,cdLastStake=CD_MIN_STAKE;
 let cdCreateMode='gems',cdCreatePetSel=new Set(),cdWaitingPetItems=[],cdMatchPetStake=false,cdMatchPetItems=[],cdLastPetStake=false,cdGemStakeText='10m';
 const CD_ACTION_KEY='colorDiceActionV1',CD_RESULT_KEY='colorDiceGuestResultsV1';
-let cdGameNo='',cdRealGuest=null,cdJoined=null,cdGuestSig='',cdLastWasReal=false,cdLastOppName='',cdLastRound=null;
+let cdGameNo='',cdMid='',cdRealGuest=null,cdJoined=null,cdGuestSig='',cdLastWasReal=false,cdLastOppName='',cdLastRound=null;
 let cdLastPetItems=[],cdGuestOppItems=[],cdRollTimers=[],cdWagerThumbTried=new Set();
 const cdStakeLabel=n=>short(Math.floor(+n||0)).toUpperCase();
 const cdParseStake=t=>{const n=bjParse(t);return Number.isFinite(n)?n:0};
@@ -5381,10 +5381,10 @@ function cdPersistPending(diceOverride,rollingRolls){
   try{
     if(cdWaitingStake>0){
       const codeEl=document.getElementById('cdInviteCode');
-      localStorage.setItem(key,JSON.stringify({phase:'waiting',ownerTab:CD_TAB_ID,stake:cdWaitingStake,rounds:cdRounds,gameNo:cdGameNo,colors:cdPlayerColors,inviteCode:codeEl?codeEl.textContent:'',petItems:cdWaitingPetItems}));
+      localStorage.setItem(key,JSON.stringify({phase:'waiting',ownerTab:CD_TAB_ID,build:cdCurBuild(),mid:cdMid||'',stake:cdWaitingStake,rounds:cdRounds,gameNo:cdGameNo,colors:cdPlayerColors,inviteCode:codeEl?codeEl.textContent:'',petItems:cdWaitingPetItems}));
     }else if(cdActiveMatch()){
       const dice=diceOverride||[...document.querySelectorAll('#cdDice .cd-die')].map(d=>CD_COLORS.find(c=>d.classList.contains(c))).filter(Boolean);
-      localStorage.setItem(key,JSON.stringify({phase:'playing',ownerTab:CD_TAB_ID,stake:cdMatchStake,rounds:cdRounds,gameNo:cdGameNo,real:cdRealGuest?{tab:cdRealGuest.tab,name:cdRealGuest.name,avatar:cdRealGuest.avatar||''}:null,lastRound:cdLastRound,colors:cdPlayerColors,aiColors:cdAiColors,botPet:cdAiPet?cdAiPet.id:'',botPetData:cdAiPet?cdPetData(cdAiPet):null,botName:cdBotName(),round:cdRound,you:cdYou,ai:cdAi,history:cdHistory,roundLog:cdRoundLog,dice,rolling:(Array.isArray(rollingRolls)&&rollingRolls.length===4)?rollingRolls.slice():null,petItems:cdMatchPetItems,texts:{round:document.getElementById('cdRoundLabel').textContent,banner:document.getElementById('cdBanner').textContent,tally:document.getElementById('cdTally').textContent}}));
+      localStorage.setItem(key,JSON.stringify({phase:'playing',ownerTab:CD_TAB_ID,build:cdCurBuild(),mid:cdMid||'',stake:cdMatchStake,rounds:cdRounds,gameNo:cdGameNo,real:cdRealGuest?{tab:cdRealGuest.tab,name:cdRealGuest.name,avatar:cdRealGuest.avatar||''}:null,lastRound:cdLastRound,colors:cdPlayerColors,aiColors:cdAiColors,botPet:cdAiPet?cdAiPet.id:'',botPetData:cdAiPet?cdPetData(cdAiPet):null,botName:cdBotName(),round:cdRound,you:cdYou,ai:cdAi,history:cdHistory,roundLog:cdRoundLog,dice,rolling:(Array.isArray(rollingRolls)&&rollingRolls.length===4)?rollingRolls.slice():null,petItems:cdMatchPetItems,texts:{round:document.getElementById('cdRoundLabel').textContent,banner:document.getElementById('cdBanner').textContent,tally:document.getElementById('cdTally').textContent}}));
     }else{
       localStorage.removeItem(key);
     }
@@ -5394,17 +5394,32 @@ function cdPersistGuestPending(){
  const key=cdPendingKey();
  try{
   if(cdJoined&&cdJoined.ownerTab){
-   localStorage.setItem(key,JSON.stringify({phase:'guest',ownerTab:CD_TAB_ID,stake:cdJoined.stake,rounds:cdJoined.rounds,colors:cdJoined.colors,gameNo:cdJoined.gameNo,joined:{ownerTab:cdJoined.ownerTab,stake:cdJoined.stake,rounds:cdJoined.rounds,colors:cdJoined.colors,guestName:cdJoined.guestName,host:cdJoined.host,gameNo:cdJoined.gameNo,startedAt:cdJoined.startedAt,finished:!!cdJoined.finished,result:cdJoined.result||null,paid:!!cdJoined.paid,hasStarted:!!cdJoined.hasStarted,colorsLocked:!!cdJoined.colorsLocked}}));
+   localStorage.setItem(key,JSON.stringify({phase:'guest',ownerTab:CD_TAB_ID,build:cdCurBuild(),mid:cdMid||'',stake:cdJoined.stake,rounds:cdJoined.rounds,colors:cdJoined.colors,gameNo:cdJoined.gameNo,joined:{ownerTab:cdJoined.ownerTab,stake:cdJoined.stake,rounds:cdJoined.rounds,colors:cdJoined.colors,guestName:cdJoined.guestName,host:cdJoined.host,gameNo:cdJoined.gameNo,startedAt:cdJoined.startedAt,finished:!!cdJoined.finished,result:cdJoined.result||null,paid:!!cdJoined.paid,hasStarted:!!cdJoined.hasStarted,colorsLocked:!!cdJoined.colorsLocked}}));
   }else{
    const raw=localStorage.getItem(key);if(raw){let q=null;try{q=JSON.parse(raw)}catch(e){}if(q&&q.phase==='guest')localStorage.removeItem(key)}
   }
  }catch(e){}
+}
+/* A match saved by an older build is not opened again after a deploy. Its game amount goes back. */
+function cdAbortOldPending(p){
+  const phase=String(p&&p.phase||''),stake=Math.max(0,Math.floor(+((p&&p.stake)||0)));
+  try{
+    if(phase==='guest'){if(stake>0){wallet+=stake;persist()}}
+    else if(phase==='waiting'||phase==='playing'){
+      const items=typeof pkNormSnap==='function'?pkNormSnap(p&&p.petItems):[];
+      if(items.length&&typeof pkReturnItems==='function'){pkReturnItems(items);persist()}
+      else if(stake>0){wallet+=stake;persist()}
+    }
+  }catch(e){}
+  try{cdClearPending()}catch(e){}
+  try{toast('The site updated. Your old game was closed and the game amount was returned.')}catch(e){}
 }
 function cdRestorePending(){
   let p=null;try{p=JSON.parse(localStorage.getItem(cdPendingKey())||'null')}catch(e){}
   if(!p){try{p=JSON.parse(localStorage.getItem(CD_PENDING_KEY)||'null')}catch(e){}if(p&&p.ownerTab&&p.ownerTab!==CD_TAB_ID)return false}
   if(!p||typeof p!=='object'){cdClearPending();return false}
   if(p.ownerTab&&p.ownerTab!==CD_TAB_ID)return false;
+  const curBuild=cdCurBuild();if(curBuild&&curBuild!=='dev'&&p.build!==curBuild){cdAbortOldPending(p);return false}
   const stake=Math.floor(+p.stake||0),rounds=Math.max(1,Math.min(3,+p.rounds||3)),colors=Array.isArray(p.colors)?p.colors.filter(c=>CD_COLORS.includes(c)).slice(0,2):[];
   if(stake<CD_MIN_STAKE||!colors.length){cdClearPending();return false}
   if(p.phase==='guest'){
@@ -5413,8 +5428,8 @@ function cdRestorePending(){
     const jColors=Array.isArray(j.colors)?j.colors.filter(c=>CD_COLORS.includes(c)).slice(0,2):[];
     if(!jColors.length){cdClearPending();return false}
     const hColors=Array.isArray(j.host&&j.host.colors)?j.host.colors.filter(c=>CD_COLORS.includes(c)).slice(0,2):[];
-    cdJoined={ownerTab:String(j.ownerTab),stake:stake,rounds:rounds,colors:jColors,guestName:String(j.guestName||'Guest'),host:{name:String((j.host&&j.host.name)||'Host'),avatar:typeof(j.host&&j.host.avatar)==='string'?j.host.avatar:'',colors:hColors},gameNo:String(j.gameNo||p.gameNo||'00000'),startedAt:+j.startedAt||Date.now(),finished:!!j.finished,result:j.result||null,paid:!!j.paid,hasStarted:!!j.hasStarted,colorsLocked:!!(j.colorsLocked||j.hasStarted),missingSince:0,sig:''};
-    cdWaitingStake=0;cdMatchStake=0;cdMatchSettled=true;cdLastStake=stake;cdLastWasReal=true;cdRealGuest=null;cdAiPet=null;cdRounds=rounds;cdCreateRounds=rounds;cdPlayerColors=[...jColors];cdCreateColors=[...jColors];cdAiColors=[...hColors];cdGameNo=cdJoined.gameNo;cdRoomPhase=cdJoined.finished?'done':'waiting';
+    cdJoined={ownerTab:String(j.ownerTab),mid:String(p.mid||j.mid||''),stake:stake,rounds:rounds,colors:jColors,guestName:String(j.guestName||'Guest'),host:{name:String((j.host&&j.host.name)||'Host'),avatar:typeof(j.host&&j.host.avatar)==='string'?j.host.avatar:'',colors:hColors},gameNo:String(j.gameNo||p.gameNo||'00000'),startedAt:+j.startedAt||Date.now(),finished:!!j.finished,result:j.result||null,paid:!!j.paid,hasStarted:!!j.hasStarted,colorsLocked:!!(j.colorsLocked||j.hasStarted),missingSince:0,sig:''};
+    cdWaitingStake=0;cdMatchStake=0;cdMatchSettled=true;cdLastStake=stake;cdLastWasReal=true;cdRealGuest=null;cdAiPet=null;cdRounds=rounds;cdCreateRounds=rounds;cdPlayerColors=[...jColors];cdCreateColors=[...jColors];cdAiColors=[...hColors];cdGameNo=cdJoined.gameNo;cdMid=cdJoined.mid||'';cdRoomPhase=cdJoined.finished?'done':'waiting';
     cdCancelAuto();cdCloseCreate();document.getElementById('cdLobby').classList.add('hidden');document.getElementById('cdWaitingPanel').classList.remove('hidden');
     cdPaintBoard(CD_DICE_IDLE);cdPaintMyColors();cdSetRoomHead();cdSyncRoom();
     if(cdJoined.finished&&cdJoined.result)cdGuestFinish(cdJoined.result,true);else cdGuestPoll();
@@ -5422,7 +5437,7 @@ function cdRestorePending(){
   }
   if(p.phase==='waiting'){
     cdWaitingPetItems=pkNormSnap(p.petItems);cdMatchPetItems=[];cdMatchPetStake=false;cdLastPetStake=cdWaitingPetItems.length>0;cdCreateMode='gems';cdCreatePetSel.clear();
-    cdWaitingStake=stake;cdLastStake=stake;cdCreateStake=stake;cdRounds=rounds;cdCreateRounds=rounds;cdPlayerColors=[...colors];cdCreateColors=[...colors];cdGameNo=p.gameNo||cdNewGameNo();cdRealGuest=null;cdLastWasReal=false;cdJoined=null;
+    cdWaitingStake=stake;cdLastStake=stake;cdCreateStake=stake;cdRounds=rounds;cdCreateRounds=rounds;cdPlayerColors=[...colors];cdCreateColors=[...colors];cdGameNo=p.gameNo||cdNewGameNo();cdMid=p.mid||'';cdRealGuest=null;cdLastWasReal=false;cdJoined=null;
     document.getElementById('cdInviteCode').textContent=p.inviteCode||('DICE-'+Math.random().toString(36).slice(2,6).toUpperCase());
     cdShowWaitingRoom();cdPublishLive();return true;
   }
@@ -5430,7 +5445,7 @@ function cdRestorePending(){
     try{if(localStorage.getItem('bloxyCdForfeitPaidV1:'+CD_TAB_ID+':'+String(p.gameNo||''))){localStorage.removeItem('bloxyCdForfeitPaidV1:'+CD_TAB_ID+':'+String(p.gameNo||''));cdClearPending();return false}}catch(e){}
     const round=Math.floor(+p.round||0),you=Math.max(0,Math.floor(+p.you||0)),ai=Math.max(0,Math.floor(+p.ai||0)),history=Array.isArray(p.history)?p.history.map(String).slice(0,60):[],aiColors=Array.isArray(p.aiColors)?p.aiColors.filter(c=>CD_COLORS.includes(c)).slice(0,2):[];
     if(round<0||round>500||you>=rounds||ai>=rounds){cdClearPending();return false}
-    cdMatchPetItems=pkNormSnap(p.petItems);cdMatchPetStake=cdMatchPetItems.length>0;cdLastPetStake=cdMatchPetStake;cdWaitingPetItems=[];cdWaitingStake=0;cdMatchStake=stake;cdLastStake=stake;cdMatchSettled=false;cdRounds=rounds;cdPlayerColors=[...colors];cdCreateColors=[...colors];cdAiColors=aiColors.length?aiColors:CD_COLORS.filter(c=>!colors.includes(c)).slice(0,colors.length);cdGameNo=p.gameNo||cdNewGameNo();cdJoined=null;
+    cdMatchPetItems=pkNormSnap(p.petItems);cdMatchPetStake=cdMatchPetItems.length>0;cdLastPetStake=cdMatchPetStake;cdWaitingPetItems=[];cdWaitingStake=0;cdMatchStake=stake;cdLastStake=stake;cdMatchSettled=false;cdRounds=rounds;cdPlayerColors=[...colors];cdCreateColors=[...colors];cdAiColors=aiColors.length?aiColors:CD_COLORS.filter(c=>!colors.includes(c)).slice(0,colors.length);cdGameNo=p.gameNo||cdNewGameNo();cdMid=p.mid||'';cdJoined=null;
     const real=(p.real&&p.real.tab&&p.real.name)?{tab:String(p.real.tab),name:String(p.real.name),avatar:typeof p.real.avatar==='string'?p.real.avatar:''}:null;
     cdRealGuest=real;cdLastWasReal=!!real;
     if(real){cdAiPet=null;cdRenderOpponentCard({ai:false,name:real.name,avatar:real.avatar||'',colors:cdAiColors})}
@@ -5516,7 +5531,7 @@ function cdCreateWaiting(){if(rbxNeedVerify())return;if(cdWaitingStake>0)return;
  if(cdCreateMode==='pets'){if(!cdReserveCreatePets())return}
  else{if(!cdTakeStake(stake))return;cdWaitingPetItems=[]}
  cdMatchPetStake=false;cdMatchPetItems=[];cdLastPetStake=false;
- cdWaitingStake=stake;cdLastStake=stake;cdRounds=cdCreateRounds;cdPlayerColors=[...cdCreateColors];cdGameNo=cdNewGameNo();cdRealGuest=null;cdLastWasReal=false;cdCreateReturnFocus=null;document.getElementById('cdInviteCode').textContent='DICE-'+Math.random().toString(36).slice(2,6).toUpperCase();cdShowWaitingRoom();cdPersistPending();cdPublishLive()}
+ cdWaitingStake=stake;cdLastStake=stake;cdRounds=cdCreateRounds;cdPlayerColors=[...cdCreateColors];cdGameNo=cdNewGameNo();cdMid=cdNewMid();cdRealGuest=null;cdLastWasReal=false;cdCreateReturnFocus=null;document.getElementById('cdInviteCode').textContent='DICE-'+Math.random().toString(36).slice(2,6).toUpperCase();cdShowWaitingRoom();cdPersistPending();cdPublishLive()}
 function cdCopyInvite(){const code=document.getElementById('cdInviteCode').textContent;if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(code).then(()=>toast('Invite code copied')).catch(()=>toast('Invite code: '+code))}else toast('Invite code: '+code)}
 function cdCopyLink(){const url=(typeof location!=='undefined'?location.origin:'')+routeUrl('dice',cdGameNo||'');const ok=()=>toast('Game link copied');if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(url).then(ok).catch(()=>toast('Game link: '+url))}else toast('Game link: '+url)}
 function cdBackLobby(){
@@ -5552,8 +5567,9 @@ function cdBackLobby(){
         const fr=[...document.querySelectorAll('#cdDice .cd-die')].map(d=>CD_COLORS.find(c=>d.classList.contains(c))).filter(Boolean),n=Math.max(1,cdRound+1);
         cdPublishWatchDone(Object.assign(cdWatchDoneEntry(),{hostWon:false,round:n,ai:cdRounds,roundLog:cdRoundLog.concat([{round:n,rolls:fr.length===4?fr:['red','blue','green','yellow'],hostMatches:0,guestMatches:0,hostScore:cdYou,guestScore:cdRounds,hostColors:cdPlayerColors.slice(),guestColors:cdAiColors.slice(),winner:'guest',final:true,forfeit:true}]),history:cdHistory.concat(['Round '+n+': you left the match — '+cdBotName()+' wins by forfeit'])}));
       }
-      try{gameReport('dice',cdMatchPetStake?0:stake,0,{mode:cdMatchPetStake?'pets':'gems',petStake:cdMatchPetStake?stake:0})}catch(e){}
-      addWager(stake);logBet('dice',stake,0);if(cdMatchPetStake&&cdMatchPetItems.length&&typeof petConsumeAdd==='function')petConsumeAdd(cdMatchPetItems);cdMatchStake=0;cdMatchSettled=true;cdMatchPetStake=false;cdMatchPetItems=[];cdRealGuest=null;persist()}
+      const fmid=diceMatchId('h',cdMid,cdGameNo,stake,0);
+      try{gameReport('dice',cdMatchPetStake?0:stake,0,{mode:cdMatchPetStake?'pets':'gems',petStake:cdMatchPetStake?stake:0,matchId:fmid})}catch(e){}
+      addWager(stake);logBet('dice',stake,0,null,{matchId:fmid});if(cdMatchPetStake&&cdMatchPetItems.length&&typeof petConsumeAdd==='function')petConsumeAdd(cdMatchPetItems);cdMatchStake=0;cdMatchSettled=true;cdMatchPetStake=false;cdMatchPetItems=[];cdRealGuest=null;persist()}
   }
   cdCountdownStop();cdCancelAuto();cdRollClearTimers();cdClearPending();cdWaitingPetItems=[];cdMatchPetItems=[];cdMatchPetStake=false;cdLastPetStake=false;cdLastPetItems=[];cdGuestOppItems=[];cdRoomPhase='waiting';cdRealGuest=null;cdLastWasReal=false;cdAiPet=null;cdAiColors=[];cdLastOppName='';
   document.getElementById('cdWaitingPanel').classList.add('hidden');document.getElementById('cdCreatePanel').classList.add('hidden');document.getElementById('cdLobby').classList.remove('hidden');cdUpdateStakeLabels();cdRefreshIdentity();cdPublishLive();try{cdRouteSync()}catch(e){}
@@ -5652,7 +5668,7 @@ function cdPaintBoard(diceHtml){
  cdSyncPips();
 }
 function cdShowWaitingRoom(){
- cdRealGuest=null;cdLastWasReal=false;if(!cdGameNo)cdGameNo=cdNewGameNo();
+ cdRealGuest=null;cdLastWasReal=false;if(!cdGameNo)cdGameNo=cdNewGameNo();if(!cdMid)cdMid=cdNewMid();
  cdRoomPhase='waiting';cdLastPetItems=[];cdPaintBoard(CD_DICE_IDLE);
  const rl=document.getElementById('cdRoundLabel');if(rl)rl.textContent='Waiting for 1 player';
  cdCloseCreate();document.getElementById('cdLobby').classList.add('hidden');document.getElementById('cdWaitingPanel').classList.remove('hidden');
@@ -5667,7 +5683,7 @@ function cdResetTable(){
  cdSetRoomHead();cdSetHistory([],0);cdUpdateWagers();
 }
 function cdBeginMatch(stake,rounds,colors){
- cdCountdownStop();const petReserved=cdWaitingPetItems.length>0;cdWaitingStake=0;cdMatchStake=stake;cdLastStake=stake;cdMatchSettled=false;cdMatchPetStake=petReserved;cdMatchPetItems=petReserved?cdWaitingPetItems.slice():[];cdWaitingPetItems=[];cdLastPetStake=petReserved;cdRounds=Math.max(1,Math.min(3,+rounds||3));cdPlayerColors=[...colors];cdCreateColors=[...colors];if(!cdGameNo)cdGameNo=cdNewGameNo();cdRemoveChatInvite(CD_TAB_ID);
+ cdCountdownStop();const petReserved=cdWaitingPetItems.length>0;cdWaitingStake=0;cdMatchStake=stake;cdLastStake=stake;cdMatchSettled=false;cdMatchPetStake=petReserved;cdMatchPetItems=petReserved?cdWaitingPetItems.slice():[];cdWaitingPetItems=[];cdLastPetStake=petReserved;cdRounds=Math.max(1,Math.min(3,+rounds||3));cdPlayerColors=[...colors];cdCreateColors=[...colors];if(!cdGameNo)cdGameNo=cdNewGameNo();if(!cdMid)cdMid=cdNewMid();cdRemoveChatInvite(CD_TAB_ID);
  cdCloseCreate();document.getElementById('cdLobby').classList.add('hidden');document.getElementById('cdWaitingPanel').classList.remove('hidden');
  cdRoomPhase='playing';cdPaintMyColors();cdSetRoomHead();cdRefreshIdentity();cdUpdateStakeLabels();cdResetTable();cdSyncRoom();cdPersistPending();cdPublishLive();cdRollRound();
 }
@@ -5725,8 +5741,9 @@ function cdRollRound(forcedRolls){
    const stake=cdMatchStake,win=cdYou>cdAi,gross=win?stake*2:0,gemStake=!cdMatchPetStake,hostPayout=gross,pot=stake*2;
    const winnerName=win?cdArenaNames().you:(real?realName:(cdLastOppName||'Opponent'));
    const final=winnerName+' wins';
-   try{gameReport('dice',gemStake?stake:0,win?gross:0,{mode:gemStake?'gems':'pets',petStake:gemStake?0:stake})}catch(e){}
-   wallet+=hostPayout;if(win)showWin(hostPayout);addWager(stake);logBet('dice',stake,hostPayout,null,{beat:real?realName:(cdLastOppName||'Opponent')});
+   const hmid=diceMatchId('h',cdMid,cdGameNo,stake,win?gross:0);
+   try{gameReport('dice',gemStake?stake:0,win?gross:0,{mode:gemStake?'gems':'pets',petStake:gemStake?0:stake,matchId:hmid})}catch(e){}
+   wallet+=hostPayout;if(win)showWin(hostPayout);addWager(stake);logBet('dice',stake,hostPayout,null,{beat:real?realName:(cdLastOppName||'Opponent'),matchId:hmid});
     cdLastPetItems=cdMatchPetStake?cdMatchPetItems.slice():[];if(cdMatchPetStake&&cdMatchPetItems.length&&typeof petConsumeAdd==='function')petConsumeAdd(cdMatchPetItems);cdMatchStake=0;cdMatchSettled=true;cdMatchPetStake=false;cdMatchPetItems=[];cdClearPending();
    if(real){cdLastWasReal=true;cdPublishResult(win?'host':'guest',stake,pot)}
    persist();
@@ -6426,7 +6443,7 @@ async function updateCheck(){
 function initAutoUpdate(){
  const token=updatePendingRead();
  if(token){updatePendingClear();if(token===updateToken(SITE_VERSION,SITE_BUILD))setTimeout(function(){toast('Updated to v'+SITE_VERSION)},450)}
- updateCheck();setInterval(function(){if(!document.hidden)updateCheck()},UPDATE_POLL_MS);
+ updateCheck();setInterval(updateCheck,UPDATE_POLL_MS);
  document.addEventListener('visibilitychange',function(){if(!document.hidden)updateCheck()});
  window.addEventListener('focus',function(){updateCheck()});
 }
@@ -7405,13 +7422,13 @@ function cdOwnLiveEntry(){
    let canc=false;try{const a=JSON.parse(localStorage.getItem(CD_ACTION_KEY)||'null');if(a&&a.ownerTab===CD_TAB_ID&&a.action==='cancel'&&a.fromTab===cur.guest.tab&&Date.now()-(+a.ts||0)<5000)canc=true}catch(e){}
    if(!canc){guest=cur.guest;guestColors=Array.isArray(cur.guestColors)?cur.guestColors:[]}
   }
-  return {ownerTab:CD_TAB_ID,kind:'tab',status:'waiting',host,guest,guestColors,stake:cdWaitingStake,rounds:cdRounds,gameNo:cdGameNo,inviteCode:(document.getElementById('cdInviteCode')||{}).textContent||'',colors:[...cdPlayerColors],aiColors,startAt,round:0,you:0,ai:0,dice:[],petItems:cdWaitingPetItems.slice(),history:[],banner:starting?'Match starting':'Waiting for an opponent',roundLabel:starting?'MATCH STARTS IN':'Waiting for 1 player',updatedAt:Date.now()};
+  return {ownerTab:CD_TAB_ID,kind:'tab',status:'waiting',host,guest,guestColors,mid:cdMid||'',stake:cdWaitingStake,rounds:cdRounds,gameNo:cdGameNo,inviteCode:(document.getElementById('cdInviteCode')||{}).textContent||'',colors:[...cdPlayerColors],aiColors,startAt,round:0,you:0,ai:0,dice:[],petItems:cdWaitingPetItems.slice(),history:[],banner:starting?'Match starting':'Waiting for an opponent',roundLabel:starting?'MATCH STARTS IN':'Waiting for 1 player',updatedAt:Date.now()};
  }
  if(cdActiveMatch()){
   const dice=[...document.querySelectorAll('#cdDice .cd-die')].map(d=>CD_COLORS.find(c=>d.classList.contains(c))).filter(Boolean);
   const banner=document.getElementById('cdBanner'),rl=document.getElementById('cdRoundLabel'),tl=document.getElementById('cdTally');
   const guest=cdRealGuest?{name:cdRealGuest.name,avatar:cdRealGuest.avatar||'',ai:false,tab:cdRealGuest.tab}:{name:cdBotName(),avatar:'',ai:true,pet:cdAiPet?cdAiPet.id:'',petData:cdAiPet?cdPetData(cdAiPet):null};
-  return {ownerTab:CD_TAB_ID,kind:'tab',status:cdBusy?'rolling':'playing',host,guest,stake:cdMatchStake,rounds:cdRounds,gameNo:cdGameNo,colors:[...cdPlayerColors],aiColors:[...cdAiColors],round:cdRound,you:cdYou,ai:cdAi,dice:cdBusy?dice.slice(0,4):(dice.length===4?dice:(cdLastRound&&Array.isArray(cdLastRound.rolls)&&cdLastRound.rolls.length===4?cdLastRound.rolls.slice():['red','blue','green','yellow'])),petItems:(cdMatchPetStake&&cdMatchPetItems.length?cdMatchPetItems.slice():(cdLastPetItems||[]).slice()),history:[...cdHistory],roundLog:cdRoundLog.slice(-40),banner:banner?banner.textContent:'',roundLabel:rl?rl.textContent:'',tally:tl?tl.textContent:'',lastRound:cdLastRound?{round:cdLastRound.round,hostMatches:cdLastRound.hostMatches,guestMatches:cdLastRound.guestMatches,winner:cdLastRound.winner,hostScore:cdLastRound.hostScore||0,guestScore:cdLastRound.guestScore||0,rolls:(cdLastRound.rolls||[]).slice(),hostColors:(cdLastRound.hostColors||[]).slice(),guestColors:(cdLastRound.guestColors||[]).slice(),final:!!cdLastRound.final}:null,updatedAt:Date.now()};
+  return {ownerTab:CD_TAB_ID,kind:'tab',status:cdBusy?'rolling':'playing',host,guest,mid:cdMid||'',stake:cdMatchStake,rounds:cdRounds,gameNo:cdGameNo,colors:[...cdPlayerColors],aiColors:[...cdAiColors],round:cdRound,you:cdYou,ai:cdAi,dice:cdBusy?dice.slice(0,4):(dice.length===4?dice:(cdLastRound&&Array.isArray(cdLastRound.rolls)&&cdLastRound.rolls.length===4?cdLastRound.rolls.slice():['red','blue','green','yellow'])),petItems:(cdMatchPetStake&&cdMatchPetItems.length?cdMatchPetItems.slice():(cdLastPetItems||[]).slice()),history:[...cdHistory],roundLog:cdRoundLog.slice(-40),banner:banner?banner.textContent:'',roundLabel:rl?rl.textContent:'',tally:tl?tl.textContent:'',lastRound:cdLastRound?{round:cdLastRound.round,hostMatches:cdLastRound.hostMatches,guestMatches:cdLastRound.guestMatches,winner:cdLastRound.winner,hostScore:cdLastRound.hostScore||0,guestScore:cdLastRound.guestScore||0,rolls:(cdLastRound.rolls||[]).slice(),hostColors:(cdLastRound.hostColors||[]).slice(),guestColors:(cdLastRound.guestColors||[]).slice(),final:!!cdLastRound.final}:null,updatedAt:Date.now()};
  }
  return null;
 }
@@ -7628,6 +7645,10 @@ function cdHeartbeat(){
 }
 /* ===== Colour Dice: real-player join, host-authoritative match and guest view ===== */
 function cdNewGameNo(){return String(10000+Math.floor(Math.random()*90000))}
+/* A mid ties every report of one match to that match, so a replayed report can not pay twice. */
+function cdNewMid(){return 'm'+Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
+function cdCurBuild(){try{return (typeof SITE_BUILD==='string'&&SITE_BUILD)?SITE_BUILD:''}catch(e){return ''}}
+function diceMatchId(role,mid,gameNo,stake,payout){const s=Math.max(0,Math.floor(+stake||0)),p=Math.max(0,Math.floor(+payout||0));return 'dice|'+role+'|'+(mid?String(mid):('g'+String(gameNo||'')+'|'+s+'|'+p+'|'+cdCurBuild()))}
 function cdSetRoomHead(){
  const s=document.getElementById('cdGameSub');
    if(s)s.textContent='1v1 • 2 colors • first to '+Math.max(1,Math.min(3,+cdRounds||3));
@@ -7793,7 +7814,7 @@ function cdPublishResult(winner,stake,pot){
   for(const k of Object.keys(all)){if(!all[k]||now-(+all[k].ts||0)>120000)delete all[k]}
   const diceNow=[...document.querySelectorAll('#cdDice .cd-die')].map(d=>CD_COLORS.find(c=>d.classList.contains(c))).filter(Boolean);
   const diceFinal=diceNow.length===4?diceNow:(cdLastRound&&Array.isArray(cdLastRound.rolls)&&cdLastRound.rolls.length===4?cdLastRound.rolls.slice():['red','blue','green','yellow']);
-  all[g.tab]={ownerTab:CD_TAB_ID,guestTab:g.tab,hostWin:winner==='host',gameNo:cdGameNo,rounds:cdRounds,hostScore:cdYou,guestScore:cdAi,dice:diceFinal,history:cdHistory.slice(),roundLog:cdRoundLog.slice(),finalRound:cdRound,stake:Math.floor(+stake||0),pot:Math.floor(+pot||0),ts:now};
+  all[g.tab]={ownerTab:CD_TAB_ID,guestTab:g.tab,mid:cdMid||'',hostWin:winner==='host',gameNo:cdGameNo,rounds:cdRounds,hostScore:cdYou,guestScore:cdAi,dice:diceFinal,history:cdHistory.slice(),roundLog:cdRoundLog.slice(),finalRound:cdRound,stake:Math.floor(+stake||0),pot:Math.floor(+pot||0),ts:now};
   localStorage.setItem(CD_RESULT_KEY,JSON.stringify(all));
  }catch(e){}
 }
@@ -7848,7 +7869,7 @@ function cdHostStartReal(e){
   const stake=cdWaitingStake||Math.floor(+e.stake||0);if(stake<CD_MIN_STAKE)return;
   const gTab=String(e.guest.tab),guestName=String(e.guest.name||'Player'),guestAvatar=typeof e.guest.avatar==='string'?e.guest.avatar:'';
   cdRealGuest={tab:gTab,name:guestName,avatar:guestAvatar,ai:false};cdRemoveChatInvite(CD_TAB_ID);
-  cdAiColors=gc;cdAiPet=null;cdPlayerColors=[...colors];cdRounds=Math.max(1,Math.min(3,+e.rounds||cdRounds||3));cdCreateRounds=cdRounds;cdCreateColors=[...colors];cdGameNo=e.gameNo||cdGameNo||cdNewGameNo();cdWaitingStake=stake;
+  cdAiColors=gc;cdAiPet=null;cdPlayerColors=[...colors];cdRounds=Math.max(1,Math.min(3,+e.rounds||cdRounds||3));cdCreateRounds=cdRounds;cdCreateColors=[...colors];cdGameNo=e.gameNo||cdGameNo||cdNewGameNo();cdMid=e.mid||cdMid||cdNewMid();cdWaitingStake=stake;
   cdCloseCreate();const lob=document.getElementById('cdLobby');if(lob)lob.classList.add('hidden');const wp=document.getElementById('cdWaitingPanel');if(wp)wp.classList.remove('hidden');
   cdPaintBoard(CD_DICE_IDLE);cdRoomPhase='starting';
   cdPaintMyColors();cdRenderOpponentCard({ai:false,name:guestName,avatar:guestAvatar,colors:cdAiColors});
@@ -7906,8 +7927,9 @@ function cdGuestForfeit(){
  cdLastRound=fEntry;cdRoundLog.push(fEntry);
  cdSetHistory(cdHistory,cdRound,cdRoundLog);cdSetRolls(cdRoundLog.length);
  const final=cdArenaNames().you+' wins';
- try{gameReport('dice',gemStake?stake:0,pot,{mode:gemStake?'gems':'pets',petStake:gemStake?0:stake})}catch(e){}
- wallet+=net;showWin(net);addWager(stake);logBet('dice',stake,net,null,{beat:realName});
+ const fmid=diceMatchId('h',cdMid,cdGameNo,stake,pot);
+ try{gameReport('dice',gemStake?stake:0,pot,{mode:gemStake?'gems':'pets',petStake:gemStake?0:stake,matchId:fmid})}catch(e){}
+ wallet+=net;showWin(net);addWager(stake);logBet('dice',stake,net,null,{beat:realName,matchId:fmid});
  if(cdMatchPetStake&&cdMatchPetItems.length&&typeof petConsumeAdd==='function')petConsumeAdd(cdMatchPetItems);
  cdMatchStake=0;cdMatchSettled=true;cdMatchPetStake=false;cdMatchPetItems=[];cdClearPending();
  cdSaveCompleted(stake,net);
@@ -7943,8 +7965,8 @@ function cdJoinLive(key){
  st=cdReadLiveStore();e=st[key];
  if(!e||e.status!=='waiting'||e.guest){wallet+=stake;persist();return toast('That game is no longer open')}
  e.guest=guest;e.guestColors=gcols;e.updatedAt=Date.now();st[key]=e;cdWriteLiveStore(st);
- cdJoined={ownerTab:String(key),stake:stake,rounds:rounds,colors:gcols,guestName:gname,host:{name:hostName,avatar:(e.host&&e.host.avatar)||'',colors:hostColors},gameNo:e.gameNo||'00000',startedAt:Date.now(),finished:false,hasStarted:false,colorsLocked:false,missingSince:0,sig:''};
- cdGuestOppItems=pkNormSnap((e&&e.petItems)||[]);cdLastPetItems=[];cdPlayerColors=[...gcols];cdCreateColors=[...gcols];cdCreateRounds=rounds;cdRounds=rounds;cdAiColors=[...hostColors];cdAiPet=null;cdWaitingStake=0;cdMatchStake=0;cdMatchSettled=true;cdLastStake=stake;cdGameNo=cdJoined.gameNo;cdRoomPhase='waiting';cdLastWasReal=true;
+ cdJoined={ownerTab:String(key),mid:e.mid||'',stake:stake,rounds:rounds,colors:gcols,guestName:gname,host:{name:hostName,avatar:(e.host&&e.host.avatar)||'',colors:hostColors},gameNo:e.gameNo||'00000',startedAt:Date.now(),finished:false,hasStarted:false,colorsLocked:false,missingSince:0,sig:''};
+ cdGuestOppItems=pkNormSnap((e&&e.petItems)||[]);cdLastPetItems=[];cdPlayerColors=[...gcols];cdCreateColors=[...gcols];cdCreateRounds=rounds;cdRounds=rounds;cdAiColors=[...hostColors];cdAiPet=null;cdWaitingStake=0;cdMatchStake=0;cdMatchSettled=true;cdLastStake=stake;cdGameNo=cdJoined.gameNo;cdMid=cdJoined.mid||'';cdRoomPhase='waiting';cdLastWasReal=true;
  const codeEl=document.getElementById('cdInviteCode');if(codeEl)codeEl.textContent=e.inviteCode||('DICE-'+String(cdGameNo).slice(-4));
  cdCancelAuto();cdCloseCreate();
  document.getElementById('cdLobby').classList.add('hidden');document.getElementById('cdWaitingPanel').classList.remove('hidden');
@@ -8029,7 +8051,7 @@ function cdGuestFinish(res,force){
  if(force)j.sig='';
  j.finished=true;j.result=res;j.missingSince=0;
  const rawPot=Math.max(0,+res.pot||0),netPot=rawPot;
- if(!j.paid){j.paid=true;try{gameReport('dice',cdMatchPetStake?0:Math.max(0,+j.stake||0),res.hostWin?0:rawPot,{mode:cdMatchPetStake?'pets':'gems',petStake:cdMatchPetStake?Math.max(0,+j.stake||0):0})}catch(e){}try{const gst=Math.max(0,+j.stake||0);addWager(gst);logBet('dice',gst,res.hostWin?0:netPot,null,res.hostWin?null:{beat:(j.host&&j.host.name)||'Host'});persist()}catch(e){}if(!res.hostWin){try{wallet+=netPot;persist()}catch(e){}if(res.synthetic){try{localStorage.setItem('bloxyCdForfeitPaidV1:'+j.ownerTab+':'+String(j.gameNo||''),'1')}catch(e){}}}}
+ if(!j.paid){j.paid=true;const gst=Math.max(0,+j.stake||0),gpay=res.hostWin?0:rawPot,gmid=diceMatchId('g',res.mid||cdMid,j.gameNo,gst,gpay);try{gameReport('dice',cdMatchPetStake?0:gst,gpay,{mode:cdMatchPetStake?'pets':'gems',petStake:cdMatchPetStake?gst:0,matchId:gmid})}catch(e){}try{addWager(gst);logBet('dice',gst,res.hostWin?0:netPot,null,res.hostWin?null:{beat:(j.host&&j.host.name)||'Host',matchId:gmid});persist()}catch(e){}if(!res.hostWin){try{wallet+=netPot;persist()}catch(e){}if(res.synthetic){try{localStorage.setItem('bloxyCdForfeitPaidV1:'+j.ownerTab+':'+String(j.gameNo||''),'1')}catch(e){}}}}
  cdPersistGuestPending();
  try{const all=JSON.parse(localStorage.getItem(CD_RESULT_KEY)||'{}')||{};if(all[CD_TAB_ID]&&all[CD_TAB_ID].ownerTab===j.ownerTab){delete all[CD_TAB_ID];localStorage.setItem(CD_RESULT_KEY,JSON.stringify(all))}}catch(e){}
  const guestWon=!res.hostWin,gs=Math.max(0,+res.guestScore||0),hs=Math.max(0,+res.hostScore||0);
@@ -8105,7 +8127,7 @@ function cdGuestLeave(){
  }else if(e){
   if(!window.confirm('Leaving now forfeits your '+cdStakeLabel(j.stake)+' game amount. Leave the match?'))return;
   try{localStorage.setItem(CD_ACTION_KEY,JSON.stringify({ownerTab:j.ownerTab,fromTab:CD_TAB_ID,action:'forfeit',ts:Date.now()}))}catch(x){}
-  try{const gst=Math.max(0,+j.stake||0);gameReport('dice',cdMatchPetStake?0:gst,0,{mode:cdMatchPetStake?'pets':'gems',petStake:cdMatchPetStake?gst:0});addWager(gst);logBet('dice',gst,0);persist()}catch(x){}
+  try{const gst=Math.max(0,+j.stake||0),lmid=diceMatchId('g',cdMid,j.gameNo,gst,0);gameReport('dice',cdMatchPetStake?0:gst,0,{mode:cdMatchPetStake?'pets':'gems',petStake:cdMatchPetStake?gst:0,matchId:lmid});addWager(gst);logBet('dice',gst,0,null,{matchId:lmid});persist()}catch(x){}
   toast('You left the match');
  }
  cdJoined=null;cdGuestSig='';cdExitJoinedRoom();
@@ -8684,7 +8706,7 @@ function cfCallBot(){
   if(r.win)wallet+=r.pay;
   if(r.pets&&r.pets.length&&typeof petConsumeAdd==='function')petConsumeAdd(r.pets);
   if(typeof addWager==='function')addWager(r.total);
-  if(typeof logBet==='function')logBet('coinflip',r.total,r.pay,null,{reportStake:Math.max(0,Math.floor(+(r&&r.gems)||0)),petStake:Math.max(0,Math.max(0,Math.floor(+(r&&r.total)||0))-Math.max(0,Math.floor(+(r&&r.gems)||0))),beat:r.opp||''});
+  if(typeof logBet==='function')logBet('coinflip',r.total,r.pay,null,{reportStake:Math.max(0,Math.floor(+(r&&r.gems)||0)),petStake:Math.max(0,Math.max(0,Math.floor(+(r&&r.total)||0))-Math.max(0,Math.floor(+(r&&r.gems)||0))),matchId:'cf|'+String((r&&r.code)||'')+'|'+Math.floor(+(r&&r.total)||0)+'|'+Math.floor(+(r&&r.pay)||0),beat:r.opp||''});
   persist();
   cfHist.unshift({t:Date.now(),side:r.side,res:result,win:r.win,bet:r.total,pay:r.pay,opp:r.opp,items:(r.pets&&r.pets.length)||0,gems:r.gems});
   if(cfHist.length>30)cfHist.pop();cfSaveHist();
@@ -9158,7 +9180,7 @@ html.guest-locked #rbxModal{z-index:100000}
     try {
       if (room && Array.isArray(room.pets) && room.pets.length && typeof petConsumeAdd === 'function') petConsumeAdd(room.pets);
       addWager && addWager(room.total);
-      logBet('coinflip', room.total, room.pay, null, {reportStake:Math.max(0,Math.floor(+(room&&room.gems)||0)),petStake:Math.max(0,Math.max(0,Math.floor(+(room&&room.total)||0))-Math.max(0,Math.floor(+(room&&room.gems)||0))),beat:room.opp||''});
+      logBet('coinflip', room.total, room.pay, null, {reportStake:Math.max(0,Math.floor(+(room&&room.gems)||0)),petStake:Math.max(0,Math.max(0,Math.floor(+(room&&room.total)||0))-Math.max(0,Math.floor(+(room&&room.gems)||0))),matchId:'cf|'+String((room&&room.code)||'')+'|'+Math.floor(+(room&&room.total)||0)+'|'+Math.floor(+(room&&room.pay)||0),beat:room.opp||''});
       persist();
     } catch (e) {}
     try {
