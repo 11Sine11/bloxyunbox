@@ -12788,7 +12788,7 @@ function fgPlinkoSvg(t,hit){
  let s='<svg class="pl-svg" viewBox="0 0 352 292" role="img" aria-label="Plinko board with 16 rows of pegs and 17 multiplier buckets">';
  s+='<defs><radialGradient id="plBallG" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff8cf"/><stop offset=".5" stop-color="#ffd166"/><stop offset="1" stop-color="#e08a1e"/></radialGradient></defs>';
  s+='<g fill="#d3dcf7" opacity=".92">';
- for(let r=0;r<16;r++){const y=10+r*16.5,n=r+3;for(let i=0;i<n;i++){s+='<circle cx="'+(cx+(i-(n-1)/2)*unit).toFixed(1)+'" cy="'+y.toFixed(1)+'" r="1.9"/>'}}
+ for(let r=0;r<16;r++){const y=10+r*16.5,n=r+3;for(let i=0;i<n;i++){s+='<circle class="pl-peg" cx="'+(cx+(i-(n-1)/2)*unit).toFixed(1)+'" cy="'+y.toFixed(1)+'" r="1.9"/>'}}
  s+='</g>';
  t.multipliers.forEach((m,i)=>{const bx=cx+(i-8)*unit-9.5,col=fgPlColour(m,max),on=i===hit;
   s+='<g class="pl-bk'+(on?' hit':'')+'" data-b="'+i+'"><rect x="'+bx.toFixed(1)+'" y="266" width="19" height="22" rx="3.5" fill="'+col[0]+'" stroke="'+(on?'#fff6c2':col[1])+'" stroke-width="'+(on?2:1)+'"/><text x="'+(bx+9.5).toFixed(1)+'" y="280.6" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="8.4" fill="#2b1400" textLength="16.4" lengthAdjust="spacingAndGlyphs">'+m.toFixed(2)+'x</text></g>'});
@@ -12798,20 +12798,47 @@ function fgPlinkoSvg(t,hit){
 }
 function fgPaintPlinko(hit){const el=fgEl('plBuckets');if(el)el.innerHTML=fgPlinkoSvg(fgPlinkoTable(16,fgUi.plRisk),typeof hit==='number'?hit:-1);document.querySelectorAll('[data-plrisk]').forEach(b=>b.classList.toggle('on',b.dataset.plrisk===fgUi.plRisk))}
 function fgPlBusySet(on){fgUi.plBusy=on;const b=fgEl('plDrop');if(b){b.disabled=on;b.classList.toggle('off',on)}try{betLockSync()}catch(e){}}
-function fgPlinkoPath(floats){const pts=[[176,5]];let k=0;for(let r=0;r<16;r++){if((floats[r]||0)>=0.5)k++;pts.push([176+(2*k-(r+1))*10,18+r*16.5])}return pts}
+function fgPlinkoPath(floats){
+ /* One launch drop, then one arc per peg row: the ball kicks sideways off the peg it hits, then falls to the next peg. */
+ const cx=176,row0=10,dy=16.5,segs=[{x0:cx,y0:5,x1:cx,y1:row0,r:-1}];let k=0,x=cx;
+ for(let r=0;r<16;r++){
+  const y0=row0+r*dy;
+  if((floats[r]||0)>=0.5)k++;
+  const nx=cx+(2*k-(r+1))*10,ny=r<15?y0+dy:265.5;
+  segs.push({x0:x,y0:y0,x1:nx,y1:ny,r:r});
+  x=nx;
+ }
+ return segs;
+}
 function fgPlinkoAnimate(floats){
  return new Promise(function(resolve){
   const el=fgEl('plBuckets'),ball=el?el.querySelector('#plBall'):null;
-  const pts=fgPlinkoPath(floats),last=pts[pts.length-1];
   if(!ball)return resolve();
-  let reduce=false;try{reduce=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)}catch(e){}
-  if(reduce||typeof requestAnimationFrame!=='function'){ball.setAttribute('transform','translate('+last[0].toFixed(1)+' '+last[1].toFixed(1)+')');return resolve()}
-  const segs=pts.length-1,dur=1300,t0=(window.performance&&performance.now)?performance.now():Date.now();
+  const segs=fgPlinkoPath(floats),last=segs[segs.length-1];
+  const endX=last.x1,endY=last.y1;
+  const finish=function(){ball.setAttribute('transform','translate('+endX.toFixed(1)+' '+endY.toFixed(1)+')');resolve()};
+  if(typeof requestAnimationFrame!=='function')return finish();
+  const pegs=el.querySelectorAll('.pl-peg'),DROP=170,STEP=105,total=DROP+(segs.length-1)*STEP;
+  const flash=function(r,xr){
+   const i=Math.round((xr-(176-(r+2)*10))/20),peg=pegs[r*(r+5)/2+i];
+   if(!peg)return;
+   peg.setAttribute('fill','#ffe27a');peg.setAttribute('r','2.9');
+   setTimeout(function(){peg.setAttribute('fill','#d3dcf7');peg.setAttribute('r','1.9')},160);
+  };
+  const t0=(window.performance&&performance.now)?performance.now():Date.now();
+  let lastK=-1;
   function frame(now){
-   const t=Math.min(1,(now-t0)/dur),s=t*segs,i=Math.min(segs-1,Math.floor(s)),f=s-i,e=f*f;
-   const a=pts[i],b=pts[i+1],x=a[0]+(b[0]-a[0])*e,y=a[1]+(b[1]-a[1])*e;
+   const ms=Math.max(0,(now||0)-t0);
+   let x,y;
+   if(ms<DROP){x=segs[0].x0;y=segs[0].y0+(segs[0].y1-segs[0].y0)*Math.pow(ms/DROP,2)}
+   else{
+    const k=Math.min(segs.length-1,1+Math.floor((ms-DROP)/STEP)),b=segs[k],t=Math.min(1,((ms-DROP)-(k-1)*STEP)/STEP);
+    if(k>lastK){lastK=k;flash(b.r,b.x0)}
+    x=b.x0+(b.x1-b.x0)*(1-Math.pow(1-t,3));
+    y=b.y0+(b.y1-b.y0)*Math.pow(t,1.5);
+   }
    ball.setAttribute('transform','translate('+x.toFixed(1)+' '+y.toFixed(1)+')');
-   if(t<1)requestAnimationFrame(frame);else resolve();
+   if(ms<total)requestAnimationFrame(frame);else finish();
   }
   requestAnimationFrame(frame);
  });
