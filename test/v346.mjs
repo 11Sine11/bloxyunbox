@@ -360,6 +360,8 @@ check('the fair panel shows the seed hash, client seed, nonce and the revealed s
 check('the fair panels start hidden behind a Provably fair button', ['sl', 'pl', 'ck'].every((p) => html.includes('class="fg-fair hidden" id="' + p + 'Fair"') && html.includes("onclick=\"fgToggleFair('" + p + "Fair')\"") && html.includes('id="' + p + 'FairBtn"')) && html.includes('function fgToggleFair(panel)'));
 check('chicken crossing has a road with lane chips, a chicken, a flag and a cash out row', html.includes('id="ckRoad"') && html.includes('class="ck-walk" id="ckWalk"') && html.includes('id="ckBird"') && html.includes('class="ck-finish"') && html.includes('id="ckDiff"') && html.includes('id="ckCashVal"') && html.includes('id="ckStart" onclick="fgCkMain()"') && html.includes('id="ckCash" onclick="fgCkCash()"'));
 check('a chicken hit shows a car in the lane and a hit message in the road', html.includes("car.className='ck-car'") && html.includes('function fgCkMain()') && html.includes('id="ckMsg"') && html.includes("'Hit in lane '"));
+check('the chicken is rescued before the lanes are rebuilt so it never vanishes', html.includes('el.contains(bird))walk.appendChild(bird);') && html.includes("host.appendChild(bird);bird.classList.add('in-lane')"));
+check('the chicken car is a side-view car with two wheels, a cabin and windows', html.includes('.ck-car b:before{') && html.includes('.ck-car b:after{') && html.includes('.ck-car i:nth-of-type(1){left:8px}') && html.includes('@keyframes ckcar{from{opacity:0;translate:-84px 0}to{opacity:1;translate:0 0}}'));
 
 /* Old games left open after a refresh or a deploy must not pay a match twice. */
 const midSrc = html.slice(html.indexOf('function cdCurBuild(){'), html.indexOf('function cdSetRoomHead(){'));

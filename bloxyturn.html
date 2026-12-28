@@ -12662,14 +12662,16 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 .ck-flag{position:absolute;left:13px;top:calc(50% - 58px);width:24px;height:21px;background:repeating-conic-gradient(#f4f6ff 0 25%,#1a1e2e 0 50%) 0 0/12px 12px;border-left:3px solid #a7b0cc;border-radius:2px;box-shadow:0 3px 6px #0006}
 .ck-bird{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:46px;line-height:1;z-index:3;pointer-events:none;filter:drop-shadow(0 8px 6px #0009);user-select:none;transition:font-size .15s}
 .ck-lane .ck-bird{transform:translate(-50%,-112%);font-size:44px}
-.ck-car{position:absolute;left:50%;top:50%;margin-left:-18px;margin-top:4px;width:36px;height:54px;z-index:4;pointer-events:none;animation:ckcar .5s cubic-bezier(.2,.85,.3,1)}
-.ck-car:before{content:"";position:absolute;inset:0;border-radius:10px 10px 8px 8px;background:linear-gradient(180deg,#39d3c1,#1f8f9c);border:2px solid #a7f4ea;box-shadow:inset 0 4px 0 #ffffff33,0 6px 12px #0007}
-.ck-car:after{content:"";position:absolute;left:5px;right:5px;top:8px;height:15px;border-radius:5px;background:linear-gradient(180deg,#0d3a44,#12525c);border:1px solid #6de3d5}
-.ck-car i{position:absolute;bottom:3px;width:6px;height:4px;border-radius:2px;background:#ffe27a;box-shadow:0 0 8px #ffe27a;z-index:1}
-.ck-car i:first-child{left:5px}
-.ck-car i:last-child{right:5px}
-.ck-car b{position:absolute;left:-10px;right:-10px;top:50px;height:40px;background:linear-gradient(180deg,#ffe27a99,#ffe27a00);clip-path:polygon(28% 0,72% 0,100% 100%,0 100%);filter:blur(1px)}
-@keyframes ckcar{from{transform:translateY(64px);opacity:0}to{transform:translateY(0);opacity:1}}
+.ck-car{position:absolute;left:50%;top:50%;margin-left:-31px;margin-top:8px;width:62px;height:34px;z-index:4;pointer-events:none;filter:drop-shadow(0 5px 4px #000a);animation:ckcar .5s cubic-bezier(.2,.85,.3,1)}
+.ck-car:before{content:"";position:absolute;left:0;right:0;bottom:5px;height:15px;border-radius:6px 10px 5px 5px;background:linear-gradient(180deg,#7cc4ff,#2f7be0 55%,#1b4fae);border:2px solid #c3e2ff;box-shadow:inset 0 3px 0 #ffffff4d}
+.ck-car:after{content:"";position:absolute;right:-2px;bottom:11px;width:8px;height:5px;border-radius:1px 4px 4px 1px;background:radial-gradient(circle at 60% 50%,#fffbe0,#ffe066 60%,#f5a623);box-shadow:0 0 8px 2px #ffe06699}
+.ck-car b{position:absolute;left:12px;bottom:18px;width:36px;height:13px;border-radius:11px 13px 2px 2px;background:linear-gradient(180deg,#8fd0ff,#327fdf 70%,#215db8);border:2px solid #c3e2ff;border-bottom:0;overflow:hidden}
+.ck-car b:before{content:"";position:absolute;left:3px;top:2px;width:13px;height:9px;border-radius:4px 1px 0 0;background:linear-gradient(160deg,#eaf7ff,#9cc9ee 55%,#345f93)}
+.ck-car b:after{content:"";position:absolute;right:2px;top:2px;width:13px;height:9px;border-radius:1px 5px 0 0;background:linear-gradient(160deg,#eaf7ff,#9cc9ee 55%,#345f93)}
+.ck-car i{position:absolute;bottom:0;width:14px;height:14px;border-radius:50%;background:radial-gradient(circle,#9aa4bd 0 3.2px,#2a3044 3.8px 100%);border:2px solid #10131f;z-index:1}
+.ck-car i:nth-of-type(1){left:8px}
+.ck-car i:nth-of-type(2){right:8px}
+@keyframes ckcar{from{opacity:0;translate:-84px 0}to{opacity:1;translate:0 0}}
 .ck-msg{position:absolute;left:0;right:0;bottom:0;height:0;display:flex;align-items:center;justify-content:center;padding:0 8px;font-size:13px;font-weight:800;color:#ff9aa5;background:#0e101acc;z-index:6;overflow:hidden;transition:height .18s;text-align:center}
 .ck-msg.on{height:34px}
 .ck-msg.win{color:#7dffbe}
@@ -12687,8 +12689,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  .ck-lane.next .ck-chip{box-shadow:0 2px 0 #121521,0 0 12px #ffd16644}
  .ck-lane.safe .ck-chip{box-shadow:0 2px 0 #8f5f12,0 0 12px #ffc44d66,inset 0 2px 0 #ffffff66}
  .ck-lane.dead .ck-chip{box-shadow:0 2px 0 #6d1219,0 0 12px #ff334488}
- .ck-car{transform:scale(.75)}
- .ck-car b{display:none}
+ .ck-car{transform:scale(.7);transform-origin:50% 40%}
 }
 /* Plinko peg board */
 .pl-stage{min-height:0;padding:10px 4px;gap:10px}
@@ -12717,7 +12718,7 @@ const FG_SLOTS_SCALE=FG_TARGET.slots/fgRawSlotsRtp();
 function fgSpin(floats){const reels=FG_STRIPS.map((strip,i)=>strip[fgIntFrom(floats[i]||0,strip.length)]);const raw=fgPayFor(reels[0],reels[1],reels[2]);const multiplier=Math.round(raw*FG_SLOTS_SCALE*10000)/10000;const line=reels.map(r=>FG_SYMBOLS[r].face).join(' ');return {reels,line,multiplier,special:reels[0]==='lose'&&reels[1]==='or'&&reels[2]==='lose'}}
 function fgPlinkoTable(rows,risk){rows=rows||16;risk=risk||'medium';const shape={low:1.6,medium:2.1,high:2.8}[risk]||2.1;const probs=[];let bin=1;for(let i=0;i<=rows;i++){probs.push(bin/Math.pow(2,rows));bin=(bin*(rows-i))/(i+1)}const mid=rows/2;const shapeI=i=>1+Math.pow(Math.abs(i-mid)/mid,shape)*3;let base=0;for(let i=0;i<=rows;i++)base+=probs[i]*shapeI(i);const c=FG_TARGET.plinko/base;const mult=probs.map((_,i)=>Math.round(c*shapeI(i)*100)/100);const rtp=mult.reduce((s,m,i)=>s+m*probs[i],0);return {rows,risk,multipliers:mult,probabilities:probs,rtp:Math.round(rtp*10000)/10000}}
 function fgDrop(floats,rows){rows=rows||16;let bucket=0;for(let i=0;i<rows;i++)if((floats[i]||0)>=0.5)bucket++;return bucket}
-function fgChickenTable(lanes,difficulty){lanes=lanes||10;difficulty=difficulty||'medium';const survival={easy:0.94,medium:0.9,hard:0.84}[difficulty]||0.9;const steps=[];for(let k=1;k<=lanes;k++){const p=Math.pow(survival,k);steps.push({lane:k,chance:Math.round(p*10000)/10000,multiplier:Math.round((FG_TARGET.chicken/p)*100)/100})}return {lanes,difficulty,survival,steps,rtp:FG_TARGET.chicken}}
+function fgChickenTable(lanes,difficulty){lanes=lanes||10;difficulty=difficulty||'medium';const survival={easy:0.934,medium:0.89,hard:0.824}[difficulty]||0.89;const steps=[];for(let k=1;k<=lanes;k++){const p=Math.pow(survival,k);steps.push({lane:k,chance:Math.round(p*10000)/10000,multiplier:Math.round((FG_TARGET.chicken/p)*100)/100})}return {lanes,difficulty,survival,steps,rtp:FG_TARGET.chicken}}
 /* fg-math-end */
 const fgUi={fair:null,reveal:null,fairBusy:false,fairErr:'',slotsBusy:false,plBusy:false,plRisk:'medium',plLast:-1,ckDiff:'medium',ck:null,ckLastDead:0};
 function fgEl(id){return document.getElementById(id)}
@@ -12844,11 +12845,13 @@ function fgCkPaintButtons(){
  if(sel){sel.disabled=active||busy;if(sel.value!==fgUi.ckDiff)sel.value=fgUi.ckDiff}
 }
 function fgPaintChicken(){
- const table=fgChickenTable(10,fgUi.ckDiff),el=fgEl('ckLanes'),ck=fgUi.ck,dead=fgUi.ckLastDead;
+ const table=fgChickenTable(10,fgUi.ckDiff),el=fgEl('ckLanes'),ck=fgUi.ck,dead=fgUi.ckLastDead,bird=fgEl('ckBird'),walk=fgEl('ckWalk');
+ /* The lane row is rebuilt below. Rescue the chicken first when it stands in a lane,
+    or the rebuild removes it from the page for good. */
+ if(bird&&el&&walk&&el.contains(bird))walk.appendChild(bird);
  if(el){
   el.innerHTML=table.steps.map((s,i)=>{const n=i+1;let cls='';if(ck&&ck.active&&ck.lane>=n)cls=' safe';else if(ck&&ck.active&&ck.lane+1===n)cls=' next';if(dead===n)cls=' dead';return '<div class="ck-lane'+cls+'" data-n="'+n+'"><span class="ck-chip" title="Lane '+n+': '+s.multiplier.toFixed(2)+'x · '+Math.round(s.chance*100)+'% chance">'+s.multiplier.toFixed(2)+'x</span></div>'}).join('');
  }
- const bird=fgEl('ckBird');
  if(bird){
   let host=null;
   if(el&&dead)host=el.querySelector('.ck-lane[data-n="'+dead+'"]');
