@@ -54,8 +54,9 @@ for (let i = 0; i < CN; i++) {
   if (lane === 0) wiped++;
 }
 check('chicken walks stay inside the lanes', laneMax <= 10, { deepest: laneMax });
-check('chicken wipes about 14% on the first lane', Math.abs(wiped / CN - 0.14) < 0.02, { rate: +(wiped / CN).toFixed(3) });
-check('chicken hit chance is easy 8%, medium 14%, hard 25%', chickenTable(10, 'easy').survival === 0.92 && chickenTable(10, 'medium').survival === 0.86 && chickenTable(10, 'hard').survival === 0.75, ['easy', 'medium', 'hard'].map((d) => +(1 - chickenTable(10, d).survival).toFixed(3)));
+check('chicken wipes about 24% on the first lane', Math.abs(wiped / CN - 0.24) < 0.02, { rate: +(wiped / CN).toFixed(3) });
+check('chicken hit chance is easy 14%, medium 24%, hard 34%', chickenTable(10, 'easy').survival === 0.86 && chickenTable(10, 'medium').survival === 0.76 && chickenTable(10, 'hard').survival === 0.66, ['easy', 'medium', 'hard'].map((d) => +(1 - chickenTable(10, d).survival).toFixed(3)));
+check('chicken top cash-out stays under the wallet payout cap', chickenTable(10, 'hard').steps[9].multiplier <= 100 && chickenTable(10, 'hard').steps[9].multiplier > 20, chickenTable(10, 'hard').steps[9]);
 
 console.log(fail.length ? `\n${fail.length} FAILED` : '\nall checks passed');
 process.exit(fail.length ? 1 : 0);

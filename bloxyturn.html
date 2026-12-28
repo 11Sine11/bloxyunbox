@@ -12656,6 +12656,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 .ck-lane{position:relative;display:flex;align-items:center;justify-content:center;border-left:1px dashed #3d4560;min-width:0}
 .ck-lane:first-child{border-left:0}
 .ck-chip{display:flex;align-items:center;justify-content:center;flex:none;width:38px;height:38px;aspect-ratio:1;width:clamp(22px,9cqw,46px);height:auto;min-width:0;max-width:100%;overflow:hidden;box-sizing:border-box;border-radius:50%;background:radial-gradient(circle at 35% 30%,#343b57,#232940);border:3px solid #3c4566;color:#e7ecff;font-family:var(--hf);font-weight:400;font-size:10px;font-size:clamp(6px,2.55cqw,12px);letter-spacing:0;box-shadow:0 4px 0 #121521,inset 0 2px 0 #ffffff1a;white-space:nowrap;padding:0;transition:background .18s,border-color .18s,box-shadow .18s,color .18s}
+.ck-chip.long{font-size:clamp(5.5px,2.2cqw,11px);letter-spacing:-.2px}
 .ck-lane.next .ck-chip{border-color:#ffd166;color:#ffd166;box-shadow:0 4px 0 #121521,0 0 16px #ffd16644}
 .ck-lane.safe .ck-chip{background:radial-gradient(circle at 35% 30%,#ffeaa0,#f0a92e 68%,#d98d1c);border-color:#fff0bf;color:#3a2200;box-shadow:0 4px 0 #8f5f12,0 0 18px #ffc44d66,inset 0 2px 0 #ffffff66}
 .ck-lane.dead .ck-chip{background:radial-gradient(circle at 35% 30%,#ff8f8f,#d3303f 68%,#a51f2c);border-color:#ffb3b8;color:#fff;box-shadow:0 4px 0 #6d1219,0 0 18px #ff334488}
@@ -12735,7 +12736,7 @@ const FG_SLOTS_SCALE=FG_TARGET.slots/fgRawSlotsRtp();
 function fgSpin(floats){const reels=FG_STRIPS.map((strip,i)=>strip[fgIntFrom(floats[i]||0,strip.length)]);const raw=fgPayFor(reels[0],reels[1],reels[2]);const multiplier=Math.round(raw*FG_SLOTS_SCALE*10000)/10000;const line=reels.map(r=>FG_SYMBOLS[r].face).join(' ');return {reels,line,multiplier,special:reels[0]==='lose'&&reels[1]==='or'&&reels[2]==='lose'}}
 function fgPlinkoTable(rows,risk){rows=rows||16;risk=risk||'medium';const shape={low:1.6,medium:2.1,high:2.8}[risk]||2.1;const probs=[];let bin=1;for(let i=0;i<=rows;i++){probs.push(bin/Math.pow(2,rows));bin=(bin*(rows-i))/(i+1)}const mid=rows/2;const shapeI=i=>1+Math.pow(Math.abs(i-mid)/mid,shape)*3;let base=0;for(let i=0;i<=rows;i++)base+=probs[i]*shapeI(i);const c=FG_TARGET.plinko/base;const mult=probs.map((_,i)=>Math.round(c*shapeI(i)*100)/100);const rtp=mult.reduce((s,m,i)=>s+m*probs[i],0);return {rows,risk,multipliers:mult,probabilities:probs,rtp:Math.round(rtp*10000)/10000}}
 function fgDrop(floats,rows){rows=rows||16;let bucket=0;for(let i=0;i<rows;i++)if((floats[i]||0)>=0.5)bucket++;return bucket}
-function fgChickenTable(lanes,difficulty){lanes=lanes||10;difficulty=difficulty||'medium';const survival={easy:0.92,medium:0.86,hard:0.75}[difficulty]||0.86;const steps=[];for(let k=1;k<=lanes;k++){const p=Math.pow(survival,k);steps.push({lane:k,chance:Math.round(p*10000)/10000,multiplier:Math.round((FG_TARGET.chicken/p)*100)/100})}return {lanes,difficulty,survival,steps,rtp:FG_TARGET.chicken}}
+function fgChickenTable(lanes,difficulty){lanes=lanes||10;difficulty=difficulty||'medium';const survival={easy:0.86,medium:0.76,hard:0.66}[difficulty]||0.76;const steps=[];for(let k=1;k<=lanes;k++){const p=Math.pow(survival,k);steps.push({lane:k,chance:Math.round(p*10000)/10000,multiplier:Math.round((FG_TARGET.chicken/p)*100)/100})}return {lanes,difficulty,survival,steps,rtp:FG_TARGET.chicken}}
 /* fg-math-end */
 const fgUi={fair:null,reveal:null,fairBusy:false,fairErr:'',slotsBusy:false,plBusy:false,plRisk:'medium',plLast:-1,plBalls:1,ckDiff:'medium',ck:null,ckLastDead:0};
 function fgEl(id){return document.getElementById(id)}
@@ -12917,7 +12918,7 @@ function fgPaintChicken(){
     or the rebuild removes it from the page for good. */
  if(bird&&el&&walk&&el.contains(bird))walk.appendChild(bird);
  if(el){
-  el.innerHTML=table.steps.map((s,i)=>{const n=i+1;let cls='';if(ck&&ck.active&&ck.lane>=n)cls=' safe';else if(ck&&ck.active&&ck.lane+1===n)cls=' next';if(dead===n)cls=' dead';return '<div class="ck-lane'+cls+'" data-n="'+n+'"><span class="ck-chip" title="Lane '+n+': '+s.multiplier.toFixed(2)+'x · '+Math.round(s.chance*100)+'% chance">'+s.multiplier.toFixed(2)+'x</span></div>'}).join('');
+  el.innerHTML=table.steps.map((s,i)=>{const n=i+1;let cls='';if(ck&&ck.active&&ck.lane>=n)cls=' safe';else if(ck&&ck.active&&ck.lane+1===n)cls=' next';if(dead===n)cls=' dead';return '<div class="ck-lane'+cls+'" data-n="'+n+'"><span class="ck-chip'+(s.multiplier.toFixed(2).length>4?' long':'')+'" title="Lane '+n+': '+s.multiplier.toFixed(2)+'x · '+Math.round(s.chance*100)+'% chance">'+s.multiplier.toFixed(2)+'x</span></div>'}).join('');
  }
  if(bird){
   let host=null;

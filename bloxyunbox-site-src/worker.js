@@ -3033,7 +3033,7 @@ function gameEconomySplit(game, stake, payout, stakeType, mode) {
    the net gem result goes into a credit ledger, and /api/wallet/sync can only
    raise the gem balance up to that credit. New pets need pet credit from an
    Upgrader win. Payouts are capped to the most each game can pay. */
-const GAME_MAX_MULT = { blackjack: 2.5, dice: 2, coinflip: 2, cases: 15, mines: 5000000, upgrader: 120, slots: 250, plinko: 20, chicken: 20 };
+const GAME_MAX_MULT = { blackjack: 2.5, dice: 2, coinflip: 2, cases: 15, mines: 5000000, upgrader: 120, slots: 250, plinko: 20, chicken: 100 };
 const GAME_CREDIT_MAX = 1e15;
 const UPGRADER_MAX_WIN = 1e12;
 const GAME_REPORT_GAP_MS = 250;
