@@ -13224,3 +13224,44 @@ try{setInterval(betLockSync,120)}catch(e){}
 try{betLockSync()}catch(e){}
 try{fgPaintPlinko(-1);fgPaintChicken();fgPaintFair();if(typeof authToken==='function'&&authToken())fgEnsureFair()}catch(e){}
 </script>
+<style>
+/* ===== Color Dice and Coinflip lobby: stat cards with item art, open room field ===== */
+.cd-lobby .cd-stats{gap:12px;margin-bottom:14px}
+.cd-lobby .cd-stat{min-height:74px;padding:11px 86px 11px 18px;gap:0;align-items:center;border-radius:16px;border:1px solid #2b6149;background:linear-gradient(135deg,#1a4a35 0%,#123a2a 48%,#0b281e 100%);box-shadow:inset 0 1px rgba(255,255,255,.07),0 8px 18px rgba(0,0,0,.24)}
+.cd-lobby .cd-stat-ico{position:absolute;right:12px;top:50%;transform:translateY(-50%);z-index:1;display:grid;place-items:center;width:66px;height:66px;border:0;border-radius:0;background:none;box-shadow:none;opacity:.97}
+.cd-lobby .cd-stat-ico .ic{width:52px;height:52px;margin:0;filter:drop-shadow(0 8px 12px rgba(0,0,0,.45))}
+.cd-lobby .cd-stat-ico .ic.gem{filter:drop-shadow(0 8px 12px rgba(0,0,0,.45)) drop-shadow(0 0 12px rgba(78,190,255,.4));transform:rotate(-8deg)}
+.cd-lobby .cd-stat-ico .colordice-ic{width:58px;height:58px;transform:rotate(-7deg);filter:drop-shadow(0 8px 12px rgba(0,0,0,.42))}
+.cd-lobby .cd-stat-ico .cf-coin-ic{width:56px;height:56px;transform:rotate(-7deg);filter:drop-shadow(0 8px 12px rgba(0,0,0,.42))}
+.cd-lobby .cd-stat-ico .ic:not(.gem){width:54px;height:54px;transform:rotate(-5deg)}
+.cd-lobby .cd-stat-txt{display:grid;gap:2px;justify-items:start;text-align:left;min-width:0}
+.cd-lobby .cd-stat-txt b{font-size:25px;line-height:1.05;color:#fff}
+.cd-lobby .cd-stat-value .cd-stat-txt b{color:#fff}
+.cd-lobby .cd-stat-txt small{display:inline-flex;align-items:center;gap:6px;font-size:10px;letter-spacing:1.1px}
+.cd-lobby .cd-stat-txt small i{display:inline-block;width:5px;height:5px}
+.cd-lobby .cd-panel{min-height:392px;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+.cd-lobby .cd-live-list{gap:10px}
+.cd-lobby .cd-empty{min-height:390px;padding:30px 12px 44px;gap:8px}
+.cd-lobby .cd-empty-dice,.cd-lobby .cf-empty-coin{width:86px;height:86px;margin-bottom:2px}
+.cd-lobby .cd-empty b{font-size:18px;color:#ff7f88}
+.cd-lobby .cd-empty .cd-coral-btn{margin-top:8px}
+.cd-lobby .cd-empty-sm{min-height:230px;padding:22px 10px 28px}
+.cd-lobby .cd-empty-sm .cd-empty-dice,.cd-lobby .cd-empty-sm .cf-empty-coin{width:70px;height:70px}
+@media(max-width:760px){
+ .cd-lobby .cd-stats{grid-template-columns:1fr;gap:9px}
+ .cd-lobby .cd-stat{min-height:62px;padding:9px 62px 9px 14px;justify-content:flex-start}
+ .cd-lobby .cd-stat-ico{display:grid;right:8px;width:48px;height:48px;border-radius:0}
+ .cd-lobby .cd-stat-ico .ic{width:38px;height:38px}
+ .cd-lobby .cd-stat-ico .colordice-ic,.cd-lobby .cd-stat-ico .cf-coin-ic{width:42px;height:42px}
+ .cd-lobby .cd-stat-ico .ic:not(.gem){width:40px;height:40px}
+ .cd-lobby .cd-stat-txt{justify-items:start;text-align:left}
+ .cd-lobby .cd-stat-txt b{font-size:21px}
+ .cd-lobby .cd-stat-txt small{font-size:9px;letter-spacing:.8px}
+ .cd-lobby .cd-stat-txt small i{display:inline-block}
+ .cd-lobby .cd-panel{min-height:300px}
+ .cd-lobby .cd-empty{min-height:280px;padding:24px 10px 36px}
+ .cd-lobby .cd-empty-dice,.cd-lobby .cf-empty-coin{width:76px;height:76px}
+ .cd-lobby .cd-empty-sm{min-height:200px;padding:18px 10px 22px}
+ .cd-lobby .cd-empty-sm .cd-empty-dice,.cd-lobby .cd-empty-sm .cf-empty-coin{width:62px;height:62px}
+}
+</style>
