@@ -8681,6 +8681,9 @@ function cfPetImg(x){
 }
 /* The popout is a dialog: the site behind it is inert, and the lobby is inert while Create or the room covers it. */
 function cfBgInert(on){try{document.querySelectorAll('main > section:not(#coinflip),body > .top,body > .sb,body > .sb-bg,body > .chat-fab,body > .chat').forEach(e=>{e.inert=!!on})}catch(e){}}
+function cfPopupOpen(){const sec=document.getElementById('coinflip');if(!sec||sec.classList.contains('hidden'))return false;const c=document.getElementById('cfCreate'),r=document.getElementById('cfRoom');return !!((c&&!c.classList.contains('hidden'))||(r&&!r.classList.contains('hidden')))}
+function cfBgInertSync(){try{const sec=document.getElementById('coinflip');if(!sec||sec.classList.contains('hidden'))return;cfBgInert(cfPopupOpen())}catch(e){}}
+try{const mo=new MutationObserver(cfBgInertSync),cz=document.getElementById('coinflip'),kz=document.getElementById('cfCreate'),rz=document.getElementById('cfRoom');if(cz)mo.observe(cz,{attributes:true,attributeFilter:['class']});if(kz)mo.observe(kz,{attributes:true,attributeFilter:['class']});if(rz)mo.observe(rz,{attributes:true,attributeFilter:['class']})}catch(e){}
 function cfLayers(){
  try{
   const hid=id=>{const e=cfEl(id);return !e||e.classList.contains('hidden')};
@@ -8694,15 +8697,18 @@ function cfLayers(){
   }
  }catch(e){}
 }
-function cfBackdropClick(){if(Date.now()-(window.cfPopAt||0)>350)cfClosePop()}
-let cfPopReturn=null;
+function cfBackdropClick(){if(Date.now()-(window.cfPopAt||0)<=350)return;if(!cfPopupOpen())return;cfClosePop()}
+let cfPopReturn=null,cfPrevSection='home';
 function cfOpenPop(){
  const sec=cfEl('coinflip');if(!sec)return;
  const ae=document.activeElement;cfPopReturn=ae&&ae!==document.body?ae:null;
  window.cfPopAt=Date.now();
+ cfPrevSection=(document.querySelector('main > section:not(.hidden):not(#coinflip)')||{}).id||'home';
  document.querySelectorAll('[data-p]').forEach(b=>b.classList.toggle('active',b.dataset.p==='coinflip'));
+ try{document.querySelectorAll('main > section:not(#coinflip)').forEach(s=>s.classList.add('hidden'))}catch(e){}
  sec.classList.remove('hidden');
- cfBgInert(true);
+ cfBgInertSync();
+ try{scrollTo(0,0)}catch(e){}
  cfEnter();
  try{SFX.click()}catch(e){}
  setTimeout(()=>{const w=document.querySelector('.cfp-win');if(w)try{w.focus({preventScroll:true})}catch(e){}},30);
@@ -8712,7 +8718,11 @@ function cfClosePop(){
  const rv=cfEl('cfRoom');if(rv&&!rv.classList.contains('hidden'))cfLeaveRoom();
  cfCloseCreate();cfRulesClose();
  const sec=cfEl('coinflip');if(sec)sec.classList.add('hidden');
- cfBgInert(false);
+ if(!document.querySelector('main > section:not(.hidden):not(#coinflip):not(#dice)')){
+  const rest=cfPrevSection==='coinflip'||!cfPrevSection?'home':cfPrevSection,rEl=document.getElementById(rest)||document.getElementById('home');
+  if(rEl){try{document.querySelectorAll('main > section').forEach(s=>s.classList.add('hidden'))}catch(e){}rEl.classList.remove('hidden');document.querySelectorAll('[data-p]').forEach(b=>b.classList.toggle('active',b.dataset.p===rEl.id));try{placeFeed(rEl.id)}catch(e){}}
+ }
+ cfBgInertSync();
  if(location.pathname==='/coinflip')routeSet(routeUrl(routeLastPage==='dice'||routeLastPage==='coinflip'?'home':routeLastPage),true);
  let cur='home';document.querySelectorAll('main > section').forEach(s=>{if(!s.classList.contains('hidden')&&s.id!=='coinflip')cur=s.id});
  document.querySelectorAll('[data-p]').forEach(b=>b.classList.toggle('active',b.dataset.p===cur));
@@ -13290,5 +13300,26 @@ try{fgPaintPlinko(-1);fgPaintChicken();fgPaintFair();if(typeof authToken==='func
  #dice .cfp-body>.cd-lobby{padding:12px 10px 16px;min-height:calc(100vh - 100px)}
  #dice .cd-panel{min-height:300px}
  #dice:has(>.cfp-win>#cdWaitingPanel:not(.hidden)){padding:8px}
+}
+/* ===== Coinflip page: the lobby is an inline page like the reference; the create screen and the coin table keep the popup window ===== */
+#coinflip{position:static;inset:auto;z-index:auto;display:block;padding:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;overscroll-behavior:auto}
+#coinflip.hidden{display:none!important}
+#coinflip>.cfp-win{width:100%;max-width:none;height:auto;min-height:0;max-height:none;border-radius:24px;border:1px solid #1f4d3a;background:radial-gradient(900px 420px at 50% 0,rgba(72,190,140,.10),transparent 62%),radial-gradient(circle at 14px 14px,rgba(160,235,205,.055) 1.8px,transparent 2.2px) 0 0/58px 58px,linear-gradient(180deg,#0f3527 0%,#0a281d 55%,#071c15 100%);box-shadow:0 18px 44px rgba(0,0,0,.38),inset 0 1px rgba(255,255,255,.06)}
+#coinflip .cfp-top{display:none}
+#coinflip .cfp-body{flex:none}
+#coinflip .cfp-body>.cd-lobby{position:static;inset:auto;padding:20px 22px 24px;overflow:visible;min-height:calc(100vh - 130px)}
+#coinflip .cd-panel{min-height:440px}
+#coinflip:has(#cfCreate:not(.hidden)),#coinflip:has(#cfRoom:not(.hidden)){position:fixed;inset:0;z-index:66;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(3,14,10,.66);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);overscroll-behavior:contain}
+#coinflip:has(#cfCreate:not(.hidden))>.cfp-win,#coinflip:has(#cfRoom:not(.hidden))>.cfp-win{width:min(920px,100%);max-width:920px;height:min(690px,100%);min-height:0;max-height:100%;border-radius:22px;border:1px solid #2f6a52;background:radial-gradient(760px 380px at 50% 0,rgba(255,209,102,.07),transparent 62%),linear-gradient(170deg,#123a2b 0%,#0a241b 55%,#081d16 100%);box-shadow:0 34px 90px rgba(0,0,0,.62),inset 0 1px rgba(255,255,255,.07)}
+#coinflip:has(#cfCreate:not(.hidden)) .cfp-top,#coinflip:has(#cfRoom:not(.hidden)) .cfp-top{display:flex}
+#coinflip:has(#cfCreate:not(.hidden)) .cfp-body,#coinflip:has(#cfRoom:not(.hidden)) .cfp-body{flex:1;min-height:0}
+#coinflip:has(#cfCreate:not(.hidden)) .cfp-body>.cd-lobby,#coinflip:has(#cfRoom:not(.hidden)) .cfp-body>.cd-lobby{position:absolute;inset:0;display:flex;flex-direction:column;padding:14px 16px 16px;overflow:auto;min-height:0}
+@media(max-width:760px){
+ #coinflip>.cfp-win{border-radius:18px}
+ #coinflip .cfp-body>.cd-lobby{padding:12px 10px 16px;min-height:calc(100vh - 100px)}
+ #coinflip .cd-panel{min-height:300px}
+ #coinflip:has(#cfCreate:not(.hidden)),#coinflip:has(#cfRoom:not(.hidden)){padding:8px}
+ #coinflip:has(#cfCreate:not(.hidden))>.cfp-win,#coinflip:has(#cfRoom:not(.hidden))>.cfp-win{height:min(760px,100%);border-radius:18px}
+ #coinflip:has(#cfCreate:not(.hidden)) .cfp-body>.cd-lobby,#coinflip:has(#cfRoom:not(.hidden)) .cfp-body>.cd-lobby{padding:10px}
 }
 </style>
