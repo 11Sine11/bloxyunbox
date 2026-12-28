@@ -12701,7 +12701,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 }
 /* Plinko peg board */
 .pl-stage{min-height:0;padding:10px 4px;gap:10px}
-.pl-board{width:100%;max-width:440px;margin:0 auto}
+.pl-board{width:100%;max-width:520px;margin:0 auto}
 .pl-svg{display:block;width:100%;height:auto;overflow:visible}
 .pl-bk.hit rect{filter:drop-shadow(0 0 5px #ffd166)}
 .pl-res{padding:0 6px 4px}
@@ -12805,7 +12805,7 @@ function fgPlinkoSvg(t,hit){
  for(let r=0;r<16;r++){const y=10+r*16.5,n=r+3;for(let i=0;i<n;i++){s+='<circle class="pl-peg" cx="'+(cx+(i-(n-1)/2)*unit).toFixed(1)+'" cy="'+y.toFixed(1)+'" r="1.9"/>'}}
  s+='</g>';
  t.multipliers.forEach((m,i)=>{const bx=cx+(i-8)*unit-9.5,col=fgPlColour(m,max),on=i===hit;
-  s+='<g class="pl-bk'+(on?' hit':'')+'" data-b="'+i+'"><rect x="'+bx.toFixed(1)+'" y="266" width="19" height="22" rx="3.5" fill="'+col[0]+'" stroke="'+(on?'#fff6c2':col[1])+'" stroke-width="'+(on?2:1)+'"/><text x="'+(bx+9.5).toFixed(1)+'" y="280.6" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="8.4" fill="#2b1400" textLength="16.4" lengthAdjust="spacingAndGlyphs">'+m.toFixed(2)+'x</text></g>'});
+  s+='<g class="pl-bk'+(on?' hit':'')+'" data-b="'+i+'"><rect x="'+bx.toFixed(1)+'" y="266" width="19" height="22" rx="3.5" fill="'+col[0]+'" stroke="'+(on?'#fff6c2':col[1])+'" stroke-width="'+(on?2:1)+'"/><text x="'+(bx+9.5).toFixed(1)+'" y="279.7" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="7" fill="#2b1400">'+m.toFixed(2)+'x</text></g>'});
  const bxp=hit>=0?cx+(hit-8)*unit:cx,byp=hit>=0?265.5:5;
  s+='<g id="plBall" class="pl-ball" transform="translate('+bxp+' '+byp+')"'+(hit>=0?' data-hit="1"':'')+'><circle r="7.5" fill="#ffd166" opacity=".22"/><circle r="4.3" fill="url(#plBallG)" stroke="#a8660f" stroke-width=".9"/><circle cx="-1.4" cy="-1.5" r="1.3" fill="#fff" opacity=".85"/></g>';
  return s+'</svg>';
