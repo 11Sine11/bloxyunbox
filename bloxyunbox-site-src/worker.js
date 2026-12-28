@@ -1,6 +1,6 @@
 import { newServerSeed, hashSeed, roundFloats } from './fair.js';
 
-const SITE_VERSION='1.0';
+const SITE_VERSION='1.1';
 const SITE_BUILD='dev'; /* replaced with a content hash on each Hostless build */
 const BUILTIN_OWNERS = ['PIZZABOT_123'];
 const OWNER_MAX = 100;
