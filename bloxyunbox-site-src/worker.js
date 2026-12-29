@@ -60,8 +60,9 @@ const SCHEMA_GIVEAWAYS = "CREATE TABLE IF NOT EXISTS giveaways (id INTEGER PRIMA
 const SCHEMA_GIVEAWAY_ENTRIES = "CREATE TABLE IF NOT EXISTS giveaway_entries (giveaway_id INTEGER NOT NULL, user_id TEXT NOT NULL, name TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, PRIMARY KEY (giveaway_id, user_id))";
 const SCHEMA_TESTMONEY = "CREATE TABLE IF NOT EXISTS test_money (name TEXT PRIMARY KEY COLLATE NOCASE, amount INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL, updated_by TEXT NOT NULL DEFAULT '', rev INTEGER NOT NULL DEFAULT 0)";
 const SCHEMA_POLL_BUDGET = 'CREATE TABLE IF NOT EXISTS poll_budget (day TEXT PRIMARY KEY, n INTEGER NOT NULL DEFAULT 0)';
-let pollBudgetReady = false;
-const TURSO_SCHEMA = [SCHEMA_SITE_META, SCHEMA_OWNERS, SCHEMA_TESTERS, SCHEMA_CHAT_MESSAGES, SCHEMA_CHAT_TIMEOUTS, SCHEMA_SITE_PIN, SCHEMA_GIVEAWAYS, SCHEMA_GIVEAWAY_ENTRIES, SCHEMA_TESTMONEY, SCHEMA_POLL_BUDGET];
+const SCHEMA_BANNED_USERS = "CREATE TABLE IF NOT EXISTS banned_users (roblox_id TEXT PRIMARY KEY, username TEXT NOT NULL DEFAULT '', at INTEGER NOT NULL, by TEXT NOT NULL DEFAULT '')";
+let pollBudgetReady = false, bannedSchemaReady = false;
+const TURSO_SCHEMA = [SCHEMA_SITE_META, SCHEMA_OWNERS, SCHEMA_TESTERS, SCHEMA_CHAT_MESSAGES, SCHEMA_CHAT_TIMEOUTS, SCHEMA_SITE_PIN, SCHEMA_GIVEAWAYS, SCHEMA_GIVEAWAY_ENTRIES, SCHEMA_TESTMONEY, SCHEMA_POLL_BUDGET, SCHEMA_BANNED_USERS];
 let metaSchemaReady = false, ownersSchemaReady = false, testersSchemaReady = false, pinSchemaReady = false, giveawaysSchemaReady = false, testmoneySchemaReady = false;
 function markSchemasReady() { metaSchemaReady = true; ownersSchemaReady = true; testersSchemaReady = true; chatSchemaReady = true; pinSchemaReady = true; giveawaysSchemaReady = true; testmoneySchemaReady = true; }
 const MIGRATE_TABLES = ['site_meta', 'owners', 'testers', 'chat_messages', 'chat_timeouts', 'site_pin', 'giveaways', 'giveaway_entries', 'test_money'];
@@ -367,7 +368,7 @@ async function createSession(env, id, name) {
   return { token: body + '.' + sig, exp };
 }
 
-async function readSession(env, request) {
+async function readSessionRaw(env, request) {
   const header = request.headers.get('Authorization') || '';
   const match = /^Bearer\s+([^\s]+)$/i.exec(header.trim());
   if (!match) return null;
@@ -387,6 +388,35 @@ async function readSession(env, request) {
   } catch (error) {
     return null;
   }
+}
+
+/* ---- Bans: an owner bans a Roblox account with /ban @user in chat ----
+   A banned account keeps no session anywhere on the site: /api/session, chat, wallet and
+   Roblox verification all refuse it. banned_users keeps the ban after the wipe. */
+async function ensureBannedSchema(env) {
+  if (bannedSchemaReady || !env.DB) return;
+  await env.DB.prepare(SCHEMA_BANNED_USERS).run();
+  bannedSchemaReady = true;
+}
+async function isBanned(env, robloxId) {
+  const id = cleanRobloxId(robloxId);
+  if (!id || !env.DB) return false;
+  try {
+    await ensureBannedSchema(env);
+    const row = await env.DB.prepare('SELECT roblox_id FROM banned_users WHERE roblox_id = ?').bind(id).first();
+    return !!row;
+  } catch (error) {
+    return false;
+  }
+}
+function bannedJson(message) {
+  return { ok: false, error: 'banned', message: message || 'This Roblox account is banned from BloxyTurn.' };
+}
+async function readSession(env, request) {
+  const session = await readSessionRaw(env, request);
+  if (!session) return null;
+  if (await isBanned(env, session.id)) return null;
+  return session;
 }
 
 function cleanOwnerName(value) {
@@ -778,9 +808,12 @@ async function guestAuthorKey(request, secret) {
 }
 
 async function chatIdentity(request, env, secret) {
-  const session = await readSession(env, request);
-  if (session) return { verified: true, id: session.id, name: session.name, author: 'r:' + session.id };
-  return { verified: false, id: '', name: 'Guest', author: await guestAuthorKey(request, secret) };
+  const session = await readSessionRaw(env, request);
+  if (session) {
+    const banned = await isBanned(env, session.id);
+    return { verified: true, banned, id: session.id, name: session.name, author: 'r:' + session.id };
+  }
+  return { verified: false, banned: false, id: '', name: 'Guest', author: await guestAuthorKey(request, secret) };
 }
 
 async function chatOut(row, secret) {
@@ -830,6 +863,7 @@ async function handleChat(request, env, url) {
       const rows = Array.isArray(result.results) ? result.results : [];
       const secret = await getSessionSecret(env);
       const identity = await chatIdentity(request, env, secret);
+      if (identity.banned) return json(bannedJson(), 403);
       const messages = [];
       for (const row of rows) messages.push(await chatOut(row, secret));
       const last = messages.length ? Number(messages[messages.length - 1].id) : after;
@@ -851,6 +885,7 @@ async function handleChat(request, env, url) {
     }
     const secret = await getSessionSecret(env);
     const identity = await chatIdentity(request, env, secret);
+    if (identity.banned) return json(bannedJson(), 403);
     const author = identity.author;
     const name = identity.name;
     const lv = identity.verified ? Math.max(1, Math.min(200, Math.floor(Number(body && body.lv) || 1))) : 1;
@@ -869,6 +904,90 @@ async function handleChat(request, env, url) {
     const activeTimeout = await chatTimeoutFor(env, author, name, now);
     if (activeTimeout) {
       return chatTimeoutResponse(activeTimeout);
+    }
+    if (/^\/ban(?:\s|$)/i.test(text)) {
+      const owners = await ownersPayload(env);
+      const actorIsOwner = identity.verified && owners.owners.some((o) => o.name.toLowerCase() === name.toLowerCase());
+      if (!actorIsOwner) {
+        return json({ ok: false, error: 'owner_only', message: 'Only owners can use /ban.' }, 403);
+      }
+      const match = text.match(/^\/ban\s+@([A-Za-z0-9_]{3,20})$/i);
+      const targetName = match ? cleanWalletKey(match[1]) : '';
+      if (!targetName) {
+        return json({ ok: false, error: 'bad_command', message: 'Use /ban @username.' }, 400);
+      }
+      if (String(identity.name || '').toLowerCase() === targetName.toLowerCase()) {
+        return json({ ok: false, error: 'self', message: 'You cannot ban yourself.' }, 400);
+      }
+      await ensureWalletSchema(env);
+      await ensureBannedSchema(env);
+      const target = await env.DB.prepare('SELECT roblox_id, username FROM wallet_users WHERE lower(username) = lower(?)').bind(targetName).first();
+      let robloxId = target ? String(target.roblox_id) : '';
+      let shown = target ? String(target.username || targetName) : '';
+      if (!robloxId) {
+        /* No wallet yet: find the Roblox account by username so the ban still holds. */
+        let d = null;
+        try { d = await robloxPostJson('https://users.roblox.com/v1/usernames/users', { usernames: [targetName], excludeBannedUsers: false }); } catch (e) {}
+        const first = d && Array.isArray(d.data) ? d.data[0] : null;
+        if (!first || !first.id) return json({ ok: false, error: 'no_player', message: 'No Roblox player called @' + targetName + '.' }, 404);
+        robloxId = String(first.id);
+        shown = String(first.name || targetName);
+      }
+      if (String(robloxId) === String(identity.id)) {
+        return json({ ok: false, error: 'self', message: 'You cannot ban yourself.' }, 400);
+      }
+      const isProtected = owners.owners.some((o) => String(o.name || '').toLowerCase() === shown.toLowerCase()) || BUILTIN_OWNERS.some((o) => o.toLowerCase() === shown.toLowerCase());
+      if (isProtected) return json({ ok: false, error: 'protected', message: '@' + shown + ' is an owner and cannot be banned.' }, 403);
+      await env.DB.prepare('INSERT INTO banned_users (roblox_id, username, at, by) VALUES (?, ?, ?, ?) ON CONFLICT(roblox_id) DO UPDATE SET username = excluded.username, by = excluded.by').bind(robloxId, shown, now, name).run();
+      const wipe = { gems: 0, chats: 0, pets: 0 };
+      try {
+        const wrow = await env.DB.prepare('SELECT gems FROM wallet_users WHERE roblox_id = ?').bind(robloxId).first();
+        wipe.gems = Math.max(0, walletInt(wrow && wrow.gems));
+        await env.DB.prepare('UPDATE wallet_users SET gems = 0, deposit_left = 0, wagered = 0, deposited = 0, wager_reset = 1, sync_rev = sync_rev + 1 WHERE roblox_id = ?').bind(robloxId).run();
+        if (wrow) await gemLog(env, robloxId, { username: shown, kind: 'reset', delta: -wipe.gems, detail: 'owner /ban by ' + name });
+      } catch (e) {}
+      try {
+        const petRows = await env.DB.prepare('SELECT uid FROM wallet_pets WHERE roblox_id = ?').bind(robloxId).all();
+        for (const row of (Array.isArray(petRows.results) ? petRows.results : [])) {
+          const uid = String(row && row.uid ? row.uid : '');
+          if (!uid) continue;
+          const del = await env.DB.prepare('DELETE FROM wallet_pets WHERE uid = ? AND roblox_id = ?').bind(uid, robloxId).run();
+          if (walletChanges(del)) {
+            wipe.pets += 1;
+            try { await giveawayEndForPet(env, uid); } catch (e) {}
+          }
+        }
+      } catch (e) {}
+      try { await env.DB.prepare('DELETE FROM market_listings WHERE seller_id = ?').bind(robloxId).run(); } catch (e) {}
+      try { await env.DB.prepare("UPDATE wallet_withdrawals SET status = 'cancelled', reason = ? WHERE roblox_id = ? AND status IN ('queued', 'sent')").bind('Banned by owner', robloxId).run(); } catch (e) {}
+      try { await env.DB.prepare('DELETE FROM wallet_queue WHERE roblox_id = ?').bind(robloxId).run(); } catch (e) {}
+      try { await env.DB.prepare('DELETE FROM wallet_game_credit WHERE roblox_id = ?').bind(robloxId).run(); } catch (e) {}
+      try { await env.DB.prepare('DELETE FROM wallet_game_ids WHERE roblox_id = ?').bind(robloxId).run(); } catch (e) {}
+      try {
+        const delChat = await env.DB.prepare("DELETE FROM chat_messages WHERE author = ? OR lower(name) = lower(?)").bind('r:' + robloxId, shown).run();
+        wipe.chats = walletChanges(delChat);
+        await env.DB.prepare('DELETE FROM chat_timeouts WHERE timeout_key IN (?, ?)').bind('a:r:' + robloxId, 'n:' + String(shown).toLowerCase()).run();
+      } catch (e) {}
+      try {
+        await ensureBankSchema(env);
+        await ensureLeaderboardSchema(env);
+        await env.DB.prepare(
+          "INSERT INTO player_stats (roblox_id, username, played, wins, losses, total_won, best, updated_at) VALUES (?, ?, 0, 0, 0, 0, 0, ?) ON CONFLICT(roblox_id) DO UPDATE SET played = 0, wins = 0, losses = 0, total_won = 0, best = 0, updated_at = excluded.updated_at"
+        ).bind(robloxId, shown, now).run();
+        await env.DB.prepare('DELETE FROM daily_games WHERE roblox_id = ?').bind(robloxId).run();
+        await env.DB.prepare('DELETE FROM leaderboard WHERE player_key = ? OR rbx_id = ?').bind(robloxId, robloxId).run();
+        await env.DB.prepare('DELETE FROM promo_claims WHERE roblox_id = ?').bind(robloxId).run();
+        await env.DB.prepare('DELETE FROM rain_entrants WHERE roblox_id = ?').bind(robloxId).run();
+      } catch (e) {}
+      return json({
+        ok: true,
+        command: 'ban',
+        target: shown,
+        cleared: wipe.gems,
+        chats: wipe.chats,
+        pets: wipe.pets,
+        message: 'Banned @' + shown + '. Wiped ' + wipe.gems + ' gems, ' + wipe.chats + ' chats and ' + wipe.pets + ' pets.',
+      });
     }
     if (/^\/(?:delete|remove)(?:\s|$)/i.test(text)) {
       const owners = await ownersPayload(env);
@@ -1118,6 +1237,7 @@ async function finishShoutTicket(env, ticket) {
     if (!ownerProofMatches(group, shot.code)) {
       return json({ ok: false, error: 'shout_not_set', message: "We can't see the code in the group description or shout yet. Put the code in the group description (About) on Roblox, save it, wait a few seconds, then press Verify again." }, 403);
     }
+    if (await isBanned(env, shot.id)) return json(bannedJson(), 403);
     const session = await createSession(env, shot.id, shot.name);
     return json({ ok: true, id: shot.id, name: shot.name, token: session.token, exp: session.exp });
   } catch (error) {
@@ -1315,6 +1435,7 @@ async function handleRbxFinish(request, env, url) {
     }
     const name = cleanOwnerName(d.name);
     if (!name) return json({ ok: false, error: 'roblox_unreachable', message: 'Could not check Roblox right now. Try again in a moment.' }, 502);
+    if (await isBanned(env, d.id)) return json(bannedJson(), 403);
     const session = await createSession(env, d.id, name);
     return json({ ok: true, id: String(d.id), name: name, token: session.token, exp: session.exp });
   } catch (error) {
@@ -1327,8 +1448,9 @@ async function handleSession(request, env) {
   if (request.method !== 'GET') return json({ ok: false, error: 'method_not_allowed', message: 'Method not allowed.' }, 405);
   if (!env.DB) return json({ ok: false, error: 'session_unavailable', message: 'Sessions are not available right now.' }, 503);
   try {
-    const session = await readSession(env, request);
+    const session = await readSessionRaw(env, request);
     if (!session) return json({ ok: false, error: 'bad_token', message: 'Verify your Roblox account again.' }, 401);
+    if (await isBanned(env, session.id)) return json(bannedJson(), 403);
     /* Sliding session: every valid check hands back a fresh token, so saved verifications stay signed in. */
     let fresh = null;
     try {
@@ -3397,9 +3519,10 @@ async function handleWalletSession(request, env) {
   const url = new URL(request.url);
   if (origin && origin !== url.origin) return json({ ok: false, error: 'forbidden_origin' }, 403);
   /* A wallet opens only for the Roblox account that holds a live verification session. */
-  const session = await readSession(env, request);
+  const session = await readSessionRaw(env, request);
   if (!session) return json({ ok: false, error: 'verify_first', message: 'Verify your Roblox account again to use the shared wallet.' }, 401);
   if (session.id !== robloxId) return json({ ok: false, error: 'wrong_account', message: 'This session belongs to a different Roblox account.' }, 401);
+  if (await isBanned(env, session.id)) return json(bannedJson(), 403);
   await walletEnsureUser(env, robloxId, session.name);
   return json({ ok: true, token: await walletIssueToken(env, robloxId), wallet: await walletLoad(env, robloxId) });
 }
@@ -4136,6 +4259,10 @@ async function handleWalletRoute(request, env, url) {
   try {
     await ensureWalletSchema(env);
     if (isBotRoute) await botTouchActivity(request, env);
+    if (!isBotRoute) {
+      const bannedId = await walletReadToken(env, request);
+      if (bannedId && await isBanned(env, bannedId)) return json(bannedJson(), 403);
+    }
     if (path === '/api/rain') return await handleRain(request, env, url);
     if (path === '/api/wallet/levelreward') {
       if (request.method !== 'POST') return json({ ok: false, error: 'method_not_allowed' }, 405);
@@ -4361,6 +4488,7 @@ async function handleRbxBio(request, env, url) {
       if (!first || !first.id) return json({ ok: false, error: 'no_such_user', message: 'No Roblox account with that username.' }, 404);
       id = String(first.id);
     }
+    if (await isBanned(env, id)) return json(bannedJson(), 403);
     const p = (await robloxUserJson(id)) || {};
     if (!p || !p.name) return json({ ok: false, error: 'roblox_unreachable', message: 'Could not read that Roblox profile. Try again in a moment.' }, 502);
     let bio = String(p.description || '').trim();
